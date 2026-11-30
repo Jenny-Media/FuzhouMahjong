@@ -149,10 +149,12 @@ extension EnvironmentValues {
 struct AppearanceSettings: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(GameLanguagePreference.self) private var language
     @Binding var appearance: GameAppearance
     @Binding var boardStyle: BoardStyle
     @Binding var tileMaterial: TileMaterialStyle
     @Binding var tileFaceStyle: TileFaceStyle
+    @Binding var tileLabels: TileLabels
     let hapticsEnabled: Bool
 
     var body: some View {
@@ -180,6 +182,8 @@ struct AppearanceSettings: View {
                 .face(option)
             }
             .listRowInsets(turntableInsets)
+
+            tileLabelsControl
         } header: {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 8))
@@ -191,6 +195,47 @@ struct AppearanceSettings: View {
             }
         }
         .listRowBackground(TeaTheme.surface)
+    }
+
+    private var tileLabelsControl: some View {
+        let visible = tileLabels.isVisible(for: language.activeLanguage)
+        return VStack(alignment: .leading, spacing: 8) {
+            if typeSize.isAccessibilitySize {
+                tileLabelsPicker.pickerStyle(.menu)
+            } else {
+                Text("牌面标注").font(.subheadline.weight(.semibold))
+                tileLabelsPicker.pickerStyle(.segmented)
+            }
+
+            HStack(spacing: 5) {
+                TileFace(kind: TileKind(.characters, 8))
+                TileFace(kind: TileKind(.bamboo, 1))
+                TileFace(kind: TileKind(.wind, 3))
+                TileFace(kind: TileKind(.circles, 6), gold: true)
+            }
+            .frame(width: 143, height: 32 / TileFace.artworkAspectRatio)
+            .environment(\.tileMaterial, tileMaterial.resolved(for: colorScheme))
+            .environment(\.tileFaceStyle, tileFaceStyle)
+            .environment(\.showsTileLabels, visible)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("牌面标注预览")
+            .accessibilityValue(Text((visible ? TileLabels.on : .off).title))
+            .accessibilityIdentifier("tile-labels-preview")
+
+            Text("自动会在英文和西班牙文界面显示标注。")
+                .font(.footnote)
+                .foregroundStyle(TeaTheme.muted)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var tileLabelsPicker: some View {
+        Picker("牌面标注", selection: $tileLabels) {
+            ForEach(TileLabels.allCases, id: \.self) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .accessibilityIdentifier("tile-labels-picker")
     }
 
     private var turntableInsets: EdgeInsets {
@@ -504,6 +549,8 @@ private enum AppearanceSwatch: View, Equatable {
                 .environment(\.tileFaceStyle, face)
             }
         }
+        // Keep the artwork samples identical before and after caching their images.
+        .environment(\.showsTileLabels, false)
         .clipShape(RoundedRectangle(cornerRadius: 9))
         .contentShape(Rectangle())
     }

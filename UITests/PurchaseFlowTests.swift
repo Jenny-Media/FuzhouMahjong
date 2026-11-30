@@ -368,7 +368,11 @@ final class PurchaseFlowTests: XCTestCase {
         }
         capture("language-onboarding-en")
         app.buttons["language-option-es"].tap()
+        XCTAssertEqual(app.staticTexts["language-preview"].label,
+                       "Los menús, las reglas y la puntuación aparecerán en el idioma que elijas.")
+        XCTAssertTrue(app.staticTexts["Choose Your Language"].exists)
         XCTAssertEqual(app.buttons["language-confirm"].label, "Continue")
+        capture("language-onboarding-spanish-preview")
         app.buttons["language-confirm"].tap()
         XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2 manos más"))

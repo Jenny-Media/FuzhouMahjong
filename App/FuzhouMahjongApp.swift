@@ -54,8 +54,10 @@ private struct HomeView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(GameLanguagePreference.self) private var language
     @AppStorage("table.tileStyle") private var storedTileMaterial = TileMaterialStyle.automatic.rawValue
     @AppStorage("table.tileFaceStyle") private var tileFaceStyle = TileFaceStyle.photoMatched
+    @AppStorage(TileLabels.storageKey) private var tileLabels = TileLabels.automatic
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
     @AppStorage("solo.ruleset") private var ruleset = FuzhouRuleset.pureSuit
     @AppStorage("solo.customRulesetID") private var customRulesetID = ""
@@ -148,6 +150,7 @@ private struct HomeView: View {
         .environment(\.boardStyle, boardStyle.resolved(for: colorScheme))
         .environment(\.tileMaterial, TileMaterialStyle(storedValue: storedTileMaterial).resolved(for: colorScheme))
         .environment(\.tileFaceStyle, tileFaceStyle)
+        .environment(\.showsTileLabels, tileLabels.isVisible(for: language.activeLanguage))
         .tint(TeaTheme.brass)
         .foregroundStyle(TeaTheme.ink)
         .task {
@@ -467,6 +470,7 @@ struct SettingsView: View {
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
     @AppStorage("table.tileStyle") private var storedTileMaterial = TileMaterialStyle.automatic.rawValue
     @AppStorage("table.tileFaceStyle") private var tileFaceStyle = TileFaceStyle.photoMatched
+    @AppStorage(TileLabels.storageKey) private var tileLabels = TileLabels.automatic
     private enum Sheet: Identifiable {
         case language, nickname
         var id: Self { self }
@@ -513,7 +517,7 @@ struct SettingsView: View {
                 .listRowBackground(TeaTheme.surface)
                 AppearanceSettings(appearance: $appearance, boardStyle: $boardStyle,
                                    tileMaterial: tileMaterial, tileFaceStyle: $tileFaceStyle,
-                                   hapticsEnabled: hapticsEnabled)
+                                   tileLabels: $tileLabels, hapticsEnabled: hapticsEnabled)
 
                 Section("操作反馈") {
                     Toggle("触感", isOn: $hapticsEnabled)
