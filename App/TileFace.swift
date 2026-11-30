@@ -138,10 +138,6 @@ struct TileFace: View {
             let labelSize = min(12, max(7, width * 0.29))
             let labelHeight = width < 20 ? 7 : ceil(labelSize * 1.12)
             let labelMargin = min(3, max(0.75, width * 0.055))
-            // Use the atlases' transparent top margin to keep compact markings as large as possible.
-            let transparentTop: CGFloat = 0.08
-            let labelInset = label == nil && !showsDiamond ? 0
-                : max(0, (labelHeight + labelMargin - height * transparentTop) / (1 - transparentTop))
             // Keep the nested gold and selection outlines within the unprinted margin.
             let selectionWidth = min(tileMaterial == .classic ? 2 : 2.5, width * (gold ? 0.045 : 0.075))
             let goldWidth = min(2, width * (selected ? 0.03 : 0.06))
@@ -153,7 +149,7 @@ struct TileFace: View {
             default: TeaTheme.modernTileSelection
             }
             ZStack {
-                artwork(width: width, labelInset: labelInset)
+                artwork(width: width)
                 if gold && tileMaterial == .classic {
                     shape.fill(TeaTheme.goldShade.opacity(0.46)).blendMode(.multiply)
                 }
@@ -241,18 +237,16 @@ struct TileFace: View {
             .accessibilityHidden(true)
     }
 
-    private func artwork(width: CGFloat, labelInset: CGFloat) -> some View {
-        let markingWidth = width - labelInset * Self.artworkAspectRatio
-        return Image(decorative: tileMaterial.frontArtwork)
+    private func artwork(width: CGFloat) -> some View {
+        Image(decorative: tileMaterial.frontArtwork)
             .resizable()
             .saturation(tileMaterial == .porcelain ? 0.28 : 1)
             .brightness(tileMaterial == .porcelain ? 0.05 : 0)
             .overlay {
-                if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: markingWidth <= 18) {
+                if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: width <= 18) {
                     Image(uiImage: markings)
                         .resizable()
                         .aspectRatio(Self.artworkAspectRatio, contentMode: .fit)
-                        .padding(.top, labelInset)
                         .brightness(tileMaterial.usesLightInk ? 0.52 : 0)
                         .accessibilityHidden(true)
                 }
