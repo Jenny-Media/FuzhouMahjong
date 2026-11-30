@@ -549,6 +549,8 @@ private enum AppearanceSwatch: View, Equatable {
                 .environment(\.tileFaceStyle, face)
             }
         }
+        // Keep the artwork samples identical before and after caching their images.
+        .environment(\.showsTileLabels, false)
         .clipShape(RoundedRectangle(cornerRadius: 9))
         .contentShape(Rectangle())
     }
