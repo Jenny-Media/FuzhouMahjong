@@ -71,7 +71,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.boardStyle) private var board
     @Environment(\.tileMaterial) private var tileMaterial
-
+    @ScaledMetric(relativeTo: .caption) private var minimumVerticalSeatHeader: CGFloat = 32
 
     private let inset: CGFloat = 10
     private let gap: CGFloat = 6
@@ -554,6 +554,15 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 let hasFlowers = player.flowerCount > 0
                 let flowerHeight = hasFlowers ? min(tabletSeating ? 23 : 19, rackHeight * 0.44) : 0
                 let groupHeight = max(0, rackHeight - (hasFlowers ? flowerHeight + 2 : 0))
+                // Use spare header space for wind initials in short side cards and keep the rack size steady.
+                let windTileHeight = ceil(TileFace.minimumLabelWidth / TileFace.artworkAspectRatio)
+                let headerHeight = minimumVerticalSeatHeader + (tabletSeating ? 6 : 0)
+                let extraFlowerHeight: CGFloat = if vertical, hasFlowers,
+                   player.exposedFlowers?.contains(where: { $0.kind.suit == .wind }) == true {
+                    max(0, min(windTileHeight - flowerHeight, height - rackHeight - headerHeight))
+                } else {
+                    0
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     VStack(alignment: .leading, spacing: 2) {
                         if melds.isEmpty {
@@ -579,9 +588,11 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     }
                     .frame(width: meldWidth, height: groupHeight)
                     .transformAnchorPreference(key: TableAnchors.self, value: .bounds) { $0[.player(seat)] = $1 }
-                    if hasFlowers { flowerStrip(player, width: meldWidth, height: flowerHeight) }
+                    if hasFlowers {
+                        flowerStrip(player, width: meldWidth, height: flowerHeight + extraFlowerHeight)
+                    }
                 }
-                .frame(width: meldWidth, height: rackHeight)
+                .frame(width: meldWidth, height: rackHeight + extraFlowerHeight)
             }
             .frame(width: width, height: height)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)

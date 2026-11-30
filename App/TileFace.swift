@@ -118,6 +118,7 @@ extension EnvironmentValues {
 
 struct TileFace: View {
     nonisolated static let artworkAspectRatio: CGFloat = 192.0 / 268.0
+    nonisolated static let minimumLabelWidth: CGFloat = 12
 
     @Environment(\.tileMaterial) private var tileMaterial
     @Environment(\.tileFaceStyle) private var faceStyle
@@ -132,7 +133,7 @@ struct TileFace: View {
             let width = min(geometry.size.width, geometry.size.height * Self.artworkAspectRatio)
             let height = width / Self.artworkAspectRatio
             let shape = RoundedRectangle(cornerRadius: width * 0.13)
-            let label = showsTileLabels && width >= 12 ? kind.faceLabel : nil
+            let label = showsTileLabels && width >= Self.minimumLabelWidth ? kind.faceLabel : nil
             let showsDiamond = showsTileLabels && gold && showsGoldBadge && width >= 20
             let labelSize = min(12, max(7, width * 0.29))
             let labelHeight = width < 20 ? 7 : ceil(labelSize * 1.12)

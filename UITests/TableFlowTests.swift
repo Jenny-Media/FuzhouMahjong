@@ -494,11 +494,11 @@ final class TableFlowTests: XCTestCase {
         let app = try launchSavedMatch(fixture, arguments: [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-appearance.mode", "light", "-table.tileStyle", "porcelain",
+            "-table.boardStyle", "snowWhite", "-table.tileFaceStyle", "photoMatched",
         ], resumeLabel: "Resume Solo Game")
         let rack = element("table-rack", in: app)
         let rackTile = try XCTUnwrap(fixture.table(for: .south).hand.first { $0.kind == TileKind(.characters, 2) })
         let rackTileButton = app.buttons["tile-\(rackTile.id)"]
-        let flowers = element("seat-flowers-\(Seat.north.id)", in: app)
 
         func openTileLabels(in app: XCUIApplication, revealOption name: String) -> XCUIElement {
             XCTAssertTrue(element("table-rack", in: app).waitForExistence(timeout: 5))
@@ -537,13 +537,19 @@ final class TableFlowTests: XCTestCase {
         picker.buttons["Automatic"].tap()
         let preview = element("tile-labels-preview", in: app)
         expectValue(of: preview, in: ["On"], timeout: 10)
+        picker.buttons["On"].tap()
+        XCTAssertTrue(picker.buttons["On"].isSelected)
         closeSettings()
         XCTAssertTrue(rack.waitForExistence(timeout: 5))
-        XCTAssertTrue(rackTileButton.exists && flowers.exists)
+        XCTAssertTrue(rackTileButton.exists)
         let tile = rackTileButton.frame
-        let strip = flowers.frame
         let rankArea = CGRect(x: tile.minX + 2, y: tile.minY + 1, width: tile.width * 0.38, height: 16)
-        let windArea = CGRect(x: strip.minX + 14, y: strip.minY, width: strip.width - 14, height: 10)
+        let windAreas = [Seat.north, .east, .west].map { seat in
+            let flowers = element("seat-flowers-\(seat.id)", in: app)
+            XCTAssertTrue(flowers.exists)
+            let strip = flowers.frame
+            return (seat, CGRect(x: strip.minX + 14, y: strip.minY, width: strip.width - 14, height: 10))
+        }
         let labelsOn = XCUIScreen.main.screenshot()
         capture("tile-labels-rack-on", screenshot: labelsOn)
 
@@ -556,10 +562,12 @@ final class TableFlowTests: XCTestCase {
         capture("tile-labels-rack-off", screenshot: labelsOff)
         XCTAssertGreaterThan(try labelInk(in: rankArea, screenshot: labelsOn)
                              - labelInk(in: rankArea, screenshot: labelsOff), 12,
-                             "Automatic should draw rank ink on the live rack.")
-        XCTAssertGreaterThan(try labelInk(in: windArea, screenshot: labelsOn)
-                             - labelInk(in: windArea, screenshot: labelsOff), 6,
-                             "Automatic should draw wind initials on the compact flower strip.")
+                             "On should draw rank ink on the live rack.")
+        for (seat, area) in windAreas {
+            XCTAssertGreaterThan(try labelInk(in: area, screenshot: labelsOn)
+                                 - labelInk(in: area, screenshot: labelsOff), 6,
+                                 "On should draw wind initials in \(seat)'s flower strip.")
+        }
         app.terminate()
 
         let spanish = try launchSavedMatch(fixture, arguments: [
