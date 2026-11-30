@@ -563,6 +563,12 @@ final class TableFlowTests: XCTestCase {
         XCTAssertGreaterThan(try labelInk(in: rankArea, screenshot: labelsOn)
                              - labelInk(in: rankArea, screenshot: labelsOff), 12,
                              "On should draw rank ink on the live rack.")
+        let artworkArea = CGRect(x: tile.minX + tile.width / 4, y: tile.midY,
+                                 width: tile.width / 2, height: tile.height / 4)
+        let unchangedArtwork = try artworkMatch(in: artworkArea, before: uprightImage(from: labelsOff),
+                                               held: uprightImage(from: labelsOn), window: app.windows.firstMatch.frame)
+        XCTAssertEqual(unchangedArtwork, 1, accuracy: 0.001,
+                       "Changing Tile Labels should keep the original tile markings in place.")
         for (seat, area) in windAreas {
             XCTAssertGreaterThan(try labelInk(in: area, screenshot: labelsOn)
                                  - labelInk(in: area, screenshot: labelsOff), 6,
