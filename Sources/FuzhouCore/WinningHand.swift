@@ -22,11 +22,11 @@ public enum WinningHand {
         let flushSuit = result.patterns.contains(.pureSuit)
             ? singleSuit(in: result.winningHand, melds: melds, gold: joker) : nil
         let kinds = result.winningHand.map(\.kind)
-        let names = result.lines.map(\.name)
-        let sequencesOnly = names.contains(FuzhouScoring.sequenceHandName)
-        let goldPair = result.patterns.contains(.goldenPair) || names.contains(FuzhouScoring.goldenPairName) ||
-            (sequencesOnly && names.contains(FuzhouScoring.threeGoldName))
-        let goldTriplet = names.contains(FuzhouScoring.goldenDragonName)
+        let scoreKinds = result.lines.compactMap(\.kind)
+        let sequencesOnly = scoreKinds.contains(.allSequences)
+        let goldPair = result.patterns.contains(.goldenPair) || scoreKinds.contains(.legacyGoldenPair) ||
+            (sequencesOnly && scoreKinds.contains(.threeGold))
+        let goldTriplet = scoreKinds.contains(.goldenDragon)
         var path: [Pattern]? = []
         if solve(kinds, gold: joker, melds: melds.count, sequencesOnly: sequencesOnly,
                  goldPair: goldPair && !faceValueFlush, goldTriplet: goldTriplet,

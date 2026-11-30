@@ -8,7 +8,7 @@
       "internalID": "51072013-68D1-4217-8012-2B5A856C34B5",
       "localizations": [
         {
-          "description": "14 days of unlimited solo play and nearby hosting. No automatic charge.",
+          "description": "14 days of unlimited solo play and hosting.",
           "displayName": "14-day Trial",
           "locale": "en_US"
         },
@@ -16,6 +16,21 @@
           "description": "14 天内单机不限局数，也可以创建附近牌桌。到期不会自动扣费。",
           "displayName": "14 天免费体验",
           "locale": "zh_Hans"
+        },
+        {
+          "description": "14 días sin límites. Juega solo y crea mesas",
+          "displayName": "Prueba gratuita de 14 días",
+          "locale": "es_MX"
+        },
+        {
+          "description": "14 días sin límites. Juega solo y crea mesas",
+          "displayName": "Prueba gratuita de 14 días",
+          "locale": "es_ES"
+        },
+        {
+          "description": "14 天內單人遊玩不限局數，也能開設附近牌桌。試玩結束後不會自動扣款。",
+          "displayName": "14 天免費試玩",
+          "locale": "zh_Hant"
         }
       ],
       "productID": "media.jenny.FuzhouMahjong.trial14",
@@ -28,7 +43,7 @@
       "internalID": "A3F5ABAF-4C41-4C28-9B6A-B3751C1CFE71",
       "localizations": [
         {
-          "description": "Unlimited solo play and permanent hosting. Guests join free.",
+          "description": "Unlimited solo play and nearby hosting.",
           "displayName": "Lifetime Full Unlock",
           "locale": "en_US"
         },
@@ -36,6 +51,21 @@
           "description": "只需付一次。单机不限局数，也可创建附近牌桌。牌友可以免费加入。",
           "displayName": "永久解锁完整版",
           "locale": "zh_Hans"
+        },
+        {
+          "description": "Sin límites para jugar solo y crear mesas",
+          "displayName": "Desbloqueo permanente",
+          "locale": "es_MX"
+        },
+        {
+          "description": "Sin límites para jugar solo y crear mesas",
+          "displayName": "Desbloqueo permanente",
+          "locale": "es_ES"
+        },
+        {
+          "description": "一次買斷，單人遊玩不限局數，也能開設附近牌桌。牌友可免費加入。",
+          "displayName": "永久解鎖完整版",
+          "locale": "zh_Hant"
         }
       ],
       "productID": "media.jenny.FuzhouMahjong.lifetime",

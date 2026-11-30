@@ -1,6 +1,6 @@
 # 同桌麻将·福州 for iPhone
 
-The native app plays full rounds of Fuzhou Mahjong in Simplified Chinese. The same rules engine powers offline solo play and nearby tables.
+The native app plays full rounds of Fuzhou Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. The same rules engine powers offline solo play and nearby tables.
 
 - For solo play with three computer players, tap **开始新牌局**, choose the rules, then tap **开局**. Use **继续单机** to resume the saved game. Starting over asks for confirmation when it would replace an unfinished game. Solo play saves locally after each move.
 - **附近联机** uses Apple peer-to-peer Wi-Fi. On the host’s phone, tap **创建牌桌**, choose the table rules, then tap **确认创建**. On each guest's phone, tap the table by name, enter its invite code, or use **扫码加入** to scan the host's **分享邀请** QR code. Allow Local Network access when prompted. The host can start with at least one guest, and computer players fill empty seats.
@@ -37,3 +37,28 @@ Open [FuzhouMahjong.xcodeproj](FuzhouMahjong.xcodeproj) in Xcode and choose the 
 For a cruise test, install the app on each iPhone before departure. Enable Airplane Mode, turn Wi-Fi back on, and keep cellular off. Test discovery, a complete hand, and a reconnect with the phones off every Wi-Fi access point. The loopback test exercises the game and network protocol. It cannot reproduce iPhone discovery or the radio behavior on a ship.
 
 [Fuzhou rules reference](https://github.com/EpicOrange/riichi_advanced/blob/main/documentation/fuzhou.md) · [Apple peer-to-peer networking](https://developer.apple.com/documentation/technotes/tn3151-choosing-the-right-networking-api#Peer-to-peer-networking)
+
+## Localization glossary
+
+The app uses Simplified Chinese as its development language and also supports Traditional Chinese, English, and Spanish. The first launch offers all four choices and the device language. The globe on Home and the Language row in Settings reopen the chooser. See the [localization release materials](AppStore/Localization/README.md) for storefront copy, screenshot slots, and review steps.
+
+Use the short calls in table controls and the definitions in the rule guide, gesture practice, and accessibility descriptions. A **hand** (*mano*, 局) runs from the deal to a win or draw. A **match** (*partida*, 场／場) can contain several hands. In Spanish, use *Ganar con la ficha de oro* for the action and *Victoria con la ficha de oro* for the result.
+
+| 简体中文 | 繁體中文 | English | Español | Meaning in this app |
+| --- | --- | --- | --- | --- |
+| 吃 | 吃 | Chow | Chow | Take the previous player's discard to make three consecutive tiles in one suit. |
+| 碰 | 碰 | Pung | Pung | Take a discard to complete a set of three identical tiles. |
+| 杠 | 槓 | Kong | Kong | Make a set of four identical tiles, then draw a replacement. The app distinguishes open, added, and concealed kongs. |
+| 补花 | 補花 | Replace flowers | Reponer flores | Set the bonus tile aside and draw its replacement. Under standard setup, winds and dragons are also replaced as flowers. |
+| 开金 | 開金 | Reveal the gold tile | Revelar la ficha de oro | Turn over the tile that sets the gold for this hand. The matching tiles may be wild when completing a hand. |
+| 抢金 | 搶金 | Rob the Gold | Ganar con la ficha de oro | Use the revealed tile at face value to complete the opening hand. The dealer must first swap out a tile. A non-dealer takes the revealed tile directly. |
+| 三金倒 | 三金倒 | Three Golds | Tres fichas de oro | In current rules, holding all three gold tiles on your own draw wins the hand. The legacy save preset requires a complete hand. |
+| 金雀（金对） | 金雀（金對） | Gold Pair | Pareja de oro | Complete the hand using two gold tiles as the pair. |
+| 清一色 | 清一色 | Pure Suit | Un solo palo | Complete five sets and the pair in one suit. The rules determine whether the bonus applies and how gold tiles count. |
+| 自摸 | 自摸 | Self-drawn Win | Victoria con ficha propia | Win on a tile you drew. |
+| 接炮胡 | 接炮胡 | Win by Discard | Victoria con descarte | Win with another player's discard. The selected rules determine who pays. |
+| 流局 | 流局 | Draw | Empate | The hand ends without a winner. |
+
+For a Rob the Gold example, show a hand with four complete sets, a pair, and 3–4 dots. When 2 dots is revealed, the non-dealer can take it to complete the last sequence. Give the dealer the same tiles plus one spare and show that spare leaving the hand. The app resolves competing opening claims from the dealer onward. QQ Game's rulebook gives a non-dealer priority over an ordinary dealer claim. [App opening rules](Sources/FuzhouCore/FuzhouMatch.swift) · [QQ Game's rules](https://qqgame.qq.com/app/gamedetail_152.shtml)
+
+Cross-check local rule names and tile vocabulary with the Fuzhou dialect guide. The 2007 Fuzhou tournament report records **老三样** as **抢金、三金倒、金雀**, the same three special bonuses in the app's preset with the Pure Suit bonus turned off. [Fuzhou dialect guide](https://resource.zingzeu.org/kb/word-lists/mahjong) · [Tournament report](https://news.sina.com.cn/s/2007-12-08/021313040540s.shtml) · [Spanish mahjong terminology](https://mahjong-europe.org/portal/images/docs/GreenBookTranslatedintoSpanishbyIvanMaestreRos.pdf)

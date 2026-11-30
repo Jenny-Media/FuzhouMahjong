@@ -11,12 +11,14 @@ struct MatchResults: View {
     var advanceDetail: String? = nil
     var returnToTable: () -> Void
     var next: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var waitMessage: String {
         if paused {
-            return canAdvance ? "等待牌友重新连接，可返回牌桌查看座位。" : "牌桌已暂停，等待恢复连接。"
+            return canAdvance ? localizedString("等待牌友重新连接，可返回牌桌查看座位。")
+                : localizedString("牌桌已暂停，等待恢复连接。")
         }
-        return table.matchFinished ? "等待房主开新一场" : "等待房主开下一局"
+        return table.matchFinished ? localizedString("等待房主开新一场") : localizedString("等待房主开下一局")
     }
 
     var body: some View {
@@ -24,13 +26,16 @@ struct MatchResults: View {
             VStack(spacing: 16) {
                 if let winner = result.winner {
                     let name = displayName(winner, viewer: table.viewer, names: names)
-                    let payment = result.source.map {
-                        "\(displayName($0, viewer: table.viewer, names: names))付 \(result.points) 分"
-                    } ?? "其余三家各付 \(result.points) 分"
-                    banner("\(name) · \(result.winTitle)", value: "\(signed(result.delta(for: table.viewer))) 分",
+                    let payment = result.source.map { payer in
+                        if payer == table.viewer { return localizedString("你付 \(result.points) 分") }
+                        return localizedString("\(displayName(payer, viewer: table.viewer, names: names))付 \(result.points) 分")
+                    } ?? localizedString("其余三家各付 \(result.points) 分")
+                    banner(localizedString("\(name) · \(result.winTitle)"),
+                           value: localizedString("\(signed(result.delta(for: table.viewer))) 分"),
                            valueLabel: "你的积分变化", detail: payment)
                 } else {
-                    banner("本局无人胡牌", value: "流局", detail: "四家积分不变")
+                    banner(localizedString("本局无人胡牌"), value: localizedString("流局"),
+                           detail: localizedString("四家积分不变"))
                 }
 
                 if let hands = table.settledHands {
@@ -48,9 +53,9 @@ struct MatchResults: View {
                     winningTiles(for: winner)
                     scoreGroup("每份得分") {
                         ForEach(result.lines) { line in
-                            scoreRow(line.name, amount: "\(line.points)")
+                            scoreRow(line.localizedTitle, amount: line.points.formatted(.number.locale(GameLanguagePreference.shared.locale)))
                         }
-                        scoreRow("每份合计", amount: "\(result.points)", emphasized: true)
+                        scoreRow(localizedString("每份合计"), amount: result.points.formatted(.number.locale(GameLanguagePreference.shared.locale)), emphasized: true)
                             .accessibilityIdentifier("score-total")
                     }
                 }
@@ -58,7 +63,7 @@ struct MatchResults: View {
                 scoreGroup("本局积分变化") {
                     ForEach(Seat.allCases) { seat in
                         let delta = result.delta(for: seat)
-                        scoreRow("\(table.wind(for: seat).wind) · \(displayName(seat, viewer: table.viewer, names: names))",
+                        scoreRow(localizedString("\(table.wind(for: seat).localizedWindName) · \(displayName(seat, viewer: table.viewer, names: names))"),
                                  amount: signed(delta), color: delta == 0 ? TeaTheme.muted : delta > 0 ? TeaTheme.gain : TeaTheme.loss)
                     }
                 }
@@ -76,13 +81,15 @@ struct MatchResults: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 6) {
                 if let advanceDetail { Text(advanceDetail).font(.caption).foregroundStyle(TeaTheme.muted) }
-                HStack(spacing: 8) {
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
                     Button("返回牌桌", action: returnToTable)
                         .buttonStyle(TeaButtonStyle(prominent: false))
                         .accessibilityIdentifier("return-to-table")
                     if canAdvance && !paused {
                         Button(action: next) {
-                            Text(advanceTitle ?? (table.matchFinished ? "新开一场" : "下一局")).frame(maxWidth: .infinity)
+                            let nextLabel = table.matchFinished ? localizedString("新开一场") : localizedString("下一局")
+                            Text(advanceTitle ?? nextLabel).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(TeaButtonStyle())
                         .accessibilityIdentifier("next-hand")
@@ -108,7 +115,7 @@ struct MatchResults: View {
         }
     }
 
-    private func banner(_ title: String, value: String, valueLabel: String? = nil, detail: String) -> some View {
+    private func banner(_ title: String, value: String, valueLabel: LocalizedStringKey? = nil, detail: String) -> some View {
         VStack(spacing: 6) {
             Text(title).font(.subheadline.weight(.semibold))
             if let valueLabel { Text(valueLabel).font(.caption).foregroundStyle(TeaTheme.feltInk) }
@@ -124,7 +131,7 @@ struct MatchResults: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func scoreGroup<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+    private func scoreGroup<Rows: View>(_ title: LocalizedStringKey, @ViewBuilder rows: () -> Rows) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title).font(.subheadline.weight(.semibold))
                 .foregroundStyle(TeaTheme.brass)
@@ -138,15 +145,68 @@ struct MatchResults: View {
     private func scoreRow(_ label: String, amount: String, color: Color = TeaTheme.ink,
                           emphasized: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(label)
+            Text(label).fixedSize(horizontal: false, vertical: true)
             Spacer()
             Text(amount)
                 .monospacedDigit()
+                .fixedSize(horizontal: true, vertical: false)
                 .foregroundStyle(color)
         }
         .font(.subheadline.weight(emphasized ? .semibold : .regular))
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+    }
+}
+
+@MainActor
+private extension RoundResult.Line {
+    var localizedTitle: String {
+        switch kind {
+        case .base:
+            localizedString(.init("score.base", defaultValue: "基础分", table: "Score"))
+        case .flowers(let count):
+            localizedString(.init("score.flowers", defaultValue: "花牌（\(count) 张）", table: "Score"))
+        case .openKong:
+            localizedString(.init("score.openKong", defaultValue: "明杠", table: "Score"))
+        case .concealedKong:
+            localizedString(.init("score.concealedKong", defaultValue: "暗杠", table: "Score"))
+        case .dealerStreak:
+            localizedString(.init("score.dealerStreak", defaultValue: "连庄", table: "Score"))
+        case .fullBloom(let count):
+            localizedString(.init("score.fullBloom", defaultValue: "满花（\(count) 组）", table: "Score"))
+        case .goldTiles(let count):
+            localizedString(.init("score.goldTiles", defaultValue: "金牌（\(count) 张）", table: "Score"))
+        case .robGold: WinPattern.robGold.localizedTitle
+        case .threeGold: WinPattern.threeGold.localizedTitle
+        case .goldenPair: WinPattern.goldenPair.localizedTitle
+        case .pureSuit: WinPattern.pureSuit.localizedTitle
+        case .singleFlower:
+            localizedString(.init("score.singleFlower", defaultValue: "独花", table: "Score"))
+        case .legacyGoldenPair:
+            localizedString(.init("score.legacyGoldenPair", defaultValue: "金对", table: "Score"))
+        case .goldenDragon:
+            localizedString(.init("score.goldenDragon", defaultValue: "金龙", table: "Score"))
+        case .allSequences:
+            localizedString(.init("score.allSequences", defaultValue: "平胡", table: "Score"))
+        case .heavenlyWin:
+            localizedString(.init("score.heavenlyWin", defaultValue: "天胡", table: "Score"))
+        case .earthlyWin:
+            localizedString(.init("score.earthlyWin", defaultValue: "地胡", table: "Score"))
+        case nil:
+            name
+        }
+    }
+}
+
+@MainActor
+extension WinPattern {
+    var localizedTitle: String {
+        switch self {
+        case .robGold: localizedString(.init("score.robGold", defaultValue: "抢金", table: "Score"))
+        case .threeGold: localizedString(.init("score.threeGold", defaultValue: "三金倒", table: "Score"))
+        case .goldenPair: localizedString(.init("score.goldenPair", defaultValue: "金雀（金对）", table: "Score"))
+        case .pureSuit: localizedString(.init("score.pureSuit", defaultValue: "清一色", table: "Score"))
+        }
     }
 }
 
@@ -170,8 +230,8 @@ private struct SettledHandsReview: View {
             VStack(alignment: .leading, spacing: 16) {
                 Picker("座位", selection: $seat) {
                     ForEach(Seat.allCases) { seat in
-                        Text(table.wind(for: seat).wind)
-                            .accessibilityLabel("\(table.wind(for: seat).wind)风，\(displayName(seat, viewer: table.viewer, names: names))")
+                        Text(table.wind(for: seat).localizedWindAbbreviation)
+                            .accessibilityLabel("\(table.wind(for: seat).localizedWindName)风，\(displayName(seat, viewer: table.viewer, names: names))")
                             .tag(seat)
                     }
                 }
@@ -179,7 +239,7 @@ private struct SettledHandsReview: View {
                 .accessibilityIdentifier("settled-seat-picker")
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("\(table.wind(for: seat).wind)风 · \(displayName(seat, viewer: table.viewer, names: names))")
+                    Text("\(table.wind(for: seat).localizedWindName)风 · \(displayName(seat, viewer: table.viewer, names: names))")
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settled-seat-name")
@@ -226,17 +286,19 @@ private struct SettledHandsReview: View {
                 TileFace(kind: tile.kind, gold: gold, selected: winning)
                     .frame(width: 36, height: 36 / TileFace.artworkAspectRatio)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(tile.kind.spokenName)\(gold ? "，金牌" : "")\(winning ? "，胡牌" : "")")
+                    .accessibilityLabel(winning ? localizedString("\(tile.kind.accessibilityName(isGold: gold))，胡牌")
+                                        : tile.kind.accessibilityName(isGold: gold))
             }
         }
         .accessibilityElement(children: .contain)
     }
 }
 
+@MainActor
 private func signed(_ delta: Int) -> String {
-    if delta > 0 { return "+\(delta)" }
-    if delta < 0 { return "−\(-delta)" }
-    return "0"
+    if delta > 0 { return "+\(delta.formatted(.number.locale(GameLanguagePreference.shared.locale)))" }
+    if delta < 0 { return "−\(delta.magnitude.formatted(.number.locale(GameLanguagePreference.shared.locale)))" }
+    return delta.formatted(.number.locale(GameLanguagePreference.shared.locale))
 }
 
 struct WinningHandReveal<SeatDetails: View>: View {
@@ -323,7 +385,7 @@ private struct WinningGroups: View {
         let labels = result.patterns.filter { $0 != .robGold && $0 != .threeGold }
         VStack(alignment: boardSize == nil ? .leading : .center, spacing: 5) {
             if !labels.isEmpty {
-                Text(labels.map(\.title).joined(separator: " · "))
+                Text(labels.map(\.localizedTitle).joined(separator: " · "))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(accent)
                     .accessibilityIdentifier("winning-patterns")
@@ -350,12 +412,12 @@ private struct WinningGroups: View {
             let gap: CGFloat = 4
             let compact = boardSize != nil
             let wideReveal = (boardSize?.width ?? 0) >= 300
-            let labelWidth: CGFloat = typeSize.isAccessibilitySize && (wideReveal || !compact) ? 56 : compact ? 25 : 32
+            let labelWidth: CGFloat = typeSize.isAccessibilitySize && wideReveal ? 56 : 25
             let minimum: CGFloat = wideReveal ? (typeSize.isAccessibilitySize ? 230 : 150) : 90
             let columns = boardSize.map { max(1, Int(($0.width + gap) / (minimum + gap))) } ?? 1
             let cardWidth = boardSize.map { ($0.width + gap) / CGFloat(columns) - gap } ?? 152
             let largest = CGFloat(groups.map { $0.members.count }.max() ?? 4)
-            let roomForTiles = cardWidth - labelWidth - 11 - 2 * (largest - 1)
+            let roomForTiles = cardWidth - (compact ? labelWidth : 0) - 11 - 2 * (largest - 1)
             let heightLimit = boardSize.map { boardTileWidth(height: $0.height, groups: groups, columns: columns, gap: gap) }
             let maximumTileWidth: CGFloat = wideReveal ? 44 : compact ? 26 : 29
             let heightBasedWidth = typeSize.isAccessibilitySize && wideReveal ? maximumTileWidth : heightLimit ?? 29
@@ -404,17 +466,18 @@ private struct WinningGroups: View {
     private func groupCard(_ group: WinningHand.Group, tileWidth: CGFloat, labelWidth: CGFloat, compact: Bool) -> some View {
         let completesHand = group.members.contains { $0.id == result.winningTile?.id }
         let replacements = group.members.compactMap { member in
-            member.represents.map { "\(member.tile.kind.spokenName)当\($0.spokenName)" }
+            member.represents.map { localizedString("\(member.tile.kind.spokenName)当\($0.spokenName)") }
         }
         let shape = RoundedRectangle(cornerRadius: 5)
+        let layout = compact ? AnyLayout(HStackLayout(spacing: 3)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
         return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 3) {
-                Text(group.kind.label)
+            layout {
+                Text(compact ? group.kind.compactLabel : group.kind.label)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(completesHand ? accent : ink)
-                    .lineLimit(1)
+                    .lineLimit(compact ? 1 : nil)
                     .minimumScaleFactor(0.7)
-                    .frame(width: labelWidth, alignment: .leading)
+                    .frame(width: compact ? labelWidth : nil, alignment: .leading)
                     .accessibilityHidden(true)
                 HStack(spacing: 2) {
                     ForEach(group.members) { member in
@@ -442,11 +505,14 @@ private struct WinningGroups: View {
     private func revealedTile(_ tile: Tile, represents: TileKind?, width: CGFloat, compact: Bool) -> some View {
         let winning = tile.id == result.winningTile?.id
         let gold = table.isGold(tile)
+        let tileName = tile.kind.accessibilityName(isGold: gold)
+        let role = winning ? localizedString("用这张牌胡牌，\(tileName)") : tileName
+        let spokenLabel = represents.map { localizedString("\(role)，当作\($0.spokenName)") } ?? role
         return TileFace(kind: tile.kind, gold: gold, selected: winning)
             .frame(width: width, height: width / TileFace.artworkAspectRatio)
             .overlay(alignment: .bottomTrailing) {
                 if winning {
-                    Text(compact ? "胡" : "胡牌")
+                    Text(localizedString(.init("winningTile.badge", defaultValue: "胡")))
                         .font(.system(size: compact ? 8 : 9, weight: .bold))
                         .foregroundStyle(accentInk)
                         .padding(.horizontal, 2)
@@ -454,7 +520,7 @@ private struct WinningGroups: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(winning ? "用这张牌胡牌，" : "")\(tile.kind.spokenName)\(gold ? "，金牌" : "")\(represents.map { "，当作\($0.spokenName)" } ?? "")")
+            .accessibilityLabel(spokenLabel)
             .accessibilityIdentifier(winning ? "revealed-winning-tile" : "revealed-tile-\(tile.id)")
     }
 }
@@ -469,29 +535,41 @@ private extension WinningHand.Group {
     }
 }
 
+@MainActor
 private extension WinningHand.Group.Kind {
     var label: String {
         switch self {
-        case .pair: "将牌"
-        case .sequence: "顺子"
-        case .triplet: "刻子"
+        case .pair: localizedString("将牌")
+        case .sequence: localizedString("顺子")
+        case .triplet: localizedString("刻子")
         case .meld(let kind): kind.label
+        }
+    }
+
+    var compactLabel: String {
+        switch self {
+        case .pair: label
+        case .sequence: localizedString(.init("winningGroup.sequence.short", defaultValue: "顺子"))
+        case .triplet: localizedString(.init("winningGroup.triplet.short", defaultValue: "刻子"))
+        case .meld(let kind): kind.actionLabel
         }
     }
 }
 
+@MainActor
 extension RoundResult {
     var winTitle: String {
-        patterns.contains(.threeGold) ? WinPattern.threeGold.title : kind?.label ?? "胡"
+        patterns.contains(.threeGold) ? WinPattern.threeGold.localizedTitle : kind?.label ?? localizedString("胡")
     }
 }
 
+@MainActor
 extension WinKind {
     var label: String {
         switch self {
-        case .selfDraw: "自摸"
-        case .discard: "接炮胡"
-        case .robGold: "抢金"
+        case .selfDraw: localizedString("自摸")
+        case .discard: localizedString("接炮胡")
+        case .robGold: WinPattern.robGold.localizedTitle
         }
     }
 }

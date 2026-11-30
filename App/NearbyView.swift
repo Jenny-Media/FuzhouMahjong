@@ -10,6 +10,7 @@ struct NearbyView: View {
     let session: NearbySession
     @Environment(GameAccess.self) private var access
     @Environment(RulesetLibrary.self) private var rulesetLibrary
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var purchaseReason: AccessReason?
 
     @AppStorage(NearbyNickname.storageKey) private var nickname = ""
@@ -24,7 +25,9 @@ struct NearbyView: View {
     @State private var confirmsLeave = false
     @State private var inviteCode = ""
     @FocusState private var enteringInviteCode: Bool
-    private let handReviewVersionRequirement = "公开手牌的牌桌只接受支持此功能的版本。"
+    private var handReviewVersionRequirement: String {
+        localizedString("公开手牌的牌桌只接受支持此功能的版本。")
+    }
 
     var body: some View {
         Group {
@@ -53,8 +56,11 @@ struct NearbyView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 if let issue = session.seatStorageIssue {
-                    HStack {
-                        Text(issue).font(.subheadline)
+                    let layout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    layout {
+                        Text(issue.message).font(.subheadline)
                         Button("重试") { session.retrySeatStorage() }
                     }
                     .padding(8)
@@ -156,7 +162,7 @@ struct NearbyView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(session.isInRoom
-                         ? (session.isHost ? "你的牌桌" : "\(session.roomName ?? "牌友")的牌桌")
+                         ? (session.isHost ? "你的牌桌" : "\(session.roomName ?? NearbyNickname.fallbackName)的牌桌")
                          : "与牌友同桌")
                         .font(TeaTheme.display)
                         .accessibilityAddTraits(.isHeader)
@@ -169,8 +175,8 @@ struct NearbyView: View {
                 .modifier(Felt(inlaid: true))
 
                 if let notice = session.notice {
-                    Text(notice).font(.subheadline).foregroundStyle(TeaTheme.muted)
-                    if notice.contains("权限") || notice.contains("访问") {
+                    Text(notice.message).font(.subheadline).foregroundStyle(TeaTheme.muted)
+                    if notice.offersLocalNetworkSettings {
                         Button("打开设置") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
@@ -275,7 +281,10 @@ struct NearbyView: View {
                     }
                     .buttonStyle(TeaButtonStyle(prominent: false))
                 }
-                HStack {
+                let codeLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                codeLayout {
                     TextField("4 位邀请码", text: $inviteCode)
                         .focused($enteringInviteCode)
                         .onChange(of: enteringInviteCode) { if enteringInviteCode { session.beginLobbyChoice() } }
@@ -284,6 +293,7 @@ struct NearbyView: View {
                         .padding(.horizontal, 10)
                         .frame(minHeight: TeaTheme.hitTarget)
                         .background(TeaTheme.canvas, in: RoundedRectangle(cornerRadius: 10))
+                        .accessibilityIdentifier("nearby-invite-code")
                     Button("加入") {
                         if let room = inviteRoom { session.join(room, name: nickname) }
                     }
@@ -336,18 +346,20 @@ struct NearbyView: View {
     private var roster: some View {
         Group {
             if let update = session.update {
+                let revealsHands = update.revealsSettledHands == true
+                let handReviewStatus = revealsHands ? localizedString(.init("setting.on", defaultValue: "开启"))
+                    : localizedString(.init("setting.off", defaultValue: "关闭"))
                 Label("玩法 · \(update.houseRules?.name ?? update.ruleset.title)", systemImage: "list.bullet.rectangle")
                     .font(.subheadline.weight(.semibold))
                     .accessibilityIdentifier("room-ruleset")
                 RulesetDetailsButton(ruleset: update.ruleset, houseRules: update.houseRules,
                                      resetsStreakOnPassingDraw: update.resetsStreakOnPassingDraw)
-                Label("结算后公开四家手牌 · \(update.revealsSettledHands == true ? "开启" : "关闭")",
+                Label("结算后公开四家手牌 · \(handReviewStatus)",
                       systemImage: "rectangle.on.rectangle")
                     .font(.subheadline)
                     .accessibilityIdentifier("room-reveal-hands-rule")
-                Text(update.revealsSettledHands == true
-                     ? handReviewVersionRequirement
-                     : "旧版玩家在结算前可能看不到别人的暗杠。建议同桌都更新到最新版。")
+                Text(revealsHands ? handReviewVersionRequirement
+                     : localizedString("旧版玩家在结算前可能看不到别人的暗杠。建议同桌都更新到最新版。"))
                     .font(.footnote).foregroundStyle(TeaTheme.muted)
                     .accessibilityIdentifier("room-version-note")
             }
@@ -387,10 +399,55 @@ struct NearbyView: View {
     }
 }
 
+@MainActor
+private extension NearbySession.Notice {
+    var message: String {
+        switch self {
+        case .discoveryWaiting: localizedString("请确认 Wi-Fi 已开启，并在设置中允许本地网络访问。")
+        case .discoveryFailed: localizedString("无法查找附近牌桌。请检查 Wi-Fi 和本地网络权限。")
+        case .hostingLocked: localizedString("开启免费体验或解锁完整版后，可以创建牌桌。加入牌友的牌桌免费。")
+        case .hostUnverified: localizedString("无法确认原来的房主，请向房主确认牌桌。")
+        case .joining: localizedString("正在加入牌桌…")
+        case .searchingForInvite: localizedString("正在查找牌友邀请你加入的牌桌…")
+        case .invitedRoomUnavailable: localizedString("没找到这张牌桌。请打开 Wi-Fi，并确认房主在附近，牌桌还没关闭。")
+        case .startLocked: localizedString("当前无法开局。解锁完整版后可以继续做房主。")
+        case .leaveUnconfirmed: localizedString("未收到房主的离桌确认。可返回上次牌桌查看座位。")
+        case .hostingWaiting: localizedString("请确认 Wi-Fi 已开启，并允许本地网络访问。")
+        case .hostingFailed: localizedString("无法创建牌桌。请在设置中检查本地网络访问权限。")
+        case .roomUnreachable: localizedString("连不上这张牌桌。请在列表中重新选择。")
+        case .seatReleased: localizedString("原来的座位已释放。请让房主新建牌桌后再邀请你。")
+        case .roomFullOrStarted: localizedString("牌桌已满或对局已开始。")
+        case .hostClosed: localizedString("房主已结束牌桌。")
+        case .joinFailed: localizedString("没能加入牌桌。请检查 Wi-Fi，再试一次。")
+        }
+    }
+
+    var offersLocalNetworkSettings: Bool {
+        switch self {
+        case .discoveryWaiting, .discoveryFailed, .hostingWaiting, .hostingFailed: true
+        default: false
+        }
+    }
+}
+
+@MainActor
+private extension NearbySession.SeatStorageIssue {
+    var message: String {
+        switch self {
+        case .readFailed: localizedString("暂时无法读取已保存的座位。请重试后再加入牌桌。")
+        case .clearFailed: localizedString("未能清除上次的座位记录。")
+        case .saveFailed: localizedString("未能保存座位记录。")
+        }
+    }
+}
+
+@MainActor
 enum NearbyNickname {
     static let storageKey = "nearby.nickname"
     static var storedName: String { UserDefaults.standard.string(forKey: storageKey) ?? "" }
-    private static let simpleNames = [
+    static var fallbackName: String { localizedString("牌友") }
+
+    private static let simplifiedNames = [
         "安", "宝", "彬", "晨", "川", "春", "丹", "冬", "东", "芳", "菲", "飞", "峰", "福", "海", "禾",
         "红", "华", "欢", "杰", "晶", "静", "凯", "康", "兰", "岚", "乐", "林", "琳", "龙", "梅", "米",
         "明", "敏", "楠", "宁", "鹏", "平", "萍", "青", "晴", "秋", "蓉", "荣", "松", "涛", "桃", "田",
@@ -400,17 +457,54 @@ enum NearbyNickname {
         "米米", "明明", "宁宁", "妞妞", "平平", "青青", "晴晴", "双双", "甜甜", "星星", "圆圆", "云云",
     ]
 
-    static let familyTitles = [
+    private static let simplifiedFamily = [
         "哥哥", "姐姐", "弟弟", "妹妹", "爸爸", "妈妈", "爷爷", "奶奶", "外公", "外婆", "姥爷", "姥姥",
         "伯伯", "伯母", "叔叔", "婶婶", "阿姨", "姨妈", "姨父", "舅舅", "舅妈", "姑姑", "姑父", "姑妈",
         "表哥", "表姐", "表弟", "表妹", "堂哥", "堂姐", "堂弟", "堂妹",
     ]
-    private static let defaultNames = simpleNames + familyTitles
+    private static let traditionalNames = [
+        "阿安", "阿寶", "阿晨", "阿東", "阿華", "阿傑", "阿凱", "阿蘭", "阿樂", "阿龍", "阿梅", "阿寧",
+        "阿晴", "阿榮", "阿文", "阿陽", "阿雲", "小彬", "小春", "小芳", "小飛", "小玲", "小敏", "小雪",
+        "安安", "朵朵", "佳佳", "樂樂", "米米", "妞妞", "青青", "甜甜", "星星", "圓圓",
+    ]
+    private static let traditionalFamily = [
+        "哥哥", "姊姊", "弟弟", "妹妹", "爸爸", "媽媽", "爺爺", "奶奶", "外公", "外婆",
+        "伯伯", "伯母", "叔叔", "嬸嬸", "阿姨", "姨丈", "舅舅", "舅媽", "姑姑", "姑丈",
+        "表哥", "表姊", "表弟", "表妹", "堂哥", "堂姊", "堂弟", "堂妹",
+    ]
+    private static let englishNames = [
+        "Alex", "Ari", "Ash", "Casey", "Charlie", "Dani", "Ellie", "Finn", "Frankie", "Jamie", "Jules", "Kai",
+        "Leo", "Max", "Mia", "Nico", "Quinn", "Remy", "Riley", "Robin", "Sam", "Sasha", "Scout", "Theo", "Zoe",
+    ]
+    private static let spanishNames = [
+        "Ale", "Ana", "Beto", "Cami", "Cata", "Dani", "Fede", "Gabi", "Isa", "Javi", "Juan", "Leo",
+        "Lola", "Luci", "Lupe", "Luz", "Majo", "Mati", "Nico", "Paco", "Rafa", "Santi", "Sofi", "Tere", "Vale",
+    ]
+
+    private static var simpleNames: [String] {
+        switch GameLanguagePreference.shared.activeLanguage {
+        case .traditionalChinese: traditionalNames
+        case .english: englishNames
+        case .spanish: spanishNames
+        case .simplifiedChinese, .device: simplifiedNames
+        }
+    }
+
+    static var familyTitles: [String] {
+        switch GameLanguagePreference.shared.activeLanguage {
+        case .traditionalChinese: traditionalFamily
+        case .english: ["Mom", "Dad", "Grandma", "Grandpa", "Nana", "Papa", "Sis", "Bro", "Auntie", "Uncle", "Cousin"]
+        case .spanish: ["Mamá", "Papá", "Abuela", "Abuelo", "Abue", "Hermana", "Hermano", "Tía", "Tío", "Prima", "Primo"]
+        case .simplifiedChinese, .device: simplifiedFamily
+        }
+    }
 
     static func prepareStoredName(in defaults: UserDefaults = .standard) {
         let stored = defaults.string(forKey: storageKey) ?? ""
         guard NearbyMatch.normalizedName(stored, fallback: "").isEmpty else { return }
-        defaults.set(defaultNames[Int.random(in: defaultNames.indices)], forKey: storageKey)
+        if let suggestion = (simpleNames + familyTitles).randomElement() {
+            defaults.set(suggestion, forKey: storageKey)
+        }
     }
 
     static func randomSuggestions(excluding excluded: Set<String>) -> [String] {
@@ -423,7 +517,7 @@ struct NearbyNicknameButton: View {
     let edit: () -> Void
 
     var body: some View {
-        let displayName = NearbyMatch.normalizedName(nickname)
+        let displayName = NearbyMatch.normalizedName(nickname, fallback: NearbyNickname.fallbackName)
         Button(action: edit) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -454,7 +548,7 @@ struct NearbyNicknameEditor: View {
     @State private var draft: String
     @State private var suggestions: [String] = []
     @FocusState private var editing: Bool
-    @ScaledMetric(relativeTo: .body) private var nameWidth: CGFloat = 76
+    @ScaledMetric(relativeTo: .body) private var nameWidth: CGFloat = 86
 
     init(nickname: Binding<String>) {
         _nickname = nickname
@@ -526,6 +620,8 @@ struct NearbyNicknameEditor: View {
                     Text(name)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(TeaTheme.ink)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 6)
                         .frame(maxWidth: .infinity, minHeight: TeaTheme.hitTarget)
                         .teaPanel(corner: 8, emphasized: selected)

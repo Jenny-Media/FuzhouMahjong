@@ -122,9 +122,78 @@ public enum WinPattern: String, Codable, Identifiable, Sendable {
 
 public struct RoundResult: Equatable, Codable, Sendable {
     public struct Line: Equatable, Codable, Identifiable, Sendable {
+        public enum Kind: Equatable, Sendable {
+            case base, flowers(Int), openKong, concealedKong, dealerStreak, fullBloom(Int), goldTiles(Int)
+            case robGold, threeGold, goldenPair, pureSuit
+            case singleFlower, legacyGoldenPair, goldenDragon, allSequences, heavenlyWin, earthlyWin
+
+            fileprivate var savedName: String {
+                switch self {
+                case .base: "基础分"
+                case .flowers(let count): "花牌（\(count) 张）"
+                case .openKong: "明杠"
+                case .concealedKong: "暗杠"
+                case .dealerStreak: "连庄"
+                case .fullBloom(let count): "满花（\(count) 组）"
+                case .goldTiles(let count): "金牌（\(count) 张）"
+                case .robGold: WinPattern.robGold.title
+                case .threeGold: WinPattern.threeGold.title
+                case .goldenPair: WinPattern.goldenPair.title
+                case .pureSuit: WinPattern.pureSuit.title
+                case .singleFlower: "独花"
+                case .legacyGoldenPair: "金对"
+                case .goldenDragon: "金龙"
+                case .allSequences: "平胡"
+                case .heavenlyWin: "天胡"
+                case .earthlyWin: "地胡"
+                }
+            }
+
+            private static let fixedKindsBySavedName: [String: Self] = {
+                let kinds: [Self] = [.base, .openKong, .concealedKong, .dealerStreak, .robGold, .threeGold,
+                                     .goldenPair, .pureSuit, .singleFlower, .legacyGoldenPair, .goldenDragon,
+                                     .allSequences, .heavenlyWin, .earthlyWin]
+                return Dictionary(uniqueKeysWithValues: kinds.map { ($0.savedName, $0) })
+            }()
+
+            fileprivate init?(savedName: String) {
+                if let kind = Self.fixedKindsBySavedName[savedName] {
+                    self = kind
+                    return
+                }
+
+                let parts = savedName.split(separator: "（", maxSplits: 1)
+                guard parts.count == 2, let countText = parts[1].split(separator: " ").first,
+                      let count = Int(countText), count >= 0,
+                      let kind = [Self.flowers(count), .fullBloom(count), .goldTiles(count)]
+                          .first(where: { $0.savedName == savedName }) else { return nil }
+                self = kind
+            }
+
+            init(pattern: WinPattern) {
+                switch pattern {
+                case .robGold: self = .robGold
+                case .threeGold: self = .threeGold
+                case .goldenPair: self = .goldenPair
+                case .pureSuit: self = .pureSuit
+                }
+            }
+        }
+
         public var id: String { name }
+        // Saves and nearby messages use these existing encoded fields. The UI renders Kind in its app language.
         public var name: String
         public var points: Int
+        public var kind: Kind? { Kind(savedName: name) }
+
+        init(name: String, points: Int) {
+            self.name = name
+            self.points = points
+        }
+
+        init(_ kind: Kind, points: Int) {
+            self.init(name: kind.savedName, points: points)
+        }
     }
 
     public var winner: Seat?

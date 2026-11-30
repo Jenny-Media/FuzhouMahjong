@@ -29,13 +29,13 @@ struct OpeningDeal: View {
         case flowers(goldRevealed: Bool)
         case revealGold(flowersShown: Bool)
 
-        var title: String {
+        @MainActor var title: String {
             switch self {
-            case .shuffle: "正在洗牌"
-            case .stacking: "正在摆牌"
-            case .deal, .settled: "正在发牌"
-            case .flowers: "正在补花"
-            case .revealGold: "开金"
+            case .shuffle: localizedString("正在洗牌")
+            case .stacking: localizedString("正在摆牌")
+            case .deal, .settled: localizedString("正在发牌")
+            case .flowers: localizedString("正在补花")
+            case .revealGold: localizedString("开金")
             }
         }
 
