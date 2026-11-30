@@ -1,24 +1,25 @@
 import FuzhouCore
 import SwiftUI
 
+@MainActor
 extension FuzhouRuleset {
     var title: String {
         switch self {
-        case .pureSuit: "清一色加分"
-        case .oldThree: "清一色不加分"
-        case .legacy: "旧版存档规则"
+        case .pureSuit: localizedString("清一色加分")
+        case .oldThree: localizedString("清一色不加分")
+        case .legacy: localizedString("旧版存档规则")
         }
     }
 
     func displayTitle(houseRules: FuzhouHouseRules?) -> String {
-        houseRules.map { $0.name.isEmpty ? "自定义规则预览" : $0.name } ?? title
+        houseRules.map { $0.name.isEmpty ? localizedString("自定义规则预览") : $0.name } ?? title
     }
 
     var summary: String {
         switch self {
-        case .pureSuit: "抢金、三金倒、金雀、清一色加分"
-        case .oldThree: "抢金、三金倒、金雀加分"
-        case .legacy: "早期单机牌局沿用的玩法"
+        case .pureSuit: localizedString("抢金、三金倒、金雀、清一色加分")
+        case .oldThree: localizedString("抢金、三金倒、金雀加分")
+        case .legacy: localizedString("早期单机牌局沿用的玩法")
         }
     }
 }
@@ -59,7 +60,7 @@ struct RuleGuide: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("规则 · \(title)")
+                Text("玩法 · \(title)")
                     .font(.caption.weight(.semibold)).foregroundStyle(TeaTheme.brass)
                     .accessibilityIdentifier("active-ruleset")
                 Text(lesson.title).font(TeaTheme.display)
@@ -72,7 +73,7 @@ struct RuleGuide: View {
                         VStack(alignment: .trailing, spacing: 6) {
                             if lesson == .claims {
                                 Picker("吃、碰、杠示例", selection: $claim) {
-                                    ForEach(Claim.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                                    ForEach(Claim.allCases, id: \.self) { Text($0.title).tag($0) }
                                 }
                                 .pickerStyle(.segmented)
                                 .accessibilityIdentifier("rule-claim-picker")
@@ -89,8 +90,10 @@ struct RuleGuide: View {
 
                         VStack(alignment: .leading, spacing: 10) {
                             Text(lesson.explanation(claim: claim, ruleset: ruleset, indicators: houseRules?.goldIndicators ?? .suitedOnly))
-                            Text(lesson.detail(for: ruleset, houseRules: houseRules))
-                                .font(.subheadline).foregroundStyle(TeaTheme.muted)
+                            if lesson != .gold {
+                                Text(lesson.detail(for: ruleset, houseRules: houseRules))
+                                    .font(.subheadline).foregroundStyle(TeaTheme.muted)
+                            }
                             if lesson == .turn || lesson == .claims {
                                 Button("手势练习", systemImage: "hand.draw") { showsGesturePractice = true }
                                     .buttonStyle(TeaButtonStyle(prominent: false))
@@ -102,6 +105,14 @@ struct RuleGuide: View {
                         .padding(16)
                         .teaPanel()
                     }
+                }
+                if lesson == .gold {
+                    robGoldExample
+                    Text(lesson.detail(for: ruleset, houseRules: houseRules))
+                        .font(.subheadline).foregroundStyle(TeaTheme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .teaPanel()
                 }
             }
             .padding(TeaTheme.gutter)
@@ -151,29 +162,66 @@ struct RuleGuide: View {
         }
     }
 
+    private var robGoldExample: some View {
+        let legacy = ruleset == .legacy
+        let reveal = RuleTile(1, .circles, 2, gold: true)
+        let trade = RuleTile(2, .bamboo, 9)
+        let claimed = RuleTile(3, .circles, 2, gold: true, highlighted: true)
+        let hand = [claimed, RuleTile(4, .circles, 3), RuleTile(5, .circles, 4)]
+        let top = legacy
+            ? RuleLane("开出的二筒", [reveal])
+            : RuleLane("翻出二筒，庄家换出九条", groups: [[reveal], [trade]])
+        let frame = RuleFrame(top: top, bottom: RuleLane("用二、三、四筒组成顺子", hand))
+
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("抢金示例")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("rob-gold-example")
+            RuleDiagram(frame: frame, description: frame.description)
+                .accessibilityIdentifier("rob-gold-diagram")
+            Text(legacy
+                 ? localizedString("其他四组和一对已经凑齐。庄家和闲家都可以直接拿翻出的二筒，与手里的三筒、四筒组成最后一组。")
+                 : localizedString("其他四组和一对已经凑齐。庄家打出九条，换进翻出的二筒，与手里的三筒、四筒组成最后一组。闲家直接拿翻出的二筒。"))
+                .font(.subheadline)
+        }
+        .padding(16)
+        .teaPanel()
+    }
+
     private var navigation: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                navigationButtons.labelStyle(.iconOnly)
+            } else {
+                navigationButtons.labelStyle(.titleOnly)
+            }
+        }
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, TeaTheme.gutter)
+        .padding(.vertical, 6)
+        .teaFooter()
+    }
+
+    private var navigationButtons: some View {
         HStack(spacing: 8) {
             if let previous = RuleLesson(rawValue: lesson.rawValue - 1) {
-                Button("上一步") { open(previous) }
+                Button("上一步", systemImage: "chevron.backward") { open(previous) }
                     .buttonStyle(TeaButtonStyle(prominent: false))
                     .accessibilityIdentifier("rule-previous")
             }
             Spacer(minLength: 0)
             if let next = RuleLesson(rawValue: lesson.rawValue + 1) {
-                Button("下一步") { open(next) }
+                Button("下一步", systemImage: "chevron.forward") { open(next) }
                     .buttonStyle(TeaButtonStyle())
                     .accessibilityIdentifier("rule-next")
             } else {
-                Button("规则详情") { showsRulesetDetails = true }
+                Button("规则详情", systemImage: "list.bullet.rectangle") { showsRulesetDetails = true }
                     .buttonStyle(TeaButtonStyle())
                     .accessibilityIdentifier("rule-next")
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .padding(.horizontal, TeaTheme.gutter)
-        .padding(.vertical, 6)
-        .teaFooter()
     }
 
     private func open(_ page: RuleLesson) {
@@ -198,6 +246,7 @@ private struct RuleDiagram: View {
     let frame: RuleFrame
     let description: String
     @Namespace private var tileMotion
+    @ScaledMetric(relativeTo: .caption) private var diagramHeight: CGFloat = 166
 
     var body: some View {
         GeometryReader { geometry in
@@ -209,10 +258,9 @@ private struct RuleDiagram: View {
             .padding(12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(height: 160)
+        .frame(height: diagramHeight)
         .foregroundStyle(TeaTheme.feltInk)
         .modifier(Felt(inlaid: true))
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("牌张示例")
         .accessibilityValue(description)
@@ -220,7 +268,7 @@ private struct RuleDiagram: View {
 
     private func lane(_ lane: RuleLane, width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(lane.title).font(.caption.weight(.semibold)).lineLimit(1)
+            Text(lane.title).font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 ForEach(lane.groups.indices, id: \.self) { index in
                     HStack(spacing: 2) {
@@ -249,68 +297,83 @@ enum RuleLesson: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     case turn, flowers, claims, gold, winning
 
-    var title: String {
+    @MainActor var title: String {
         switch self {
-        case .turn: "摸牌与出牌"
-        case .flowers: "补花"
-        case .claims: "吃、碰、杠"
-        case .gold: "金牌与抢金"
-        case .winning: "怎样胡牌"
+        case .turn: localizedString("摸牌与出牌")
+        case .flowers: localizedString(.init("ruleLesson.flowers", defaultValue: "补花"))
+        case .claims: localizedString("吃、碰、杠")
+        case .gold: localizedString("金牌与抢金")
+        case .winning: localizedString("怎样胡牌")
         }
     }
 
-    fileprivate func explanation(claim: Claim, ruleset: FuzhouRuleset, indicators: FuzhouHouseRules.GoldIndicators) -> String {
-        let turnOrder = "庄家先出牌，之后按逆时针行牌。" +
-            "上家出牌后，如果没人吃、碰、杠或胡，游戏会自动帮你摸一张。没牌可摸时，这局流局。" +
-            "吃、碰后直接出牌，杠后先补一张。"
-        return switch self {
+    @MainActor fileprivate func explanation(claim: Claim, ruleset: FuzhouRuleset, indicators: FuzhouHouseRules.GoldIndicators) -> String {
+        switch self {
         case .turn:
+            let deal: String
             if ruleset == .legacy {
-                "开局每人拿 16 张牌，补花、开金后由庄家先摸牌。" + turnOrder
+                deal = localizedString("开局每人拿 16 张牌，补花、开金后由庄家先摸牌。")
             } else {
-                "开局每人拿 16 张牌，庄家再拿一张，叫坎门。" +
-                    (indicators.revealsBeforeFlowers ? "先开金，再补花。本局作金的字牌留在手中。" : "接着补花，再开金。") +
-                    turnOrder
+                deal = indicators.revealsBeforeFlowers
+                    ? localizedString("开局每人拿 16 张牌，庄家再拿一张，叫坎门。先开金，再补花。本局作金的字牌留在手中。")
+                    : localizedString("开局每人拿 16 张牌，庄家再拿一张，叫坎门。接着补花，再开金。")
             }
-        case .flowers: "东南西北、中发白、梅兰竹菊、春夏秋冬通常都算花牌。摸到花牌时，先亮出来，再从牌尾补一张。图中亮出的是梅，补到的是三筒。"
-        case .claims: claim.explanation
-        case .gold: "开局翻一张牌来定本局的金牌。胡牌时，手里的金牌可以代替别的牌。图中用二筒金代替七万，组成六万、七万、八万的顺子。"
-        case .winning: "普通胡牌需要凑齐五组牌和一对相同的牌。这一对叫将牌。每组可以是同一花色连着的三张牌（顺子）、三张相同的牌（刻子），或者一组杠。"
+            let turnOrder = localizedString("庄家先出牌，之后按逆时针行牌。上家出牌后，如果没人吃、碰、杠或胡，游戏会自动帮你摸一张。没牌可摸时，这局流局。吃、碰后直接出牌，杠后先补一张。")
+            return [deal, turnOrder].joined(separator: "\n\n")
+        case .flowers:
+            return localizedString("东南西北、中发白、梅兰竹菊、春夏秋冬通常都算花牌。摸到花牌时，先亮出来，再从牌尾补一张。图中亮出的是梅，补到的是三筒。")
+        case .claims:
+            return claim.explanation
+        case .gold:
+            return localizedString("开局翻一张牌来定本局的金牌。胡牌时，手里的金牌可以代替别的牌。图中用二筒金代替七万，组成六万、七万、八万的顺子。")
+        case .winning:
+            return localizedString("普通胡牌需要凑齐五组牌和一对相同的牌。这一对叫将牌。每组可以是同一花色连着的三张牌（顺子）、三张相同的牌（刻子），或者一组杠。")
         }
     }
 
-    func detail(for ruleset: FuzhouRuleset, houseRules: FuzhouHouseRules?) -> String {
+    @MainActor func detail(for ruleset: FuzhouRuleset, houseRules: FuzhouHouseRules?) -> String {
         let indicators = houseRules?.goldIndicators ?? .suitedOnly
-        return switch self {
+        switch self {
         case .turn:
-            "点一张牌，再点「出牌」，也可以直接向上滑出。刚摸到的牌还可以斜向桌面中央滑出。" + (houseRules.map { "\n\n\($0.summary)。" } ?? "")
+            let discard = localizedString("点一张牌，再点「出牌」，也可以直接向上滑出。刚摸到的牌还可以斜向桌面中央滑出。")
+            return [discard, houseRules?.summary].compactMap { $0 }.joined(separator: "\n\n")
         case .flowers:
             if ruleset == .legacy {
-                "摸到也算金牌的花牌时，可以留作金牌，也可以选择补花。"
-            } else {
-                "开局从庄家开始轮流补花。如果补到的还是花牌，等其他玩家补完这一轮再补。" +
-                    (indicators == .suitedOnly
-                     ? "这套玩法共有 36 张花牌。" : "翻出字牌当金时，同样的字牌留作金牌。")
+                return localizedString("摸到也算金牌的花牌时，可以留作金牌，也可以选择补花。")
             }
+            let turnOrder = localizedString("开局从庄家开始轮流补花。如果补到的还是花牌，等其他玩家补完这一轮再补。")
+            let flowerTypes = indicators == .suitedOnly ? localizedString("这套玩法共有 36 张花牌。")
+                : localizedString("翻出字牌当金时，同样的字牌留作金牌。")
+            return [turnOrder, flowerTypes].joined(separator: "\n\n")
         case .claims:
-            "轻点高亮的手牌可以查看牌组。只有一种组合时，向上滑动高亮牌就能吃、碰或杠。有多种组合时，先选牌组。\n\n" +
-                "多人要同一张牌时，先看胡牌，再看碰或杠，最后才是吃。" +
-                (ruleset == .legacy ? "" : "有多人要胡时，金雀优先。同等优先级下，按出牌顺序取排在前面的一家。")
+            let gestures = localizedString("轻点高亮的手牌可以查看牌组。只有一种组合时，向上滑动高亮牌就能吃、碰或杠。有多种组合时，先选牌组。")
+            let priority = ruleset == .legacy
+                ? localizedString("多人要同一张牌时，先看胡牌，再看碰或杠，最后才是吃。")
+                : localizedString("多人要同一张牌时，先看胡牌，再看碰或杠，最后才是吃。有多人要胡时，金雀优先。同等优先级下，按出牌顺序取排在前面的一家。")
+            return [gestures, priority].joined(separator: "\n\n")
         case .gold:
-            (ruleset == .legacy ? "翻到梅兰竹菊或春夏秋冬中的一张时，这八张花牌都算金牌。"
-                    : indicators.explanation) +
-                "\n\n手里的金牌不能用来吃、碰或杠。自己打出金牌后，这局只能自摸。别人打出的金牌也不能拿来胡牌。" +
-                "\n\n开金后，如果翻出的牌能按牌面凑齐五组牌和一对将牌，就可以抢金。" +
-                (ruleset == .legacy ? "庄家和闲家都把翻出的牌直接加进手牌。"
-                 : "庄家要先选一张牌打出，再用翻出的牌补上。闲家直接加上翻出的牌。") +
-                (indicators == .suitedOnly ? "" : "翻到字牌作金的这一局没有抢金。")
+            return goldDetail(ruleset: ruleset, indicators: indicators)
         case .winning:
             if ruleset == .legacy {
-                "已经亮出的牌组也算在五组里。自己摸到胡牌的那张牌叫自摸。用别人刚打出的牌胡牌叫接炮。"
-            } else {
-                "已经亮出的牌组也算在五组里。自摸时，手里集齐三张金就能直接胡，这叫三金倒。胡牌时用两张金作将牌，叫金雀。点「规则详情」可查看各牌型的加分和计分示例。"
+                return localizedString("已经亮出的牌组也算在五组里。自己摸到胡牌的那张牌叫自摸。用别人刚打出的牌胡牌叫接炮。")
             }
+            return localizedString("已经亮出的牌组也算在五组里。自摸时，手里集齐三张金就能直接胡，这叫三金倒。胡牌时用两张金作将牌，叫金雀。点「规则详情」可查看各牌型的加分和计分示例。")
         }
+    }
+
+    @MainActor private func goldDetail(ruleset: FuzhouRuleset, indicators: FuzhouHouseRules.GoldIndicators) -> String {
+        let legacy = ruleset == .legacy
+        let reveal = legacy ? localizedString("翻到梅兰竹菊或春夏秋冬中的一张时，这八张花牌都算金牌。")
+            : indicators.explanation
+        let use = localizedString("手里的金牌不能用来吃、碰或杠。自己打出金牌后，这局只能自摸。别人打出的金牌也不能拿来胡牌。")
+        let claim = localizedString("开金后，如果翻出的牌能按牌面凑齐五组牌和一对将牌，就可以抢金。")
+        let swap = legacy ? localizedString("庄家和闲家都把翻出的牌直接加进手牌。")
+            : localizedString("庄家要先选一张牌打出，再用翻出的牌补上。闲家直接加上翻出的牌。")
+        var paragraphs = [reveal, use, localizedString("\(claim)\(swap)")]
+        if indicators != .suitedOnly {
+            paragraphs.append(localizedString("翻到字牌作金的这一局没有抢金。"))
+        }
+        return paragraphs.joined(separator: "\n\n")
     }
 
     fileprivate func frames(claim: Claim) -> [RuleFrame] {
@@ -340,8 +403,10 @@ enum RuleLesson: Int, CaseIterable, Identifiable {
             let six = RuleTile(3, .characters, 6)
             let eight = RuleTile(4, .characters, 8)
             return [
-                RuleFrame(top: RuleLane("本局金牌", [reveal]), bottom: RuleLane("手牌示例", [six, eight, wild])),
-                RuleFrame(top: RuleLane("本局金牌", [reveal]), bottom: RuleLane("金牌代替七万", [six, wild, eight]))
+                RuleFrame(top: RuleLane("本局金牌", [reveal]),
+                          bottom: RuleLane("手牌示例", [six, eight, wild])),
+                RuleFrame(top: RuleLane("本局金牌", [reveal]),
+                          bottom: RuleLane("金牌代替七万", [six, wild, eight]))
             ]
         case .winning:
             let top = RuleLane("三组顺子", groups: [
@@ -363,16 +428,22 @@ enum RuleLesson: Int, CaseIterable, Identifiable {
     }
 }
 
-private enum Claim: String, CaseIterable {
-    case chow = "吃"
-    case pung = "碰"
-    case kong = "杠"
+private enum Claim: CaseIterable, Hashable {
+    case chow, pung, kong
 
-    var explanation: String {
+    @MainActor var title: String {
         switch self {
-        case .chow: "上家是按出牌顺序排在你前面的一家。只能吃上家刚打出的牌。比如手里有五万和七万，上家打出六万，就可以吃成一组顺子。"
-        case .pung: "手里有两张相同的牌，任意一家刚打出第三张时，你就可以碰。碰完亮出这组牌，再打一张。"
-        case .kong: "手里有三张相同的牌，别人刚打出第四张，可以明杠。自己摸齐四张，可以暗杠。已经碰过一组，再摸到第四张，可以加杠。杠完从牌尾补一张，再出牌。"
+        case .chow: MeldKind.chow.label
+        case .pung: MeldKind.pung.label
+        case .kong: MeldKind.openKong.actionLabel
+        }
+    }
+
+    @MainActor var explanation: String {
+        switch self {
+        case .chow: localizedString("上家是按出牌顺序排在你前面的一家。只能吃上家刚打出的牌。比如手里有五万和七万，上家打出六万，就可以吃成一组顺子。")
+        case .pung: localizedString("手里有两张相同的牌，任意一家刚打出第三张时，你就可以碰。碰完亮出这组牌，再打一张。")
+        case .kong: localizedString("手里有三张相同的牌，别人刚打出第四张，可以明杠。自己摸齐四张，可以暗杠。已经碰过一组，再摸到第四张，可以加杠。杠完从牌尾补一张，再出牌。")
         }
     }
 
@@ -420,14 +491,14 @@ private struct RuleTile: Identifiable {
 }
 
 private struct RuleLane {
-    let title: String
+    let title: LocalizedStringResource
     let groups: [[RuleTile]]
 
-    init(_ title: String, _ tiles: [RuleTile] = []) {
+    init(_ title: LocalizedStringResource, _ tiles: [RuleTile] = []) {
         self.init(title, groups: [tiles])
     }
 
-    init(_ title: String, groups: [[RuleTile]]) {
+    init(_ title: LocalizedStringResource, groups: [[RuleTile]]) {
         self.title = title
         self.groups = groups
     }
@@ -437,14 +508,16 @@ private struct RuleFrame {
     let top: RuleLane
     let bottom: RuleLane
 
-    var description: String {
+    @MainActor var description: String {
         [top, bottom].map { lane in
-            let tiles = lane.groups.map { group in
+            let groups = lane.groups.map { group in
                 group.compactMap { tile in
-                    tile.kind.map { $0.spokenName + (tile.gold ? "金牌" : "") }
-                }.joined(separator: "、")
-            }.filter { !$0.isEmpty }.joined(separator: "，")
-            return lane.title + "，" + tiles
-        }.joined(separator: "。")
+                    tile.kind?.accessibilityName(isGold: tile.gold)
+                }.formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+            }.filter { !$0.isEmpty }
+            let title = localizedString(lane.title)
+            if groups.isEmpty { return title }
+            return localizedString("\(title)，\(groups.formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale)))")
+        }.joined(separator: "\n")
     }
 }

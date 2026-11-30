@@ -25,10 +25,10 @@ final class RulesetLibrary {
 
     func nameError(for rules: FuzhouHouseRules) -> String? {
         let name = rules.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if name.isEmpty { return "请给这套规则起个名字。" }
-        if name.count > 32 { return "规则名称最多 32 个字符。" }
+        if name.isEmpty { return localizedString("请给这套规则起个名字。") }
+        if name.count > 32 { return localizedString("规则名称最多 32 个字符。") }
         if presets.contains(where: { $0.id != rules.id && $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
-            return "已有一套同名规则，请换个名字。"
+            return localizedString("已有一套同名规则，请换个名字。")
         }
         return nil
     }
@@ -59,54 +59,71 @@ final class RulesetLibrary {
     }
 }
 
+@MainActor
 extension FuzhouHouseRules.DiscardPayment {
-    var title: String { self == .discarder ? "放炮的人付分" : "其余三家各付分" }
+    var title: String {
+        self == .discarder ? localizedString("放炮的人付分") : localizedString("其余三家各付分")
+    }
+
+    var ruleDescription: String {
+        self == .discarder ? localizedString("接炮胡时放炮的人付分") : localizedString("接炮胡时其余三家各付分")
+    }
 }
 
+@MainActor
 extension FuzhouHouseRules.Flush {
     var title: String {
         switch self {
-        case .disabled: "不加分"
-        case .wildcard: "金可代牌"
-        case .faceValue: "金按牌面"
+        case .disabled: localizedString("不加分")
+        case .wildcard: localizedString("金可代牌")
+        case .faceValue: localizedString("金按牌面")
         }
     }
 }
 
+@MainActor
 extension FuzhouHouseRules.GoldIndicators {
     var title: String {
         switch self {
-        case .suitedOnly: "万、筒、条"
-        case .includeWinds: "万筒条与风牌"
-        case .includeDragons: "万筒条与中发白"
-        case .includeHonors: "万筒条与所有字牌"
+        case .suitedOnly: localizedString("万、筒、条")
+        case .includeWinds: localizedString("万筒条与风牌")
+        case .includeDragons: localizedString("万筒条与中发白")
+        case .includeHonors: localizedString("万筒条与所有字牌")
         }
     }
 
     var explanation: String {
         switch self {
-        case .suitedOnly: "只有万、筒、条可以翻成金牌。翻到其他牌时，庄家将它收作花牌，再翻一张。"
-        case .includeWinds: "东、南、西、北都可以翻成金牌。例如翻到东，另外三张东就是金牌。其他字牌仍要补花。"
-        case .includeDragons: "中、发、白都可以翻成金牌。例如翻到发，另外三张发就是金牌。其他字牌仍要补花。"
-        case .includeHonors: "东南西北和中发白都可以翻成金牌。例如翻到东，另外三张东就是金牌。其他字牌仍要补花。"
+        case .suitedOnly:
+            localizedString("只有万、筒、条可以翻成金牌。翻到其他牌时，庄家将它收作花牌，再翻一张。")
+        case .includeWinds:
+            localizedString("东、南、西、北都可以翻成金牌。例如翻到东，另外三张东就是金牌。其他字牌仍要补花。")
+        case .includeDragons:
+            localizedString("中、发、白都可以翻成金牌。例如翻到发，另外三张发就是金牌。其他字牌仍要补花。")
+        case .includeHonors:
+            localizedString("东南西北和中发白都可以翻成金牌。例如翻到东，另外三张东就是金牌。其他字牌仍要补花。")
         }
     }
 }
 
+@MainActor
 extension FuzhouHouseRules {
     var summary: String {
-        [keepDealerOnDraw ? "流局连庄" : "流局换庄", "接炮胡时\(discardPayment.title)",
-         "\(goldIndicators.title)可翻成金",
-         flush == .disabled ? "清一色不加分" : "清一色时\(flush.title)",
-         stackBonuses ? "特殊加分可叠加" : "特殊加分只取最高的一项"].joined(separator: "。")
+        let dealer = keepDealerOnDraw ? localizedString("流局连庄") : localizedString("流局换庄")
+        let payment = discardPayment.ruleDescription
+        let gold = localizedString("\(goldIndicators.title)可翻成金")
+        let pureSuit = flush == .disabled ? localizedString("清一色不加分")
+            : localizedString("清一色时\(flush.title)")
+        let bonuses = stackBonuses ? localizedString("特殊加分可叠加")
+            : localizedString("特殊加分只取最高的一项")
+        return localizedString("\(dealer)。\(payment)。\(gold)。\(pureSuit)。\(bonuses)")
     }
 }
 
 struct RulesetPicker: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var selection: FuzhouRuleset
     @Binding var selectedCustomID: String
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(RulesetLibrary.self) private var library
     @State private var showsLibrary = false
 
@@ -144,8 +161,9 @@ struct RulesetPicker: View {
                     .accessibilityIdentifier("manage-custom-rules")
             } label: {
                 HStack {
-                    Label(custom?.name ?? "自定义规则", systemImage: custom == nil ? "slider.horizontal.3" : "checkmark.circle.fill")
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    Label(custom?.name ?? localizedString("自定义规则"),
+                          systemImage: custom == nil ? "slider.horizontal.3" : "checkmark.circle.fill")
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down").font(.caption)
                 }
@@ -172,7 +190,7 @@ struct RulesetDetailsButton: View {
     let ruleset: FuzhouRuleset
     let houseRules: FuzhouHouseRules?
     let resetsStreakOnPassingDraw: Bool?
-    var title = "规则详情"
+    var title = localizedString("规则详情")
     var subtitle: String? = nil
     var identifier = "selected-ruleset-details"
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -196,7 +214,8 @@ struct RulesetDetailsButton: View {
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(TeaTheme.brass)
-                .fixedSize(horizontal: true, vertical: false)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             }
             .padding(.vertical, typeSize.isAccessibilitySize ? 5 : 0)
             .frame(maxWidth: .infinity, minHeight: TeaTheme.hitTarget, alignment: .leading)
@@ -311,7 +330,8 @@ private struct CustomRulesEditor: View {
                 Text("庄家与付分")
             } footer: {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(rules.keepDealerOnDraw ? "流局后庄家继续坐庄，连庄次数加一。" : "流局后换下家坐庄，连庄次数归零。")
+                    Text(rules.keepDealerOnDraw ? localizedString("流局后庄家继续坐庄，连庄次数加一。")
+                         : localizedString("流局后换下家坐庄，连庄次数归零。"))
                     Text(RuleScoringExample.discard(payment: rules.discardPayment))
                         .accessibilityIdentifier("custom-payment-example")
                 }
@@ -361,7 +381,7 @@ private struct CustomRulesEditor: View {
         .scrollContentBackground(.hidden)
         .teaBackdrop()
         .modifier(HingeSafeContent())
-        .navigationTitle(selectOnSave == nil ? "编辑规则" : "新建规则")
+        .navigationTitle(selectOnSave == nil ? localizedString("编辑规则") : localizedString("新建规则"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

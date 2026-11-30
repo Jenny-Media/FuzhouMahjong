@@ -19,7 +19,6 @@ final class SoloMatch: MatchSession {
     private let access: GameAccess
     @ObservationIgnored private var match: FuzhouMatch?
     private(set) var table: TableState?
-    private(set) var removedLegacySave = false
     private(set) var savedTableChoices: [SavedTable] = []
     private(set) var revision = 0
     private(set) var openingRound: Int?
@@ -37,11 +36,6 @@ final class SoloMatch: MatchSession {
         let savedTables = SoloSaveSlot.allCases.compactMap { slot -> SavedTable? in
             guard let save = access.soloSave(key: slot.rawValue),
                   var savedMatch = try? JSONDecoder().decode(FuzhouMatch.self, from: save.match) else { return nil }
-            guard savedMatch.ruleset != .legacy else {
-                access.removeSoloSave(key: slot.rawValue)
-                removedLegacySave = true
-                return nil
-            }
             let settledDiscard = savedMatch.settleRestoredDiscard()
             return SavedTable(slot: slot, match: savedMatch, rackOrder: savedMatch.result == nil ? save.rackOrder : nil,
                               settledDiscard: settledDiscard)

@@ -456,6 +456,7 @@ final class TablePresentationTests: XCTestCase {
     }
 }
 
+@MainActor
 final class NearbyNicknameTests: XCTestCase {
     func testGeneratedNicknamePersistsAndExistingNicknameIsPreserved() throws {
         let domain = "NearbyNicknameTests.\(UUID())"
@@ -464,7 +465,7 @@ final class NearbyNicknameTests: XCTestCase {
 
         NearbyNickname.prepareStoredName(in: defaults)
         let generated = try XCTUnwrap(defaults.string(forKey: NearbyNickname.storageKey))
-        XCTAssertEqual(generated.count, 2)
+        XCTAssertTrue((1...12).contains(generated.count))
         XCTAssertTrue(generated.allSatisfy(\.isLetter))
         NearbyNickname.prepareStoredName(in: defaults)
         XCTAssertEqual(defaults.string(forKey: NearbyNickname.storageKey), generated)
@@ -481,7 +482,7 @@ final class NearbyNicknameTests: XCTestCase {
             defaults.set(unusable, forKey: NearbyNickname.storageKey)
             NearbyNickname.prepareStoredName(in: defaults)
             let replacement = try XCTUnwrap(defaults.string(forKey: NearbyNickname.storageKey))
-            XCTAssertEqual(replacement.count, 2)
+            XCTAssertTrue((1...12).contains(replacement.count))
             XCTAssertNotEqual(replacement, "牌友")
         }
     }

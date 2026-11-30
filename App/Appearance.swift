@@ -148,6 +148,7 @@ extension EnvironmentValues {
 
 struct AppearanceSettings: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var appearance: GameAppearance
     @Binding var boardStyle: BoardStyle
     @Binding var tileMaterial: TileMaterialStyle
@@ -180,9 +181,11 @@ struct AppearanceSettings: View {
             }
             .listRowInsets(turntableInsets)
         } header: {
-            HStack {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 Text("外观")
-                Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 SwipeChoicePicker(label: "显示模式", id: "appearance-picker", selection: $appearance,
                                   title: \.title, hapticsEnabled: hapticsEnabled)
             }
@@ -197,6 +200,7 @@ struct AppearanceSettings: View {
 
 private struct SwipeChoicePicker<Option: CaseIterable & Hashable>: View {
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.dynamicTypeSize) private var typeSize
     let label: LocalizedStringKey
     let id: String
     @Binding var selection: Option
@@ -204,9 +208,11 @@ private struct SwipeChoicePicker<Option: CaseIterable & Hashable>: View {
     let hapticsEnabled: Bool
 
     var body: some View {
-        HStack(spacing: 5) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 5))
+        layout {
             Text(label)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(TeaTheme.muted)
                 .accessibilityHidden(true)
             Picker(label, selection: $selection) {
@@ -216,13 +222,12 @@ private struct SwipeChoicePicker<Option: CaseIterable & Hashable>: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(Text(label))
             .accessibilityValue(Text(selection[keyPath: title]))
             .accessibilityIdentifier(id)
         }
-        .frame(minWidth: 144, minHeight: TeaTheme.hitTarget, alignment: .trailing)
+        .frame(minHeight: TeaTheme.hitTarget, alignment: typeSize.isAccessibilitySize ? .leading : .trailing)
         .contentShape(Rectangle())
         .background {
             HorizontalChoiceSwipe(minimumDistance: 18, onSwipe: selectBySwipe).accessibilityHidden(true)
@@ -251,6 +256,7 @@ private struct SwipeChoicePicker<Option: CaseIterable & Hashable>: View {
 private struct ArcChoicePicker<Option: CaseIterable & Hashable>: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
     @State private var drag: RotationDrag?
@@ -270,10 +276,12 @@ private struct ArcChoicePicker<Option: CaseIterable & Hashable>: View {
 
     var body: some View {
         let swatches = options.map(swatch)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 8))
         VStack(spacing: 3) {
-            HStack {
-                Text(label).font(.subheadline)
-                Spacer(minLength: 8)
+            layout {
+                Text(label).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 Picker(label, selection: Binding(get: { selection }, set: selectFromMenu)) {
                     ForEach(options, id: \.self) { option in
                         Text(option[keyPath: title]).tag(option)
@@ -285,6 +293,7 @@ private struct ArcChoicePicker<Option: CaseIterable & Hashable>: View {
                 .accessibilityValue(Text(selection[keyPath: title]))
                 .accessibilityIdentifier(id)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 7)
 
             GeometryReader { geometry in

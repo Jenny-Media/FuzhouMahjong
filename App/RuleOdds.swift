@@ -1,15 +1,18 @@
 import FuzhouCore
 import SwiftUI
 
+@MainActor
 enum RuleOdds {
     static func rate(_ share: Double) -> String {
-        if share == 0 { return "0%" }
+        let locale = GameLanguagePreference.shared.locale
+        if share == 0 { return share.formatted(.percent.locale(locale)) }
         if share < 0.0001 {
             let racks = (1 / share).formatted(.number.notation(.compactName)
-                .precision(.significantDigits(2)).locale(Locale(identifier: "zh_CN")))
-            return "约 \(racks)分之一"
+                .precision(.significantDigits(2)).locale(locale))
+            return localizedString("约 \(racks)分之一")
         }
-        return "约 \(share.formatted(.percent.precision(.fractionLength(2))))"
+        let percentage = share.formatted(.percent.precision(.fractionLength(2)).locale(locale))
+        return localizedString("约 \(percentage)")
     }
 }
 
@@ -17,12 +20,13 @@ extension FuzhouRuleset {
     var defaultFlush: FuzhouHouseRules.Flush { self == .pureSuit ? .wildcard : .disabled }
 }
 
+@MainActor
 extension FuzhouHouseRules.Flush {
     var explanation: String {
         switch self {
-        case .disabled: "同一花色的牌凑齐五组和一对，也可以按普通牌型胡牌。"
-        case .wildcard: "清一色的五组牌和将牌都要是同一花色，已亮出的牌组也算在内。例如，三筒金可以当三万，凑成万字清一色。"
-        case .faceValue: "清一色的五组牌和将牌都要是同一花色。比如三筒是金，算清一色时仍当三筒。普通胡牌时，金仍可代牌。"
+        case .disabled: localizedString("同一花色的牌凑齐五组和一对，也可以按普通牌型胡牌。")
+        case .wildcard: localizedString("清一色的五组牌和将牌都要是同一花色，已亮出的牌组也算在内。例如，三筒金可以当三万，凑成万字清一色。")
+        case .faceValue: localizedString("清一色的五组牌和将牌都要是同一花色。比如三筒是金，算清一色时仍当三筒。普通胡牌时，金仍可代牌。")
         }
     }
 }
@@ -107,11 +111,12 @@ private struct RuleReference: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("规则一览").font(.headline).foregroundStyle(TeaTheme.brass)
                 .accessibilityAddTraits(.isHeader)
-            Text(flush == .disabled ? "抢金、三金倒和金雀有特殊加分。清一色按普通胡牌计分。"
-                 : "抢金、三金倒、金雀和清一色有特殊加分。")
+            Text(flush == .disabled ? localizedString("抢金、三金倒和金雀有特殊加分。清一色按普通胡牌计分。")
+                 : localizedString("抢金、三金倒、金雀和清一色有特殊加分。"))
                 .accessibilityIdentifier("ruleset-pattern-detail")
             if flush != .disabled {
-                Text(flush == .wildcard ? "算清一色时，金牌可以代牌。" : "算清一色时，金牌按牌面计算。")
+                Text(flush == .wildcard ? localizedString("算清一色时，金牌可以代牌。")
+                     : localizedString("算清一色时，金牌按牌面计算。"))
             }
             Text(goldIndicators.explanation).accessibilityIdentifier("ruleset-gold-detail")
             if houseRules?.keepDealerOnDraw == true {
@@ -124,8 +129,9 @@ private struct RuleReference: View {
                 Text("庄家胡牌后继续坐庄，流局后由下家坐庄。")
             }
             Text("庄家胡牌时，每连庄一次，每份多得 2 分。")
-            Text("接炮胡时\((houseRules?.discardPayment ?? .discarder).title)。")
-            Text(houseRules?.stackBonuses == true ? "一手牌符合多项特殊加分时，各项相加。" : "一手牌符合多项特殊加分时，只取最高的一项。")
+            Text("\((houseRules?.discardPayment ?? .discarder).ruleDescription)。")
+            Text(houseRules?.stackBonuses == true ? localizedString("一手牌符合多项特殊加分时，各项相加。")
+                 : localizedString("一手牌符合多项特殊加分时，只取最高的一项。"))
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -144,7 +150,8 @@ private struct RuleReference: View {
             ForEach([WinPattern.robGold, .threeGold, .goldenPair, .pureSuit]) { pattern in
                 if let chance = odds.probability(of: pattern) {
                     Divider()
-                    rateRow(pattern == .robGold ? "闲家抢金" : pattern.title, detail: patternDetail(pattern),
+                    rateRow(pattern == .robGold ? localizedString("闲家抢金") : pattern.localizedTitle,
+                            detail: patternDetail(pattern),
                             value: RuleOdds.rate(chance), bonus: pattern.bonus)
                         .accessibilityIdentifier("rule-odds-\(pattern.rawValue)")
                 }
@@ -177,22 +184,28 @@ private struct RuleReference: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("起手摸到金牌的概率").font(.headline).foregroundStyle(TeaTheme.brass)
                 .accessibilityAddTraits(.isHeader)
-            rateRow("至少两张金", detail: "金雀要用两张金作将牌，还要凑齐五组牌。",
+            rateRow(localizedString("至少两张金"), detail: localizedString("金雀要用两张金作将牌，还要凑齐五组牌。"),
                     value: RuleOdds.rate(odds.atLeastTwoGoldInRack))
             Divider()
-            rateRow("三张金", detail: "按补花后、第一张牌摸进来之前的 16 张起手牌计算。",
+            rateRow(localizedString("三张金"), detail: localizedString("按补花后、第一张牌摸进来之前的 16 张起手牌计算。"),
                     value: RuleOdds.rate(odds.threeGoldInRack))
             if goldIndicators.includesWinds {
                 Divider()
-                rateRow("翻风牌作金", detail: "翻出的金牌是东、南、西或北。", value: RuleOdds.rate(odds.windIndicatorChance))
+                rateRow(localizedString("翻风牌作金"), detail: localizedString("翻出的金牌是东、南、西或北。"),
+                        value: RuleOdds.rate(odds.windIndicatorChance))
             }
             if goldIndicators.includesDragons {
                 Divider()
-                rateRow("翻中发白作金", detail: "翻出的金牌是中、发或白。", value: RuleOdds.rate(odds.dragonIndicatorChance))
+                rateRow(localizedString("翻中发白作金"), detail: localizedString("翻出的金牌是中、发或白。"),
+                        value: RuleOdds.rate(odds.dragonIndicatorChance))
             }
-            Text("翻出万、筒、条作金时，可用牌共 107 张，其中有 3 张金。" +
-                 (goldIndicators == .suitedOnly ? "" : "翻出字牌作金时，可用牌共 111 张，其中也有 3 张金。"))
-                .font(.footnote).foregroundStyle(TeaTheme.muted)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("翻出万、筒、条作金时，可用牌共 107 张，其中有 3 张金。")
+                if goldIndicators != .suitedOnly {
+                    Text("翻出字牌作金时，可用牌共 111 张，其中也有 3 张金。")
+                }
+            }
+            .font(.footnote).foregroundStyle(TeaTheme.muted)
         }
         .padding(14)
         .teaPanel()
@@ -213,9 +226,9 @@ private struct RuleReference: View {
 
     private func patternDetail(_ pattern: WinPattern) -> String {
         switch pattern {
-        case .robGold: "开局翻出的那张牌，按牌面就能帮你凑齐五组牌和一对将牌。"
-        case .threeGold: "自摸时手里有三张金，就能直接胡牌。"
-        case .goldenPair: "凑齐五组牌，并用两张金作将牌。"
+        case .robGold: localizedString("开局翻出的那张牌，按牌面就能帮你凑齐五组牌和一对将牌。")
+        case .threeGold: localizedString("自摸时手里有三张金，就能直接胡牌。")
+        case .goldenPair: localizedString("凑齐五组牌，并用两张金作将牌。")
         case .pureSuit: flush.explanation
         }
     }
@@ -223,9 +236,10 @@ private struct RuleReference: View {
     private func rateRow(_ title: String, detail: String, value: String, bonus: Int? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(title).font(.subheadline.weight(.semibold))
+                Text(title).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Text(value).font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(TeaTheme.brass)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text(detail).font(.footnote).foregroundStyle(TeaTheme.muted)
             if let bonus {
@@ -236,17 +250,20 @@ private struct RuleReference: View {
     }
 }
 
+@MainActor
 enum RuleScoringExample {
     static func discard(payment: FuzhouHouseRules.DiscardPayment) -> String {
-        if payment == .allOpponents { return "例如接炮胡按每份 20 分结算，其余三家各付 20 分，赢家得 60 分。" }
-        return "例如接炮胡按每份 20 分结算，放炮的人付 20 分，赢家得 20 分。"
+        if payment == .allOpponents {
+            return localizedString("例如接炮胡按每份 20 分结算，其余三家各付 20 分，赢家得 60 分。")
+        }
+        return localizedString("例如接炮胡按每份 20 分结算，放炮的人付 20 分，赢家得 20 分。")
     }
 
     static func bonuses(flush: FuzhouHouseRules.Flush, stacks: Bool) -> String {
         let pair = WinPattern.goldenPair.bonus
         let pure = WinPattern.pureSuit.bonus
-        if flush == .disabled { return "例如胡成金雀，可额外加 \(pair) 分。" }
-        if stacks { return "例如同一手牌既是金雀又是清一色，两项合计加 \(pair + pure) 分。" }
-        return "例如同一手牌既是金雀又是清一色，只取最高的一项，加 \(pure) 分。"
+        if flush == .disabled { return localizedString("例如胡成金雀，可额外加 \(pair) 分。") }
+        if stacks { return localizedString("例如同一手牌既是金雀又是清一色，两项合计加 \(pair + pure) 分。") }
+        return localizedString("例如同一手牌既是金雀又是清一色，只取最高的一项，加 \(pure) 分。")
     }
 }

@@ -24,11 +24,14 @@
 		470414B7D31822ADF3D62411 /* OpeningDeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F5D7F294DCF1FD483E7CC4A /* OpeningDeal.swift */; };
 		47A2C90DD0E67CFDE1D36987 /* FuzhouAccess in Frameworks */ = {isa = PBXBuildFile; productRef = C57D5CD21420E23324757E6E /* FuzhouAccess */; };
 		4A0CC925A72854B6EE30715D /* discard.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9FC73357F7C2FBE19391BA91 /* discard.wav */; };
+		4CE085EB510009AFA617AA28 /* GameLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80E9CECB11E8C866509C8BC /* GameLanguage.swift */; };
 		6EC7C087998C0DF31AD49A13 /* FuzhouAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 6C4C419B440A19680E9926F5 /* FuzhouAccess */; };
 		70A80988AE5F03CB65514D6C /* GesturePractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA1A61E57372AD9C2B2A44A1 /* GesturePractice.swift */; };
 		70DA1DF79E62C7C0792A842D /* FuzhouNearby in Frameworks */ = {isa = PBXBuildFile; productRef = 5B77474B0063C3F5FB6BABC8 /* FuzhouNearby */; };
+		7279E5B8AEE5095303309B96 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8D753D25AD4F70C637C6D3E1 /* Localizable.xcstrings */; };
 		72F7B62793A2D71F2C0FC616 /* MatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB00A2E1053595CCED79231C /* MatchView.swift */; };
 		74EC06B1B65EF0B789A75A0E /* shuffle.wav in Resources */ = {isa = PBXBuildFile; fileRef = E7BFB09CE55A2BAA3057A8ED /* shuffle.wav */; };
+		7A8D8B14FB8D7649F84D0AA0 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E972B97EB001B5228DCCBCA9 /* InfoPlist.xcstrings */; };
 		7A915A9C09D0426D611A5CC0 /* MatchResults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCC1B56B038FE0DE31491E8 /* MatchResults.swift */; };
 		84274608CEF764B378CB64DA /* RuleGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86444A5042E90190736FD0A3 /* RuleGuide.swift */; };
 		883E6AC117E9991C6D101A39 /* MeldGesturePractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A629B7892E0A45831EF258C /* MeldGesturePractice.swift */; };
@@ -41,6 +44,7 @@
 		A872B12BE6A1DCD66488260C /* CustomRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B5F54F0B45C8C24C16E168 /* CustomRules.swift */; };
 		AB1716F840DD121326EF3CAF /* FuzhouCore in Frameworks */ = {isa = PBXBuildFile; productRef = D6D5DCDDE6EFD0A0CEC2B596 /* FuzhouCore */; };
 		AB39673C311AE8A18BB0FE1C /* MaterialCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903AE3CFF5A301DEBD9715F1 /* MaterialCatalogTests.swift */; };
+		B246FE75B489D2893DE6BE49 /* Score.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 164CFE6037F557B9C818A241 /* Score.xcstrings */; };
 		B67863D0CB40D80C746E8CF8 /* FoldLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF9267C701E59AC2BDE8B535 /* FoldLayout.swift */; };
 		B7625D1D3F8C4A537060443E /* TablePresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E91900CAA4008F8AFAFE2A3 /* TablePresentationTests.swift */; };
 		CC0B3F636CB4CDD0E2061F48 /* deal.wav in Resources */ = {isa = PBXBuildFile; fileRef = A31F82099C976632E7E997E9 /* deal.wav */; };
@@ -79,6 +83,7 @@
 		1003A09EAEE135277481D775 /* PurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseTests.swift; sourceTree = "<group>"; };
 		12D19ED7EE2E40CFFC550B32 /* win.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = win.wav; sourceTree = "<group>"; };
 		1341A781DB8EE5A24CC07824 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		164CFE6037F557B9C818A241 /* Score.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Score.xcstrings; sourceTree = "<group>"; };
 		26E8385EBD42496E8363BC33 /* ShuffleMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuffleMotion.swift; sourceTree = "<group>"; };
 		4FB8BEF56EA7EFE126CC8C53 /* LiveTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTable.swift; sourceTree = "<group>"; };
 		587F0BF9F6FB8E3EFB9DF5C5 /* NearbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyView.swift; sourceTree = "<group>"; };
@@ -91,6 +96,7 @@
 		86444A5042E90190736FD0A3 /* RuleGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleGuide.swift; sourceTree = "<group>"; };
 		88EE8907E6A93E97606D3591 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8D5BABB5CFF891D9502EEC64 /* RackTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackTile.swift; sourceTree = "<group>"; };
+		8D753D25AD4F70C637C6D3E1 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8F5D7F294DCF1FD483E7CC4A /* OpeningDeal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningDeal.swift; sourceTree = "<group>"; };
 		903AE3CFF5A301DEBD9715F1 /* MaterialCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaterialCatalogTests.swift; sourceTree = "<group>"; };
 		919A18AC837AB8DC2874F393 /* DiscardFlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscardFlight.swift; sourceTree = "<group>"; };
@@ -104,11 +110,13 @@
 		B4E33F096EF56DB090D04C00 /* InviteScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteScanner.swift; sourceTree = "<group>"; };
 		BA1A61E57372AD9C2B2A44A1 /* GesturePractice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GesturePractice.swift; sourceTree = "<group>"; };
 		BF9267C701E59AC2BDE8B535 /* FoldLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoldLayout.swift; sourceTree = "<group>"; };
+		C80E9CECB11E8C866509C8BC /* GameLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLanguage.swift; sourceTree = "<group>"; };
 		D701A87529DDD1708E00402A /* TableHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableHaptics.swift; sourceTree = "<group>"; };
 		E3059DC43C7E3FFA403209A5 /* FuzhouMahjongApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuzhouMahjongApp.swift; sourceTree = "<group>"; };
 		E40B293A1DA162DAFE3643A8 /* DrawPickup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawPickup.swift; sourceTree = "<group>"; };
 		E785A5197FED77CAA078C5FE /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		E7BFB09CE55A2BAA3057A8ED /* shuffle.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = shuffle.wav; sourceTree = "<group>"; };
+		E972B97EB001B5228DCCBCA9 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		EF52DE60C8F3F2339851A75D /* TileFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileFace.swift; sourceTree = "<group>"; };
 		F2AF21576D2A802DE9F9B814 /* PurchaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseView.swift; sourceTree = "<group>"; };
 		F329492C6B675BB95CE6A188 /* FuzhouMahjong.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FuzhouMahjong.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -188,9 +196,12 @@
 				E40B293A1DA162DAFE3643A8 /* DrawPickup.swift */,
 				BF9267C701E59AC2BDE8B535 /* FoldLayout.swift */,
 				E3059DC43C7E3FFA403209A5 /* FuzhouMahjongApp.swift */,
+				C80E9CECB11E8C866509C8BC /* GameLanguage.swift */,
 				BA1A61E57372AD9C2B2A44A1 /* GesturePractice.swift */,
+				E972B97EB001B5228DCCBCA9 /* InfoPlist.xcstrings */,
 				B4E33F096EF56DB090D04C00 /* InviteScanner.swift */,
 				4FB8BEF56EA7EFE126CC8C53 /* LiveTable.swift */,
+				8D753D25AD4F70C637C6D3E1 /* Localizable.xcstrings */,
 				0BCC1B56B038FE0DE31491E8 /* MatchResults.swift */,
 				6607E458A43F0DFF33AB36D4 /* MatchSession.swift */,
 				AB00A2E1053595CCED79231C /* MatchView.swift */,
@@ -202,6 +213,7 @@
 				8D5BABB5CFF891D9502EEC64 /* RackTile.swift */,
 				86444A5042E90190736FD0A3 /* RuleGuide.swift */,
 				AFDB6B3A490211EF317F5FDA /* RuleOdds.swift */,
+				164CFE6037F557B9C818A241 /* Score.xcstrings */,
 				26E8385EBD42496E8363BC33 /* ShuffleMotion.swift */,
 				F880E33A5E264E1131240B60 /* TableAudio.swift */,
 				D701A87529DDD1708E00402A /* TableHaptics.swift */,
@@ -333,7 +345,10 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				en,
+				es,
 				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 35F66B5CAFF0CDB3CB757147;
 			minimizedProjectReferenceProxies = 1;
@@ -358,8 +373,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				E814F7AECDB7D0639137E7D5 /* Assets.xcassets in Resources */,
+				7A8D8B14FB8D7649F84D0AA0 /* InfoPlist.xcstrings in Resources */,
+				7279E5B8AEE5095303309B96 /* Localizable.xcstrings in Resources */,
 				F12D6C23D2B22B4A1CBDB59F /* MaterialSounds in Resources */,
 				89848FEA1F59AEBA75985494 /* PrivacyInfo.xcprivacy in Resources */,
+				B246FE75B489D2893DE6BE49 /* Score.xcstrings in Resources */,
 				CC0B3F636CB4CDD0E2061F48 /* deal.wav in Resources */,
 				4A0CC925A72854B6EE30715D /* discard.wav in Resources */,
 				1D7E0B8B0AB80254A244863A /* meld.wav in Resources */,
@@ -407,6 +425,7 @@
 				3DF695986221511559E75CF7 /* DrawPickup.swift in Sources */,
 				B67863D0CB40D80C746E8CF8 /* FoldLayout.swift in Sources */,
 				8EC5E735AB50FDF6C0155301 /* FuzhouMahjongApp.swift in Sources */,
+				4CE085EB510009AFA617AA28 /* GameLanguage.swift in Sources */,
 				70A80988AE5F03CB65514D6C /* GesturePractice.swift in Sources */,
 				CD035E235820D8EE54117E53 /* InviteScanner.swift in Sources */,
 				33740972B56EF96D92CAECA3 /* LiveTable.swift in Sources */,
@@ -489,6 +508,7 @@
 				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.FuzhouMahjong$(VALIDATION_BUNDLE_SUFFIX)";
 				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -667,6 +687,7 @@
 				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.FuzhouMahjong$(VALIDATION_BUNDLE_SUFFIX)";
 				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

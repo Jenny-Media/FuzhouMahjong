@@ -4,11 +4,11 @@ import SwiftUI
 public enum AccessReason: String, Identifiable {
     case settings, solo, hosting
     public var id: String { rawValue }
-    var title: String {
+    @MainActor var title: String {
         switch self {
-        case .settings: "免费版与完整版"
-        case .solo: "继续玩单机"
-        case .hosting: "创建附近牌桌"
+        case .settings: localizedString("免费版与完整版")
+        case .solo: localizedString("继续玩单机")
+        case .hosting: localizedString("创建附近牌桌")
         }
     }
 }
@@ -16,16 +16,44 @@ public enum AccessReason: String, Identifiable {
 extension GameAccess {
     var statusTitle: String {
         switch tier {
-        case .lifetime: "已解锁完整版"
-        case .trial: "14 天免费体验中"
-        case .free: hasUsedTrial ? "免费体验已结束" : "免费版"
+        case .lifetime: localizedString("已解锁完整版")
+        case .trial: localizedString("14 天免费体验中")
+        case .free: hasUsedTrial ? localizedString("免费体验已结束") : localizedString("免费版")
         }
     }
     var soloAllowanceText: String {
         switch tier {
-        case .lifetime: "单机不限局数，也可创建附近牌桌"
-        case .trial(let ends): "体验于 \(ends.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: "zh_CN")))) 到期"
-        case .free: "今天还可新开 \(remainingSoloHands) 局单机。加入牌友的牌桌免费。"
+        case .lifetime:
+            localizedString("单机不限局数，也可创建附近牌桌")
+        case .trial(let ends):
+            localizedString("体验于 \(ends.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: GameLanguagePreference.shared.locale))) 到期")
+        case .free:
+            localizedString("今天还可新开 \(remainingSoloHands) 局单机。加入牌友的牌桌免费。")
+        }
+    }
+}
+
+@MainActor
+private extension GameAccess.Message {
+    var localizedText: String {
+        switch self {
+        case .trialUnavailable: localizedString("暂时无法获取免费体验。请重新获取购买信息。")
+        case .lifetimePriceUnavailable: localizedString("暂时无法获取完整版价格。请检查 App Store 账号和地区，再试一次。")
+        case .catalogUnavailable: localizedString("暂时无法获取购买信息。请检查网络后重试。")
+        case .trialAlreadyUsed: localizedString("你已经开启过 14 天免费体验。恢复购买不会重新开始计时。")
+        case .lifetimePriceRequired: localizedString("请先联网获取完整版价格，再确认开始免费体验。")
+        case .purchaseNotAllowed: localizedString("这台设备或账号暂时无法进行 App 内购买。请检查设备上的购买限制。")
+        case .productUnavailable: localizedString("App Store 暂时无法提供此项目。请重新获取购买信息。")
+        case .storefrontUnavailable: localizedString("你所在的 App Store 地区暂不提供此项目。请检查账号地区。")
+        case .purchaseIncomplete: localizedString("购买未完成。请稍后再试。")
+        case .pendingApproval: localizedString("正在等待购买批准。批准后会自动解锁。")
+        case .unverified: localizedString("暂时无法确认这笔购买。请重试或点「恢复购买」。")
+        case .updated: localizedString("购买记录已更新。")
+        case .revoked: localizedString("购买已退款或撤销。你可以打完当前这一局。")
+        case .lifetimeRestored: localizedString("已恢复完整版。")
+        case .trialRestored: localizedString("已恢复免费体验。")
+        case .nothingToRestore: localizedString("没找到完整版购买记录或仍有效的免费体验。")
+        case .restoreFailed: localizedString("暂时无法恢复购买。请联网后重试。")
         }
     }
 }
@@ -93,7 +121,8 @@ struct PurchaseView: View {
                         Button {
                             Task { await access.purchase(GameAccess.lifetimeID) }
                         } label: {
-                            Text(access.lifetimeProduct.map { "\($0.displayPrice) · 永久解锁完整版" } ?? "永久解锁完整版")
+                            Text(access.lifetimeProduct.map { localizedString("\($0.displayPrice) · 永久解锁完整版") }
+                                 ?? localizedString("永久解锁完整版"))
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(TeaButtonStyle())
@@ -108,15 +137,15 @@ struct PurchaseView: View {
                         .font(.footnote).foregroundStyle(TeaTheme.muted)
                 }
                 if access.busy || access.loadingProducts {
-                    ProgressView(access.busy ? "正在处理…" : "正在获取 App Store 价格…")
+                    ProgressView(access.busy ? localizedString("正在处理…") : localizedString("正在获取 App Store 价格…"))
                 }
                 if let message = access.message {
-                    Text(message).font(.subheadline).foregroundStyle(TeaTheme.muted)
+                    Text(message.localizedText).font(.subheadline).foregroundStyle(TeaTheme.muted)
                         .accessibilityIdentifier("purchase-message")
                 }
                 if catalogIncomplete {
                     if !access.loadingProducts, let message = access.catalogMessage {
-                        Text(message).font(.subheadline).foregroundStyle(TeaTheme.muted)
+                        Text(message.localizedText).font(.subheadline).foregroundStyle(TeaTheme.muted)
                             .accessibilityIdentifier("purchase-catalog-message")
                     }
                     Button("重新获取购买信息") { Task { await access.loadProducts() } }
@@ -141,6 +170,7 @@ struct PurchaseView: View {
                     Text("完整版与免费体验")
                         .font(.subheadline.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     Button("完成", action: close)
                         .buttonStyle(TeaButtonStyle(prominent: false))
@@ -167,10 +197,10 @@ struct PurchaseView: View {
         }
     }
     private var trialTerms: String {
-        let price = access.lifetimeProduct?.displayPrice ?? "App Store 显示的价格"
-        return "确认后开始 14 天免费体验。期间单机不限局数，也可以创建附近牌桌。到期不会自动扣费，之后会回到免费版。你可以选择按 \(price) 一次买下完整版。"
+        let price = access.lifetimeProduct?.displayPrice ?? localizedString("App Store 显示的价格")
+        return localizedString("确认后开始 14 天免费体验。期间单机不限局数，也可以创建附近牌桌。到期不会自动扣费，之后会回到免费版。你可以选择按 \(price) 一次买下完整版。")
     }
-    private func feature(_ title: String, detail: String, icon: String) -> some View {
+    private func feature(_ title: LocalizedStringKey, detail: LocalizedStringKey, icon: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))

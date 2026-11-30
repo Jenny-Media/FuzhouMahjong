@@ -234,6 +234,7 @@ nav a:hover, nav a[aria-current] { color: var(--brass); }
 }
 .article-header h1 { margin-bottom: .7rem; font-size: clamp(2.5rem, 6vw, 4.1rem); }
 .article-header p { color: var(--muted); }
+.article-header nav { margin-top: .5rem; }
 .article-header .policy-date { font-size: .9rem; margin-top: .75rem; }
 .article section { padding-block: 1.55rem; border-bottom: 1px solid var(--line); }
 .article h2 {

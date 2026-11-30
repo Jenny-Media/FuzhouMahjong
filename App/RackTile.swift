@@ -9,7 +9,7 @@ struct RackTile: View {
     let isGold: Bool
     let isSelected: Bool
     var isDrawn = false
-    var drawLabel = "刚摸到"
+    var drawLabel = localizedString("刚摸到")
     let canSelect: Bool
     let canDiscard: Bool
     var rackCellWidth: CGFloat? = nil
@@ -112,7 +112,7 @@ struct RackTile: View {
     var body: some View {
         let cellWidth = rackCellWidth ?? TeaTheme.hitTarget
         let face = Self.faceSize(for: rackCellWidth)
-        let tileLabel = isGold ? "\(tile.kind.spokenName)，金牌" : tile.kind.spokenName
+        let tileLabel = tile.kind.accessibilityName(isGold: isGold)
         let isMeldCandidate = meldAction != nil
         let isCandidate = isMeldCandidate || isRobGoldCandidate
         let offset = isDragging ? drag.offset : .zero
@@ -160,9 +160,10 @@ struct RackTile: View {
         }
         .zIndex(offset != .zero ? 1 : 0)
         .accessibilityLabel(isDrawn ? "\(drawLabel)，\(tileLabel)" : tileLabel)
-        .accessibilityValue(isRobGoldCandidate ? "可用于抢金" : isMeldCandidate ? "牌组候选" : "")
-        .accessibilityHint(isRobGoldCandidate ? "轻点选择要换出的牌"
-                           : isMeldCandidate ? (meldAccessibilityHint ?? "轻点查看牌组") : "")
+        .accessibilityValue(isRobGoldCandidate ? localizedString("可用于抢金")
+                            : isMeldCandidate ? localizedString("牌组候选") : "")
+        .accessibilityHint(isRobGoldCandidate ? localizedString("轻点选择要换出的牌")
+                           : isMeldCandidate ? (meldAccessibilityHint ?? localizedString("轻点查看牌组")) : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("tile-\(tile.id)")
         .accessibilityActions {

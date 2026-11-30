@@ -32,11 +32,46 @@ final class MatchTests: XCTestCase {
         XCTAssertEqual(result.kind, .robGold)
         XCTAssertEqual(result.winner, .south)
         XCTAssertEqual(result.lines.map(\.name), ["基础分", "抢金"])
+        XCTAssertEqual(result.lines.compactMap(\.kind), [.base, .robGold])
         XCTAssertEqual(result.delta(for: .south), 180)
         let reveal = try XCTUnwrap(WinningHand.groups(for: result, melds: [], gold: indicator))
         XCTAssertEqual(reveal.count, 6)
         XCTAssertTrue(reveal[0].members.contains { $0.id == result.winningTile?.id })
         XCTAssertTrue(reveal.flatMap(\.members).allSatisfy { $0.represents == nil })
+    }
+
+    func testScoreRowsExposeKindsAndCountsWithoutChangingExistingEncoding() throws {
+        struct LegacyLine: Codable, Equatable {
+            let name: String
+            let points: Int
+        }
+
+        let cases: [(RoundResult.Line.Kind, LegacyLine)] = [
+            (.flowers(2), .init(name: "花牌（2 张）", points: 4)),
+            (.fullBloom(1), .init(name: "满花（1 组）", points: 12)),
+            (.goldTiles(3), .init(name: "金牌（3 张）", points: 6)),
+            (.legacyGoldenPair, .init(name: "金对", points: 20)),
+            (.goldenPair, .init(name: "金雀（金对）", points: 60)),
+        ]
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        for (kind, legacy) in cases {
+            let oldData = try encoder.encode(legacy)
+            let decoded = try decoder.decode(RoundResult.Line.self, from: oldData)
+            XCTAssertEqual(decoded.kind, kind)
+            XCTAssertEqual(decoded, .init(kind, points: legacy.points))
+
+            let newData = try encoder.encode(decoded)
+            let encodedFields = try XCTUnwrap(JSONSerialization.jsonObject(with: newData) as? [String: Any])
+            XCTAssertEqual(Set(encodedFields.keys), ["name", "points"])
+            XCTAssertEqual(try decoder.decode(LegacyLine.self, from: newData), legacy)
+        }
+
+        let unknown = LegacyLine(name: "自定义得分", points: 7)
+        let decoded = try decoder.decode(RoundResult.Line.self, from: encoder.encode(unknown))
+        XCTAssertNil(decoded.kind)
+        XCTAssertEqual(decoded.name, unknown.name)
+        XCTAssertEqual(decoded.points, unknown.points)
     }
 
     func testDealerCanRobGoldBySwappingADealtTileAndCanPassWithoutDrawingAgain() throws {

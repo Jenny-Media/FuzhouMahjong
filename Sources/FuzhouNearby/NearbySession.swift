@@ -19,6 +19,16 @@ public final class NearbySession: MatchSession {
     public enum Recovery: Equatable, Sendable { case reconnecting, unavailable }
     public enum InviteSearch: Equatable, Sendable { case searching, unavailable }
 
+    public enum Notice: Equatable, Sendable {
+        case discoveryWaiting, discoveryFailed, hostingLocked, hostUnverified, joining
+        case searchingForInvite, invitedRoomUnavailable, startLocked, leaveUnconfirmed
+        case hostingWaiting, hostingFailed, roomUnreachable, seatReleased, roomFullOrStarted, hostClosed, joinFailed
+    }
+
+    public enum SeatStorageIssue: Equatable, Sendable {
+        case readFailed, clearFailed, saveFailed
+    }
+
     static let service = "_fuzhou._tcp"
     private let advertises: Bool
     private let recoveryTimeout: Duration
@@ -90,7 +100,7 @@ public final class NearbySession: MatchSession {
 
     private func seat(in room: UUID) -> GuestSeat? { seats.first { $0.roomID == room } }
     private var returningToSeat = false
-    public private(set) var seatStorageIssue: String?
+    public private(set) var seatStorageIssue: SeatStorageIssue?
     public var lastRoomName: String? { seats.last?.hostName }
 
     @ObservationIgnored private let hostingAllowed: @MainActor () -> Bool
@@ -121,7 +131,7 @@ public final class NearbySession: MatchSession {
             seats = []
         } catch {
             needsSeatRead = true
-            seatStorageIssue = "暂时无法读取已保存的座位。请重试后再加入牌桌。"
+            seatStorageIssue = .readFailed
             return false
         }
         needsSeatRead = false
@@ -230,7 +240,7 @@ public final class NearbySession: MatchSession {
     public private(set) var connected = false
     public private(set) var needsHandReviewConfirmation = false
     public private(set) var revision = 0
-    public private(set) var notice: String?
+    public private(set) var notice: Notice?
     public private(set) var openingRound: Int?
     public private(set) var recovery: Recovery?
     public private(set) var inviteSearch: InviteSearch?
@@ -272,9 +282,9 @@ public final class NearbySession: MatchSession {
                 case .ready:
                     if !isInRoom, inviteSearch == nil { notice = nil }
                 case .waiting:
-                    if !isInRoom { notice = "请确认 Wi-Fi 已开启，并在设置中允许本地网络访问。" }
+                    if !isInRoom { notice = .discoveryWaiting }
                 case .failed:
-                    notice = "无法查找附近牌桌。请检查 Wi-Fi 和本地网络权限。"
+                    notice = .discoveryFailed
                     closeBrowser()
                 default: break
                 }
@@ -306,7 +316,7 @@ public final class NearbySession: MatchSession {
                        revealsSettledHands: Bool = false) {
         beginLobbyChoice()
         guard !isInRoom else { return }
-        guard hostingAllowed() else { notice = "开启免费体验或解锁完整版后，可以创建牌桌。加入牌友的牌桌免费。"; return }
+        guard hostingAllowed() else { notice = .hostingLocked; return }
         cancelInviteSearch()
         let name = NearbyMatch.normalizedName(name)
         host = HostedRoom(name: name, match: NearbyMatch(hostName: name, ruleset: ruleset, houseRules: houseRules,
@@ -327,7 +337,7 @@ public final class NearbySession: MatchSession {
         let previous = seat(in: room.id)
         guard previous == nil || previous?.hostKey == room.publicKey else {
             automaticallyReturning = false
-            notice = "无法确认原来的房主，请向房主确认牌桌。"
+            notice = .hostUnverified
             return
         }
         returningToSeat = previous != nil
@@ -335,7 +345,7 @@ public final class NearbySession: MatchSession {
         guestName = previous?.guestName ?? NearbyMatch.normalizedName(name())
         seatKey = previous?.seatKey ?? UUID()
         didConnect = false
-        notice = "正在加入牌桌…"
+        notice = .joining
         connect(room)
     }
 
@@ -345,7 +355,7 @@ public final class NearbySession: MatchSession {
         seats[index].acceptsHandReview = true
         guard persistSeats() else { return }
         needsHandReviewConfirmation = false
-        notice = "正在加入牌桌…"
+        notice = .joining
         let room = rooms.first { $0.id == target.id && $0.publicKey == target.publicKey } ?? target
         connect(room)
     }
@@ -412,7 +422,7 @@ public final class NearbySession: MatchSession {
             seatStorageIssue = nil
             return true
         } catch {
-            seatStorageIssue = seats.last == nil ? "未能清除上次的座位记录。" : "未能保存座位记录。"
+            seatStorageIssue = seats.last == nil ? .clearFailed : .saveFailed
             return false
         }
     }
@@ -431,7 +441,7 @@ public final class NearbySession: MatchSession {
         guard !isInRoom, !needsSeatRead || readSeats() else { return }
         pendingInvite = invite
         inviteSearch = .searching
-        notice = "正在查找牌友邀请你加入的牌桌…"
+        notice = .searchingForInvite
         advanceInviteSearch()
         if pendingInvite != nil { browse() }
     }
@@ -478,7 +488,7 @@ public final class NearbySession: MatchSession {
             guard let self, pendingInvite?.roomID == roomID, inviteSearch == .searching, !suspended else { return }
             inviteDeadline = nil
             inviteSearch = .unavailable
-            notice = "没找到这张牌桌。请打开 Wi-Fi，并确认房主在附近，牌桌还没关闭。"
+            notice = .invitedRoomUnavailable
         }
     }
 
@@ -488,7 +498,7 @@ public final class NearbySession: MatchSession {
     }
 
     func startMatch(using random: inout some RandomNumberGenerator) {
-        guard hostingAllowed() else { notice = "当前无法开局。解锁完整版后可以继续做房主。"; return }
+        guard hostingAllowed() else { notice = .startLocked; return }
         guard listener != nil, host?.match.start(using: &random) == true else { return }
         broadcast()
     }
@@ -642,7 +652,7 @@ public final class NearbySession: MatchSession {
         }
         let hadGuestSeat = target != nil
         resetRoom()
-        if hadGuestSeat { notice = "未收到房主的离桌确认。可返回上次牌桌查看座位。" }
+        if hadGuestSeat { notice = .leaveUnconfirmed }
     }
 
     private func resetRoom() {
@@ -751,9 +761,9 @@ public final class NearbySession: MatchSession {
                     switch state {
                     case .ready: notice = nil
                     case .waiting:
-                        notice = "请确认 Wi-Fi 已开启，并允许本地网络访问。"
+                        notice = .hostingWaiting
                     case .failed:
-                        notice = "无法创建牌桌。请在设置中检查本地网络访问权限。"
+                        notice = .hostingFailed
                         stopListener()
                     default: break
                     }
@@ -761,7 +771,7 @@ public final class NearbySession: MatchSession {
             }
             open.start(queue: .main)
         } catch {
-            notice = "无法创建牌桌。请在设置中检查本地网络访问权限。"
+            notice = .hostingFailed
         }
     }
 
@@ -903,7 +913,7 @@ public final class NearbySession: MatchSession {
             wire.start()
         } catch {
             automaticallyReturning = false
-            notice = "连不上这张牌桌。请在列表中重新选择。"
+            notice = .roomUnreachable
             target = nil
         }
     }
@@ -942,12 +952,12 @@ public final class NearbySession: MatchSession {
                 let returning = didConnect || seat(in: target.id)?.confirmed == true
                 forgetSeat(in: target.id)
                 resetRoom()
-                notice = returning ? "原来的座位已释放。请让房主新建牌桌后再邀请你。" : "牌桌已满或对局已开始。"
+                notice = returning ? .seatReleased : .roomFullOrStarted
             case .closed:
                 let hostEndedRoom = !leaving
                 forgetSeat(in: target.id)
                 resetRoom()
-                if hostEndedRoom { notice = "房主已结束牌桌。" }
+                if hostEndedRoom { notice = .hostClosed }
             }
         } catch { wire.close() }
     }
@@ -960,11 +970,11 @@ public final class NearbySession: MatchSession {
         revision += 1
         if leaving {
             resetRoom()
-            notice = "未收到房主的离桌确认。可返回上次牌桌查看座位。"
+            notice = .leaveUnconfirmed
         } else if !didConnect, !suspended {
             automaticallyReturning = false
             target = nil
-            notice = "没能加入牌桌。请检查 Wi-Fi，再试一次。"
+            notice = .joinFailed
         } else if target != nil {
             beginRecovery()
         }

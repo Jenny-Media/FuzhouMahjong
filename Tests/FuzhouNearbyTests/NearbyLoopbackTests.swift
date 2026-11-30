@@ -225,7 +225,7 @@ final class NearbyLoopbackTests: XCTestCase {
         second.startMatch()
         reopened.joinInvite(b.id, name: "牌友")
         try await until("B rejected new guest") { !reopened.isInRoom }
-        XCTAssertEqual(reopened.notice, "牌桌已满或对局已开始。")
+        XCTAssertEqual(reopened.notice, .roomFullOrStarted)
         let retry = NearbySession(loopback: true, seatFile: file)
         XCTAssertEqual(retry.lastRoomName, "原桌")
         retry.discoveredRoomsChanged([a.id: a])
@@ -441,12 +441,12 @@ final class NearbyLoopbackTests: XCTestCase {
         let guest = NearbySession(loopback: true, seatFile: file)
         original.setBackgrounded(false)
         try await until("same guest receives the reason for losing its seat") { !original.isInRoom }
-        XCTAssertTrue(original.notice?.contains("座位已释放") == true)
+        XCTAssertEqual(original.notice, .seatReleased)
         guest.discoveredRoomsChanged([room.id: room])
         guest.resumeLastRoom()
         try await until("the original host rejected the released seat") { guest.lastRoomName == nil }
         XCTAssertFalse(guest.isInRoom)
-        XCTAssertTrue(guest.notice?.contains("座位已释放") == true)
+        XCTAssertEqual(guest.notice, .seatReleased)
         XCTAssertNil(NearbySession(loopback: true, seatFile: file).lastRoomName)
     }
 

@@ -7,6 +7,13 @@ import StoreKit
 @MainActor
 @Observable
 public final class GameAccess {
+    public enum Message: Equatable, Sendable {
+        case trialUnavailable, lifetimePriceUnavailable, catalogUnavailable, trialAlreadyUsed
+        case lifetimePriceRequired, purchaseNotAllowed, productUnavailable, storefrontUnavailable
+        case purchaseIncomplete, pendingApproval, unverified, updated, revoked
+        case lifetimeRestored, trialRestored, nothingToRestore, restoreFailed
+    }
+
     public static let trialID = "media.jenny.FuzhouMahjong.trial14"
     public static let lifetimeID = "media.jenny.FuzhouMahjong.lifetime"
     public static let archiveKey = "play-access.archive.v1"
@@ -16,10 +23,10 @@ public final class GameAccess {
     public private(set) var products: [String: Product] = [:]
     public private(set) var busy = false
     public private(set) var loadingProducts = false
-    public private(set) var catalogMessage: String?
+    public private(set) var catalogMessage: Message?
     public private(set) var offlineCacheAvailable = true
     public private(set) var pending = Set<String>()
-    public var message: String?
+    public private(set) var message: Message?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let vault: LicenseVault?
     @ObservationIgnored private let currentDate: @MainActor () -> Date
@@ -165,8 +172,8 @@ public final class GameAccess {
             }
             switch (trialProduct != nil, lifetimeProduct != nil) {
             case (true, true): catalogMessage = nil
-            case (false, true): catalogMessage = hasUsedTrial ? nil : "暂时无法获取免费体验。请重新获取购买信息。"
-            case (_, false): catalogMessage = "暂时无法获取完整版价格。请检查 App Store 账号和地区，再试一次。"
+            case (false, true): catalogMessage = hasUsedTrial ? nil : .trialUnavailable
+            case (_, false): catalogMessage = .lifetimePriceUnavailable
             }
             if products.count < 2 {
                 let returned = loaded.map(\.id).sorted().joined(separator: ", ")
@@ -176,13 +183,13 @@ public final class GameAccess {
             guard !Task.isCancelled else { return }
             let error = error as NSError
             Self.storeLog.error("Product request failed: \(error.domain, privacy: .public) \(error.code)")
-            catalogMessage = "暂时无法获取购买信息。请检查网络后重试。"
+            catalogMessage = .catalogUnavailable
         }
     }
     public func purchase(_ productID: String) async {
         guard !busy, !loadingProducts, [Self.trialID, Self.lifetimeID].contains(productID) else { return }
         if productID == Self.trialID, hasUsedTrial {
-            message = "你已经开启过 14 天免费体验。恢复购买不会重新开始计时。"
+            message = .trialAlreadyUsed
             return
         }
         busy = true
@@ -191,23 +198,23 @@ public final class GameAccess {
         if products[productID] == nil { await loadProducts() }
         guard let product = products[productID] else { return }
         if productID == Self.trialID, lifetimeProduct == nil {
-            message = "请先联网获取完整版价格，再确认开始免费体验。"
+            message = .lifetimePriceRequired
             return
         }
         do { await complete(try await product.purchase(), productID: productID) }
         catch StoreKitError.userCancelled { message = nil }
         catch Product.PurchaseError.purchaseNotAllowed {
-            message = "这台设备或账号暂时无法进行 App 内购买。请检查设备上的购买限制。"
+            message = .purchaseNotAllowed
         } catch Product.PurchaseError.productUnavailable {
-            catalogMessage = "App Store 暂时无法提供此项目。请重新获取购买信息。"
+            catalogMessage = .productUnavailable
             products.removeValue(forKey: productID)
         } catch StoreKitError.notAvailableInStorefront {
-            catalogMessage = "你所在的 App Store 地区暂不提供此项目。请检查账号地区。"
+            catalogMessage = .storefrontUnavailable
             products.removeValue(forKey: productID)
         } catch {
             let error = error as NSError
             Self.storeLog.error("Purchase failed for \(productID, privacy: .public): \(error.domain, privacy: .public) \(error.code)")
-            message = "购买未完成。请稍后再试。"
+            message = .purchaseIncomplete
         }
     }
     public func complete(_ result: Product.PurchaseResult, productID: String? = nil) async {
@@ -216,13 +223,13 @@ public final class GameAccess {
         case .userCancelled: message = nil
         case .pending:
             if let productID { pending.insert(productID) }
-            message = "正在等待购买批准。批准后会自动解锁。"
-        @unknown default: message = "购买尚未完成，请稍后重试。"
+            message = .pendingApproval
+        @unknown default: message = .purchaseIncomplete
         }
     }
     private func accept(_ result: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = result else {
-            message = "暂时无法确认这笔购买。请重试或点「恢复购买」。"
+            message = .unverified
             return
         }
         guard [Self.trialID, Self.lifetimeID].contains(transaction.productID),
@@ -236,7 +243,7 @@ public final class GameAccess {
         }
         offlineCacheAvailable = vault?.write(license) ?? true
         refreshClock()
-        message = transaction.revocationDate == nil ? "购买记录已更新。" : "购买已退款或撤销。你可以打完当前这一局。"
+        message = transaction.revocationDate == nil ? .updated : .revoked
         await transaction.finish()
     }
     public func restore() async {
@@ -247,8 +254,12 @@ public final class GameAccess {
         do {
             try await AppStore.sync()
             await refreshEntitlements()
-            message = tier == .lifetime ? "已恢复完整版。" : tier != .free ? "已恢复免费体验。" : "没找到完整版购买记录或仍有效的免费体验。"
-        } catch { message = "暂时无法恢复购买。请联网后重试。" }
+            switch tier {
+            case .lifetime: message = .lifetimeRestored
+            case .trial: message = .trialRestored
+            case .free: message = .nothingToRestore
+            }
+        } catch { message = .restoreFailed }
     }
 }
 

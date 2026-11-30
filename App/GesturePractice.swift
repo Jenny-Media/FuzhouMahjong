@@ -58,19 +58,19 @@ enum GestureLesson: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    var title: String {
+    @MainActor var title: String {
         switch self {
-        case .basic: "基础手势"
-        case .multipleChows: "多种吃法"
-        case .kong: "碰还是杠"
+        case .basic: localizedString("基础手势")
+        case .multipleChows: localizedString("多种吃法")
+        case .kong: localizedString("碰还是杠")
         }
     }
 
-    var summary: String {
+    @MainActor var summary: String {
         switch self {
-        case .basic: "出牌、预览与取消"
-        case .multipleChows: "同一张牌有两种吃法"
-        case .kong: "选择明杠，补摸后出牌"
+        case .basic: localizedString("出牌、预览与取消")
+        case .multipleChows: localizedString("同一张牌有两种吃法")
+        case .kong: localizedString("选择明杠，补摸后出牌")
         }
     }
 }
@@ -163,7 +163,7 @@ struct GesturePracticeTileGroup: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(spokenValue ?? tiles.map(\.kind.spokenName).joined(separator: "、"))
+        .accessibilityValue(spokenValue ?? tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale)))
         .accessibilityIdentifier(identifier)
     }
 }
@@ -193,23 +193,23 @@ private struct BasicGesturePractice: View {
     private enum Step {
         case discard, discarded, previewChow, claimChow, complete
 
-        var title: String {
+        @MainActor var title: String {
             switch self {
-            case .discard: "向上滑出一张牌"
-            case .discarded: "出牌成功"
-            case .previewChow: "先预览，再取消"
-            case .claimChow: "现在试试吃牌"
-            case .complete: "吃牌成功"
+            case .discard: localizedString("向上滑出一张牌")
+            case .discarded: localizedString("出牌成功")
+            case .previewChow: localizedString("先预览，再取消")
+            case .claimChow: localizedString("现在试试吃牌")
+            case .complete: localizedString("吃牌成功")
             }
         }
 
-        var instruction: String {
+        @MainActor var instruction: String {
             switch self {
-            case .discard: "向上拖动高亮的七条，松手出牌。"
-            case .discarded: "七条已经打到桌面。接下来试试用手牌吃牌。"
-            case .previewChow: "慢慢向上拖动高亮牌一小段。看到三张牌后停一下，再松手取消。"
-            case .claimChow: "预览已取消。再向上滑远一些，松手吃牌。"
-            case .complete: "二筒、三筒、四筒组成了顺子。"
+            case .discard: localizedString("向上拖动高亮的七条，松手出牌。")
+            case .discarded: localizedString("七条已经打到桌面。接下来试试用手牌吃牌。")
+            case .previewChow: localizedString("慢慢向上拖动高亮牌一小段。看到三张牌后停一下，再松手取消。")
+            case .claimChow: localizedString("预览已取消。再向上滑远一些，松手吃牌。")
+            case .complete: localizedString("二筒、三筒、四筒组成了顺子。")
             }
         }
 
@@ -231,8 +231,11 @@ private struct BasicGesturePractice: View {
     private static let hand = [tile(.characters, 5)] + chowTiles + [discardTile, tile(.bamboo, 9)]
     private static let chowFaces = [RackDragPreview.Face(tile: offeredTile, isGold: false, fromRack: false)]
         + chowTiles.map { RackDragPreview.Face(tile: $0, isGold: false) }
-    private static let chowPreviewDescription = "牌友打出的牌是\(offeredTile.kind.spokenName)。"
-        + "手牌是\(chowTiles.map(\.kind.spokenName).joined(separator: "、"))。"
+    private static var chowPreviewDescription: String {
+        let hand = chowTiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+        return localizedString(.init("practice.chow.preview",
+                      defaultValue: "牌友打出的牌是\(offeredTile.kind.spokenName)。手牌是\(hand)。"))
+    }
 
     var body: some View {
         GesturePracticeLayout {
@@ -264,7 +267,7 @@ private struct BasicGesturePractice: View {
         }
         .onChange(of: step) { _, step in
             if UIAccessibility.isVoiceOverRunning {
-                AccessibilityNotification.Announcement("\(step.title)。\(step.instruction)").post()
+                announcePracticeStep(title: step.title, instruction: step.instruction)
             }
         }
     }
@@ -289,9 +292,9 @@ private struct BasicGesturePractice: View {
     }
 
     private var instruction: String {
-        if step == .previewChow && selectedChow { return "点「取消预览」，手牌会留在原位。" }
-        if step == .claimChow && selectedChow { return "点「确认吃牌」，把这组顺子摆到桌面上。" }
-        if needsShorterDrag { return "刚才拖得太远或太快。慢慢向上拖一小段，看到三张牌后停一下，再松手。" }
+        if step == .previewChow && selectedChow { return localizedString("点「取消预览」，手牌会留在原位。") }
+        if step == .claimChow && selectedChow { return localizedString("点「确认吃牌」，把这组顺子摆到桌面上。") }
+        if needsShorterDrag { return localizedString("刚才拖得太远或太快。慢慢向上拖一小段，看到三张牌后停一下，再松手。") }
         return step.instruction
     }
 
@@ -305,16 +308,16 @@ private struct BasicGesturePractice: View {
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
         case .discarded:
-            GesturePracticeTileGroup(tiles: [Self.discardTile], label: "你打出的牌")
+            GesturePracticeTileGroup(tiles: [Self.discardTile], label: localizedString("你打出的牌"))
         case .previewChow, .claimChow:
             if selectedChow {
-                GesturePracticeTileGroup(tiles: [Self.offeredTile] + Self.chowTiles, label: "待确认的牌组",
+                GesturePracticeTileGroup(tiles: [Self.offeredTile] + Self.chowTiles, label: localizedString("待确认的牌组"),
                                          offeredTile: Self.offeredTile, spokenValue: Self.chowPreviewDescription)
             } else {
-                GesturePracticeTileGroup(tiles: [Self.offeredTile], label: "牌友打出的牌")
+                GesturePracticeTileGroup(tiles: [Self.offeredTile], label: localizedString("牌友打出的牌"))
             }
         case .complete:
-            GesturePracticeTileGroup(tiles: [Self.offeredTile] + Self.chowTiles, label: "吃到的牌")
+            GesturePracticeTileGroup(tiles: [Self.offeredTile] + Self.chowTiles, label: localizedString("吃到的牌"))
         }
     }
 
@@ -373,11 +376,11 @@ private struct BasicGesturePractice: View {
 
     private var actionTitle: String {
         switch step {
-        case .discard: "出牌"
-        case .discarded: "继续练习吃牌"
-        case .previewChow: selectedChow ? "取消预览" : "预览牌组"
-        case .claimChow: selectedChow ? "确认吃牌" : "吃牌"
-        case .complete: "完成"
+        case .discard: localizedString("出牌")
+        case .discarded: localizedString("继续练习吃牌")
+        case .previewChow: selectedChow ? localizedString("取消预览") : localizedString("预览牌组")
+        case .claimChow: selectedChow ? localizedString("确认吃牌") : localizedString("吃牌")
+        case .complete: localizedString("完成")
         }
     }
 
@@ -439,4 +442,11 @@ private struct BasicGesturePractice: View {
         let kind = TileKind(suit, rank)
         return Tile.fullSet.first { $0.kind == kind }!
     }
+}
+
+@MainActor
+func announcePracticeStep(title: String, instruction: String) {
+    AccessibilityNotification.Announcement(
+        localizedString(.init("practice.announcement", defaultValue: "\(title)。\(instruction)"))
+    ).post()
 }

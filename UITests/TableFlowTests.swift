@@ -15,7 +15,7 @@ final class TableFlowTests: XCTestCase {
             "-appearance.mode", "light", "-table.boardStyle", "snowWhite", "-table.tileStyle", "porcelain",
             "-ui-test-rack-reduce-motion", "false",
         ]
-        app.launch()
+        app.launchForTesting()
 
         let allowance = app.buttons["solo-remaining"]
         XCTAssertTrue(allowance.waitForExistence(timeout: 5))
@@ -121,7 +121,7 @@ final class TableFlowTests: XCTestCase {
         action.tap()
         XCTAssertEqual(action.label, "取消预览")
         let tableTiles = element("gesture-practice-table-tiles", in: app)
-        XCTAssertEqual(tableTiles.value as? String, "牌友打出的牌是二筒。手牌是三筒、四筒。")
+        XCTAssertEqual(tableTiles.value as? String, "牌友打出的牌是二筒。手牌是三筒和四筒。")
         let tapFrame = tableTiles.frame
         let tapWidth: CGFloat = 32
         let tapStride = tapWidth + 2
@@ -161,7 +161,7 @@ final class TableFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = try savedMatchArguments(saved) +
             ["-solo-match.second.v1", "", "-solo.gesturePracticeSeen", "true"]
-        app.launch()
+        app.launchForTesting()
 
         let practice = app.buttons["home-gesture-practice"]
         let resume = app.buttons["practice-entry"]
@@ -219,7 +219,7 @@ final class TableFlowTests: XCTestCase {
         capture("practice-chow-choices")
         action.tap()
         XCTAssertEqual(step.label, "吃牌成功")
-        XCTAssertEqual(tableTiles.value as? String, "四筒、五筒、六筒")
+        XCTAssertEqual(tableTiles.value as? String, "四筒、五筒和六筒")
         XCTAssertFalse(fourButton.exists)
         action.tap()
 
@@ -229,7 +229,7 @@ final class TableFlowTests: XCTestCase {
         low.tap()
         action.tap()
         XCTAssertEqual(step.label, "吃牌成功")
-        XCTAssertEqual(tableTiles.value as? String, "三筒、四筒、五筒")
+        XCTAssertEqual(tableTiles.value as? String, "三筒、四筒和五筒")
     }
 
     func testGesturePracticeKongAutomaticallyDrawsAReplacementBeforeDiscard() throws {
@@ -258,7 +258,7 @@ final class TableFlowTests: XCTestCase {
         XCTAssertEqual(action.label, "确认碰牌")
         action.tap()
         XCTAssertEqual(step.label, "碰牌成功")
-        XCTAssertEqual(tableTiles.value as? String, "五筒、五筒、五筒")
+        XCTAssertEqual(tableTiles.value as? String, "五筒、五筒和五筒")
         XCTAssertEqual(fiveButtons.filter(\.exists).count, 1)
         XCTAssertFalse(replacement.exists)
 
@@ -270,7 +270,7 @@ final class TableFlowTests: XCTestCase {
         XCTAssertEqual(action.label, "确认明杠")
         action.tap()
         XCTAssertEqual(step.label, "明杠后补摸")
-        XCTAssertEqual(tableTiles.value as? String, "五筒、五筒、五筒、五筒")
+        XCTAssertEqual(tableTiles.value as? String, "五筒、五筒、五筒和五筒")
         XCTAssertTrue(fiveButtons.allSatisfy { !$0.exists })
         XCTAssertTrue(replacement.waitForExistence(timeout: 5))
         XCTAssertEqual(replacement.label, "杠后补摸，七条")
@@ -283,11 +283,59 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(lesson.waitForExistence(timeout: 5))
     }
 
-    private func openHomeGesturePractice() -> XCUIApplication {
+    func testSpanishGesturePracticeAndGoldRuleReadNaturallyAtLargeTextSize() {
+        continueAfterFailure = false
+        let app = openHomeGesturePractice(arguments: [
+            "-AppleLanguages", "(es)", "-AppleLocale", "es_MX",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        let lesson = app.buttons["gesture-practice-lesson-kong"]
+        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        XCTAssertTrue(lesson.label.contains("¿Pung o kong?"), lesson.label)
+        lesson.tap()
+        let action = app.buttons["gesture-practice-action"]
+        XCTAssertTrue(action.isHittable)
+        XCTAssertEqual(action.label, "Elegir grupo")
+        action.tap()
+        let kong = app.buttons["gesture-practice-choice-kong"]
+        XCTAssertTrue(kong.waitForExistence(timeout: 5))
+        XCTAssertEqual(kong.label, "Kong abierto")
+        let kongDescription = kong.value as? String ?? ""
+        XCTAssertTrue(kongDescription.localizedCaseInsensitiveContains("cinco de círculos"), kongDescription)
+        kong.tap()
+        XCTAssertEqual(action.label, "Confirmar kong abierto")
+        XCTAssertTrue(action.isHittable)
+        capture("localization-spanish-practice-large-text")
+        action.tap()
+        XCTAssertEqual(action.label, "Descartar")
+        action.tap()
+        XCTAssertEqual(action.label, "Listo")
+        action.tap()
+        app.buttons["gesture-practice-picker-close"].tap()
+
+        app.buttons["home-more"].tap()
+        app.buttons["rules-entry"].tap()
+        let contents = app.buttons["rule-contents"]
+        XCTAssertTrue(contents.waitForExistence(timeout: 5))
+        contents.tap()
+        app.buttons["Las fichas de oro y cómo ganar con ellas"].tap()
+        let diagram = element("rob-gold-diagram", in: app)
+        let guide = app.scrollViews.firstMatch
+        for _ in 0..<10 where !diagram.isHittable {
+            guide.swipeUp(velocity: .fast)
+        }
+        XCTAssertTrue(diagram.isHittable, "Gold example \(diagram.frame), guide \(guide.frame)")
+        XCTAssertEqual(diagram.label, "Ejemplo con fichas")
+        let diagramDescription = diagram.value as? String ?? ""
+        XCTAssertTrue(diagramDescription.localizedCaseInsensitiveContains("nueve de bambú"), diagramDescription)
+        capture("localization-spanish-gold-diagram-large-text")
+    }
+
+    private func openHomeGesturePractice(arguments: [String] = []) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", ""]
-        app.launch()
+        app.launchArguments = ["-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", ""] + arguments
+        app.launchForTesting()
         let practice = app.buttons["home-gesture-practice"]
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
         practice.tap()
@@ -322,7 +370,7 @@ final class TableFlowTests: XCTestCase {
                 "-appearance.mode", "dark", "-table.boardStyle", combination.board,
                 "-table.tileStyle", combination.material, "-table.tileFaceStyle", combination.face,
             ]
-            app.launch()
+            app.launchForTesting()
             let practice = app.buttons["practice-entry"]
             XCTAssertTrue(practice.waitForExistence(timeout: 5))
             practice.tap()
@@ -341,7 +389,7 @@ final class TableFlowTests: XCTestCase {
         app.launchArguments = launchArguments + [
             "-table.boardStyle", "charcoal", "-table.tileStyle", "modern", "-table.tileFaceStyle", "unknown",
         ]
-        app.launch()
+        app.launchForTesting()
 
         func openSettings() {
             app.buttons["home-more"].tap()
@@ -392,7 +440,7 @@ final class TableFlowTests: XCTestCase {
         XCTAssertEqual(element(face, in: app).value as? String, "实物经典")
         app.terminate()
         app.launchArguments = launchArguments
-        app.launch()
+        app.launchForTesting()
 
         openSettings()
         choose("跟随系统", using: display)
@@ -431,7 +479,7 @@ final class TableFlowTests: XCTestCase {
         XCTAssertEqual(element(material, in: app).value as? String, "紫檀")
         XCTAssertEqual(element(face, in: app).value as? String, "传统雕花")
         app.terminate()
-        app.launch()
+        app.launchForTesting()
         openSettings()
         XCTAssertEqual(element(display, in: app).value as? String, "浅色")
         XCTAssertEqual(element(board, in: app).value as? String, "紫檀 · 烟灰绒")
@@ -443,7 +491,7 @@ final class TableFlowTests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launch()
+        app.launchForTesting()
         app.buttons["home-more"].tap()
         app.buttons["设置"].tap()
 
@@ -577,7 +625,7 @@ final class TableFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-play-access.archive.v1", "", "-table.custom-rulesets.v1", "<5b5d>", "-solo.ruleset", "pureSuit"]
-        app.launch()
+        app.launchForTesting()
 
         app.buttons["practice-entry"].tap()
         let menu = app.buttons["custom-rules-menu"]
@@ -640,7 +688,7 @@ final class TableFlowTests: XCTestCase {
         let suffix = UUID().uuidString.prefix(4)
         let family = "Family \(suffix)"
         let friends = "Friends \(suffix)"
-        app.launch()
+        app.launchForTesting()
 
         app.buttons["practice-entry"].tap()
         let menu = app.buttons["custom-rules-menu"]
@@ -671,7 +719,7 @@ final class TableFlowTests: XCTestCase {
 
         app.terminate()
         app.launchArguments = ["-play-access.archive.v1", ""]
-        app.launch()
+        app.launchForTesting()
         app.buttons["practice-entry"].tap()
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         menu.tap()
@@ -692,7 +740,7 @@ final class TableFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-play-access.archive.v1", "", "-solo.customRulesetID", ""]
-        app.launch()
+        app.launchForTesting()
 
         XCTAssertTrue(app.buttons["practice-entry"].waitForExistence(timeout: 5))
         let bonus = app.switches["pure-suit-bonus"]
@@ -769,7 +817,7 @@ final class TableFlowTests: XCTestCase {
         archive.removeValue(forKey: "resetsStreakOnPassingDraw")
         let older = try JSONDecoder().decode(FuzhouMatch.self, from: JSONSerialization.data(withJSONObject: archive))
         app.launchArguments = try savedMatchArguments(older) + ["-solo.customRulesetID", ""]
-        app.launch()
+        app.launchForTesting()
 
         let savedRules = app.buttons["saved-solo-rules"]
         XCTAssertTrue(savedRules.waitForExistence(timeout: 5))
@@ -784,22 +832,22 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(newText.waitForExistence(timeout: 5))
     }
 
-    func testLegacySaveIsClearedAndNewTableRulesAreAvailable() throws {
+    func testLegacySaveResumesInSpanishAndNewTableOffersCurrentRules() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = try savedMatchArguments(FuzhouMatch(ruleset: .legacy)) +
-            ["-solo.ruleset", "legacy", "-solo.customRulesetID", ""]
-        app.launch()
+            ["-solo.ruleset", "legacy", "-solo.customRulesetID", "", "-AppleLanguages", "(es)", "-AppleLocale", "es_MX"]
+        app.launchForTesting()
 
-        let notice = app.alerts["旧版单机牌局已清除"]
-        XCTAssertTrue(notice.waitForExistence(timeout: 5))
-        notice.buttons["好"].tap()
         let practice = app.buttons["practice-entry"]
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
-        XCTAssertTrue(practice.label.contains("开始新牌局"))
-        XCTAssertFalse(app.buttons["saved-solo-rules"].exists)
+        XCTAssertTrue(practice.label.contains("Continuar partida individual"))
+        XCTAssertTrue(practice.label.contains("Reglas anteriores"))
         practice.tap()
+        XCTAssertTrue(element("table-surface", in: app).waitForExistence(timeout: 5))
+        app.buttons["BackButton"].tap()
+        app.buttons["new-solo-game"].tap()
         let bonus = app.switches["pure-suit-bonus"]
         XCTAssertTrue(bonus.waitForExistence(timeout: 5))
         XCTAssertEqual(bonus.value as? String, "1")
@@ -807,7 +855,7 @@ final class TableFlowTests: XCTestCase {
         newDetails.tap()
         let title = app.staticTexts["ruleset-details-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(title.label, "清一色加分")
+        XCTAssertEqual(title.label, "Bonificación de un solo palo")
     }
 
     func testTwoSavedTablesRemainUntilThePlayerConfirmsWhichToKeep() throws {
@@ -822,7 +870,7 @@ final class TableFlowTests: XCTestCase {
         XCTAssertLessThan(expectedScore, 0)
         let secondSave = try JSONEncoder().encode(second).map { String(format: "%02x", $0) }.joined()
         app.launchArguments = try savedMatchArguments(first) + ["-solo-match.second.v1", "<\(secondSave)>"]
-        app.launch()
+        app.launchForTesting()
 
         let keepFirst = app.buttons["keep-first-solo"]
         let keepSecond = app.buttons["keep-second-solo"]
@@ -928,7 +976,7 @@ final class TableFlowTests: XCTestCase {
 
         let app = try launchSavedMatch(fixture)
         let discard = app.buttons["discard-action"]
-        let kong = app.buttons["table-move-杠"]
+        let kong = app.buttons["table-move-kong"]
         let drawnTile = app.buttons["tile-\(drawn.id)"]
         XCTAssertTrue(discard.waitForExistence(timeout: 5))
         XCTAssertTrue(discard.isEnabled)
@@ -966,7 +1014,7 @@ final class TableFlowTests: XCTestCase {
         let actions = element("table-actions", in: app)
         let discard = element("latest-discard", in: app)
         let seatScores = Seat.allCases.map { element("seat-score-\($0.id)", in: app) }
-        let pass = app.buttons["table-move-过"]
+        let pass = app.buttons["table-move-pass"]
         XCTAssertTrue(pass.waitForExistence(timeout: 5))
 
         // A folded Duo can present a wide window when the device is upright.
@@ -981,7 +1029,7 @@ final class TableFlowTests: XCTestCase {
                 return (frame.width > frame.height) == (landscape != portraitIsWide)
             }
             XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: resized, evaluatedWith: app)], timeout: 5), .completed)
-            for label in ["吃", "碰", "杠", "过"] {
+            for label in ["chow", "pung", "kong", "pass"] {
                 XCTAssertTrue(app.buttons["table-move-\(label)"].isHittable, label)
             }
             assertContains(table.frame, actions.frame)
@@ -992,7 +1040,7 @@ final class TableFlowTests: XCTestCase {
             let anchors = [table, element("table-rack", in: app), discard] + seatScores
             let labels = ["board", "rack", "discard"] + Seat.allCases.map { "seat \($0.id)" }
             let before = anchors.map(\.frame)
-            app.buttons["table-move-碰"].tap()
+            app.buttons["table-move-pung"].tap()
             XCTAssertTrue(app.buttons["confirm-meld"].waitForExistence(timeout: 5))
             assertFrames(anchors.map(\.frame), match: before, labels: labels)
             app.buttons["cancel-meld-preview"].tap()
@@ -1007,7 +1055,7 @@ final class TableFlowTests: XCTestCase {
         let pungIDs = try rackIDs(for: .pung)
         let kongIDs = try rackIDs(for: .openKong)
         let passFrame = pass.frame
-        for (label, ids, count) in [("碰", pungIDs, 2), ("杠", kongIDs, 3)] {
+        for (label, ids, count) in [("pung", pungIDs, 2), ("kong", kongIDs, 3)] {
             XCTAssertEqual(ids.count, count)
             app.buttons["table-move-\(label)"].tap()
             let confirm = app.buttons["confirm-meld"]
@@ -1045,9 +1093,9 @@ final class TableFlowTests: XCTestCase {
         }
         let app = try launchSavedMatch(fixture)
         assertHighlighted(Set(eligible), in: state.hand, app: app)
-        let pass = app.buttons["table-move-过"]
+        let pass = app.buttons["table-move-pass"]
         let passFrame = pass.frame
-        app.buttons["table-move-吃"].tap()
+        app.buttons["table-move-chow"].tap()
         XCTAssertTrue(app.buttons["meld-option-0"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["meld-option-1"].isHittable)
         XCTAssertTrue(app.buttons["meld-option-2"].isHittable)
@@ -1167,7 +1215,7 @@ final class TableFlowTests: XCTestCase {
 
         let app = try launchSavedMatch(oldSave)
         XCTAssertTrue(app.buttons["view-scorecard"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["table-move-过"].exists)
+        XCTAssertFalse(app.buttons["table-move-pass"].exists)
     }
 
     func testClaimThenDiscardInBothOrientations() throws {
@@ -1185,7 +1233,7 @@ final class TableFlowTests: XCTestCase {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             let app = try launchSavedMatch(fixture)
-            app.buttons["table-move-吃"].tap()
+            app.buttons["table-move-chow"].tap()
             app.buttons["meld-option-\(chows.count - 1)"].tap()
             app.buttons["confirm-meld"].tap()
             app.buttons["discard-action"].tap()
@@ -1224,7 +1272,7 @@ final class TableFlowTests: XCTestCase {
             let center = CGVector(dx: 0.5, dy: 0.5)
             let start = (startsWithSharedTile ? sharedTile : uniqueTile).coordinate(withNormalizedOffset: center)
             if !startsWithSharedTile {
-                XCTAssertTrue(app.buttons["table-move-过"].waitForExistence(timeout: 5))
+                XCTAssertTrue(app.buttons["table-move-pass"].waitForExistence(timeout: 5))
                 let rack = element("table-rack", in: app)
                 let rackFrame = rack.frame
                 start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -18)),
@@ -1276,7 +1324,7 @@ final class TableFlowTests: XCTestCase {
                 "-ui-test-rack-reduce-motion", String(reduceMotion),
             ]
             let app = try launchSavedMatch(fixture, arguments: arguments)
-            let pass = app.buttons["table-move-过"]
+            let pass = app.buttons["table-move-pass"]
             XCTAssertTrue(pass.waitForExistence(timeout: 5))
             let firstFrame = app.buttons["tile-\(firstID)"].frame
             let lastFrame = app.buttons["tile-\(lastID)"].frame
@@ -1478,7 +1526,7 @@ final class TableFlowTests: XCTestCase {
         let flowers = element("seat-flowers-\(Seat.south.id)", in: app)
         XCTAssertTrue(flowers.waitForExistence(timeout: 5))
         XCTAssertTrue(flowers.label.contains("花牌 \(before.players[Seat.south.id].flowerCount) 张"))
-        let pass = app.buttons["table-move-过"]
+        let pass = app.buttons["table-move-pass"]
         XCTAssertTrue(pass.waitForExistence(timeout: 3))
         pass.tap()
 
@@ -1504,7 +1552,7 @@ final class TableFlowTests: XCTestCase {
 
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
-            app.launch()
+            app.launchForTesting()
             openFreshSoloGame(app)
             let skip = app.buttons["skip-opening"]
             XCTAssertTrue(skip.waitForExistence(timeout: 5))
@@ -1545,7 +1593,7 @@ final class TableFlowTests: XCTestCase {
         ]
         for (orientation, point) in layouts {
             XCUIDevice.shared.orientation = orientation
-            app.launch()
+            app.launchForTesting()
             openFreshSoloGame(app)
 
             let skip = app.buttons["skip-opening"]
@@ -1595,7 +1643,7 @@ final class TableFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = try savedMatchArguments(match(seed: 29, after: 0))
-        app.launch()
+        app.launchForTesting()
         let table = element("table-surface", in: app)
         let resume = app.buttons["practice-entry"]
         let back = app.buttons["BackButton"]
@@ -1642,7 +1690,7 @@ final class TableFlowTests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
         app.launchArguments = ["-play-access.archive.v1", ""]
-        app.launch()
+        app.launchForTesting()
         openFreshSoloGame(app)
         let skip = app.buttons["skip-opening"]
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
@@ -1807,7 +1855,7 @@ final class TableFlowTests: XCTestCase {
         let seat = element("seat-score-\(game.current.id)", in: app)
         XCTAssertTrue(seat.exists)
         XCTAssertTrue(seat.label.contains("手牌"))
-        let chow = app.buttons["table-move-吃"]
+        let chow = app.buttons["table-move-chow"]
         XCTAssertFalse(discard.frame.intersects(chow.frame))
         capture("largest-text-claim")
         chow.tap()
@@ -1859,7 +1907,7 @@ final class TableFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-play-access.archive.v1", "", "--ui-test-manual-opening"]
-        app.launch()
+        app.launchForTesting()
         openFreshSoloGame(app)
 
         let skip = app.buttons["skip-opening"]
@@ -1915,6 +1963,209 @@ final class TableFlowTests: XCTestCase {
         }
     }
 
+    func testTranslatedMeldButtonsStillOfferEveryLegalAction() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let fixture = try match(seed: 193, after: 1)
+        let app = try launchSavedMatch(fixture, arguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+                                       resumeLabel: "Resume Solo Game")
+        for (identifier, label) in [("chow", "Chow"), ("pung", "Pung"), ("kong", "Kong"), ("pass", "Pass")] {
+            let button = app.buttons["table-move-\(identifier)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5), identifier)
+            XCTAssertEqual(button.label, label)
+            XCTAssertTrue(button.isHittable, identifier)
+        }
+        app.buttons["table-move-kong"].tap()
+        XCTAssertTrue(app.buttons["confirm-meld"].waitForExistence(timeout: 5))
+    }
+
+    func testChangingLanguageKeepsTheCurrentHandAndRelocalizesTheScorecard() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let opening = try match(seed: 53518, after: 0)
+        let app = try launchSavedMatch(opening, arguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+                                       resumeLabel: "Resume Solo Game")
+        let win = app.buttons["declare-win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 5))
+        XCTAssertEqual(win.label, "Rob the Gold")
+
+        app.buttons["table-settings"].tap()
+        let row = app.buttons["app-language-settings"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        app.buttons["language-option-es"].tap()
+        app.buttons["language-confirm"].tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
+        app.buttons["Listo"].tap()
+        XCTAssertTrue(win.waitForExistence(timeout: 5))
+        XCTAssertEqual(win.label, "Ganar con la ficha de oro")
+        win.tap()
+
+        let scorecard = app.buttons["view-scorecard"]
+        XCTAssertTrue(scorecard.waitForExistence(timeout: 8))
+        scorecard.tap()
+        let total = element("score-total", in: app)
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertTrue(total.label.contains("Total por pago"), total.label)
+        let basePoints = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Puntos base")).firstMatch
+        XCTAssertTrue(basePoints.exists)
+    }
+
+    func testScorecardAddressesThePlayerWhoPaysForTheirDiscard() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let completed = try match(seed: 336, after: 39)
+        let result = try XCTUnwrap(completed.result)
+        XCTAssertEqual(result.source, .south)
+        XCTAssertEqual(result.winner, .east)
+        XCTAssertTrue(completed.table(for: .south).players[Seat.east.id].melds.contains { $0.kind == .concealedKong })
+
+        for (language, region, resume, payment) in [
+            ("en", "en_US", "Resume Solo Game", "You pay \(result.points) points"),
+            ("es", "es_MX", "Continuar partida individual", "Pagas \(result.points) puntos"),
+        ] {
+            let app = try launchSavedMatch(completed, arguments: ["-AppleLanguages", "(\(language))", "-AppleLocale", region],
+                                           resumeLabel: resume)
+            app.buttons["view-scorecard"].tap()
+            let banner = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", payment)).firstMatch
+            XCTAssertTrue(banner.waitForExistence(timeout: 5), payment)
+            capture("review-discard-scorecard-\(language)")
+            app.terminate()
+        }
+    }
+
+    func testDoubleLengthClaimControlsStayClearOfTheDiscard() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let fixture = try match(seed: 193, after: 1)
+        let app = try launchSavedMatch(fixture, arguments: [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-NSDoubleLocalizedStrings", "YES",
+        ], resumeLabel: "Resume Solo Game")
+        let discard = element("latest-discard", in: app)
+        let kong = app.buttons["table-move-kong"]
+        XCTAssertTrue(kong.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(kong.label.count, "Kong".count, kong.label)
+
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let window = app.windows.firstMatch
+            let rotated = NSPredicate { _, _ in
+                orientation.isPortrait ? window.frame.height > window.frame.width : window.frame.width > window.frame.height
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: rotated, evaluatedWith: app)], timeout: 5), .completed)
+            XCTAssertTrue(kong.isHittable)
+            XCTAssertTrue(discard.exists)
+            XCTAssertFalse(kong.frame.intersects(discard.frame))
+            capture("double-length-claim-\(orientation.rawValue)")
+        }
+        kong.tap()
+        XCTAssertTrue(app.buttons["confirm-meld"].waitForExistence(timeout: 5))
+    }
+
+    func testIPadSpanishClaimAndHistoryAtLargeTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let fixture = try match(seed: 193, after: 1)
+        let app = try launchSavedMatch(fixture, arguments: [
+            "-AppleLanguages", "(es)", "-AppleLocale", "es_MX",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ], resumeLabel: "Continuar partida individual")
+        let chow = app.buttons["table-move-chow"]
+        let discard = element("latest-discard", in: app)
+        XCTAssertTrue(discard.waitForExistence(timeout: 5))
+        XCTAssertTrue(discard.label.localizedCaseInsensitiveContains("seis de caracteres"), discard.label)
+        XCTAssertTrue(chow.isHittable)
+        XCTAssertFalse(chow.frame.intersects(discard.frame))
+        capture("localized-ipad-large-spanish-claim")
+        chow.tap()
+        XCTAssertTrue(app.buttons["confirm-meld"].waitForExistence(timeout: 5))
+        app.buttons["cancel-meld-preview"].tap()
+        app.buttons["table-history"].tap()
+        XCTAssertTrue(app.navigationBars["Descartes y fichas expuestas"].waitForExistence(timeout: 5))
+        capture("localized-ipad-large-spanish-history")
+    }
+
+    func testOpeningHandThroughScorecardInEachLanguage() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let opening = try match(seed: 53518, after: 0)
+        XCTAssertEqual(opening.table(for: .south).step, .opening)
+        XCTAssertTrue(opening.legalMoves(for: .south).contains(.win))
+        var completed = opening
+        while completed.result == nil { try playFixtureMove(in: &completed) }
+        let points = try XCTUnwrap(completed.result).points
+        let languages = [
+            (id: "en", region: "en_US", resume: "Resume Solo Game", action: "Rob the Gold",
+             result: "Rob the Gold", total: "Total per Payment"),
+            (id: "zh-Hans", region: "zh_CN", resume: "继续单机", action: "抢金",
+             result: "抢金", total: "每份合计"),
+            (id: "zh-Hant", region: "zh_TW", resume: "繼續單人牌局", action: "搶金",
+             result: "搶金", total: "每份合計"),
+            (id: "es", region: "es_MX", resume: "Continuar partida individual", action: "Ganar con la ficha de oro",
+             result: "Victoria con la ficha de oro", total: "Total por pago"),
+        ]
+        for language in languages {
+            let app = try launchSavedMatch(opening, arguments: ["-AppleLanguages", "(\(language.id))", "-AppleLocale", language.region],
+                                           resumeLabel: language.resume)
+            let win = app.buttons["declare-win"]
+            XCTAssertTrue(win.waitForExistence(timeout: 6), language.id)
+            XCTAssertEqual(win.label, language.action)
+            XCTAssertTrue(win.isHittable, language.id)
+            capture("localized-opening-hand-\(language.id)")
+            win.tap()
+
+            let reveal = element("winning-hand-reveal", in: app)
+            XCTAssertTrue(reveal.waitForExistence(timeout: 8), language.id)
+            XCTAssertTrue(reveal.label.contains(language.result), reveal.label)
+            XCTAssertTrue(element("winning-pair", in: app).exists)
+            app.buttons["view-scorecard"].tap()
+            let total = element("score-total", in: app)
+            XCTAssertTrue(total.waitForExistence(timeout: 6), language.id)
+            XCTAssertTrue(total.label.contains(language.total) && total.label.contains("\(points)"), total.label)
+            capture("localized-completed-scorecard-\(language.id)")
+            app.buttons["return-to-table"].tap()
+            XCTAssertTrue(app.buttons["table-next-hand"].isHittable, language.id)
+            app.terminate()
+        }
+    }
+
+    func testSavedGoldWinScorecardUsesThePlayersLanguage() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var completed = try match(seed: 53518, after: 0)
+        while completed.result == nil { try playFixtureMove(in: &completed) }
+        let result = try XCTUnwrap(completed.result)
+        XCTAssertEqual(result.kind, .robGold)
+
+        let languages = [
+            (id: "en", region: "en_US", resume: "Resume Solo Game", win: "Rob the Gold", base: "Base points",
+             total: "Total per Payment"),
+            (id: "es", region: "es_MX", resume: "Continuar partida individual", win: "Victoria con la ficha de oro",
+             base: "Puntos base", total: "Total por pago"),
+        ]
+        for language in languages {
+            let app = try launchSavedMatch(completed, arguments: ["-AppleLanguages", "(\(language.id))", "-AppleLocale", language.region],
+                                           resumeLabel: language.resume)
+            let reveal = element("winning-hand-reveal", in: app)
+            XCTAssertTrue(reveal.waitForExistence(timeout: 8), language.id)
+            XCTAssertTrue(reveal.label.contains(language.win), reveal.label)
+
+            app.buttons["view-scorecard"].tap()
+            let total = element("score-total", in: app)
+            XCTAssertTrue(total.waitForExistence(timeout: 6), language.id)
+            XCTAssertTrue(total.label.contains(language.total), total.label)
+            XCTAssertTrue(total.label.contains("\(result.points)"), total.label)
+            let base = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", language.base)).firstMatch
+            XCTAssertTrue(base.exists, language.id)
+            capture("localized-scorecard-\(language.id)")
+            app.terminate()
+        }
+    }
+
     func testWinRevealAndScorecardFollowTheSameHand() async throws {
         continueAfterFailure = false
         defer { XCUIDevice.shared.orientation = .portrait }
@@ -1952,7 +2203,7 @@ final class TableFlowTests: XCTestCase {
                     capture("claim-actions")
                 }
                 let win = app.buttons["declare-win"]
-                let pass = app.buttons["table-move-过"]
+                let pass = app.buttons["table-move-pass"]
                 XCTAssertGreaterThan(win.frame.width, pass.frame.width)
                 XCTAssertGreaterThan(win.frame.height, pass.frame.height)
                 win.tap()
@@ -2137,13 +2388,13 @@ final class TableFlowTests: XCTestCase {
         return ["-play-access.archive.v1", "", "-solo-match.v2", "<\(save)>"]
     }
 
-    private func launchSavedMatch(_ match: FuzhouMatch, arguments: [String] = []) throws -> XCUIApplication {
+    private func launchSavedMatch(_ match: FuzhouMatch, arguments: [String] = [], resumeLabel: String = "继续单机") throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = try savedMatchArguments(match) + arguments
-        app.launch()
+        app.launchForTesting()
         let practice = app.buttons["practice-entry"]
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
-        XCTAssertTrue(practice.label.contains("继续单机"))
+        XCTAssertTrue(practice.label.contains(resumeLabel), practice.label)
         practice.tap()
         return app
     }

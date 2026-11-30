@@ -73,9 +73,10 @@ final class SoloSaveMigrationTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(FuzhouMatch.self, from: updatedSave), match)
     }
 
-    func testRetiringLegacySoloTablesPreservesCurrentSavesAndUsage() throws {
+    func testLegacyAndCurrentSoloTablesWaitForAChoiceWithoutUsingAFreeHand() throws {
         let encoder = JSONEncoder()
-        let legacy = try encoder.encode(FuzhouMatch(ruleset: .legacy))
+        let legacy = FuzhouMatch(ruleset: .legacy)
+        let legacySave = try encoder.encode(legacy)
         let current = FuzhouMatch(houseRules: .init(name: "Family", goldIndicators: .includeDragons))
         let currentSave = try encoder.encode(current)
 
@@ -86,26 +87,33 @@ final class SoloSaveMigrationTests: XCTestCase {
 
             let oldKey = legacyInFirstSlot ? "solo-match.v2" : "solo-match.second.v1"
             let currentKey = legacyInFirstSlot ? "solo-match.second.v1" : "solo-match.v2"
-            defaults.set(legacy, forKey: oldKey)
-            defaults.set([1, 2], forKey: oldKey + ".rack-order")
+            let legacyOrder = legacy.table(for: .south).hand.reversed().map(\.id)
+            defaults.set(legacySave, forKey: oldKey)
+            defaults.set(legacyOrder, forKey: oldKey + ".rack-order")
             let access = GameAccess(defaults: defaults, keychainService: nil)
             XCTAssertTrue(access.beginSoloHand(key: currentKey, match: currentSave))
             let savedOrder = current.table(for: .south).hand.reversed().map(\.id)
             access.saveSolo(key: currentKey, match: currentSave, rackOrder: savedOrder)
-            let before = access.soloSave(key: currentKey)
+            let savedLegacy = try XCTUnwrap(access.soloSave(key: oldKey))
+            let savedCurrent = try XCTUnwrap(access.soloSave(key: currentKey))
 
             let resumed = SoloMatch(access: access)
-            XCTAssertTrue(resumed.removedLegacySave)
-            XCTAssertEqual(resumed.table, current.table(for: .south))
-            XCTAssertEqual(resumed.rackOrder, savedOrder)
-            XCTAssertNil(defaults.data(forKey: oldKey))
-            XCTAssertNil(defaults.array(forKey: oldKey + ".rack-order"))
+            XCTAssertNil(resumed.table)
+            XCTAssertEqual(Set(resumed.savedTableChoices.map { $0.table.ruleset }), [.legacy, current.ruleset])
+            XCTAssertEqual(access.soloSave(key: currentKey), savedCurrent)
+            XCTAssertEqual(access.soloSave(key: oldKey), savedLegacy)
+            XCTAssertEqual(access.remainingSoloHands, 1)
+
+            let legacySlot: SoloSaveSlot = legacyInFirstSlot ? .first : .second
+            XCTAssertTrue(resumed.keepSavedTable(legacySlot))
+            XCTAssertEqual(resumed.table, legacy.table(for: .south))
+            XCTAssertEqual(resumed.rackOrder, legacyOrder)
             XCTAssertEqual(access.remainingSoloHands, 1)
 
             let reopened = GameAccess(defaults: defaults, keychainService: nil)
             XCTAssertNil(reopened.soloSave(key: SoloSaveSlot.second.rawValue))
-            XCTAssertEqual(reopened.soloSave(key: SoloSaveSlot.first.rawValue), before)
-            XCTAssertFalse(SoloMatch(access: reopened).removedLegacySave)
+            XCTAssertEqual(reopened.soloSave(key: SoloSaveSlot.first.rawValue), savedLegacy)
+            XCTAssertEqual(SoloMatch(access: reopened).table, legacy.table(for: .south))
         }
     }
 

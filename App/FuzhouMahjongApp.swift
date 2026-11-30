@@ -5,32 +5,51 @@ import SwiftUI
 
 @main
 struct FuzhouMahjongApp: App {
+    var body: some Scene {
+        WindowGroup { GameRoot() }
+    }
+}
+
+private struct GameRoot: View {
     @AppStorage("appearance.mode") private var appearance = GameAppearance.system
+    @Environment(\.locale) private var systemLocale
+    @State private var language = GameLanguagePreference.shared
+    @State private var incomingInvite: UUID?
+
+    var body: some View {
+        Group {
+            if language.selection == nil {
+                LanguageChooser(isOnboarding: true)
+            } else {
+                HomeView(incomingInvite: $incomingInvite)
+            }
+        }
+        .environment(language)
+        .environment(\.locale, language.locale(basedOn: systemLocale))
+        .gameAppearance(appearance)
+        .onOpenURL { url in
+            if let id = RoomInvite.id(from: url) { incomingInvite = id }
+        }
+    }
+}
+
+@MainActor
+private final class HomeGames: ObservableObject {
+    let access: GameAccess
+    let session: SoloMatch
+    let nearby: NearbySession
 
     init() {
         NearbyNickname.prepareStoredName()
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            HomeView()
-                .gameAppearance(appearance)
-        }
+        let access = GameAccess()
+        self.access = access
+        session = SoloMatch(access: access)
+        nearby = NearbySession(hostingAllowed: { access.authorizeHosting() })
     }
 }
 
 private struct HomeView: View {
     private enum Route: Hashable { case solo, nearby, rules }
-    private enum SoloPrompt {
-        case legacyRemoved, retain(SoloSaveSlot)
-
-        var title: String {
-            switch self {
-            case .legacyRemoved: "旧版单机牌局已清除"
-            case .retain: "保留这张牌桌？"
-            }
-        }
-    }
 
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -40,16 +59,16 @@ private struct HomeView: View {
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
     @AppStorage("solo.ruleset") private var ruleset = FuzhouRuleset.pureSuit
     @AppStorage("solo.customRulesetID") private var customRulesetID = ""
-    @State private var access: GameAccess
-    @State private var session: SoloMatch
-    @State private var nearby: NearbySession
+    @StateObject private var games = HomeGames()
+    @Binding var incomingInvite: UUID?
     @State private var rulesetLibrary = RulesetLibrary()
     @State private var path: [Route] = []
     private enum HomeSheet: Identifiable {
-        case settings, soloSetup, purchase(AccessReason)
+        case settings, language, soloSetup, purchase(AccessReason)
         var id: String {
             switch self {
             case .settings: "settings"
+            case .language: "language"
             case .soloSetup: "solo-setup"
             case .purchase(let reason): reason.id
             }
@@ -57,18 +76,13 @@ private struct HomeView: View {
     }
     @State private var sheet: HomeSheet?
     @State private var showsGesturePractice = false
-    @State private var soloPrompt: SoloPrompt?
+    @State private var pendingSaveChoice: SoloSaveSlot?
     @State private var saveChoiceFailed = false
     @State private var opensSoloAfterSetup = false
 
-    init() {
-        let access = GameAccess()
-        let session = SoloMatch(access: access)
-        _access = State(initialValue: access)
-        _session = State(initialValue: session)
-        _soloPrompt = State(initialValue: session.removedLegacySave ? .legacyRemoved : nil)
-        _nearby = State(initialValue: NearbySession(hostingAllowed: { access.authorizeHosting() }))
-    }
+    private var access: GameAccess { games.access }
+    private var session: SoloMatch { games.session }
+    private var nearby: NearbySession { games.nearby }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -78,11 +92,17 @@ private struct HomeView: View {
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("语言", systemImage: "globe") { sheet = .language }
+                        .labelStyle(.iconOnly)
+                        .accessibilityIdentifier("home-language")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("玩法教程", systemImage: "book") { path.append(.rules) }
                             .accessibilityIdentifier("rules-entry")
                         Button("设置", systemImage: "gearshape") { sheet = .settings }
+                            .accessibilityIdentifier("home-settings-entry")
                     } label: {
                         Label("更多", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
                     }
@@ -93,6 +113,8 @@ private struct HomeView: View {
                 switch destination {
                 case .settings:
                     SettingsView()
+                case .language:
+                    LanguageChooser()
                 case .soloSetup:
                     SoloSetup(ruleset: ruleset, customID: customRulesetID,
                               replacesUnfinishedGame: session.table?.matchFinished == false,
@@ -102,27 +124,16 @@ private struct HomeView: View {
                 }
             }
             .fullScreenCover(isPresented: $showsGesturePractice) { GesturePractice() }
-            .alert(soloPrompt?.title ?? "", isPresented: Binding(
-                get: { soloPrompt != nil }, set: { if !$0 { soloPrompt = nil } }
-            ), presenting: soloPrompt) { prompt in
-                switch prompt {
-                case .legacyRemoved:
-                    Button("好", role: .cancel) {}
-                case .retain(let slot):
-                    Button("保留这桌", role: .destructive) {
-                        saveChoiceFailed = !session.keepSavedTable(slot)
-                    }
-                    .accessibilityIdentifier("confirm-save-choice")
-                    Button("取消", role: .cancel) {}
+            .alert("保留这张牌桌？", isPresented: Binding(
+                get: { pendingSaveChoice != nil }, set: { if !$0 { pendingSaveChoice = nil } }
+            ), presenting: pendingSaveChoice) { slot in
+                Button("保留这桌", role: .destructive) {
+                    saveChoiceFailed = !session.keepSavedTable(slot)
                 }
-            } message: { prompt in
-                switch prompt {
-                case .legacyRemoved:
-                    Text(session.canResume || !session.savedTableChoices.isEmpty
-                         ? "使用当前规则的存档仍可继续。" : "请选择规则，开始新的单机牌局。")
-                case .retain:
-                    Text("确认后会清除另一张单机牌桌的进度。")
-                }
+                .accessibilityIdentifier("confirm-save-choice")
+                Button("取消", role: .cancel) {}
+            } message: { _ in
+                Text("确认后会清除另一张单机牌桌的进度。")
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -154,11 +165,12 @@ private struct HomeView: View {
                 Task { await access.refreshEntitlements() }
             }
         }
-        .onOpenURL { url in
-            guard let id = RoomInvite.id(from: url) else { return }
+        .onChange(of: incomingInvite, initial: true) { _, updated in
+            guard let id = updated else { return }
+            incomingInvite = nil
             sheet = nil
             showsGesturePractice = false
-            soloPrompt = nil
+            pendingSaveChoice = nil
             opensSoloAfterSetup = false
             path = [.nearby]
             nearby.joinInvite(id, name: { NearbyNickname.storedName })
@@ -191,7 +203,7 @@ private struct HomeView: View {
             if session.savedTableChoices.isEmpty {
                 if let table = session.table { savedSoloEntry(table) }
                 Button { sheet = .soloSetup } label: {
-                    modeRow("开始新牌局", detail: session.canResume ? nil : "和三位电脑玩家一起打牌",
+                    modeRow("开始新牌局", detail: session.canResume ? nil : localizedString("和三位电脑玩家一起打牌"),
                             icon: "plus")
                 }
                 .buttonStyle(TeaButtonStyle(prominent: !session.canResume, verticalPadding: 13))
@@ -215,8 +227,10 @@ private struct HomeView: View {
                 path.append(.nearby)
                 if !nearby.isInRoom { nearby.resumeLastRoom(automatically: true) }
             } label: {
+                let roomName = nearby.roomName ?? nearby.lastRoomName
                 modeRow(nearby.isInRoom ? "返回附近牌桌" : nearby.lastRoomName == nil ? "附近联机" : "返回上次牌桌",
-                        detail: (nearby.roomName ?? nearby.lastRoomName).map { "\($0)的牌桌" } ?? "与身边的牌友同桌", icon: "person.2.fill")
+                        detail: roomName.map { localizedString("\($0)的牌桌") }
+                            ?? localizedString("与身边的牌友同桌"), icon: "person.2.fill")
             }
             .buttonStyle(TeaButtonStyle(prominent: false, verticalPadding: 13))
             .accessibilityIdentifier("nearby-entry")
@@ -240,14 +254,15 @@ private struct HomeView: View {
     private func savedSoloEntry(_ table: TableState) -> some View {
         VStack(spacing: 0) {
             Button { path.append(.solo) } label: {
-                modeRow("继续单机", detail: "本桌规则 · \(table.ruleset.displayTitle(houseRules: table.houseRules))",
+                let rules = table.ruleset.displayTitle(houseRules: table.houseRules)
+                modeRow("继续单机", detail: localizedString("本桌规则 · \(rules)"),
                         icon: "arrow.counterclockwise")
             }
             .buttonStyle(TeaButtonStyle(verticalPadding: 13))
             .accessibilityIdentifier("practice-entry")
             RulesetDetailsButton(ruleset: table.ruleset, houseRules: table.houseRules,
                                  resetsStreakOnPassingDraw: table.resetsStreakOnPassingDraw == true,
-                                 title: "本桌规则详情", subtitle: "\(table.wind.wind)\(table.handNumber)局",
+                                 title: localizedString("本桌规则详情"), subtitle: table.localizedHandTitle,
                                  identifier: "saved-solo-rules")
                 .padding(.horizontal, 14)
         }
@@ -267,9 +282,9 @@ private struct HomeView: View {
                 let table = saved.table
                 let title = table.ruleset.displayTitle(houseRules: table.houseRules)
                 let score = table.players.first { $0.seat == table.viewer }?.score ?? 0
-                Button { soloPrompt = .retain(saved.slot) } label: {
+                Button { pendingSaveChoice = saved.slot } label: {
                     modeRow(saved.slot == .first ? "保留第一桌" : "保留第二桌",
-                            detail: "\(title) · \(table.wind.wind)\(table.handNumber)局 · \(score)分",
+                            detail: localizedString("\(title) · \(table.localizedHandTitle) · \(score)分"),
                             icon: "rectangle.on.rectangle")
                 }
                 .buttonStyle(TeaButtonStyle(prominent: false, verticalPadding: 13))
@@ -332,7 +347,7 @@ private struct HomeView: View {
         .modifier(Felt(inlaid: true))
     }
 
-    private func modeRow(_ title: String, detail: String?, icon: String) -> some View {
+    private func modeRow(_ title: LocalizedStringKey, detail: String?, icon: String) -> some View {
         HStack(spacing: 13) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
@@ -373,12 +388,16 @@ private struct SoloSetup: View {
                 VStack(spacing: 16) {
                     if offersGesturePractice && !hasSeenGesturePractice {
                         Button { showsGesturePractice = true } label: {
-                            HStack {
+                            let layout = typeSize.isAccessibilitySize
+                                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                                : AnyLayout(HStackLayout(spacing: 8))
+                            layout {
                                 Label("手势练习", systemImage: "hand.draw")
-                                Spacer(minLength: 8)
+                                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                                 Text("试一下")
                                     .foregroundStyle(TeaTheme.brass)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(TeaButtonStyle(prominent: false))
                         .accessibilityIdentifier("solo-gesture-practice")
@@ -438,6 +457,7 @@ private struct SoloSetup: View {
 
 struct SettingsView: View {
     @Environment(GameAccess.self) private var access
+    @Environment(GameLanguagePreference.self) private var language
     @Environment(\.dismiss) private var dismiss
     @AppStorage("practice.haptics.enabled") private var hapticsEnabled = true
     @AppStorage("table.sound.enabled") private var soundEnabled = true
@@ -447,16 +467,38 @@ struct SettingsView: View {
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
     @AppStorage("table.tileStyle") private var storedTileMaterial = TileMaterialStyle.automatic.rawValue
     @AppStorage("table.tileFaceStyle") private var tileFaceStyle = TileFaceStyle.photoMatched
-    @State private var showsNicknameEditor = false
+    private enum Sheet: Identifiable {
+        case language, nickname
+        var id: Self { self }
+    }
+    @State private var sheet: Sheet?
 
     private var tileMaterial: Binding<TileMaterialStyle> {
         Binding(get: { TileMaterialStyle(storedValue: storedTileMaterial) },
                 set: { storedTileMaterial = $0.rawValue })
     }
 
+    private func documentationURL(_ page: String) -> URL {
+        let code = language.activeLanguage
+        let languagePath = code == .simplifiedChinese ? "" : "\(code.rawValue.lowercased())/"
+        return URL(string: "https://mj.jenny.media/\(page)/\(languagePath)")!
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button { sheet = .language } label: {
+                        LabeledContent {
+                            Text(verbatim: language.activeLanguage.name)
+                        } label: {
+                            Label("语言", systemImage: "globe").foregroundStyle(TeaTheme.ink)
+                        }
+                    }
+                    .accessibilityHint("更改游戏语言")
+                    .accessibilityIdentifier("app-language-settings")
+                }
+                .listRowBackground(TeaTheme.surface)
                 Section("版本与购买") {
                     NavigationLink {
                         PurchaseView(reason: .settings)
@@ -483,12 +525,12 @@ struct SettingsView: View {
                 }
                 .listRowBackground(TeaTheme.surface)
                 Section("附近联机") {
-                    NearbyNicknameButton(nickname: nickname) { showsNicknameEditor = true }
+                    NearbyNicknameButton(nickname: nickname) { sheet = .nickname }
                 }
                 .listRowBackground(TeaTheme.surface)
                 Section("支持与隐私") {
-                    Link("使用帮助", destination: URL(string: "https://mj.jenny.media/support/")!)
-                    Link("隐私政策", destination: URL(string: "https://mj.jenny.media/privacy/")!)
+                    Link("使用帮助", destination: documentationURL("support"))
+                    Link("隐私政策", destination: documentationURL("privacy"))
                 }
                 .listRowBackground(TeaTheme.surface)
             }
@@ -496,13 +538,18 @@ struct SettingsView: View {
             .tint(TeaTheme.brass)
             .modifier(HingeSafeContent())
             .teaBackdrop()
-            .navigationTitle("设置")
+            .navigationTitle(Text(verbatim: localizedString("设置")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button("完成") { dismiss() } }
             }
         }
-        .sheet(isPresented: $showsNicknameEditor) { NearbyNicknameEditor(nickname: $nickname) }
+        .sheet(item: $sheet) { destination in
+            switch destination {
+            case .language: LanguageChooser()
+            case .nickname: NearbyNicknameEditor(nickname: $nickname)
+            }
+        }
         .gameAppearance(appearance)
     }
 }

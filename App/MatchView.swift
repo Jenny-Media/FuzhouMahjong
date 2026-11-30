@@ -94,7 +94,7 @@ struct MatchView<Session: MatchSession>: View {
                     .accessibilityHidden(true)
             }
         }
-        .navigationTitle("牌桌")
+        .navigationTitle(Text(verbatim: localizedString("牌桌")))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -105,7 +105,8 @@ struct MatchView<Session: MatchSession>: View {
             }
             if opening == nil, session.table?.result == nil {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button(arranging ? "完成" : "理牌", systemImage: arranging ? "checkmark" : "hand.draw") {
+                    Button(arranging ? localizedString("完成") : localizedString("理牌"),
+                           systemImage: arranging ? "checkmark" : "hand.draw") {
                         arranging.toggle()
                         arrangementSelection = nil
                         meldPreview = nil
@@ -113,7 +114,8 @@ struct MatchView<Session: MatchSession>: View {
                     }
                     .disabled(session.table?.hand.isEmpty != false)
                     .accessibilityIdentifier("rack-arrange")
-                    .accessibilityHint(arranging ? "结束理牌，回到对局" : "拖动手牌可以调整顺序")
+                    .accessibilityHint(arranging ? localizedString("结束理牌，回到对局")
+                                       : localizedString("拖动手牌可以调整顺序"))
                 }
             }
             if opening == nil {
@@ -156,8 +158,8 @@ struct MatchView<Session: MatchSession>: View {
             .accessibilityIdentifier("confirm-gold-discard")
         } message: { confirmation in
             Text(confirmation.alreadyRestricted
-                 ? "你这局已只能自摸。确定要打出\(confirmation.tile.kind.spokenName)金牌吗？"
-                 : "\(confirmation.tile.kind.spokenName)是金牌。打出后，这局只能自摸。")
+                 ? localizedString("你这局已只能自摸。确定要打出\(confirmation.tile.kind.spokenName)金牌吗？")
+                 : localizedString("\(confirmation.tile.kind.spokenName)是金牌。打出后，这局只能自摸。"))
         }
         .task(id: OpeningRun(round: opening, active: active && !showsScorecard, reduceMotion: reduceMotion)) {
             guard let opening, active, !showsScorecard else { return }
@@ -281,7 +283,7 @@ struct MatchView<Session: MatchSession>: View {
             else {
                 resetArrangement()
                 if before == nil, UIAccessibility.isVoiceOverRunning, let table = session.table {
-                    let message = [status(table), table.discardClaimFeedback?.message].compactMap { $0 }.joined(separator: "。")
+                    let message = [status(table), table.discardClaimFeedback?.message].compactMap { $0 }.joined(separator: "\n")
                     AccessibilityNotification.Announcement(message).post()
                 }
             }
@@ -327,8 +329,8 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private var advanceTitle: String? {
-        if session.players.isEmpty { return access.canBeginSoloHand ? nil : "解锁后继续单机" }
-        return access.canHost ? nil : "解锁后继续开桌"
+        if session.players.isEmpty { return access.canBeginSoloHand ? nil : localizedString("解锁后继续单机") }
+        return access.canHost ? nil : localizedString("解锁后继续开桌")
     }
 
     private func nextHand() {
@@ -650,7 +652,7 @@ struct MatchView<Session: MatchSession>: View {
                         GeometryReader { panel in
                             let singleRow = panel.size.width >= 600
                             if let result = table.result, result.winner == table.viewer {
-                                WinningHandReveal(table: table, result: result, winner: table.viewer, name: "你",
+                                WinningHandReveal(table: table, result: result, winner: table.viewer, name: localizedString("你"),
                                                   width: panel.size.width)
                                     .modifier(Felt(gameTable: true))
                             } else {
@@ -908,7 +910,7 @@ struct MatchView<Session: MatchSession>: View {
 
     private func resultActions(_ table: TableState, result: RoundResult, fillsWidth: Bool) -> some View {
         let delta = result.delta(for: table.viewer)
-        let score = delta > 0 ? "+\(delta)" : "\(delta)"
+        let score = delta > 0 ? "+\(delta.formatted(.number.locale(GameLanguagePreference.shared.locale)))" : delta.formatted(.number.locale(GameLanguagePreference.shared.locale))
         return HStack(spacing: 6) {
             Text("本局 \(score)")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -918,12 +920,13 @@ struct MatchView<Session: MatchSession>: View {
                 .accessibilityLabel("本局积分变化 \(score)")
                 .accessibilityIdentifier("table-score-delta")
             if fillsWidth { Spacer(minLength: 0) }
-            Button { showsScorecard = true } label: { tableControlLabel("查看结算", primary: true) }
+            Button { showsScorecard = true } label: { tableControlLabel(localizedString("查看结算"), primary: true) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("view-scorecard")
             if session.canAdvance {
                 Button(action: nextHand) {
-                    tableControlLabel(advanceTitle ?? (table.matchFinished ? "新开一场" : "下一局"),
+                    let nextLabel = table.matchFinished ? localizedString("新开一场") : localizedString("下一局")
+                    tableControlLabel(advanceTitle ?? nextLabel,
                                       prominent: active, primary: true)
                 }
                 .buttonStyle(.plain)
@@ -945,11 +948,11 @@ struct MatchView<Session: MatchSession>: View {
         return HStack(spacing: 6) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    Text("\(table.wind.wind)\(table.handNumber)局 · 连庄 \(table.continuation)")
+                    Text("\(table.localizedHandTitle) · 连庄 \(table.continuation)")
                         .foregroundStyle(TeaTheme.ink)
                     Text("余 \(table.remaining) 张")
                         .accessibilityLabel("牌山剩余 \(table.remaining) 张")
-                }
+                }.lineLimit(1)
                 .font((usesLargerText ? Font.subheadline : .caption).monospacedDigit())
                 .minimumScaleFactor(0.7)
                 HStack(spacing: 5) {
@@ -964,15 +967,14 @@ struct MatchView<Session: MatchSession>: View {
                             .opacity(table.result == nil ? 1 : 0)
                             .accessibilityHidden(table.result != nil)
                     }
-                }
+                }.lineLimit(2)
                 .font((usesLargerText ? Font.headline : .caption).weight(.semibold))
                 .minimumScaleFactor(0.7)
             }
-            .lineLimit(1)
             Spacer(minLength: 0)
             if let opening {
                 Button { finishOpening(opening) } label: {
-                    tableControlLabel("跳过动画", primary: true, holdStarted: openingSkipStarted)
+                    tableControlLabel(localizedString("跳过动画"), primary: true, holdStarted: openingSkipStarted)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("skip-opening")
@@ -996,10 +998,10 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private func goldIndicator(_ kind: TileKind) -> some View {
-        let name = kind.suit.isBonus ? "花牌、季节牌" : kind.spokenName
+        let name = kind.suit.isBonus ? localizedString("花牌、季节牌") : kind.spokenName
         return HStack(spacing: 5) {
             TileFace(kind: kind, gold: true).frame(width: 23, height: 30).accessibilityHidden(true)
-            Text(kind.suit == .dragon && kind.rank == 3 ? "白板 · 金牌" : "金牌")
+            Text(kind.suit == .dragon && kind.rank == 3 ? localizedString("白板 · 金牌") : localizedString("金牌"))
                 .font(.caption.weight(.semibold)).foregroundStyle(TeaTheme.brass)
         }
         .padding(.horizontal, 7)
@@ -1137,7 +1139,7 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private func drawLabel(_ table: TableState) -> String {
-        table.lastDraw?.isOpeningDeal == true ? "坎门" : "刚摸到"
+        table.lastDraw?.isOpeningDeal == true ? localizedString("坎门") : localizedString("刚摸到")
     }
 
     private var arrangementControls: some View {
@@ -1145,7 +1147,7 @@ struct MatchView<Session: MatchSession>: View {
             session.rackOrder = nil
             arrangementSelection = nil
         } label: {
-            tableControlLabel("自动排序")
+            tableControlLabel(localizedString("自动排序"))
         }
         .buttonStyle(.plain)
         .disabled(session.rackOrder == nil)
@@ -1220,7 +1222,7 @@ struct MatchView<Session: MatchSession>: View {
         let meldAction: (label: String, preview: [RackDragPreview.Face]?, perform: () -> Void)? = if options.isEmpty {
             nil
         } else {
-            (options.count == 1 ? title(options[0], table: table) : "选择牌组",
+            (options.count == 1 ? title(options[0], table: table) : localizedString("选择牌组"),
              RackDragPreview.meldFaces(for: options, table: table, showsGold: showsGoldIndicator), {
                 handleRackMelds(options, from: table, commitWhenUnique: true)
             })
@@ -1314,7 +1316,8 @@ struct MatchView<Session: MatchSession>: View {
                         robGoldChoice = .choosing
                         playHaptic(.selection)
                     } label: {
-                        tableControlLabel("抢金", prominent: !session.paused, winning: true)
+                        tableControlLabel(localizedString(.init("table.action.robGold", defaultValue: "抢金")),
+                                          prominent: !session.paused, winning: true)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("选择一张手牌换成金牌")
@@ -1323,16 +1326,17 @@ struct MatchView<Session: MatchSession>: View {
                     moveButton(.win, label: title(.win, table: table), table: table)
                 }
             }
-            meldControl(melds, label: "碰", table: table)
-            meldControl(melds, label: "杠", table: table)
-            meldControl(melds, label: "吃", table: table)
+            meldControl(melds, action: .pung, table: table)
+            meldControl(melds, action: .kong, table: table)
+            meldControl(melds, action: .chow, table: table)
             if canPass {
-                moveButton(.pass, label: "过", table: table)
+                moveButton(.pass, label: localizedString("过"), table: table)
             } else {
                 Button {
                     if let selected { send(replacesFlower ? .replaceFlower(selected) : .discard(selected)) }
                 } label: {
-                    tableControlLabel(replacesFlower ? "补花" : "出牌",
+                    let label = replacesFlower ? localizedString("补花") : localizedString("出牌")
+                    tableControlLabel(label,
                                       prominent: selected != nil && !canWin && !session.paused, primary: true)
                 }
                 .buttonStyle(.plain)
@@ -1348,10 +1352,10 @@ struct MatchView<Session: MatchSession>: View {
             table.drawn?.id == id ? table.drawn : table.hand.first { $0.id == id }
         }
         return HStack(spacing: 4) {
-            closePreview("取消换牌", id: "cancel-rob-gold") { robGoldChoice = nil }
+            closePreview(localizedString("取消换牌"), id: "cancel-rob-gold") { robGoldChoice = nil }
             HStack(spacing: 4) {
                 if let outgoing {
-                    swapTile("打出", tile: outgoing, gold: table.isGold(outgoing))
+                    swapTile(localizedString("打出"), tile: outgoing, gold: table.isGold(outgoing), id: "rob-gold-outgoing")
                 } else {
                     Text("选一张手牌")
                         .font(.caption.weight(.semibold))
@@ -1361,11 +1365,11 @@ struct MatchView<Session: MatchSession>: View {
                 Image(systemName: "arrow.right")
                     .font(.caption2.weight(.semibold))
                     .accessibilityHidden(true)
-                swapTile("换入", tile: gold, gold: true)
+                swapTile(localizedString("换入"), tile: gold, gold: true, id: "rob-gold-incoming")
             }
             .frame(maxWidth: .infinity)
             Button { if let outgoing { send(.discard(outgoing.id)) } } label: {
-                tableControlLabel("确认抢金", prominent: outgoing != nil)
+                tableControlLabel(localizedString("确认抢金"), prominent: outgoing != nil)
             }
             .buttonStyle(.plain)
             .disabled(outgoing == nil)
@@ -1374,70 +1378,81 @@ struct MatchView<Session: MatchSession>: View {
         }
     }
 
-    private func swapTile(_ label: String, tile: Tile, gold: Bool) -> some View {
+    private func swapTile(_ label: String, tile: Tile, gold: Bool, id: String) -> some View {
         VStack(spacing: 2) {
             TileFace(kind: tile.kind, gold: gold)
                 .frame(width: 17, height: 17 / TileFace.artworkAspectRatio)
             Text(label).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label)\(tile.kind.spokenName)\(gold ? "金牌" : "")")
-        .accessibilityIdentifier(label == "打出" ? "rob-gold-outgoing" : "rob-gold-incoming")
+        .accessibilityLabel("\(label)，\(tile.kind.accessibilityName(isGold: gold))")
+        .accessibilityIdentifier(id)
     }
 
     private func status(_ table: TableState) -> String {
         if let dealStage { return dealStage.title }
         if let result = table.result {
-            return result.winner.map { "\(displayName($0, viewer: table.viewer, names: names)) · \(result.winTitle)" } ?? "流局"
+            return result.winner.map { localizedString("\(displayName($0, viewer: table.viewer, names: names)) · \(result.winTitle)") }
+                ?? localizedString("流局")
         }
-        if session.paused { return "等待牌友重新连接" }
+        if session.paused { return localizedString("等待牌友重新连接") }
         if let feedback = table.discardClaimFeedback { return feedback.message }
         if let moveStatus = session.moveStatus {
             switch moveStatus {
-            case .sending: return "正在提交…"
-            case .waitingForResolution: return "已提交，等待结算"
+            case .sending: return localizedString("正在提交…")
+            case .waitingForResolution: return localizedString("已提交，等待结算")
             }
         }
-        if arranging { return arrangementSelection == nil ? "拖动手牌调整顺序" : "点一下要移到的位置" }
-        if let robGoldChoice {
-            return robGoldChoice.tileID == nil ? "轻点要换出的牌" : "确认换入金牌，或改选手牌"
+        if arranging {
+            return arrangementSelection == nil ? localizedString("拖动手牌调整顺序")
+                : localizedString("点一下要移到的位置")
         }
-        if table.moves.contains(.win), table.step == .opening { return "可以抢金，也可以过" }
-        if table.step == .opening { return "等待牌友决定是否抢金" }
+        if let robGoldChoice {
+            return robGoldChoice.tileID == nil ? localizedString("轻点要换出的牌")
+                : localizedString("确认换入金牌，或改选手牌")
+        }
+        if table.moves.contains(.win), table.step == .opening { return localizedString("可以抢金，也可以过") }
+        if table.step == .opening { return localizedString("等待牌友决定是否抢金") }
         if let meldPreview {
-            return meldPreview.selected == nil ? "轻点一个牌组" : "点确认，或上滑标记的手牌"
+            return meldPreview.selected == nil ? localizedString("轻点一个牌组")
+                : localizedString("点确认，或上滑标记的手牌")
         }
         if table.step == .claim {
-            if table.moves.contains(where: { $0.meld != nil }) { return "轻点或上滑高亮牌" }
-            return table.moves.isEmpty ? "等待牌友要牌或过牌" : "可以要这张牌，也可以过"
+            if table.moves.contains(where: { $0.meld != nil }) { return localizedString("轻点或上滑高亮牌") }
+            return table.moves.isEmpty ? localizedString("等待牌友要牌或过牌")
+                : localizedString("可以要这张牌，也可以过")
         }
         let name = displayName(table.current, viewer: table.viewer, names: names)
         if let drawFlight, let drawCue, drawCue.seat == table.current {
-            if drawCue.replacesFlowers { return "\(name)正在补花" }
-            return drawFlight.fromReserve ? "\(name)正在补牌" : "\(name)正在摸牌"
+            if table.current == table.viewer {
+                if drawCue.replacesFlowers { return localizedString("你正在补花") }
+                return drawFlight.fromReserve ? localizedString("你正在补牌") : localizedString("你正在摸牌")
+            }
+            if drawCue.replacesFlowers { return localizedString("\(name)正在补花") }
+            return drawFlight.fromReserve ? localizedString("\(name)正在补牌") : localizedString("\(name)正在摸牌")
         }
-        if table.current == table.viewer { return "轮到你了" }
-        return "轮到\(name)了"
+        if table.current == table.viewer { return localizedString("轮到你了") }
+        return localizedString("轮到\(name)了")
     }
 
     @ViewBuilder
-    private func meldControl(_ moves: [Move], label: String, table: TableState) -> some View {
-        let options = moves.filter { $0.meld?.kind.actionLabel == label }
+    private func meldControl(_ moves: [Move], action: MeldAction, table: TableState) -> some View {
+        let options = moves.filter { $0.meld?.kind.action == action }
         if let first = options.first {
             Button {
                 if moves.count == 1 { send(first) }
                 else { showMeldPreview(MeldPreview(options: options, selected: options.count == 1 ? first : nil)) }
             } label: {
-                tableControlLabel(label)
+                tableControlLabel(action.label)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(moves.count == 1 ? title(first, table: table) : label)
-            .accessibilityIdentifier("table-move-\(label)")
+            .accessibilityLabel(moves.count == 1 ? title(first, table: table) : action.label)
+            .accessibilityIdentifier("table-move-\(action.rawValue)")
         }
     }
 
     private func meldConfirmation(_ preview: MeldPreview, table: TableState) -> some View {
-        let showsKinds = Set(preview.options.compactMap { $0.meld?.kind.label }).count > 1
+        let showsKinds = Set(preview.options.compactMap { $0.meld?.kind }).count > 1
         let groups = HStack(spacing: 4) {
             ForEach(Array(preview.options.enumerated()), id: \.element) { index, option in
                 let selected = option == preview.selected
@@ -1463,7 +1478,7 @@ struct MatchView<Session: MatchSession>: View {
         }
 
         return HStack(spacing: 4) {
-            closePreview("关闭牌组选择", id: "cancel-meld-preview") { meldPreview = nil }
+            closePreview(localizedString("关闭牌组选择"), id: "cancel-meld-preview") { meldPreview = nil }
             ViewThatFits(in: .horizontal) {
                 groups.fixedSize(horizontal: true, vertical: false)
                 ScrollView(.horizontal) { groups }.scrollIndicators(.hidden)
@@ -1472,12 +1487,13 @@ struct MatchView<Session: MatchSession>: View {
             .frame(height: TeaTheme.hitTarget)
 
             Button { if let move = preview.selected { send(move) } } label: {
-                tableControlLabel("确认", prominent: preview.selected != nil)
+                tableControlLabel(localizedString("确认"), prominent: preview.selected != nil)
             }
             .buttonStyle(.plain)
             .disabled(preview.selected == nil)
             .opacity(preview.selected == nil ? 0.5 : 1)
-            .accessibilityLabel(preview.selected?.meld.map { "确认\($0.kind.label)" } ?? "确认牌组")
+            .accessibilityLabel(preview.selected?.meld.map { localizedString("确认\($0.kind.label)") }
+                                ?? localizedString("确认牌组"))
             .accessibilityIdentifier("confirm-meld")
         }
     }
@@ -1511,7 +1527,7 @@ struct MatchView<Session: MatchSession>: View {
         }
             .buttonStyle(.plain)
             .accessibilityLabel(title(move, table: table))
-            .accessibilityIdentifier(move == .win ? "declare-win" : "table-move-\(label)")
+            .accessibilityIdentifier(move == .win ? "declare-win" : "table-move-pass")
     }
 
     private func tableControlLabel(_ title: String, prominent: Bool = false, primary: Bool = false,
@@ -1519,7 +1535,8 @@ struct MatchView<Session: MatchSession>: View {
         let shape = RoundedRectangle(cornerRadius: 10)
         return Text(title)
             .font(winning ? .title3.weight(.bold) : .subheadline.weight(.semibold))
-            .lineLimit(1)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.7)
             .foregroundStyle(prominent ? TeaTheme.brassInk : TeaTheme.ink)
             .padding(.horizontal, 5)
@@ -1547,17 +1564,18 @@ struct MatchView<Session: MatchSession>: View {
         switch move {
         case .win:
             return switch table.step {
-            case .opening: "抢金"
-            case .claim: "胡"
-            default: table.canDeclareThreeGold ? "三金倒" : "自摸"
+            case .opening: localizedString(.init("table.action.robGold", defaultValue: "抢金"))
+            case .claim: localizedString("胡")
+            default: table.canDeclareThreeGold ? WinPattern.threeGold.localizedTitle
+                : localizedString(.init("table.action.selfDraw", defaultValue: "自摸"))
             }
-        case .pass: return "过"
+        case .pass: return localizedString("过")
         case .meld(let kind, _):
             let tiles = table.tiles(inMeld: move)
             if kind == .chow {
-                return "吃 \(tiles.map(\.kind.spokenName).joined(separator: "、"))"
+                return localizedString("吃 \(tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale)))")
             } else {
-                return "\(kind.label) \(tiles.first?.kind.spokenName ?? "")"
+                return localizedString("\(kind.label) \(tiles.first?.kind.spokenName ?? "")")
             }
         default: return ""
         }
@@ -1788,7 +1806,7 @@ private struct TableOverview: View {
                     .font(.subheadline)
                     .frame(minHeight: 32)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(table.wind(for: player.seat).wind)风，\(name(player.seat))，\(player.score)分")
+                    .accessibilityLabel("\(table.wind(for: player.seat).localizedWindName)风，\(name(player.seat))，\(player.score)分")
                     .accessibilityIdentifier("overview-score-\(player.seat.id)")
                 }
             }
@@ -1799,7 +1817,8 @@ private struct TableOverview: View {
             VStack(alignment: .leading, spacing: 10) {
                 Button(action: showHistory) {
                     HStack {
-                        Text(recent.isEmpty ? "出牌与亮牌记录" : "最近出牌").font(.headline)
+                        Text(recent.isEmpty ? localizedString("出牌与亮牌记录") : localizedString("最近出牌"))
+                            .font(.headline)
                         Spacer(minLength: 4)
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     }
@@ -1835,7 +1854,7 @@ private struct TableOverview: View {
                 .opacity(claim == nil ? 1 : 0.65)
             VStack(spacing: 2) {
                 HStack(spacing: 3) {
-                    Text(table.wind(for: discard.seat).wind)
+                    Text(table.wind(for: discard.seat).localizedWindAbbreviation)
                         .fontWeight(.semibold)
                         .fixedSize(horizontal: true, vertical: false)
                     Text(name(discard.seat)).truncationMode(.middle)
@@ -1851,8 +1870,9 @@ private struct TableOverview: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name(discard.seat))打出\(table.discardDescription(discard.tile))"
-                            + (claim.map { "，\(name($0.seat))\($0.action)" } ?? ""))
+        .accessibilityLabel([table.discardSummary(discard, playerName: name(discard.seat)),
+                             claim.map { discardClaimSummary(playerName: name($0.seat), action: $0.action) }]
+            .compactMap { $0 }.joined(separator: "\n"))
         .accessibilityIdentifier("overview-discard-\(discard.id)")
     }
 
@@ -1882,7 +1902,7 @@ private struct TableHistory: View {
                     Text("各家牌组").font(.headline).accessibilityAddTraits(.isHeader)
                     ForEach(table.players) { player in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("\(table.wind(for: player.seat).wind) · \(displayName(player.seat, viewer: table.viewer, names: names))")
+                            Text("\(table.wind(for: player.seat).localizedWindName) · \(name(player.seat))")
                                 .font(.headline)
                                 .foregroundStyle(TeaTheme.brass)
                             Text("花牌 \(player.flowerCount) · 积分 \(player.score)")
@@ -1924,9 +1944,9 @@ private struct TableHistory: View {
             TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
                 .frame(width: 28, height: 38).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(name(discard.seat))打出\(table.discardDescription(discard.tile))")
+                Text(table.discardSummary(discard, playerName: name(discard.seat)))
                 if let claim = table.claim(of: discard) {
-                    Text("\(name(claim.seat))\(claim.action)")
+                    Text(discardClaimSummary(playerName: name(claim.seat), action: claim.action))
                         .font(.subheadline).foregroundStyle(TeaTheme.brass)
                 }
             }
@@ -1938,18 +1958,51 @@ private struct TableHistory: View {
     private func name(_ seat: Seat) -> String { displayName(seat, viewer: table.viewer, names: names) }
 }
 
+@MainActor
 func displayName(_ seat: Seat, viewer: Seat, names: [Seat: String]) -> String {
-    if seat == viewer { return "你" }
-    return names[seat] ?? "电脑\(["甲", "乙", "丙", "丁"][seat.id])"
+    if seat == viewer { return localizedString("你") }
+    if let name = names[seat] { return name }
+    switch seat {
+    case .east: return localizedString("电脑甲")
+    case .south: return localizedString("电脑乙")
+    case .west: return localizedString("电脑丙")
+    case .north: return localizedString("电脑丁")
+    }
 }
 
-extension MeldKind {
-    fileprivate var actionLabel: String {
-        switch self { case .chow, .pung: label; case .openKong, .concealedKong, .addedKong: "杠" }
-    }
+@MainActor
+private enum MeldAction: String {
+    case chow, pung, kong
 
     var label: String {
-        switch self { case .chow: "吃"; case .pung: "碰"; case .openKong: "明杠"; case .concealedKong: "暗杠"; case .addedKong: "加杠" }
+        switch self {
+        case .chow: MeldKind.chow.label
+        case .pung: MeldKind.pung.label
+        case .kong: localizedString("杠")
+        }
+    }
+}
+
+@MainActor
+extension MeldKind {
+    fileprivate var action: MeldAction {
+        switch self {
+        case .chow: .chow
+        case .pung: .pung
+        case .openKong, .concealedKong, .addedKong: .kong
+        }
+    }
+
+    var actionLabel: String { action.label }
+
+    var label: String {
+        switch self {
+        case .chow: localizedString("吃")
+        case .pung: localizedString("碰")
+        case .openKong: localizedString("明杠")
+        case .concealedKong: localizedString("暗杠")
+        case .addedKong: localizedString("加杠")
+        }
     }
 }
 
@@ -1959,7 +2012,7 @@ private extension Move {
         return nil
     }
 
-    var discardClaimLabel: String { meld?.kind.actionLabel ?? "胡" }
+    @MainActor var discardClaimLabel: String { meld?.kind.actionLabel ?? localizedString("胡") }
 }
 
 extension TableState {
@@ -1978,15 +2031,16 @@ extension TableState {
     }
 }
 
+@MainActor
 private extension DiscardClaimFeedback {
     var message: String {
         switch self {
         case .pending(let move):
-            "已选\(move.discardClaimLabel)，等其他玩家回应"
+            localizedString("已选\(move.discardClaimLabel)，等其他玩家回应")
         case .overridden(.win, _):
-            "其他玩家优先胡牌"
+            localizedString("其他玩家优先胡牌")
         case .overridden(let move, let winner):
-            "有人\(winner == .win ? "胡牌" : winner.discardClaimLabel)，这次没\(move.discardClaimLabel)成"
+            localizedString("有人\(winner == .win ? localizedString("胡牌") : winner.discardClaimLabel)，这次没\(move.discardClaimLabel)成")
         }
     }
 }

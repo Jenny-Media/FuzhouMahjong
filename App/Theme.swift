@@ -101,13 +101,14 @@ struct SeatBadge: View {
     var board: BoardStyle?
 
     var body: some View {
-        Text(seat.wind)
+        Text(seat.localizedWindAbbreviation)
             .font(.system(.caption, design: .serif, weight: .bold))
             .foregroundStyle(highlighted ? (board?.accentInk ?? TeaTheme.brassInk) : (board?.ink ?? TeaTheme.feltInk))
             .frame(minWidth: 24, minHeight: 24)
             .background(highlighted ? (board?.accent ?? TeaTheme.brass) : (board?.seatSurface ?? TeaTheme.feltDark),
                         in: Circle())
             .overlay { Circle().strokeBorder((board?.accent ?? TeaTheme.brassShade).opacity(0.65)) }
+            .accessibilityLabel(seat.localizedWindName)
     }
 }
 
@@ -212,22 +213,39 @@ private struct TableRail: View {
     }
 }
 
+@MainActor
 extension Seat {
-    var wind: String {
+    var localizedWindName: String {
         switch self {
-        case .east: "东"
-        case .south: "南"
-        case .west: "西"
-        case .north: "北"
+        case .east: localizedString(.init("东", comment: "East wind in a round title. Write out the direction."))
+        case .south: localizedString(.init("南", comment: "South wind in a round title. Write out the direction."))
+        case .west: localizedString(.init("西", comment: "West wind in a round title. Write out the direction."))
+        case .north: localizedString(.init("北", comment: "North wind in a round title. Write out the direction."))
+        }
+    }
+
+    var localizedWindAbbreviation: String {
+        switch self {
+        case .east: localizedString(.init("wind.east.short", defaultValue: "东"))
+        case .south: localizedString(.init("wind.south.short", defaultValue: "南"))
+        case .west: localizedString(.init("wind.west.short", defaultValue: "西"))
+        case .north: localizedString(.init("wind.north.short", defaultValue: "北"))
         }
     }
 
     var practiceName: String {
         switch self {
-        case .east: "电脑甲"
-        case .south: "你"
-        case .west: "电脑乙"
-        case .north: "电脑丙"
+        case .east: localizedString("电脑甲")
+        case .south: localizedString("你")
+        case .west: localizedString("电脑乙")
+        case .north: localizedString("电脑丙")
         }
+    }
+}
+
+@MainActor
+extension TableState {
+    var localizedHandTitle: String {
+        localizedString(.init("\(wind.localizedWindName)\(handNumber)局", comment: "Round wind and hand number, such as East 1."))
     }
 }

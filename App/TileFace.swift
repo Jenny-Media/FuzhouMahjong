@@ -153,12 +153,12 @@ struct TileFace: View {
             .shadow(color: .black.opacity(0.24), radius: selected ? 3 : 1, y: selected ? 3 : 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .accessibilityLabel(gold ? "\(kind.spokenName)，金牌" : kind.spokenName)
+        .accessibilityLabel(kind.accessibilityName(isGold: gold))
     }
 
     private func goldBadge(width: CGFloat) -> some View {
         let classic = tileMaterial == .classic
-        return Text("金")
+        return Text(verbatim: "金")
             .font(.system(size: min(11, width * 0.27), weight: .bold))
             .foregroundStyle(classic ? TeaTheme.porcelain : TeaTheme.color(0x292115))
             .padding(.horizontal, classic ? 2 : 3)
@@ -249,25 +249,44 @@ extension TileKind {
         return first + rank - 1
     }
 
-    var rankText: String { ["一", "二", "三", "四", "五", "六", "七", "八", "九"][rank - 1] }
-
-    var faceText: String {
-        switch suit {
-        case .wind: ["東", "南", "西", "北"][rank - 1]
-        case .dragon: ["中", "發", "白"][rank - 1]
-        case .flower: ["梅", "蘭", "菊", "竹"][rank - 1]
-        case .season: ["春", "夏", "秋", "冬"][rank - 1]
-        default: rankText
+    @MainActor private var spokenRank: String {
+        switch rank {
+        case 1: localizedString("一")
+        case 2: localizedString("二")
+        case 3: localizedString("三")
+        case 4: localizedString("四")
+        case 5: localizedString("五")
+        case 6: localizedString("六")
+        case 7: localizedString("七")
+        case 8: localizedString("八")
+        default: localizedString("九")
         }
     }
 
-    var spokenName: String {
-        switch suit {
-        case .characters: rankText + "万"
-        case .circles: rankText + "筒"
-        case .bamboo: rankText + "条"
-        case .dragon where rank == 3: "白板"
-        default: faceText
+    @MainActor var spokenName: String {
+        switch (suit, rank) {
+        case (.characters, _): localizedString("\(spokenRank)万")
+        case (.circles, _): localizedString("\(spokenRank)筒")
+        case (.bamboo, _): localizedString("\(spokenRank)条")
+        case (.wind, 1): localizedString(.init("tile.east", defaultValue: "東"))
+        case (.wind, 2): localizedString(.init("tile.south", defaultValue: "南"))
+        case (.wind, 3): localizedString(.init("tile.west", defaultValue: "西"))
+        case (.wind, _): localizedString(.init("tile.north", defaultValue: "北"))
+        case (.dragon, 1): localizedString("中")
+        case (.dragon, 2): localizedString("發")
+        case (.dragon, _): localizedString("白板")
+        case (.flower, 1): localizedString("梅")
+        case (.flower, 2): localizedString("蘭")
+        case (.flower, 3): localizedString("菊")
+        case (.flower, _): localizedString("竹")
+        case (.season, 1): localizedString("春")
+        case (.season, 2): localizedString("夏")
+        case (.season, 3): localizedString("秋")
+        case (.season, _): localizedString("冬")
         }
+    }
+
+    @MainActor func accessibilityName(isGold: Bool) -> String {
+        isGold ? localizedString("\(spokenName)，金牌") : spokenName
     }
 }
