@@ -47,11 +47,15 @@ final class GameLanguagePreference {
     var locale: Locale { locale(basedOn: .current) }
 
     func locale(basedOn systemLocale: Locale) -> Locale {
-        guard let selection, selection != .device else { return systemLocale }
+        locale(for: selection ?? .device, basedOn: systemLocale)
+    }
+
+    func locale(for language: GameLanguage, basedOn systemLocale: Locale) -> Locale {
+        guard language != .device else { return systemLocale }
         var components = Locale.Components(locale: systemLocale)
-        let language = Locale.Language.Components(identifier: selection.rawValue)
-        components.languageComponents.languageCode = language.languageCode
-        components.languageComponents.script = language.script
+        let languageComponents = Locale.Language.Components(identifier: language.rawValue)
+        components.languageComponents.languageCode = languageComponents.languageCode
+        components.languageComponents.script = languageComponents.script
         return Locale(components: components)
     }
 
@@ -64,34 +68,52 @@ final class GameLanguagePreference {
 // SwiftUI's locale environment handles view labels. Strings assembled in Swift
 // need the same locale when they are resolved from the catalog.
 @MainActor
-func localizedString(_ resource: LocalizedStringResource) -> String {
+func localizedString(_ resource: LocalizedStringResource, locale: Locale? = nil) -> String {
     var resource = resource
-    resource.locale = GameLanguagePreference.shared.locale
+    resource.locale = locale ?? GameLanguagePreference.shared.locale
     return String(localized: resource)
 }
 
 struct LanguageChooser: View {
     var isOnboarding = false
     @Environment(GameLanguagePreference.self) private var language
+    @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+    @ScaledMetric(relativeTo: .subheadline) private var welcomeHeight: CGFloat = 22
     @State private var draft: GameLanguage?
+    @State private var welcomeLanguage: GameLanguage?
 
     private var selection: GameLanguage { draft ?? language.selection ?? .device }
+    private var rotatesWelcome: Bool { isOnboarding && draft == nil && !reduceMotion && phase == .active }
+    private var previewLocale: Locale { draft.map { language.locale(for: $0, basedOn: .current) } ?? locale }
+    private var welcomeLocale: Locale {
+        if rotatesWelcome, let welcomeLanguage { return language.locale(for: welcomeLanguage, basedOn: .current) }
+        return previewLocale
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: "globe")
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(TeaTheme.brass)
-                        .accessibilityHidden(true)
+                    HStack(spacing: 7) {
+                        Image(systemName: "globe")
+                        Text(verbatim: localizedString("欢迎", locale: welcomeLocale))
+                            .contentTransition(.opacity)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .frame(minHeight: welcomeHeight)
+                    .foregroundStyle(TeaTheme.brass)
+                    .accessibilityHidden(true)
                     Text("选择游戏语言")
                         .font(TeaTheme.display)
                         .accessibilityAddTraits(.isHeader)
-                    Text("菜单、玩法说明和计分会使用你选择的语言。")
+                    Text(verbatim: localizedString("菜单、玩法说明和计分会使用你选择的语言。", locale: previewLocale))
                         .foregroundStyle(TeaTheme.muted)
+                        .accessibilityIdentifier("language-preview")
                 }
 
                 VStack(spacing: 0) {
@@ -148,6 +170,18 @@ struct LanguageChooser: View {
         .modifier(HingeSafeContent())
         .foregroundStyle(TeaTheme.ink)
         .teaBackdrop()
+        .task(id: rotatesWelcome) {
+            guard rotatesWelcome else { return }
+            let languages = GameLanguage.allCases.filter { $0 != .device }
+            var index = languages.firstIndex(of: language.activeLanguage) ?? 0
+            welcomeLanguage = languages[index]
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(2.8)) } catch { return }
+                guard !Task.isCancelled else { return }
+                index = (index + 1) % languages.count
+                withAnimation(.easeInOut(duration: 0.35)) { welcomeLanguage = languages[index] }
+            }
+        }
     }
 
     private func languageRow(_ option: GameLanguage) -> some View {

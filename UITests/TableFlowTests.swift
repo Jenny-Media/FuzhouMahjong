@@ -487,6 +487,94 @@ final class TableFlowTests: XCTestCase {
         XCTAssertEqual(element(face, in: app).value as? String, "传统雕花")
     }
 
+    func testTileLabelsApplyToTheRackAndPersistAcrossLanguages() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let fixture = try match(seed: 1, after: 1)
+        let app = try launchSavedMatch(fixture, arguments: [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-appearance.mode", "light", "-table.tileStyle", "porcelain",
+        ], resumeLabel: "Resume Solo Game")
+        let rack = element("table-rack", in: app)
+        let rackTile = try XCTUnwrap(fixture.table(for: .south).hand.first { $0.kind == TileKind(.characters, 2) })
+        let rackTileButton = app.buttons["tile-\(rackTile.id)"]
+        let flowers = element("seat-flowers-\(Seat.north.id)", in: app)
+
+        func openTileLabels(in app: XCUIApplication, revealOption name: String) -> XCUIElement {
+            XCTAssertTrue(element("table-rack", in: app).waitForExistence(timeout: 5))
+            let settings = app.buttons["table-settings"]
+            if settings.isHittable {
+                settings.tap()
+            } else {
+                app.buttons["TopOverflowBarButtonItem"].tap()
+                let option = app.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes"])).firstMatch
+                XCTAssertTrue(option.waitForExistence(timeout: 5))
+                option.tap()
+            }
+            let picker = app.segmentedControls.firstMatch
+            let option = picker.buttons[name]
+            for _ in 0..<4 where !option.exists { app.swipeUp() }
+            reveal(option, in: app)
+            return picker
+        }
+
+        func closeSettings() {
+            let done = app.buttons["Done"]
+            for _ in 0..<4 where !done.isHittable { app.swipeDown() }
+            XCTAssertTrue(done.isHittable)
+            done.tap()
+        }
+
+        func labelInk(in area: CGRect, screenshot: XCUIScreenshot) throws -> Int {
+            let pixels = try screenshotPixels(in: area, image: uprightImage(from: screenshot),
+                                              window: app.windows.firstMatch.frame).bytes
+            return stride(from: 0, to: pixels.count, by: 4).filter {
+                matchesColor(0x25323C, in: pixels, at: $0, tolerance: 12)
+            }.count
+        }
+
+        var picker = openTileLabels(in: app, revealOption: "Automatic")
+        picker.buttons["Automatic"].tap()
+        let preview = element("tile-labels-preview", in: app)
+        expectValue(of: preview, in: ["On"], timeout: 10)
+        closeSettings()
+        XCTAssertTrue(rack.waitForExistence(timeout: 5))
+        XCTAssertTrue(rackTileButton.exists && flowers.exists)
+        let tile = rackTileButton.frame
+        let strip = flowers.frame
+        let rankArea = CGRect(x: tile.minX + 2, y: tile.minY + 1, width: tile.width * 0.38, height: 16)
+        let windArea = CGRect(x: strip.minX + 14, y: strip.minY, width: strip.width - 14, height: 10)
+        let labelsOn = XCUIScreen.main.screenshot()
+        capture("tile-labels-rack-on", screenshot: labelsOn)
+
+        picker = openTileLabels(in: app, revealOption: "Off")
+        picker.buttons["Off"].tap()
+        expectValue(of: preview, in: ["Off"], timeout: 10)
+        closeSettings()
+        XCTAssertTrue(rack.waitForExistence(timeout: 5))
+        let labelsOff = XCUIScreen.main.screenshot()
+        capture("tile-labels-rack-off", screenshot: labelsOff)
+        XCTAssertGreaterThan(try labelInk(in: rankArea, screenshot: labelsOn)
+                             - labelInk(in: rankArea, screenshot: labelsOff), 12,
+                             "Automatic should draw rank ink on the live rack.")
+        XCTAssertGreaterThan(try labelInk(in: windArea, screenshot: labelsOn)
+                             - labelInk(in: windArea, screenshot: labelsOff), 6,
+                             "Automatic should draw wind initials on the compact flower strip.")
+        app.terminate()
+
+        let spanish = try launchSavedMatch(fixture, arguments: [
+            "-AppleLanguages", "(es)", "-AppleLocale", "es_MX",
+        ], resumeLabel: "Continuar partida individual")
+        let spanishPicker = openTileLabels(in: spanish, revealOption: "Automático")
+        let spanishPreview = element("tile-labels-preview", in: spanish)
+        expectValue(of: spanishPreview, in: ["Ocultar"], timeout: 10)
+        spanishPicker.buttons["Mostrar"].tap()
+        expectValue(of: spanishPreview, in: ["Mostrar"], timeout: 10)
+        spanishPicker.buttons["Automático"].tap()
+        expectValue(of: spanishPreview, in: ["Mostrar"], timeout: 10)
+        capture("tile-labels-settings-es")
+    }
+
     func testAppearanceRowsSupportSingleAndMultiChoiceSwipes() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -607,9 +695,9 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(control.isHittable && (top...bottom).contains(control.frame.midY))
     }
 
-    private func expectValue(of picker: XCUIElement, in values: [String]) {
+    private func expectValue(of picker: XCUIElement, in values: [String], timeout: TimeInterval = 3) {
         let selected = expectation(for: NSPredicate(format: "value IN %@", values), evaluatedWith: picker)
-        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 3), .completed,
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: timeout), .completed,
                        "Expected \(picker.identifier) to select one of \(values), got \(picker.value ?? "none").")
     }
 

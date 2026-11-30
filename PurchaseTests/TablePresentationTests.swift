@@ -5,6 +5,18 @@ import XCTest
 
 @MainActor
 final class TablePresentationTests: XCTestCase {
+    func testAutomaticTileLabelsFollowLanguageAndManualChoicesOverrideIt() {
+        for language in [GameLanguage.english, .spanish, .simplifiedChinese, .traditionalChinese] {
+            XCTAssertEqual(TileLabels.automatic.isVisible(for: language), language == .english || language == .spanish)
+            XCTAssertTrue(TileLabels.on.isVisible(for: language))
+            XCTAssertFalse(TileLabels.off.isVisible(for: language))
+        }
+        XCTAssertEqual(TileKind(.bamboo, 1).faceLabel, "1")
+        XCTAssertEqual(TileKind(.circles, 9).faceLabel, "9")
+        XCTAssertEqual(TileKind(.wind, 3).faceLabel, Seat.west.localizedWindAbbreviation)
+        XCTAssertNil(TileKind(.dragon, 1).faceLabel)
+    }
+
     func testRobGoldLessonMatchesTheDealersOpeningHand() {
         let discard = "庄家要先选一张牌打出"
         let legacy = RuleLesson.gold.detail(for: .legacy, houseRules: nil)
