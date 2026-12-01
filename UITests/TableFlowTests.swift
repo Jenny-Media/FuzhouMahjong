@@ -1,4 +1,5 @@
 import FuzhouCore
+import StoreKitTest
 import UIKit
 import XCTest
 
@@ -513,14 +514,16 @@ final class TableFlowTests: XCTestCase {
             }
             let picker = app.segmentedControls.firstMatch
             let option = picker.buttons[name]
-            for _ in 0..<4 where !option.exists { app.swipeUp() }
-            reveal(option, in: app)
+            let settingsList = app.collectionViews.firstMatch
+            XCTAssertTrue(settingsList.waitForExistence(timeout: 5))
+            for _ in 0..<5 where !option.isHittable { settingsList.swipeUp() }
+            XCTAssertTrue(option.isHittable)
             return picker
         }
 
         func closeSettings() {
             let done = app.buttons["Done"]
-            for _ in 0..<4 where !done.isHittable { app.swipeDown() }
+            for _ in 0..<4 where !done.isHittable { app.collectionViews.firstMatch.swipeDown() }
             XCTAssertTrue(done.isHittable)
             done.tap()
         }
@@ -1179,6 +1182,38 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(labels.contains { $0.hasPrefix("明杠") }, "Options: \(labels)")
     }
 
+    func testEitherIdenticalTileCanStartTheSameChow() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let fixture = try match(seed: 1, after: 5)
+        let state = fixture.table(for: .south)
+        let threes = state.hand.filter { $0.kind == TileKind(.characters, 3) }
+        XCTAssertEqual(threes.count, 2)
+        let chow = try XCTUnwrap(state.moves.first { move in
+            guard case .meld(.chow, let ids) = move else { return false }
+            return threes.contains { ids.contains($0.id) }
+        })
+        guard case .meld(_, let ids) = chow else { return XCTFail("Expected the 3–4–5 Chow") }
+        let canonical = try XCTUnwrap(threes.first { ids.contains($0.id) })
+        let duplicate = try XCTUnwrap(threes.first { !ids.contains($0.id) })
+
+        for tile in [duplicate, canonical] {
+            let app = try launchSavedMatch(fixture)
+            let button = app.buttons["tile-\(tile.id)"]
+            XCTAssertTrue(button.isEnabled)
+            button.tap()
+            assertHighlighted(Set(ids), in: state.hand, app: app)
+            app.buttons["cancel-meld-preview"].tap()
+            let start = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -92)),
+                        withVelocity: .default, thenHoldForDuration: 0.2)
+            XCTAssertTrue(app.buttons["discard-action"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["tile-\(canonical.id)"].exists)
+            XCTAssertTrue(app.buttons["tile-\(duplicate.id)"].exists)
+            app.terminate()
+        }
+    }
+
     func testChoosingAnotherChowHighlightsExactlyItsTwoTiles() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -1194,7 +1229,7 @@ final class TableFlowTests: XCTestCase {
             return []
         }
         let app = try launchSavedMatch(fixture)
-        assertHighlighted(Set(eligible), in: state.hand, app: app)
+        assertHighlighted(Set(eligible), in: state.hand, app: app, includingIdenticalCopies: true)
         let pass = app.buttons["table-move-pass"]
         let passFrame = pass.frame
         app.buttons["table-move-chow"].tap()
@@ -1203,7 +1238,7 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["meld-option-2"].isHittable)
         XCTAssertFalse(app.buttons["confirm-meld"].isEnabled)
         assertFrames([pass.frame], match: [passFrame], labels: ["pass control"])
-        assertHighlighted(Set(options.flatMap { $0 }), in: state.hand, app: app)
+        assertHighlighted(Set(options.flatMap { $0 }), in: state.hand, app: app, includingIdenticalCopies: true)
         app.buttons["meld-option-2"].firstMatch.tap()
         assertHighlighted(Set(options[2]), in: state.hand, app: app)
         capture("selected-chow-tiles")
@@ -1389,7 +1424,7 @@ final class TableFlowTests: XCTestCase {
             if startsWithSharedTile {
                 XCTAssertTrue(app.buttons["meld-option-0"].waitForExistence(timeout: 5))
                 XCTAssertFalse(confirm.isEnabled)
-                assertHighlighted(Set(related.flatMap { $0 }), in: state.hand, app: app)
+                assertHighlighted(Set(related.flatMap { $0 }), in: state.hand, app: app, includingIdenticalCopies: true)
                 uniqueTile.tap()
                 XCTAssertTrue(confirm.waitForExistence(timeout: 5))
                 assertHighlighted(Set(target), in: state.hand, app: app)
@@ -1880,6 +1915,36 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(claimed.label.hasPrefix("电脑甲打出六万，"), claimed.label)
         XCTAssertGreaterThan(claimed.frame.height, ordinary.frame.height)
         capture("tablet-landscape-claimed-discard")
+    }
+
+    func testRoomInvitationWhileReviewingAScorecardKeepsTheHostedTable() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var game = try match(seed: 35, after: 41)
+        while game.result == nil { try playFixtureMove(in: &game) }
+        let app = XCUIApplication()
+        app.launchArguments = try savedMatchArguments(game)
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        app.launchForTesting()
+
+        app.buttons["nearby-entry"].tap()
+        app.buttons["host-create"].tap()
+        app.buttons["confirm-host-create"].tap()
+        XCTAssertTrue(app.buttons["host-start"].waitForExistence(timeout: 5))
+        app.buttons["BackButton"].tap()
+        app.buttons["practice-entry"].tap()
+        app.buttons["view-scorecard"].tap()
+        XCTAssertTrue(app.buttons["return-to-table"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(try roomInvitationURL())
+        let stay = app.buttons["invite-stay"]
+        XCTAssertTrue(stay.waitForExistence(timeout: 5))
+        XCTAssertTrue(stay.isHittable)
+        stay.tap()
+        XCTAssertTrue(app.buttons["host-start"].exists)
     }
 
     func testSettledHistoryKeepsClaimedAndWinningDiscardsInOrder() throws {
@@ -2448,10 +2513,13 @@ final class TableFlowTests: XCTestCase {
     }
 
     private func assertHighlighted(_ ids: Set<Tile.ID>, in hand: [Tile], app: XCUIApplication,
+                                   includingIdenticalCopies: Bool = false,
                                    file: StaticString = #filePath, line: UInt = #line) {
+        let kinds = Set(hand.filter { ids.contains($0.id) }.map(\.kind))
         for tile in hand {
             let highlighted = app.buttons["tile-\(tile.id)"].value as? String == "牌组候选"
-            XCTAssertEqual(highlighted, ids.contains(tile.id), "Tile \(tile.id)", file: file, line: line)
+            XCTAssertEqual(highlighted, includingIdenticalCopies ? kinds.contains(tile.kind) : ids.contains(tile.id),
+                           "Tile \(tile.id)", file: file, line: line)
         }
     }
 

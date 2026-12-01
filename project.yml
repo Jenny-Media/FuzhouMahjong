@@ -52,7 +52,7 @@ targets:
         NSBonjourServices: ['_fuzhou._tcp']
         CFBundleURLTypes:
           - CFBundleURLName: media.jenny.FuzhouMahjong.invite
-            CFBundleURLSchemes: [fuzhou-mahjong]
+            CFBundleURLSchemes: ['fuzhou-mahjong$(VALIDATION_BUNDLE_SUFFIX)']
     scheme:
       gatherCoverageData: false
 

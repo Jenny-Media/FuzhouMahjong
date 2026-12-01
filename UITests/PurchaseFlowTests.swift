@@ -196,8 +196,74 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(handReviewRule.label.contains("开启"))
         XCTAssertTrue(app.staticTexts["room-version-note"].label.contains("只接受支持此功能的版本"))
         XCTAssertTrue(app.staticTexts["测试房主"].exists)
-        app.buttons["离开牌桌"].tap()
-        XCTAssertTrue(scan.waitForExistence(timeout: 5))
+        let invitation = try roomInvitationURL()
+        app.buttons["分享邀请"].tap()
+        XCTAssertTrue(app.navigationBars["邀请牌友"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        let stay = app.buttons["invite-stay"]
+        XCTAssertTrue(stay.waitForExistence(timeout: 5))
+        XCTAssertTrue(stay.isHittable)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "对所有人关闭")).firstMatch.exists)
+        app.buttons["selected-ruleset-details"].tap()
+        let rulesTitle = app.staticTexts["ruleset-details-title"]
+        XCTAssertTrue(rulesTitle.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(rulesTitle.waitForNonExistence(timeout: 5), "Reopening an unanswered invite should dismiss rule details")
+        XCTAssertTrue(stay.isHittable)
+        app.buttons["分享邀请"].tap()
+        let shareTitle = app.navigationBars["邀请牌友"]
+        XCTAssertTrue(shareTitle.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(shareTitle.waitForNonExistence(timeout: 5), "Reopening an unanswered invite should dismiss sharing")
+        XCTAssertTrue(stay.isHittable)
+        stay.tap()
+        XCTAssertTrue(app.buttons["host-start"].exists)
+        XCUIDevice.shared.system.open(invitation)
+        let switchTables = app.buttons["invite-switch"]
+        XCTAssertTrue(switchTables.waitForExistence(timeout: 5))
+        switchTables.tap()
+        XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["host-start"].exists)
+        app.buttons["cancel-invite-search"].tap()
+        XCTAssertTrue(scan.exists)
+    }
+
+    func testIncomingInviteDismissesHostingSheetsInTheLobby() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        let invitation = try roomInvitationURL()
+
+        func openInviteOverHostSheet(_ sheetControl: XCUIElement) {
+            app.terminate()
+            app.launchForTesting()
+            app.buttons["nearby-entry"].tap()
+            let create = app.buttons["host-create"]
+            reveal(create, in: app)
+            create.tap()
+            XCTAssertTrue(sheetControl.waitForExistence(timeout: 5))
+            XCUIDevice.shared.system.open(invitation)
+            XCTAssertTrue(sheetControl.waitForNonExistence(timeout: 5), "An incoming link should reveal the invited room search.")
+            XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
+        }
+
+        openInviteOverHostSheet(app.buttons["lifetime-buy"])
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        openInviteOverHostSheet(app.buttons["confirm-host-create"])
+
+        app.buttons["cancel-invite-search"].tap()
+        let nickname = app.buttons["nearby-nickname"]
+        reveal(nickname, in: app)
+        nickname.tap()
+        let save = app.buttons["nearby-nickname-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(save.isHittable, "Players can finish editing their nickname before joining.")
+        save.tap()
+        XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
     }
 
     func testHostSetupHonorsSavedCustomRules() async throws {
@@ -225,6 +291,46 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(rules.waitForExistence(timeout: 5))
         XCTAssertTrue(rules.label.contains(preset.name))
         app.buttons["离开牌桌"].tap()
+    }
+
+    func testDeclinedAskToBuyCanRetryAndReceiveLateApproval() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-play-access.archive.v1", "",
+                               "--ui-test-pending-lifetime"]
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.askToBuyEnabled = false; store.clearTransactions() }
+        store.askToBuyEnabled = true
+        app.terminate()
+        app.launchForTesting()
+        let buy = app.buttons["lifetime-buy"]
+        let open = app.buttons["solo-remaining"]
+        func openOffer() {
+            XCTAssertTrue(open.waitForExistence(timeout: 8))
+            open.tap()
+            XCTAssertTrue(buy.waitForExistence(timeout: 5))
+            XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "label CONTAINS %@", "4.99"),
+                                                            evaluatedWith: buy)], timeout: 10), .completed)
+        }
+        openOffer()
+        app.buttons["Done"].tap()
+        openOffer()
+        XCTAssertTrue(buy.isEnabled, "A declined request must allow a new purchase attempt in the same process.")
+        XCTAssertTrue(buy.label.contains("Try Again"))
+        reveal(buy, in: app)
+        buy.tap()
+        let pendingLifetimeRequest = { @Sendable in
+            store.allTransactions().first { $0.productIdentifier == "media.jenny.FuzhouMahjong.lifetime" && $0.pendingAskToBuyConfirmation }
+        }
+        let recorded = NSPredicate { _, _ in pendingLifetimeRequest() != nil }
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: recorded, evaluatedWith: nil)], timeout: 10),
+                       .completed, "StoreKit did not record a pending lifetime purchase.")
+        let request = try XCTUnwrap(pendingLifetimeRequest())
+        XCTAssertFalse(app.descendants(matching: .any)["lifetime-owned"].exists)
+        try store.approveAskToBuyTransaction(identifier: request.identifier)
+        XCTAssertTrue(app.descendants(matching: .any)["lifetime-owned"].waitForExistence(timeout: 8))
     }
 
     func testFreeAllowanceHostOfferTrialAndLifetimeInPortrait() throws {
@@ -546,12 +652,6 @@ final class PurchaseFlowTests: XCTestCase {
         field.typeText(deletions + name)
     }
 
-    private func configureStore() throws -> SKTestSession {
-        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "FuzhouMahjong", withExtension: "storekit"))
-        let store = try SKTestSession(contentsOf: file)
-        store.resetToDefaultState(); store.clearTransactions(); store.disableDialogs = true
-        return store
-    }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<7 where !element.isHittable {
             let scroll = app.scrollViews["purchase-scroll"]
@@ -574,6 +674,22 @@ final class PurchaseFlowTests: XCTestCase {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension XCTestCase {
+    // System delivery must target this build when the release app is also installed.
+    func roomInvitationURL() throws -> URL {
+        let bundleID = try XCTUnwrap(Bundle(for: type(of: self)).bundleIdentifier)
+        let scheme = bundleID.replacingOccurrences(of: "media.jenny.FuzhouMahjong.PurchaseFlowTests", with: "fuzhou-mahjong")
+        return try XCTUnwrap(URL(string: "\(scheme)://join/\(UUID().uuidString)"))
+    }
+
+    func configureStore() throws -> SKTestSession {
+        let file = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "FuzhouMahjong", withExtension: "storekit"))
+        let store = try SKTestSession(contentsOf: file)
+        store.resetToDefaultState(); store.clearTransactions(); store.disableDialogs = true
+        return store
     }
 }
 

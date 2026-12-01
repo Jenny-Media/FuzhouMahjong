@@ -209,7 +209,7 @@ Review the complete group in rank order within one style before adjusting any fa
 
 ### Original full-tile sprites
 
-[42 separate face assets](App/Assets.xcassets/TileFaces/)
+[42 separate face assets](Artwork/LegacyFaces/TileFaces/)
 
 Generated with Codex’s built-in ImageGen tool in seven sheets. Each sheet used an exact layout and marking guide plus the app’s blank porcelain tile as a material reference. The tile faces were checked against the guides, cropped, and resized to a shared 192 × 268 canvas for the asset catalog. The app draws the gold marker and selection state over these images.
 
@@ -249,7 +249,7 @@ Use case: logo-brand. Asset: 1024x1024 App Store icon artwork for 福州麻将, 
 
 ## Earlier modern tile faces
 
-[42 separate modern face assets](App/Assets.xcassets/ModernTileFaces/)
+[42 separate modern face assets](Artwork/LegacyFaces/ModernTileFaces/)
 
 Generated with Codex’s built-in ImageGen tool from the modern style preview and the seven existing layout guides. All 42 markings were verified and cropped to the same 192 × 268 canvas as the classic faces.
 

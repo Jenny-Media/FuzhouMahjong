@@ -18,9 +18,9 @@ final class TablePresentationTests: XCTestCase {
     }
 
     func testRobGoldLessonMatchesTheDealersOpeningHand() {
-        let discard = "庄家要先选一张牌打出"
+        let discard = localizedString("庄家要先选一张牌打出，再用翻出的牌补上。闲家直接加上翻出的牌。")
         let legacy = RuleLesson.gold.detail(for: .legacy, houseRules: nil)
-        XCTAssertTrue(legacy.contains("庄家和闲家都把翻出的牌直接加进手牌"))
+        XCTAssertTrue(legacy.contains(localizedString("庄家和闲家都把翻出的牌直接加进手牌。")))
         XCTAssertFalse(legacy.contains(discard))
         for ruleset in [FuzhouRuleset.oldThree, .pureSuit] {
             XCTAssertTrue(RuleLesson.gold.detail(for: ruleset, houseRules: nil).contains(discard))
@@ -51,12 +51,12 @@ final class TablePresentationTests: XCTestCase {
         let tiles = Array(Tile.fullSet.prefix(4))
         let discard = TableDiscard(seat: .south, tile: tiles[0])
         table.players[Seat.east.id].melds = [Meld(kind: .pung, tiles: Array(tiles.prefix(3)), from: .south)]
-        XCTAssertEqual(table.claim(of: discard)?.compactAction, "碰")
+        XCTAssertEqual(table.claim(of: discard)?.compactAction, localizedString("碰"))
 
         table.players[Seat.east.id].melds = [Meld(kind: .addedKong, tiles: tiles, from: .south)]
         let claim = try XCTUnwrap(table.claim(of: discard))
-        XCTAssertEqual(claim.compactAction, "碰")
-        XCTAssertEqual(claim.action, "碰（后加杠）")
+        XCTAssertEqual(claim.compactAction, localizedString("碰"))
+        XCTAssertEqual(claim.action, localizedString("碰（后加杠）"))
     }
 
     func testOpeningStagesShowOnlyWhatHasHappenedUnderTheHouseRules() {
@@ -264,6 +264,11 @@ final class TablePresentationTests: XCTestCase {
         }
         let chowFaces = try XCTUnwrap(RackDragPreview.meldFaces(for: [chow], table: table, showsGold: true))
         XCTAssertEqual(chowFaces.map(\.id), [left.id, offered.id, right.id])
+        let duplicate = try XCTUnwrap(Tile.fullSet.first { $0.kind == left.kind && $0.id != left.id })
+        table.hand.append(duplicate)
+        let held = try XCTUnwrap(RackDragPreview.meldFaces(for: [chow], table: table, showsGold: true, grabbed: duplicate))
+        XCTAssertEqual(held.map(\.id), [duplicate.id, offered.id, right.id])
+        XCTAssertEqual(held.filter(\.fromRack).map(\.id), [duplicate.id, right.id])
     }
 
     func testKongDragPreviewUsesRackAndPreviouslyExposedTiles() throws {
@@ -470,6 +475,25 @@ final class TablePresentationTests: XCTestCase {
 
 @MainActor
 final class NearbyNicknameTests: XCTestCase {
+    func testReplacementLabelsDistinguishGuestsWithTheSameName() throws {
+        var room = NearbyMatch(hostName: "Host")
+        let south = try XCTUnwrap(room.join(key: UUID(), name: "Alex"))
+        let west = try XCTUnwrap(room.join(key: UUID(), name: "Alex"))
+        XCTAssertTrue(room.start())
+        room.disconnect(south)
+        room.disconnect(west)
+        let table = try XCTUnwrap(room.update(for: .east).table)
+        let roomID = UUID()
+        let choices = room.players.filter { !$0.connected }.map { player in
+            NearbySeatReplacement(roomID: roomID, player: player, wind: table.wind(for: player.seat))
+        }
+        XCTAssertEqual(Set(choices.map(\.seatLabel)).count, 2)
+        for choice in choices {
+            XCTAssertTrue(choice.seatLabel.contains("Alex"))
+            XCTAssertTrue(choice.seatLabel.contains(choice.wind.localizedWindName))
+        }
+    }
+
     func testGeneratedNicknamePersistsAndExistingNicknameIsPreserved() throws {
         let domain = "NearbyNicknameTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))

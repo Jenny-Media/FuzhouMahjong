@@ -32,11 +32,17 @@ struct RackDragPreview {
         }
     }
 
-    static func meldFaces(for options: [Move], table: TableState, showsGold: Bool) -> [Face]? {
+    static func meldFaces(for options: [Move], table: TableState, showsGold: Bool, grabbed: Tile? = nil) -> [Face]? {
         guard options.count == 1, case .meld(_, let ids) = options[0] else { return nil }
-        return table.tiles(inMeld: options[0]).map { tile in
+        var faces = table.tiles(inMeld: options[0]).map { tile in
             Face(tile: tile, isGold: showsGold && table.isGold(tile), fromRack: ids.contains(tile.id))
         }
+        // Anchor the drag at the touched copy. The host still receives the original legal move.
+        if let grabbed, !ids.contains(grabbed.id),
+           let index = faces.firstIndex(where: { $0.fromRack && $0.tile.kind == grabbed.kind }) {
+            faces[index] = Face(tile: grabbed, isGold: showsGold && table.isGold(grabbed))
+        }
+        return faces
     }
 
     static func tableTileOutline(width: CGFloat) -> some View {

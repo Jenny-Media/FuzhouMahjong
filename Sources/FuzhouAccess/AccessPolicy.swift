@@ -43,6 +43,7 @@ public struct PlayArchive: Codable, Equatable, Sendable {
     public private(set) var usageDay = ""
     public private(set) var used = 0
     public private(set) var firstTrialStart: Date?
+    private var trialStartsByOriginalID: [String: Date]?
     public init() {}
 
     public mutating func observe(_ date: Date, calendar: Calendar) -> Date {
@@ -56,6 +57,24 @@ public struct PlayArchive: Codable, Equatable, Sendable {
     }
     public mutating func recordTrialStart(_ date: Date) {
         firstTrialStart = min(firstTrialStart ?? date, date)
+    }
+
+    @discardableResult
+    mutating func selectTrial(_ trial: (originalID: UInt64, start: Date)?) -> Bool {
+        guard let trial else {
+            let previouslyUsed = firstTrialStart != nil
+            firstTrialStart = nil
+            return previouslyUsed
+        }
+        let key = String(trial.originalID)
+        // A legacy date without an original transaction ID may belong to another Apple Account.
+        let saved = trialStartsByOriginalID?[key]
+        let start = min(saved ?? trial.start, trial.start)
+        guard saved != start || firstTrialStart != start else { return false }
+        if trialStartsByOriginalID == nil { trialStartsByOriginalID = [:] }
+        trialStartsByOriginalID?[key] = start
+        firstTrialStart = start
+        return true
     }
     public var remaining: Int { max(0, Self.dailyLimit - used) }
 

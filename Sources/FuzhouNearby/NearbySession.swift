@@ -17,7 +17,13 @@ public struct DiscoveredRoom: Identifiable, Sendable {
 @Observable
 public final class NearbySession: MatchSession {
     public enum Recovery: Equatable, Sendable { case reconnecting, unavailable }
-    public enum InviteSearch: Equatable, Sendable { case searching, unavailable }
+    public enum InviteSearch: Equatable, Sendable { case searching, unavailable, confirmSwitch }
+
+    public struct RoomSwitch: Identifiable, Equatable, Sendable {
+        public let id: UUID
+        public let from: UUID
+        public let to: UUID
+    }
 
     public enum Notice: Equatable, Sendable {
         case discoveryWaiting, discoveryFailed, hostingLocked, hostUnverified, joining
@@ -46,8 +52,10 @@ public final class NearbySession: MatchSession {
     }
 
     private struct PendingInvite {
+        let id = UUID()
         let roomID: UUID
         let name: @MainActor () -> String
+        var previousRoomID: UUID? = nil
     }
 
     private struct SeatArchive: Codable {
@@ -102,6 +110,13 @@ public final class NearbySession: MatchSession {
     private var returningToSeat = false
     public private(set) var seatStorageIssue: SeatStorageIssue?
     public var lastRoomName: String? { seats.last?.hostName }
+    private var unconfirmedRoomID: UUID?
+    public var unconfirmedDeparture: String? {
+        guard let unconfirmedRoomID, let room = seat(in: unconfirmedRoomID) else { return nil }
+        return "\(room.hostName) · \(room.roomID.uuidString.prefix(4))"
+    }
+
+    public func dismissUnconfirmedDeparture() { unconfirmedRoomID = nil }
 
     @ObservationIgnored private let hostingAllowed: @MainActor () -> Bool
 
@@ -221,6 +236,7 @@ public final class NearbySession: MatchSession {
     private var seatKey = UUID()
     private var guestName = ""
     private var pendingInvite: PendingInvite?
+    private var inviteAfterLeaving: PendingInvite?
     private var inviteJoiningDeferred = false
     private var retry: Task<Void, Never>?
     private var recoveryDeadline: Task<Void, Never>?
@@ -244,6 +260,11 @@ public final class NearbySession: MatchSession {
     public private(set) var openingRound: Int?
     public private(set) var recovery: Recovery?
     public private(set) var inviteSearch: InviteSearch?
+    public private(set) var latestInvitationID: UUID?
+    public var roomSwitch: RoomSwitch? {
+        guard inviteSearch == .confirmSwitch, let pendingInvite, let from = pendingInvite.previousRoomID else { return nil }
+        return RoomSwitch(id: pendingInvite.id, from: from, to: pendingInvite.roomID)
+    }
     public var rackOrder: [Tile.ID]?
 
     public var table: TableState? {
@@ -376,7 +397,11 @@ public final class NearbySession: MatchSession {
 
     /// An explicit lobby action takes priority until an automatic return is acknowledged.
     public func beginLobbyChoice() {
-        if automaticallyReturning && target != nil { resetRoom() }
+        if automaticallyReturning, let target {
+            // The host can have resumed this seat before its first reply reaches us.
+            unconfirmedRoomID = target.id
+            resetRoom()
+        }
         automaticallyReturning = false
         cancelInviteSearch()
     }
@@ -389,13 +414,53 @@ public final class NearbySession: MatchSession {
 
     private func forgetSeat(in room: UUID) {
         guard seat(in: room) != nil else { return }
+        if unconfirmedRoomID == room { unconfirmedRoomID = nil }
         seats.removeAll { $0.roomID == room }
         persistSeats()
     }
 
     public func retrySeatStorage() {
         if needsSeatRead { readSeats() }
+        else if isInRoom, seatStorageIssue == .saveFailed { _ = checkRoomSwitchStorage() }
         else if seatStorageIssue != nil { persistSeats() }
+    }
+
+    private func checkRoomSwitchStorage(for destination: UUID? = nil) -> Bool {
+        if let seatFile, seats.isEmpty, seatStorageIssue != .clearFailed,
+           FileManager.default.fileExists(atPath: seatFile.path), !readSeats() { return false }
+        if let destination, let saved = seat(in: destination),
+           let discovered = rooms.first(where: { $0.id == destination }), saved.hostKey != discovered.publicKey {
+            notice = .hostUnverified
+            return false
+        }
+        guard let seatFile else { return true }
+        if !seats.isEmpty { return persistSeats() }
+        if seatStorageIssue == .clearFailed, !persistSeats() { return false }
+        // An empty history has no archive to rewrite. Exercise the same atomic write in
+        // its directory without recording a seat before the guest contacts a host.
+        do {
+            let probe = seatFile.deletingLastPathComponent().appending(path: ".seat-write-\(UUID().uuidString)")
+            try writeSeatData(Data(count: 4096), to: probe)
+            try FileManager.default.removeItem(at: probe)
+            seatStorageIssue = nil
+            return true
+        } catch {
+            seatStorageIssue = .saveFailed
+            return false
+        }
+    }
+
+    private func writeSeatData(_ data: Data, to file: URL) throws {
+        var directory = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var attributes = URLResourceValues()
+        attributes.isExcludedFromBackup = true
+        try directory.setResourceValues(attributes)
+        #if os(iOS)
+        try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        #else
+        try data.write(to: file, options: .atomic)
+        #endif
     }
 
     @discardableResult
@@ -407,17 +472,7 @@ public final class NearbySession: MatchSession {
                 do { try FileManager.default.removeItem(at: seatFile) }
                 catch let error as CocoaError where error.code == .fileNoSuchFile {}
             } else {
-                var directory = seatFile.deletingLastPathComponent()
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                var attributes = URLResourceValues()
-                attributes.isExcludedFromBackup = true
-                try directory.setResourceValues(attributes)
-                let data = try JSONEncoder().encode(SeatArchive(seats))
-                #if os(iOS)
-                try data.write(to: seatFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-                #else
-                try data.write(to: seatFile, options: .atomic)
-                #endif
+                try writeSeatData(JSONEncoder().encode(SeatArchive(seats)), to: seatFile)
             }
             seatStorageIssue = nil
             return true
@@ -433,8 +488,40 @@ public final class NearbySession: MatchSession {
 
     /// Reads the current nickname when a room is found and a new seat is needed.
     public func joinInvite(_ id: UUID, name: @escaping @MainActor () -> String) {
+        if roomID == id {
+            if roomSwitch != nil { cancelInviteSearch() }
+            return
+        }
+        let unansweredOffer = roomSwitch
+        let invite = PendingInvite(roomID: id, name: name, previousRoomID: roomID ?? unansweredOffer?.from)
+        if leaving {
+            // A later link must not redirect a switch the player already confirmed.
+            if inviteAfterLeaving == nil { inviteAfterLeaving = invite }
+            return
+        }
+        latestInvitationID = invite.id
         beginLobbyChoice()
-        findRoom(PendingInvite(roomID: id, name: name))
+        if isInRoom || unansweredOffer != nil {
+            pendingInvite = invite
+            inviteSearch = .confirmSwitch
+        } else {
+            findRoom(invite)
+        }
+    }
+
+    public func respond(to offer: RoomSwitch, switchTables: Bool) {
+        guard roomSwitch == offer, let invite = pendingInvite else { return }
+        if switchTables, needsSeatRead, !readSeats() { return }
+        if switchTables, isInRoom, !checkRoomSwitchStorage(for: offer.to) { return }
+        if !isInRoom, seat(in: offer.from) != nil { unconfirmedRoomID = offer.from }
+        cancelInviteSearch()
+        guard switchTables else { return }
+        if isInRoom {
+            inviteAfterLeaving = invite
+            leave()
+        } else {
+            findRoom(invite)
+        }
     }
 
     private func findRoom(_ invite: PendingInvite) {
@@ -463,7 +550,10 @@ public final class NearbySession: MatchSession {
         inviteDeadline?.cancel()
         inviteDeadline = nil
         pendingInvite = nil
-        if inviteSearch != nil, !isInRoom { notice = nil }
+        if notice == .searchingForInvite || notice == .invitedRoomUnavailable ||
+            (inviteSearch == .confirmSwitch && notice == .hostUnverified) {
+            notice = nil
+        }
         inviteSearch = nil
     }
 
@@ -636,7 +726,7 @@ public final class NearbySession: MatchSession {
             let closing = Array(links.values)
             for link in closing where link.seat != nil { sendToGuest(.closed, wire: link.wire) }
             links = [:]
-            resetRoom()
+            finishLeaving(confirmed: true)
             closing.forEach { $0.wire.finishSending() }
             return
         }
@@ -650,12 +740,24 @@ public final class NearbySession: MatchSession {
             }
             return
         }
-        let hadGuestSeat = target != nil
+        if needsHandReviewConfirmation, let roomID, seat(in: roomID)?.confirmed == false {
+            // The host requested consent before it assigned this first-time guest a seat.
+            forgetSeat(in: roomID)
+        }
+        let hasSavedSeat = target.flatMap { seat(in: $0.id) } != nil
+        finishLeaving(confirmed: !hasSavedSeat)
+    }
+
+    private func finishLeaving(confirmed: Bool) {
+        let next = inviteAfterLeaving
+        if !confirmed, next != nil { unconfirmedRoomID = roomID }
         resetRoom()
-        if hadGuestSeat { notice = .leaveUnconfirmed }
+        if let next { findRoom(next) }
+        else if !confirmed { notice = .leaveUnconfirmed }
     }
 
     private func resetRoom() {
+        inviteAfterLeaving = nil
         host = nil
         target = nil
         update = nil
@@ -664,7 +766,8 @@ public final class NearbySession: MatchSession {
         overriddenSubmission = nil
         openingRound = nil
         rackOrder = nil
-        cancelInviteSearch()
+        // If the current table ends independently, its invitation still belongs to the player.
+        if inviteSearch != .confirmSwitch { cancelInviteSearch() }
         computerTurn?.cancel()
         computerTurn = nil
         connected = false
@@ -929,8 +1032,10 @@ public final class NearbySession: MatchSession {
                 let resuming = !connected && (didConnect || returningToSeat)
                 connected = true
                 didConnect = true
+                if unconfirmedRoomID == target.id { unconfirmedRoomID = nil }
                 clearRecovery()
-                notice = nil
+                // Updates from the current host do not verify an invitation to a different table.
+                if inviteSearch != .confirmSwitch || notice != .hostUnverified { notice = nil }
                 automaticallyReturning = false
                 if var accepted = seat(in: target.id), accepted.confirmed != true || seats.last != accepted {
                     accepted.confirmed = true
@@ -954,10 +1059,13 @@ public final class NearbySession: MatchSession {
                 resetRoom()
                 notice = returning ? .seatReleased : .roomFullOrStarted
             case .closed:
-                let hostEndedRoom = !leaving
                 forgetSeat(in: target.id)
-                resetRoom()
-                if hostEndedRoom { notice = .hostClosed }
+                if leaving {
+                    finishLeaving(confirmed: true)
+                } else {
+                    resetRoom()
+                    notice = .hostClosed
+                }
             }
         } catch { wire.close() }
     }
@@ -969,8 +1077,7 @@ public final class NearbySession: MatchSession {
         openingRound = nil
         revision += 1
         if leaving {
-            resetRoom()
-            notice = .leaveUnconfirmed
+            finishLeaving(confirmed: false)
         } else if !didConnect, !suspended {
             automaticallyReturning = false
             target = nil
