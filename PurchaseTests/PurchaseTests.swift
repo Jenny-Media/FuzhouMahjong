@@ -279,11 +279,17 @@ final class PurchaseTests: XCTestCase {
         defaults.set(try JSONSerialization.data(withJSONObject: legacy), forKey: GameAccess.archiveKey)
         let current = try await session.buyProduct(identifier: GameAccess.trialID)
         date = current.originalPurchaseDate.addingTimeInterval(60)
-        let access = manager()
+        let service = "FuzhouPurchaseTests.TrialMigration." + UUID().uuidString
+        defer { SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary) }
+        let access = GameAccess(defaults: defaults, keychainService: service, now: { self.date })
+        XCTAssertTrue(access.hasUsedTrial)
         await access.restore()
         XCTAssertEqual(access.message, .trialRestored)
         XCTAssertEqual(access.license.trialStart, current.originalPurchaseDate)
         XCTAssertTrue(access.authorizeHosting())
+        let offline = GameAccess(defaults: defaults, keychainService: service, now: { self.date })
+        XCTAssertEqual(offline.license.trialStart, current.originalPurchaseDate)
+        XCTAssertTrue(offline.authorizeHosting())
         session.clearTransactions()
         await access.refreshEntitlements()
         XCTAssertFalse(access.hasUsedTrial, "An account with no trial history can start its own trial.")
