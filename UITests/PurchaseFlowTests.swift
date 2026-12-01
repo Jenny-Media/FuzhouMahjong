@@ -206,7 +206,11 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "对所有人关闭")).firstMatch.exists)
         stay.tap()
         XCTAssertTrue(app.buttons["host-start"].exists)
+        app.buttons["selected-ruleset-details"].tap()
+        XCTAssertTrue(app.staticTexts["ruleset-details-title"].waitForExistence(timeout: 5))
         XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(stay.waitForExistence(timeout: 5))
+        XCTAssertTrue(stay.isHittable)
         let switchTables = app.buttons["invite-switch"]
         XCTAssertTrue(switchTables.waitForExistence(timeout: 5))
         switchTables.tap()

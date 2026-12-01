@@ -390,6 +390,11 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(access.message, .purchaseNotAllowed)
         XCTAssertEqual(access.tier, .free)
 
+        try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
+        await access.purchase(id)
+        XCTAssertEqual(access.message, .purchaseIncomplete, "A failed retry must not promise that a guardian is still reviewing it.")
+        XCTAssertTrue(access.pending.contains(id))
+
         try await session.setSimulatedError(nil, forAPI: .purchase)
         session.askToBuyEnabled = true
         await access.purchase(id)

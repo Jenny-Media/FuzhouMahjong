@@ -478,6 +478,7 @@ public final class NearbySession: MatchSession {
             inviteAfterLeaving = invite
             leave()
         } else if switchTables {
+            if seat(in: offer.from) != nil { unconfirmedRoomID = offer.from }
             findRoom(invite)
         }
     }
@@ -695,8 +696,12 @@ public final class NearbySession: MatchSession {
             }
             return
         }
-        let hadGuestSeat = target != nil
-        finishLeaving(confirmed: !hadGuestSeat)
+        if needsHandReviewConfirmation, let roomID, seat(in: roomID)?.confirmed == false {
+            // The host requested consent before it assigned this first-time guest a seat.
+            forgetSeat(in: roomID)
+        }
+        let hasSavedSeat = target.flatMap { seat(in: $0.id) } != nil
+        finishLeaving(confirmed: !hasSavedSeat)
     }
 
     private func finishLeaving(confirmed: Bool) {

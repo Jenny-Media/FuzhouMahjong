@@ -239,7 +239,7 @@ public final class GameAccess {
         } catch {
             let error = error as NSError
             Self.storeLog.error("Purchase failed for \(productID, privacy: .public): \(error.domain, privacy: .public) \(error.code)")
-            message = pending.contains(productID) ? .pendingApproval : .purchaseIncomplete
+            message = .purchaseIncomplete
         }
     }
     private func hasVerifiedPurchase(_ productID: String?) -> Bool {
