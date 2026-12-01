@@ -74,6 +74,51 @@ final class AccessTests: XCTestCase {
         XCTAssertEqual(archive.firstTrialStart, start)
     }
 
+    func testRestoringEachOriginalTrialTransactionUsesItsOwnEarliestDate() throws {
+        var archive = PlayArchive()
+        archive.selectTrial((11, start))
+        let later = start.addingTimeInterval(30 * 86_400)
+        archive.selectTrial((22, later))
+        XCTAssertEqual(archive.firstTrialStart, later)
+        archive.selectTrial(nil)
+        XCTAssertNil(archive.firstTrialStart)
+        var restored = try JSONDecoder().decode(PlayArchive.self, from: JSONEncoder().encode(archive))
+        restored.selectTrial((11, later))
+        XCTAssertEqual(restored.firstTrialStart, start)
+        restored.selectTrial((22, later.addingTimeInterval(86_400)))
+        XCTAssertEqual(restored.firstTrialStart, later)
+    }
+
+    @MainActor func testIdleClockTicksDoNotRewriteTheSavedHandAndSurviveClockRollback() throws {
+        let name = "FuzhouAccessTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let calendar = self.calendar
+        var date = calendar.startOfDay(for: start).addingTimeInterval(60)
+        let access = GameAccess(defaults: defaults, keychainService: nil, now: { date }, calendar: { calendar })
+        XCTAssertTrue(access.beginSoloHand(key: "table", match: Data(repeating: 42, count: 4096)))
+        let hand = try XCTUnwrap(access.soloSave(key: "table"))
+        var lastData = try XCTUnwrap(defaults.data(forKey: GameAccess.archiveKey))
+        var rewrites = 0
+        for _ in 0..<120 {
+            date.addTimeInterval(30)
+            access.refreshClock()
+            let saved = try XCTUnwrap(defaults.data(forKey: GameAccess.archiveKey))
+            if saved != lastData { rewrites += 1 }
+            lastData = saved
+        }
+        XCTAssertEqual(rewrites, 0, "An idle hour should leave the full game archive unchanged.")
+        let checkpoint = date
+        date.addTimeInterval(-86_400)
+        let reopened = GameAccess(defaults: defaults, keychainService: nil, now: { date }, calendar: { calendar })
+        XCTAssertEqual(reopened.clock, checkpoint)
+        XCTAssertEqual(reopened.soloSave(key: "table"), hand)
+        XCTAssertEqual(reopened.remainingSoloHands, 1)
+        date = calendar.startOfDay(for: checkpoint).addingTimeInterval(86_400)
+        reopened.refreshClock()
+        XCTAssertEqual(reopened.remainingSoloHands, 2)
+    }
+
     @MainActor func testMigrationResumesWithoutChargingAndNewHandPersistsWithAllowance() throws {
         let name = "FuzhouAccessTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!

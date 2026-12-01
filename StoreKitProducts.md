@@ -7,7 +7,7 @@ App bundle: `media.jenny.FuzhouMahjong`, team `5736QK4NZX`. Build 19 introduces 
 | `media.jenny.FuzhouMahjong.trial14` | Non-consumable | 14-day Trial | $0.00 |
 | `media.jenny.FuzhouMahjong.lifetime` | Non-consumable | Lifetime Full Unlock | $4.99 |
 
-The app must remain free to download. Do not change either product ID after shipping. Family Sharing is not enabled by this implementation or local catalog. Trial access is measured from the verified original purchase timestamp; the earliest timestamp remembered locally prevents a restore from extending it.
+The app must remain free to download. Do not change either product ID after shipping. Family Sharing is not enabled by this implementation or local catalog. Trial access starts at the verified original purchase date. The app remembers the earliest verified date for each original trial transaction so restoring the same purchase preserves its expiration date.
 
 The trial screen discloses the duration, the features available during the trial, what remains free afterward, no automatic billing, and the current localized lifetime price before activation. Apple documents time-based non-subscription trials in [App Review guideline 3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase).
 

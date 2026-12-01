@@ -109,11 +109,12 @@ struct PurchaseView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Button {
                                 Task { await access.purchase(GameAccess.trialID) }
-                            } label: { Text("开始 14 天免费体验").frame(maxWidth: .infinity) }
-                                .buttonStyle(TeaButtonStyle(prominent: false))
-                                .disabled(access.busy || access.loadingProducts || access.pending.contains(GameAccess.trialID)
-                                          || access.trialProduct == nil || access.lifetimeProduct == nil)
-                                .accessibilityIdentifier("trial-start")
+                            } label: {
+                                purchaseLabel(localizedString("开始 14 天免费体验"), for: GameAccess.trialID)
+                            }
+                            .buttonStyle(TeaButtonStyle(prominent: false))
+                            .disabled(access.busy || access.loadingProducts || access.trialProduct == nil || access.lifetimeProduct == nil)
+                            .accessibilityIdentifier("trial-start")
                             Text(trialTerms).font(.footnote).foregroundStyle(TeaTheme.muted)
                         }
                     }
@@ -121,12 +122,12 @@ struct PurchaseView: View {
                         Button {
                             Task { await access.purchase(GameAccess.lifetimeID) }
                         } label: {
-                            Text(access.lifetimeProduct.map { localizedString("\($0.displayPrice) · 永久解锁完整版") }
-                                 ?? localizedString("永久解锁完整版"))
-                                .frame(maxWidth: .infinity)
+                            let title = access.lifetimeProduct.map { localizedString("\($0.displayPrice) · 永久解锁完整版") }
+                                ?? localizedString("永久解锁完整版")
+                            purchaseLabel(title, for: GameAccess.lifetimeID)
                         }
                         .buttonStyle(TeaButtonStyle())
-                        .disabled(access.busy || access.loadingProducts || access.pending.contains(GameAccess.lifetimeID) || access.lifetimeProduct == nil)
+                        .disabled(access.busy || access.loadingProducts || access.lifetimeProduct == nil)
                         .accessibilityIdentifier("lifetime-buy")
                         Text("只需付一次，无需订阅。购买后，单机不限局数，也可创建附近牌桌。牌友可以免费加入。")
                             .font(.footnote).foregroundStyle(TeaTheme.muted)
@@ -195,6 +196,15 @@ struct PurchaseView: View {
             access.refreshClock()
             if catalogIncomplete { await access.loadProducts() }
         }
+    }
+    private func purchaseLabel(_ title: String, for productID: String) -> some View {
+        VStack(spacing: 3) {
+            Text(title)
+            if access.pending.contains(productID) {
+                Label("重试", systemImage: "arrow.clockwise").font(.footnote)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
     private var trialTerms: String {
         let price = access.lifetimeProduct?.displayPrice ?? localizedString("App Store 显示的价格")

@@ -243,6 +243,40 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["离开牌桌"].tap()
     }
 
+    func testDeclinedAskToBuyCanRetryAndReceiveLateApproval() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-play-access.archive.v1", "",
+                               "--ui-test-pending-lifetime"]
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.askToBuyEnabled = false; store.clearTransactions() }
+        store.askToBuyEnabled = true
+        app.terminate()
+        app.launchForTesting()
+        let buy = app.buttons["lifetime-buy"]
+        let open = app.buttons["solo-remaining"]
+        func openOffer() {
+            XCTAssertTrue(open.waitForExistence(timeout: 8))
+            open.tap()
+            XCTAssertTrue(buy.waitForExistence(timeout: 5))
+            XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "label CONTAINS %@", "4.99"),
+                                                            evaluatedWith: buy)], timeout: 10), .completed)
+        }
+        openOffer()
+        app.buttons["Done"].tap()
+        openOffer()
+        XCTAssertTrue(buy.isEnabled, "A declined request must allow a new purchase attempt in the same process.")
+        XCTAssertTrue(buy.label.contains("Try Again"))
+        reveal(buy, in: app)
+        buy.tap()
+        let request = try XCTUnwrap(store.allTransactions().first { $0.pendingAskToBuyConfirmation })
+        XCTAssertFalse(app.descendants(matching: .any)["lifetime-owned"].exists)
+        try store.approveAskToBuyTransaction(identifier: request.identifier)
+        XCTAssertTrue(app.descendants(matching: .any)["lifetime-owned"].waitForExistence(timeout: 8))
+    }
+
     func testFreeAllowanceHostOfferTrialAndLifetimeInPortrait() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

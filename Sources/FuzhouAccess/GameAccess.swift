@@ -17,6 +17,7 @@ public final class GameAccess {
     public static let trialID = "media.jenny.FuzhouMahjong.trial14"
     public static let lifetimeID = "media.jenny.FuzhouMahjong.lifetime"
     public static let archiveKey = "play-access.archive.v1"
+    private static let clockKey = "play-access.last-seen.v1"
     public private(set) var license: LicenseState
     public private(set) var archive: PlayArchive
     public private(set) var clock: Date
@@ -56,7 +57,9 @@ public final class GameAccess {
                 stored.saves[key] = SoloSave(match: match, rackOrder: defaults.array(forKey: key + ".rack-order") as? [Int])
             }
         }
-        clock = stored.observe(now(), calendar: calendar())
+        let date = now()
+        let checkpoint = defaults.object(forKey: Self.clockKey) as? Date
+        clock = stored.observe(max(checkpoint ?? date, date), calendar: calendar())
         archive = stored
         persist()
     }
@@ -72,8 +75,19 @@ public final class GameAccess {
     public var trialEnd: Date? { license.trialStart?.addingTimeInterval(14 * 86_400) }
 
     public func refreshClock() {
+        refreshClock(savingArchive: false)
+    }
+
+    private func refreshClock(savingArchive: Bool) {
+        let previousDay = archive.usageDay
+        let previousClock = clock
         clock = archive.observe(currentDate(), calendar: currentCalendar())
-        persist()
+        if savingArchive || previousDay != archive.usageDay {
+            persist()
+        } else if clock > previousClock {
+            // Keep rollback protection across launches without rewriting an unchanged hand.
+            defaults.set(clock, forKey: Self.clockKey)
+        }
     }
     public func authorizeHosting() -> Bool { refreshClock(); return canHost }
     public func soloSave(key: String) -> SoloSave? { archive.saves[key] }
@@ -89,7 +103,7 @@ public final class GameAccess {
         save.match = match
         save.rackOrder = rackOrder
         archive.saves[key] = save
-        refreshClock()
+        refreshClock(savingArchive: true)
     }
 
     public func removeSoloSave(key: String) {
@@ -133,30 +147,36 @@ public final class GameAccess {
             }
         }
         await refreshEntitlements()
+        #if DEBUG
+        // A declined Ask to Buy request leaves the app with a pending result and no update.
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-pending-lifetime") {
+            await complete(.pending, productID: Self.lifetimeID)
+        }
+        #endif
     }
     public func refreshEntitlements() async {
         let revision = entitlementRevision
         var refreshed = LicenseState()
-        var firstTrial: Date?
+        var trial: Transaction?
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result, transaction.revocationDate == nil,
                   transaction.productType == .nonConsumable else { continue }
             if transaction.productID == Self.lifetimeID { refreshed.lifetime = true }
             if transaction.productID == Self.trialID {
                 refreshed.trialStart = transaction.originalPurchaseDate
-                firstTrial = transaction.originalPurchaseDate
+                trial = transaction
             }
         }
-        if firstTrial == nil, let result = await Transaction.latest(for: Self.trialID),
-           case .verified(let trial) = result { firstTrial = trial.originalPurchaseDate }
+        if trial == nil, let result = await Transaction.latest(for: Self.trialID),
+           case .verified(let latest) = result { trial = latest }
         // A purchase/update that arrived during enumeration is newer than this snapshot.
         guard entitlementRevision == revision else { await refreshEntitlements(); return }
         entitlementRevision += 1
-        if let firstTrial { archive.recordTrialStart(firstTrial) }
-        if let first = archive.firstTrialStart, refreshed.trialStart != nil { refreshed.trialStart = first }
+        let trialChanged = archive.selectTrial(trial.map { ($0.originalID, $0.originalPurchaseDate) })
+        if refreshed.trialStart != nil { refreshed.trialStart = archive.firstTrialStart }
         license = refreshed
         offlineCacheAvailable = vault?.write(license) ?? true
-        refreshClock()
+        refreshClock(savingArchive: trialChanged)
     }
     public func loadProducts() async {
         guard !loadingProducts else { return }
@@ -194,6 +214,7 @@ public final class GameAccess {
         }
         busy = true
         message = nil
+        pending.remove(productID)
         defer { busy = false }
         if products[productID] == nil { await loadProducts() }
         guard let product = products[productID] else { return }
@@ -236,13 +257,14 @@ public final class GameAccess {
               transaction.productType == .nonConsumable else { return }
         entitlementRevision += 1
         pending.remove(transaction.productID)
+        var trialChanged = false
         if transaction.productID == Self.lifetimeID { license.lifetime = transaction.revocationDate == nil }
         else {
-            archive.recordTrialStart(transaction.originalPurchaseDate)
+            trialChanged = archive.selectTrial((transaction.originalID, transaction.originalPurchaseDate))
             license.trialStart = transaction.revocationDate == nil ? archive.firstTrialStart : nil
         }
         offlineCacheAvailable = vault?.write(license) ?? true
-        refreshClock()
+        refreshClock(savingArchive: trialChanged)
         message = transaction.revocationDate == nil ? .updated : .revoked
         await transaction.finish()
     }

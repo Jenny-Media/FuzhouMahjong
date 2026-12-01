@@ -272,6 +272,24 @@ final class PurchaseTests: XCTestCase {
         XCTAssertNotNil(access.lifetimeProduct)
         XCTAssertNil(access.catalogMessage)
     }
+    func testRestoredTrialUsesCurrentTransactionDespiteExpiredLegacyTrialOnDevice() async throws {
+        // Old releases recorded a device-wide date, without the purchasing account or transaction ID.
+        let legacy: [String: Any] = ["saves": [:], "usageDay": "", "used": 0,
+                                    "firstTrialStart": date.addingTimeInterval(-30 * 86_400).timeIntervalSinceReferenceDate]
+        defaults.set(try JSONSerialization.data(withJSONObject: legacy), forKey: GameAccess.archiveKey)
+        let current = try await session.buyProduct(identifier: GameAccess.trialID)
+        date = current.originalPurchaseDate.addingTimeInterval(60)
+        let access = manager()
+        await access.restore()
+        XCTAssertEqual(access.message, .trialRestored)
+        XCTAssertEqual(access.license.trialStart, current.originalPurchaseDate)
+        XCTAssertTrue(access.authorizeHosting())
+        session.clearTransactions()
+        await access.refreshEntitlements()
+        XCTAssertFalse(access.hasUsedTrial, "An account with no trial history can start its own trial.")
+        XCTAssertFalse(access.authorizeHosting())
+    }
+
     func testActualTrialPurchaseRestoreAndExpiryDoNotRestartTheClock() async throws {
         let access = manager()
         await access.start()
@@ -329,6 +347,23 @@ final class PurchaseTests: XCTestCase {
         try await session.setSimulatedError(nil, forAPI: .purchase)
         XCTAssertEqual(access.tier, .free)
         XCTAssertNotNil(access.message)
+    }
+    func testAskToBuyDeclineDoesNotGrantLifetimeAndApprovalDeliversIt() async throws {
+        let access = manager()
+        await access.start()
+        // StoreKit sends no transaction when a guardian declines a pending purchase.
+        await access.complete(.pending, productID: GameAccess.lifetimeID)
+        XCTAssertEqual(access.message, .pendingApproval)
+        XCTAssertEqual(access.tier, .free)
+        await access.refreshEntitlements()
+        XCTAssertEqual(access.tier, .free)
+        session.askToBuyEnabled = true
+        await access.purchase(GameAccess.lifetimeID)
+        XCTAssertEqual(access.tier, .free)
+        let request = try XCTUnwrap(session.allTransactions().first { $0.pendingAskToBuyConfirmation })
+        try session.approveAskToBuyTransaction(identifier: request.identifier)
+        try await eventually { access.tier == .lifetime }
+        XCTAssertFalse(access.pending.contains(GameAccess.lifetimeID))
     }
     func testCachedVerifiedLicenseCanAuthorizeBeforeAnyNetworkRequest() async throws {
         let service = "FuzhouPurchasesTests.Cache." + UUID().uuidString
