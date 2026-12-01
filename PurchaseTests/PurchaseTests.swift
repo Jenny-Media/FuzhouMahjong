@@ -371,6 +371,43 @@ final class PurchaseTests: XCTestCase {
         try await eventually { access.tier == .lifetime }
         XCTAssertFalse(access.pending.contains(GameAccess.lifetimeID))
     }
+    func testCancelledAndFailedRetriesKeepTheOriginalRequestUntilApproval() async throws {
+        let access = manager()
+        await access.start()
+        let id = GameAccess.lifetimeID
+        // Seed a pending result without a transaction so StoreKit can return each simulated retry error.
+        await access.complete(.pending, productID: id)
+        XCTAssertTrue(access.pending.contains(id))
+
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        await access.purchase(id)
+        XCTAssertTrue(access.pending.contains(id), "Cancelling a retry leaves the original request pending.")
+        XCTAssertEqual(access.message, .pendingApproval)
+
+        try await session.setSimulatedError(.purchase(.purchaseNotAllowed), forAPI: .purchase)
+        await access.purchase(id)
+        XCTAssertTrue(access.pending.contains(id), "A failed retry cannot resolve the original request.")
+        XCTAssertEqual(access.message, .purchaseNotAllowed)
+        XCTAssertEqual(access.tier, .free)
+
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        session.askToBuyEnabled = true
+        await access.purchase(id)
+        let original = try XCTUnwrap(session.allTransactions().first { $0.pendingAskToBuyConfirmation })
+        await access.purchase(id)
+        XCTAssertTrue(access.pending.contains(id), "Retrying while StoreKit still has an outstanding request keeps it pending.")
+        try session.approveAskToBuyTransaction(identifier: original.identifier)
+        try await eventually { access.tier == .lifetime }
+        XCTAssertFalse(access.pending.contains(id))
+        XCTAssertEqual(access.message, .updated)
+
+        // A retry can return after the original request's approval arrived on the listener.
+        await access.complete(.userCancelled, productID: id)
+        XCTAssertEqual(access.message, .updated)
+        await access.complete(.pending, productID: id)
+        XCTAssertFalse(access.pending.contains(id))
+        XCTAssertEqual(access.message, .updated)
+    }
     func testCachedVerifiedLicenseCanAuthorizeBeforeAnyNetworkRequest() async throws {
         let service = "FuzhouPurchasesTests.Cache." + UUID().uuidString
         defer { SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary) }

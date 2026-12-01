@@ -175,6 +175,10 @@ public final class GameAccess {
         let trialChanged = archive.selectTrial(trial.map { ($0.originalID, $0.originalPurchaseDate) })
         if refreshed.trialStart != nil { refreshed.trialStart = archive.firstTrialStart }
         license = refreshed
+        for id in pending where hasVerifiedPurchase(id) {
+            pending.remove(id)
+            message = .updated
+        }
         offlineCacheAvailable = vault?.write(license) ?? true
         refreshClock(savingArchive: trialChanged)
     }
@@ -213,8 +217,7 @@ public final class GameAccess {
             return
         }
         busy = true
-        message = nil
-        pending.remove(productID)
+        message = pending.isEmpty ? nil : .pendingApproval
         defer { busy = false }
         if products[productID] == nil { await loadProducts() }
         guard let product = products[productID] else { return }
@@ -223,7 +226,8 @@ public final class GameAccess {
             return
         }
         do { await complete(try await product.purchase(), productID: productID) }
-        catch StoreKitError.userCancelled { message = nil }
+        catch where hasVerifiedPurchase(productID) { return }
+        catch StoreKitError.userCancelled { message = pending.isEmpty ? nil : .pendingApproval }
         catch Product.PurchaseError.purchaseNotAllowed {
             message = .purchaseNotAllowed
         } catch Product.PurchaseError.productUnavailable {
@@ -235,13 +239,24 @@ public final class GameAccess {
         } catch {
             let error = error as NSError
             Self.storeLog.error("Purchase failed for \(productID, privacy: .public): \(error.domain, privacy: .public) \(error.code)")
-            message = .purchaseIncomplete
+            message = pending.contains(productID) ? .pendingApproval : .purchaseIncomplete
+        }
+    }
+    private func hasVerifiedPurchase(_ productID: String?) -> Bool {
+        switch productID {
+        case Self.lifetimeID: license.lifetime
+        case Self.trialID: license.trialStart != nil
+        default: false
         }
     }
     public func complete(_ result: Product.PurchaseResult, productID: String? = nil) async {
         switch result {
-        case .success(let verification): await accept(verification)
-        case .userCancelled: message = nil
+        case .success(let verification):
+            if case .unverified = verification, hasVerifiedPurchase(productID) { return }
+            await accept(verification)
+        // The listener can deliver a verified approval before an in-flight retry returns.
+        case _ where hasVerifiedPurchase(productID): return
+        case .userCancelled: message = pending.isEmpty ? nil : .pendingApproval
         case .pending:
             if let productID { pending.insert(productID) }
             message = .pendingApproval
