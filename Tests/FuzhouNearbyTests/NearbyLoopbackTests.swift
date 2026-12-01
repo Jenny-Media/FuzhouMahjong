@@ -89,6 +89,123 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testHostedSwitchRequiresWritableStorageAndDoesNotRememberAnUnjoinedRoom() async throws {
+        let fm = FileManager.default
+        let directory = fm.temporaryDirectory.appending(path: UUID().uuidString)
+        let file = directory.appending(path: "seat.json")
+        defer { try? fm.removeItem(at: directory) }
+        let host = NearbySession(loopback: true, seatFile: file), guest = NearbySession(loopback: true)
+        let destination = NearbySession(loopback: true)
+        defer { host.leave(); guest.leave(); destination.leave() }
+        XCTAssertNil(host.seatStorageIssue)
+        host.create(name: "Original")
+        destination.create(name: "Invited")
+        try await until("hosts ready") { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+        let a = try XCTUnwrap(host.loopbackRoom), b = try XCTUnwrap(destination.loopbackRoom)
+        guest.join(a, name: "Alex")
+        try await until("guest seated") { guest.connected }
+        host.startMatch()
+        try await until("guest is playing") { guest.table != nil }
+
+        for destinationVisible in [true, false] {
+            host.discoveredRoomsChanged(destinationVisible ? [b.id: b] : [:])
+            host.joinInvite(b.id, name: "Host")
+            let offer = try XCTUnwrap(host.roomSwitch)
+            // The initial seat read succeeded, but its parent no longer permits writes.
+            try Data().write(to: directory)
+            host.respond(to: offer, switchTables: true)
+            XCTAssertEqual(host.seatStorageIssue, .saveFailed)
+            host.retrySeatStorage()
+            XCTAssertEqual(host.seatStorageIssue, .saveFailed)
+            XCTAssertEqual(host.roomSwitch, offer)
+            XCTAssertEqual(host.roomID, a.id)
+            XCTAssertTrue(host.isHost && guest.connected)
+            XCTAssertNotNil(host.table)
+            XCTAssertNil(host.lastRoomName)
+
+            try fm.removeItem(at: directory)
+            host.retrySeatStorage()
+            XCTAssertNil(host.seatStorageIssue)
+            XCTAssertEqual(host.roomSwitch, offer)
+            XCTAssertNil(host.lastRoomName)
+            XCTAssertFalse(fm.fileExists(atPath: file.path))
+            host.respond(to: offer, switchTables: !destinationVisible)
+            if destinationVisible {
+                XCTAssertTrue(host.isHost && guest.connected)
+                XCTAssertNil(host.lastRoomName)
+                if fm.fileExists(atPath: directory.path) { try fm.removeItem(at: directory) }
+            }
+        }
+
+        XCTAssertEqual(host.inviteSearch, .searching)
+        try await until("guest sees the confirmed closure") { guest.notice == .hostClosed }
+        host.discoveredRoomsChanged([b.id: b])
+        try await until("host connected once the invited table appeared") { host.connected && host.roomID == b.id }
+        XCTAssertEqual(NearbySession(loopback: true, seatFile: file).lastRoomName, b.name)
+    }
+
+    @MainActor
+    func testHostedSwitchValidatesPinnedHostBeforeClosingTheCurrentHand() async throws {
+        try await verifyHostedSwitchWithChangedKey(archiveAppearedWhileHosting: false)
+    }
+
+    @MainActor
+    func testHostedSwitchReadsNewlyAppearedSeatArchiveBeforeCheckingPinnedHost() async throws {
+        try await verifyHostedSwitchWithChangedKey(archiveAppearedWhileHosting: true)
+    }
+
+    @MainActor
+    private func verifyHostedSwitchWithChangedKey(archiveAppearedWhileHosting: Bool) async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "seat.json")
+        let destination = NearbySession(loopback: true)
+        destination.create(name: "Invited")
+        defer { destination.leave() }
+        try await until("destination ready") { destination.loopbackRoom != nil }
+        let b = try XCTUnwrap(destination.loopbackRoom)
+        let pinned = ["roomID": b.id.uuidString, "hostKey": b.publicKey.base64EncodedString(), "hostName": b.name,
+                      "seatKey": UUID().uuidString, "guestName": "Returning"]
+        let encoded = try JSONEncoder().encode(pinned)
+        if !archiveAppearedWhileHosting { try encoded.write(to: file) }
+        let host = NearbySession(loopback: true, seatFile: file), guest = NearbySession(loopback: true)
+        defer { host.leave(); guest.leave() }
+        host.create(name: "Original")
+        try await until("host ready") { host.loopbackRoom != nil }
+        let a = try XCTUnwrap(host.loopbackRoom)
+        guest.join(a, name: "Alex")
+        try await until("guest seated") { guest.connected }
+        host.startMatch()
+        try await until("guest is playing") { guest.table != nil }
+        if archiveAppearedWhileHosting {
+            XCTAssertNil(host.lastRoomName)
+            try encoded.write(to: file)
+        }
+        let changedKey = DiscoveredRoom(id: b.id, name: b.name, endpoint: b.endpoint, publicKey: a.publicKey)
+        host.discoveredRoomsChanged([b.id: changedKey])
+        host.joinInvite(b.id, name: "Host")
+        let offer = try XCTUnwrap(host.roomSwitch)
+        host.respond(to: offer, switchTables: true)
+        XCTAssertEqual(host.notice, .hostUnverified)
+        XCTAssertEqual(host.lastRoomName, b.name)
+        XCTAssertEqual(host.roomSwitch, offer)
+        XCTAssertEqual(host.roomID, a.id)
+        XCTAssertTrue(host.isHost && guest.connected)
+        XCTAssertEqual(try Data(contentsOf: file), encoded)
+        host.joinInvite(b.id, name: "Host")
+        let replacement = try XCTUnwrap(host.roomSwitch)
+        XCTAssertNotEqual(replacement, offer)
+        XCTAssertNil(host.notice)
+        host.respond(to: replacement, switchTables: true)
+        XCTAssertEqual(host.notice, .hostUnverified)
+        host.respond(to: replacement, switchTables: false)
+        XCTAssertNil(host.notice)
+        XCTAssertEqual(host.lastRoomName, b.name)
+        XCTAssertTrue(host.earlierRooms.isEmpty)
+    }
+
+    @MainActor
     func testUnansweredInvitationKeepsBothChoicesAfterTheHostCloses() async throws {
         let original = NearbySession(loopback: true), destination = NearbySession(loopback: true)
         let guest = NearbySession(loopback: true), staying = NearbySession(loopback: true)
@@ -170,6 +287,74 @@ final class NearbyLoopbackTests: XCTestCase {
         try await until("guest joins B") { guest.connected && guest.roomID == b.id }
         XCTAssertEqual(guest.unconfirmedDeparture, "\(a.name) · \(a.code)")
         XCTAssertEqual(guest.earlierRooms.map(\.id), [a.id])
+    }
+
+    @MainActor
+    func testRepeatedInvitationAfterLostFirstReplyStillRequiresAChoice() async throws {
+        let original = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+        let guest = NearbySession(loopback: true)
+        defer { original.leave(); destination.leave(); guest.leave() }
+        original.create(name: "Original")
+        destination.create(name: "Invited")
+        try await until("hosts ready") { original.loopbackRoom != nil && destination.loopbackRoom != nil }
+        let a = try XCTUnwrap(original.loopbackRoom), b = try XCTUnwrap(destination.loopbackRoom)
+        let proxy = try MoveTimeoutProxy(target: a, blockFirstReply: true)
+        defer { proxy.stop() }
+        try await until("proxy ready") { proxy.room != nil }
+        guest.discoveredRoomsChanged([b.id: b])
+        guest.join(try XCTUnwrap(proxy.room), name: "Alex")
+        try await until("A reserved Alex's seat") { original.canStart }
+        original.startMatch()
+        guest.joinInvite(b.id, name: "Alex")
+        let first = try XCTUnwrap(guest.roomSwitch)
+        proxy.stop()
+        try await until("A is paused and the guest is back in the lobby") { original.paused && guest.notice == .joinFailed }
+
+        guest.joinInvite(b.id, name: "Alex")
+        let repeated = try XCTUnwrap(guest.roomSwitch, "Opening B again must still offer Stay or Join")
+        XCTAssertNotEqual(repeated.id, first.id)
+        XCTAssertEqual(repeated.from, a.id)
+        XCTAssertEqual(repeated.to, b.id)
+        XCTAssertEqual(guest.notice, .joinFailed)
+        guest.respond(to: first, switchTables: true)
+        XCTAssertFalse(guest.isInRoom)
+        XCTAssertEqual(guest.roomSwitch, repeated)
+        guest.respond(to: repeated, switchTables: true)
+        try await until("B joined by explicit choice") { guest.connected && guest.roomID == b.id }
+        XCTAssertEqual(guest.unconfirmedDeparture, "\(a.name) · \(a.code)")
+        XCTAssertEqual(guest.earlierRooms.map(\.id), [a.id])
+    }
+
+    @MainActor
+    func testReplacingInvitationAfterHostClosesStillAllowsStayingInLobby() async throws {
+        let original = NearbySession(loopback: true), replacement = NearbySession(loopback: true)
+        let guest = NearbySession(loopback: true)
+        defer { original.leave(); replacement.leave(); guest.leave() }
+        original.create(name: "Original")
+        replacement.create(name: "Replacement")
+        try await until("hosts ready") { original.loopbackRoom != nil && replacement.loopbackRoom != nil }
+        let a = try XCTUnwrap(original.loopbackRoom), c = try XCTUnwrap(replacement.loopbackRoom)
+        guest.discoveredRoomsChanged([c.id: c])
+        guest.join(a, name: "Alex")
+        try await until("guest seated at A") { guest.connected }
+        guest.joinInvite(UUID(), name: "Alex")
+        let first = try XCTUnwrap(guest.roomSwitch)
+        original.leave()
+        try await until("the original host closed A") { guest.notice == .hostClosed }
+
+        guest.joinInvite(c.id, name: "Alex")
+        let latest = try XCTUnwrap(guest.roomSwitch, "Replacing B with C must still offer Stay or Join")
+        XCTAssertEqual(latest.from, a.id)
+        XCTAssertEqual(latest.to, c.id)
+        guest.respond(to: first, switchTables: true)
+        XCTAssertEqual(guest.roomSwitch, latest)
+        XCTAssertFalse(guest.isInRoom)
+        guest.respond(to: latest, switchTables: false)
+        XCTAssertNil(guest.roomSwitch)
+        XCTAssertEqual(guest.notice, .hostClosed)
+        XCTAssertNil(guest.unconfirmedDeparture)
+        guest.joinInvite(c.id, name: "Alex")
+        try await until("a new invitation with no outstanding choice joins C") { guest.connected && guest.roomID == c.id }
     }
 
     @MainActor

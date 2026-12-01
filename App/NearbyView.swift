@@ -159,11 +159,10 @@ struct NearbyView: View {
         .onChange(of: session.players) {
             if let replacement, !session.players.contains(replacement.player) { self.replacement = nil }
         }
-        .onChange(of: session.roomSwitch?.id) { _, deliveryID in
-            guard deliveryID != nil else { return }
+        .onChange(of: session.latestInvitationID) {
             showsInvite = false
             showsScanner = false
-            showsNicknameEditor = false
+            if session.roomSwitch != nil { showsNicknameEditor = false }
             showsHostSetup = false
             purchaseReason = nil
             confirmsLeave = false
@@ -184,6 +183,9 @@ struct NearbyView: View {
                      ? localizedString("切换后，当前牌桌（\(source)）将对所有人关闭。")
                      : localizedString("切换后，你将离开当前牌桌（\(source)）。"))
                     .font(.subheadline)
+            }
+            if session.table != nil, session.notice == .hostUnverified {
+                Text(NearbySession.Notice.hostUnverified.message).font(.subheadline)
             }
             layout {
                 Button(session.isInRoom ? localizedString("留在这桌") : localizedString("留在大厅")) {

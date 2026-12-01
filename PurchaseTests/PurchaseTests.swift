@@ -244,12 +244,13 @@ final class PurchaseTests: XCTestCase {
     private func manager() -> GameAccess {
         GameAccess(defaults: defaults, keychainService: nil, now: { self.date })
     }
-    private func eventually(_ condition: () -> Bool) async throws {
+    private func eventually(file: StaticString = #filePath, line: UInt = #line, _ condition: () async -> Bool) async throws {
         for _ in 0..<100 {
-            if condition() { return }
+            if await condition() { return }
             try await Task.sleep(for: .milliseconds(50))
         }
-        XCTAssertTrue(condition())
+        let satisfied = await condition()
+        XCTAssertTrue(satisfied, file: file, line: line)
     }
     func testCatalogHasAFreeTrialAndFourNinetyNineLifetimeUnlock() async throws {
         let access = manager()
@@ -300,8 +301,10 @@ final class PurchaseTests: XCTestCase {
         let transaction = try await session.buyProduct(identifier: GameAccess.trialID)
         let unverified: VerificationResult<StoreKit.Transaction> = .unverified(transaction, .invalidSignature)
         let access = manager()
-        await access.refreshEntitlements()
-        XCTAssertEqual(access.trialEligibility, .used)
+        try await eventually {
+            await access.refreshEntitlements()
+            return access.trialEligibility == .used && access.archive.firstTrialStart == transaction.originalPurchaseDate
+        }
         let knownStart = try XCTUnwrap(access.archive.firstTrialStart)
 
         // No verified current entitlement, and StoreKit cannot verify the latest trial.
@@ -312,8 +315,10 @@ final class PurchaseTests: XCTestCase {
         XCTAssertFalse(access.authorizeHosting())
 
         session.clearTransactions()
-        await access.refreshEntitlements()
-        XCTAssertEqual(access.trialEligibility, .eligible)
+        try await eventually {
+            await access.refreshEntitlements()
+            return access.trialEligibility == .eligible
+        }
         XCTAssertFalse(access.hasUsedTrial)
 
         let clean = manager()
@@ -333,9 +338,13 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(clean.trialEligibility, .unverified)
         XCTAssertEqual(clean.message, .trialHistoryUnverified)
         try await session.setSimulatedError(nil, forAPI: .purchase)
-        _ = try await session.buyProduct(identifier: GameAccess.trialID)
-        let latest = await StoreKit.Transaction.latest(for: GameAccess.trialID)
-        await clean.complete(.success(try XCTUnwrap(latest)), productID: GameAccess.trialID)
+        let purchase = try await session.buyProduct(identifier: GameAccess.trialID)
+        try await eventually {
+            guard let latest = await StoreKit.Transaction.latest(for: GameAccess.trialID),
+                  case .verified(let recorded) = latest, recorded.id == purchase.id else { return false }
+            await clean.complete(.success(latest), productID: GameAccess.trialID)
+            return true
+        }
         XCTAssertEqual(clean.trialEligibility, .used)
         XCTAssertEqual(clean.message, .updated)
     }
@@ -345,12 +354,14 @@ final class PurchaseTests: XCTestCase {
         defer { SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary) }
         let transaction = try await session.buyProduct(identifier: GameAccess.trialID)
         let original = GameAccess(defaults: defaults, keychainService: service)
-        await original.refreshEntitlements()
-        XCTAssertEqual(original.license.trialStart, transaction.originalPurchaseDate)
+        try await eventually {
+            await original.refreshEntitlements()
+            return original.license.trialStart == transaction.originalPurchaseDate
+        }
 
         defaults.removeObject(forKey: GameAccess.archiveKey)
+        XCTAssertNil(defaults.data(forKey: GameAccess.archiveKey))
         let reinstalled = GameAccess(defaults: defaults, keychainService: service)
-        XCTAssertNil(reinstalled.archive.firstTrialStart)
         XCTAssertEqual(reinstalled.license.trialStart, transaction.originalPurchaseDate)
         reinstalled.applyEntitlements(LicenseState(), trialHistory: .unverified(transaction, .invalidSignature))
         XCTAssertFalse(reinstalled.authorizeHosting())
@@ -358,6 +369,54 @@ final class PurchaseTests: XCTestCase {
         let offline = GameAccess(defaults: defaults, keychainService: service)
         XCTAssertEqual(offline.archive.firstTrialStart, transaction.originalPurchaseDate)
         XCTAssertFalse(offline.authorizeHosting())
+
+        defaults.removeObject(forKey: GameAccess.archiveKey)
+        let secondReinstall = GameAccess(defaults: defaults, keychainService: service)
+        XCTAssertEqual(secondReinstall.archive.firstTrialStart, transaction.originalPurchaseDate)
+        var restoredHistory = secondReinstall.archive
+        restoredHistory.selectTrial((transaction.originalID, transaction.originalPurchaseDate.addingTimeInterval(86_400)))
+        XCTAssertEqual(restoredHistory.firstTrialStart, transaction.originalPurchaseDate)
+        XCTAssertTrue(secondReinstall.hasUsedTrial)
+        XCTAssertNil(secondReinstall.license.trialStart)
+        XCTAssertFalse(secondReinstall.authorizeHosting())
+        secondReinstall.applyEntitlements(LicenseState(), trialHistory: .unverified(transaction, .invalidSignature))
+        XCTAssertEqual(secondReinstall.trialEligibility, .unverified)
+        XCTAssertEqual(secondReinstall.archive.firstTrialStart, transaction.originalPurchaseDate)
+        XCTAssertNil(secondReinstall.license.trialStart)
+
+        session.clearTransactions()
+        await secondReinstall.refreshEntitlements()
+        XCTAssertEqual(secondReinstall.trialEligibility, .eligible)
+        defaults.removeObject(forKey: GameAccess.archiveKey)
+        let cleanAccount = GameAccess(defaults: defaults, keychainService: service)
+        XCTAssertFalse(cleanAccount.hasUsedTrial)
+        XCTAssertFalse(cleanAccount.authorizeHosting())
+    }
+
+    func testLegacyKeychainTrialMigratesWithoutBindingItsDateToAnotherAccount() async throws {
+        let service = "FuzhouPurchaseTests.LegacyCache." + UUID().uuidString
+        let key: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                  kSecAttrService as String: service, kSecAttrAccount as String: "verified-license"]
+        defer { SecItemDelete(key as CFDictionary) }
+        let current = try await session.buyProduct(identifier: GameAccess.trialID)
+        let legacyStart = current.originalPurchaseDate.addingTimeInterval(-30 * 86_400)
+        var item = key
+        item[kSecValueData as String] = try JSONSerialization.data(withJSONObject: [
+            "lifetime": false, "trialStart": legacyStart.timeIntervalSinceReferenceDate
+        ])
+        XCTAssertEqual(SecItemAdd(item as CFDictionary, nil), errSecSuccess)
+
+        let upgraded = GameAccess(defaults: defaults, keychainService: service)
+        XCTAssertEqual(upgraded.license.trialStart, legacyStart)
+        upgraded.applyEntitlements(LicenseState(), trialHistory: .unverified(current, .invalidSignature))
+        defaults.removeObject(forKey: GameAccess.archiveKey)
+        let reinstalled = GameAccess(defaults: defaults, keychainService: service)
+        XCTAssertEqual(reinstalled.archive.firstTrialStart, legacyStart)
+        XCTAssertNil(reinstalled.license.trialStart)
+        XCTAssertFalse(reinstalled.authorizeHosting())
+        await reinstalled.refreshEntitlements()
+        XCTAssertEqual(reinstalled.license.trialStart, current.originalPurchaseDate)
+        XCTAssertEqual(reinstalled.archive.firstTrialStart, current.originalPurchaseDate)
     }
 
     func testActualTrialPurchaseRestoreAndExpiryDoNotRestartTheClock() async throws {

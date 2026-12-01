@@ -228,6 +228,44 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(scan.exists)
     }
 
+    func testIncomingInviteDismissesHostingSheetsInTheLobby() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        let invitation = try roomInvitationURL()
+
+        func openInviteOverHostSheet(_ sheetControl: XCUIElement) {
+            app.terminate()
+            app.launchForTesting()
+            app.buttons["nearby-entry"].tap()
+            let create = app.buttons["host-create"]
+            reveal(create, in: app)
+            create.tap()
+            XCTAssertTrue(sheetControl.waitForExistence(timeout: 5))
+            XCUIDevice.shared.system.open(invitation)
+            XCTAssertTrue(sheetControl.waitForNonExistence(timeout: 5), "An incoming link should reveal the invited room search.")
+            XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
+        }
+
+        openInviteOverHostSheet(app.buttons["lifetime-buy"])
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        openInviteOverHostSheet(app.buttons["confirm-host-create"])
+
+        app.buttons["cancel-invite-search"].tap()
+        let nickname = app.buttons["nearby-nickname"]
+        reveal(nickname, in: app)
+        nickname.tap()
+        let save = app.buttons["nearby-nickname-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(save.isHittable, "Players can finish editing their nickname before joining.")
+        save.tap()
+        XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
+    }
+
     func testHostSetupHonorsSavedCustomRules() async throws {
         continueAfterFailure = false
         let preset = FuzhouHouseRules(name: "同桌家规")

@@ -32,6 +32,7 @@ public final class GameAccess {
     public private(set) var message: Message?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let vault: LicenseVault?
+    @ObservationIgnored private var lastVerifiedTrial: CachedTrialHistory?
     @ObservationIgnored private let currentDate: @MainActor () -> Date
     @ObservationIgnored private let currentCalendar: @MainActor () -> Calendar
     @ObservationIgnored private var listener: Task<Void, Never>?
@@ -51,9 +52,17 @@ public final class GameAccess {
         currentDate = now
         currentCalendar = calendar
         vault = keychainService.map(LicenseVault.init)
-        license = vault?.read() ?? LicenseState()
+        let cached = vault?.read()
+        license = LicenseState(lifetime: cached?.lifetime ?? false, trialStart: cached?.trialStart)
+        // Earlier cache entries contain the verified start but no original transaction ID.
+        let history = cached?.trialHistory ?? (cached?.trialStart).map { CachedTrialHistory(originalID: nil, start: $0) }
+        lastVerifiedTrial = history
         var stored = defaults.data(forKey: Self.archiveKey)
             .flatMap { try? JSONDecoder().decode(PlayArchive.self, from: $0) } ?? PlayArchive()
+        if stored.firstTrialStart == nil, let history {
+            if let originalID = history.originalID { stored.selectTrial((originalID, history.start)) }
+            else { stored.recordTrialStart(history.start) }
+        }
         for key in SoloSaveSlot.allCases.map(\.rawValue) where stored.saves[key] == nil {
             if let match = defaults.data(forKey: key) {
                 stored.saves[key] = SoloSave(match: match, rackOrder: defaults.array(forKey: key + ".rack-order") as? [Int])
@@ -186,20 +195,15 @@ public final class GameAccess {
         let trialChanged: Bool
         switch trialHistory {
         case .verified(let transaction):
-            trialChanged = archive.selectTrial((transaction.originalID, transaction.originalPurchaseDate))
+            trialChanged = recordVerifiedTrial(transaction)
             if refreshed.trialStart != nil { refreshed.trialStart = archive.firstTrialStart }
             trialEligibility = .used
         case .unverified:
             refreshed.trialStart = nil
-            // After a reinstall the keychain can be the only remaining verified trial history.
-            if archive.firstTrialStart == nil, let cachedStart = license.trialStart {
-                archive.recordTrialStart(cachedStart)
-                trialChanged = true
-            } else {
-                trialChanged = false
-            }
+            trialChanged = false
             trialEligibility = .unverified
         case nil:
+            lastVerifiedTrial = nil
             trialChanged = archive.selectTrial(nil)
             trialEligibility = .eligible
         }
@@ -209,8 +213,15 @@ public final class GameAccess {
             pending.remove(id)
             message = .updated
         }
-        offlineCacheAvailable = vault?.write(license) ?? true
+        offlineCacheAvailable = vault?.write(license, trialHistory: lastVerifiedTrial) ?? true
         refreshClock(savingArchive: trialChanged)
+    }
+
+    private func recordVerifiedTrial(_ transaction: Transaction) -> Bool {
+        let changed = archive.selectTrial((transaction.originalID, transaction.originalPurchaseDate))
+        lastVerifiedTrial = CachedTrialHistory(originalID: transaction.originalID,
+                                               start: archive.firstTrialStart ?? transaction.originalPurchaseDate)
+        return changed
     }
     public func loadProducts() async {
         guard !loadingProducts else { return }
@@ -322,11 +333,11 @@ public final class GameAccess {
         var trialChanged = false
         if transaction.productID == Self.lifetimeID { license.lifetime = transaction.revocationDate == nil }
         else {
-            trialChanged = archive.selectTrial((transaction.originalID, transaction.originalPurchaseDate))
+            trialChanged = recordVerifiedTrial(transaction)
             trialEligibility = .used
             license.trialStart = transaction.revocationDate == nil ? archive.firstTrialStart : nil
         }
-        offlineCacheAvailable = vault?.write(license) ?? true
+        offlineCacheAvailable = vault?.write(license, trialHistory: lastVerifiedTrial) ?? true
         refreshClock(savingArchive: trialChanged)
         message = transaction.revocationDate == nil ? .updated : .revoked
         await transaction.finish()
@@ -350,23 +361,35 @@ public final class GameAccess {
 
 // Only verified StoreKit results reach this device-local cache. StoreKit's cached
 // entitlement sequence reconciles it at launch/foreground, including revocations.
+private struct CachedTrialHistory: Codable {
+    let originalID: UInt64?
+    let start: Date
+}
+
 private struct LicenseVault {
+    struct Entry: Codable {
+        // Keep the original entitlement keys readable by older builds.
+        let lifetime: Bool
+        let trialStart: Date?
+        let trialHistory: CachedTrialHistory?
+    }
     let service: String
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
          kSecAttrAccount as String: "verified-license"]
     }
-    func read() -> LicenseState? {
+    func read() -> Entry? {
         var request = query
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var value: CFTypeRef?
         guard SecItemCopyMatching(request as CFDictionary, &value) == errSecSuccess,
               let data = value as? Data else { return nil }
-        return try? JSONDecoder().decode(LicenseState.self, from: data)
+        return try? JSONDecoder().decode(Entry.self, from: data)
     }
-    func write(_ license: LicenseState) -> Bool {
-        guard let data = try? JSONEncoder().encode(license) else { return false }
+    func write(_ license: LicenseState, trialHistory: CachedTrialHistory?) -> Bool {
+        let entry = Entry(lifetime: license.lifetime, trialStart: license.trialStart, trialHistory: trialHistory)
+        guard let data = try? JSONEncoder().encode(entry) else { return false }
         let changes = [kSecValueData as String: data,
                        kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly] as [String: Any]
         let status = SecItemUpdate(query as CFDictionary, changes as CFDictionary)
