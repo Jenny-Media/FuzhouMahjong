@@ -4504,6 +4504,90 @@
         }
       }
     },
+    "切换后，当前牌桌（%@）将对所有人关闭。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换后，当前牌桌（%@）将对所有人关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換桌後，目前的牌桌（%@）就會關閉，所有人都會離桌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching will close your current table (%@) for everyone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si cambias de mesa, se cerrará tu mesa actual (%@) para todos."
+          }
+        }
+      }
+    },
+    "切换后，你将离开当前牌桌（%@）。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换后，你将离开当前牌桌（%@）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換桌後，你將離開目前的牌桌（%@）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switching will take you out of your current table (%@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si cambias de mesa, saldrás de tu mesa actual (%@)."
+          }
+        }
+      }
+    },
+    "切换牌桌": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换牌桌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換桌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Tables"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar de mesa"
+          }
+        }
+      }
+    },
     "刚才拖得太远或太快。慢慢向上拖一小段，看到三张牌后停一下，再松手。": {
       "localizations": {
         "zh-Hans": {
@@ -9116,6 +9200,34 @@
         }
       }
     },
+    "收到牌桌邀请：%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收到牌桌邀请：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收到牌桌邀請：%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation to table %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitación a la mesa %@"
+          }
+        }
+      }
+    },
     "放炮的人付分": {
       "localizations": {
         "en": {
@@ -13340,6 +13452,34 @@
         }
       }
     },
+    "电脑将接替%@。该牌友将无法回到这张牌桌。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电脑将接替%@。该牌友将无法回到这张牌桌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電腦將接替%@。這位牌友將無法再回到這桌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The computer will take over for %@. This player won’t be able to rejoin this table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La computadora ocupará el asiento de %@. Esta persona ya no podrá volver a la mesa."
+          }
+        }
+      }
+    },
     "电脑甲": {
       "localizations": {
         "en": {
@@ -13392,6 +13532,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te quedas con el 7 de bambú"
+          }
+        }
+      }
+    },
+    "留在这桌": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留在这桌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留在這桌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay Here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedarme aquí"
           }
         }
       }
@@ -16580,6 +16748,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sustituir a %@ por la computadora"
+          }
+        }
+      }
+    },
+    "让电脑接替这位牌友？": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让电脑接替这位牌友？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要讓電腦接替這位牌友嗎？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the computer take this seat?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Dejar que la computadora ocupe este asiento?"
           }
         }
       }

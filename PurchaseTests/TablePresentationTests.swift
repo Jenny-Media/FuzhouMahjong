@@ -475,6 +475,25 @@ final class TablePresentationTests: XCTestCase {
 
 @MainActor
 final class NearbyNicknameTests: XCTestCase {
+    func testReplacementLabelsDistinguishGuestsWithTheSameName() throws {
+        var room = NearbyMatch(hostName: "Host")
+        let south = try XCTUnwrap(room.join(key: UUID(), name: "Alex"))
+        let west = try XCTUnwrap(room.join(key: UUID(), name: "Alex"))
+        XCTAssertTrue(room.start())
+        room.disconnect(south)
+        room.disconnect(west)
+        let table = try XCTUnwrap(room.update(for: .east).table)
+        let roomID = UUID()
+        let choices = room.players.filter { !$0.connected }.map { player in
+            NearbySeatReplacement(roomID: roomID, player: player, wind: table.wind(for: player.seat))
+        }
+        XCTAssertEqual(Set(choices.map(\.seatLabel)).count, 2)
+        for choice in choices {
+            XCTAssertTrue(choice.seatLabel.contains("Alex"))
+            XCTAssertTrue(choice.seatLabel.contains(choice.wind.localizedWindName))
+        }
+    }
+
     func testGeneratedNicknamePersistsAndExistingNicknameIsPreserved() throws {
         let domain = "NearbyNicknameTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))

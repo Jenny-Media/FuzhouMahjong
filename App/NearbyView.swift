@@ -23,6 +23,7 @@ struct NearbyView: View {
     @State private var showsInvite = false
     @State private var showsScanner = false
     @State private var confirmsLeave = false
+    @State private var replacement: NearbySeatReplacement?
     @State private var inviteCode = ""
     @FocusState private var enteringInviteCode: Bool
     private var handReviewVersionRequirement: String {
@@ -31,14 +32,16 @@ struct NearbyView: View {
 
     var body: some View {
         Group {
-            if session.table != nil {
+            if let table = session.table {
                 MatchView(session: session)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Menu {
-                                if session.isHost {
+                                if session.isHost, let roomID = session.roomID {
                                     ForEach(session.players.filter { !$0.connected }) { player in
-                                        Button("让电脑接替\(player.name)") { session.substitute(player.seat) }
+                                        let choice = NearbySeatReplacement(roomID: roomID, player: player,
+                                                                          wind: table.wind(for: player.seat))
+                                        Button("让电脑接替\(choice.seatLabel)") { replacement = choice }
                                     }
                                 }
                                 Button("离开牌桌", role: .destructive) { confirmsLeave = true }
@@ -55,6 +58,7 @@ struct NearbyView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
+                if let offer = session.roomSwitch { switchPrompt(offer) }
                 if let issue = session.seatStorageIssue {
                     let layout = typeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
@@ -130,6 +134,46 @@ struct NearbyView: View {
         } message: {
             Text(session.isHost ? "离开后，所有人的牌局都会结束。" : "离开后，你的位置会由电脑接替。")
         }
+        .alert("让电脑接替这位牌友？", isPresented: Binding(
+            get: { replacement != nil }, set: { if !$0 { replacement = nil } }
+        ), presenting: replacement) { choice in
+            Button("取消", role: .cancel) {}
+            Button("让电脑接替\(choice.seatLabel)", role: .destructive) {
+                if session.roomID == choice.roomID { session.substitute(choice.player.seat) }
+            }
+        } message: { choice in
+            Text("电脑将接替\(choice.seatLabel)。该牌友将无法回到这张牌桌。")
+        }
+        .onChange(of: session.players) {
+            if let replacement, !session.players.contains(replacement.player) { self.replacement = nil }
+        }
+    }
+
+    private func switchPrompt(_ offer: NearbySession.RoomSwitch) -> some View {
+        let source = [session.roomName, String(offer.from.uuidString.prefix(4))].compactMap { $0 }.joined(separator: " · ")
+        let destination = session.rooms.first { $0.id == offer.to }.map { "\($0.name) · \($0.code)" }
+            ?? String(offer.to.uuidString.prefix(4))
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("收到牌桌邀请：\(destination)").font(.headline)
+            Text(session.isHost
+                 ? localizedString("切换后，当前牌桌（\(source)）将对所有人关闭。")
+                 : localizedString("切换后，你将离开当前牌桌（\(source)）。"))
+                .font(.subheadline)
+            layout {
+                Button("留在这桌") { session.respond(to: offer, switchTables: false) }
+                    .buttonStyle(TeaButtonStyle()).keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("invite-stay")
+                Button("切换牌桌", role: .destructive) { session.respond(to: offer, switchTables: true) }
+                    .buttonStyle(TeaButtonStyle(prominent: false))
+                    .accessibilityIdentifier("invite-switch")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, TeaTheme.gutter)
+        .padding(.vertical, 8)
+        .teaPanel(corner: 0)
     }
 
     private func recoveryBar(_ state: NearbySession.Recovery) -> some View {
@@ -183,7 +227,7 @@ struct NearbyView: View {
                         .buttonStyle(TeaButtonStyle(prominent: false))
                     }
                 }
-                if let search = session.inviteSearch {
+                if let search = session.inviteSearch, search != .confirmSwitch {
                     HStack(spacing: 8) {
                         if search == .unavailable {
                             Button("重新查找邀请牌桌") { session.retryInviteSearch() }
@@ -397,6 +441,14 @@ struct NearbyView: View {
                 .buttonStyle(TeaButtonStyle(prominent: false))
         }
     }
+}
+
+struct NearbySeatReplacement {
+    let roomID: UUID
+    let player: RoomPlayer
+    let wind: Seat
+
+    @MainActor var seatLabel: String { localizedString("\(wind.localizedWindName)风 · \(player.name)") }
 }
 
 @MainActor

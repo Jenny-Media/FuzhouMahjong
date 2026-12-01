@@ -3,11 +3,18 @@ import SwiftUI
 import VisionKit
 
 enum RoomInvite {
-    static func url(for id: UUID) -> String { "fuzhou-mahjong://join/\(id.uuidString)" }
+    private static let publicScheme = "fuzhou-mahjong"
+    private static let registeredScheme: String = {
+        let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
+        return (types?.first?["CFBundleURLSchemes"] as? [String])?.first ?? publicScheme
+    }()
+
+    static func url(for id: UUID) -> String { "\(publicScheme)://join/\(id.uuidString)" }
 
     static func id(from url: URL) -> UUID? {
-        guard url.scheme == "fuzhou-mahjong", url.host == "join",
-              url.pathComponents.count == 2 else { return nil }
+        guard let scheme = url.scheme, url.host == "join", url.pathComponents.count == 2,
+              [publicScheme, registeredScheme].contains(where: { $0.caseInsensitiveCompare(scheme) == .orderedSame })
+        else { return nil }
         return UUID(uuidString: url.lastPathComponent)
     }
 }

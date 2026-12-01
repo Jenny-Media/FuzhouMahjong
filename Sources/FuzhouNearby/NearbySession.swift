@@ -17,7 +17,12 @@ public struct DiscoveredRoom: Identifiable, Sendable {
 @Observable
 public final class NearbySession: MatchSession {
     public enum Recovery: Equatable, Sendable { case reconnecting, unavailable }
-    public enum InviteSearch: Equatable, Sendable { case searching, unavailable }
+    public enum InviteSearch: Equatable, Sendable { case searching, unavailable, confirmSwitch }
+
+    public struct RoomSwitch: Equatable, Sendable {
+        public let from: UUID
+        public let to: UUID
+    }
 
     public enum Notice: Equatable, Sendable {
         case discoveryWaiting, discoveryFailed, hostingLocked, hostUnverified, joining
@@ -221,6 +226,7 @@ public final class NearbySession: MatchSession {
     private var seatKey = UUID()
     private var guestName = ""
     private var pendingInvite: PendingInvite?
+    private var inviteAfterLeaving: PendingInvite?
     private var inviteJoiningDeferred = false
     private var retry: Task<Void, Never>?
     private var recoveryDeadline: Task<Void, Never>?
@@ -244,6 +250,10 @@ public final class NearbySession: MatchSession {
     public private(set) var openingRound: Int?
     public private(set) var recovery: Recovery?
     public private(set) var inviteSearch: InviteSearch?
+    public var roomSwitch: RoomSwitch? {
+        guard inviteSearch == .confirmSwitch, let roomID, let pendingInvite else { return nil }
+        return RoomSwitch(from: roomID, to: pendingInvite.roomID)
+    }
     public var rackOrder: [Tile.ID]?
 
     public var table: TableState? {
@@ -433,8 +443,32 @@ public final class NearbySession: MatchSession {
 
     /// Reads the current nickname when a room is found and a new seat is needed.
     public func joinInvite(_ id: UUID, name: @escaping @MainActor () -> String) {
+        if roomID == id {
+            if roomSwitch != nil { cancelInviteSearch() }
+            return
+        }
+        let invite = PendingInvite(roomID: id, name: name)
+        if leaving {
+            // A later link must not redirect a switch the player already confirmed.
+            if inviteAfterLeaving == nil { inviteAfterLeaving = invite }
+            return
+        }
         beginLobbyChoice()
-        findRoom(PendingInvite(roomID: id, name: name))
+        if isInRoom {
+            pendingInvite = invite
+            inviteSearch = .confirmSwitch
+        } else {
+            findRoom(invite)
+        }
+    }
+
+    public func respond(to offer: RoomSwitch, switchTables: Bool) {
+        guard roomSwitch == offer, let invite = pendingInvite else { return }
+        cancelInviteSearch()
+        if switchTables {
+            inviteAfterLeaving = invite
+            leave()
+        }
     }
 
     private func findRoom(_ invite: PendingInvite) {
@@ -636,7 +670,7 @@ public final class NearbySession: MatchSession {
             let closing = Array(links.values)
             for link in closing where link.seat != nil { sendToGuest(.closed, wire: link.wire) }
             links = [:]
-            resetRoom()
+            finishLeaving(confirmed: true)
             closing.forEach { $0.wire.finishSending() }
             return
         }
@@ -651,11 +685,18 @@ public final class NearbySession: MatchSession {
             return
         }
         let hadGuestSeat = target != nil
+        finishLeaving(confirmed: !hadGuestSeat)
+    }
+
+    private func finishLeaving(confirmed: Bool) {
+        let next = inviteAfterLeaving
         resetRoom()
-        if hadGuestSeat { notice = .leaveUnconfirmed }
+        if let next { findRoom(next) }
+        else if !confirmed { notice = .leaveUnconfirmed }
     }
 
     private func resetRoom() {
+        inviteAfterLeaving = nil
         host = nil
         target = nil
         update = nil
@@ -954,10 +995,13 @@ public final class NearbySession: MatchSession {
                 resetRoom()
                 notice = returning ? .seatReleased : .roomFullOrStarted
             case .closed:
-                let hostEndedRoom = !leaving
                 forgetSeat(in: target.id)
-                resetRoom()
-                if hostEndedRoom { notice = .hostClosed }
+                if leaving {
+                    finishLeaving(confirmed: true)
+                } else {
+                    resetRoom()
+                    notice = .hostClosed
+                }
             }
         } catch { wire.close() }
     }
@@ -969,8 +1013,7 @@ public final class NearbySession: MatchSession {
         openingRound = nil
         revision += 1
         if leaving {
-            resetRoom()
-            notice = .leaveUnconfirmed
+            finishLeaving(confirmed: false)
         } else if !didConnect, !suspended {
             automaticallyReturning = false
             target = nil

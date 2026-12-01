@@ -5,6 +5,73 @@ import Network
 
 final class NearbyLoopbackTests: XCTestCase {
     @MainActor
+    func testInvitationShowsAChoiceBeforeClosingTheHostedRoom() async throws {
+        let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+        let guest = NearbySession(loopback: true)
+        defer { host.leave(); destination.leave(); guest.leave() }
+        host.create(name: "Original")
+        destination.create(name: "Invited")
+        try await until("both hosts ready") { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+        let original = try XCTUnwrap(host.loopbackRoom), invited = try XCTUnwrap(destination.loopbackRoom)
+        guest.join(original, name: "Alex")
+        try await until("Alex seated") { guest.connected }
+        host.discoveredRoomsChanged([invited.id: invited])
+
+        host.joinInvite(invited.id, name: "Host")
+        XCTAssertEqual(host.roomID, original.id)
+        XCTAssertNotNil(host.inviteSearch, "Opening another room's invitation must offer the current host a choice.")
+        let offer = try XCTUnwrap(host.roomSwitch)
+        XCTAssertEqual(offer.from, original.id)
+        XCTAssertEqual(offer.to, invited.id)
+        host.respond(to: offer, switchTables: false)
+        XCTAssertTrue(host.isHost && guest.connected)
+        XCTAssertNil(host.inviteSearch)
+        host.joinInvite(original.id, name: "Host")
+        XCTAssertNil(host.roomSwitch)
+
+        host.joinInvite(UUID(), name: "Host")
+        let outdated = try XCTUnwrap(host.roomSwitch)
+        host.joinInvite(invited.id, name: "Host")
+        host.respond(to: outdated, switchTables: true)
+        XCTAssertTrue(host.isHost)
+        host.respond(to: try XCTUnwrap(host.roomSwitch), switchTables: true)
+        try await until("original table closed and host switched") {
+            guest.notice == .hostClosed && host.connected && host.roomID == invited.id
+        }
+    }
+
+    @MainActor
+    func testGuestSwitchesAfterReleasingTheOldSeatAndKeepsAnUnconfirmedSeat() async throws {
+        let original = NearbySession(loopback: true), invited = NearbySession(loopback: true)
+        let guest = NearbySession(loopback: true)
+        defer { original.leave(); invited.leave(); guest.leave() }
+        original.create(name: "Original")
+        invited.create(name: "Invited")
+        try await until("both rooms ready") { original.loopbackRoom != nil && invited.loopbackRoom != nil }
+        let a = try XCTUnwrap(original.loopbackRoom), b = try XCTUnwrap(invited.loopbackRoom)
+        guest.discoveredRoomsChanged([a.id: a, b.id: b])
+        guest.join(a, name: "Alex")
+        try await until("joined A") { guest.connected }
+        guest.joinInvite(b.id, name: "Alex")
+        guest.respond(to: try XCTUnwrap(guest.roomSwitch), switchTables: true)
+        guest.joinInvite(UUID(), name: "Alex")
+        try await until("joined B after A released seat") { guest.connected && guest.roomID == b.id && !original.canStart }
+        XCTAssertTrue(guest.earlierRooms.isEmpty)
+
+        invited.startMatch()
+        try await until("B hand delivered") { guest.table != nil }
+        guest.setBackgrounded(true)
+        try await until("seat reserved at B") { invited.paused && !guest.connected }
+        guest.joinInvite(a.id, name: "Alex")
+        guest.respond(to: try XCTUnwrap(guest.roomSwitch), switchTables: true)
+        guest.discoveredRoomsChanged([a.id: a])
+        guest.setBackgrounded(false)
+        try await until("joined A from recovery") { guest.connected && guest.roomID == a.id }
+        XCTAssertTrue(invited.paused)
+        XCTAssertEqual(guest.earlierRooms.map(\.id), [b.id])
+    }
+
+    @MainActor
     func testFreeGuestCanJoinHostButCannotCreateOrAdvanceItsOwnRoom() async throws {
         let host = NearbySession(loopback: true)
         let guest = NearbySession(loopback: true, hostingAllowed: { false })
@@ -437,6 +504,12 @@ final class NearbyLoopbackTests: XCTestCase {
         let seat = try XCTUnwrap(original.table?.viewer)
         original.setBackgrounded(true)
         try await until("host can substitute") { host.paused }
+        original.setBackgrounded(false)
+        try await until("guest reconnects before the host confirms replacement") { original.connected && !host.paused }
+        host.substitute(seat)
+        XCTAssertTrue(host.players.contains { $0.seat == seat && $0.connected })
+        original.setBackgrounded(true)
+        try await until("guest disconnects again") { host.paused }
         host.substitute(seat)
         let guest = NearbySession(loopback: true, seatFile: file)
         original.setBackgrounded(false)

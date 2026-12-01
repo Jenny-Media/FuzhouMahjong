@@ -23,7 +23,7 @@
 			<string>media.jenny.FuzhouMahjong.invite</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>fuzhou-mahjong</string>
+				<string>fuzhou-mahjong$(VALIDATION_BUNDLE_SUFFIX)</string>
 			</array>
 		</dict>
 	</array>

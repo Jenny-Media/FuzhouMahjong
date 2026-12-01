@@ -196,8 +196,24 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(handReviewRule.label.contains("开启"))
         XCTAssertTrue(app.staticTexts["room-version-note"].label.contains("只接受支持此功能的版本"))
         XCTAssertTrue(app.staticTexts["测试房主"].exists)
-        app.buttons["离开牌桌"].tap()
-        XCTAssertTrue(scan.waitForExistence(timeout: 5))
+        // System delivery must target this build when the release app is also installed.
+        let bundleID = try XCTUnwrap(Bundle(for: Self.self).bundleIdentifier)
+        let scheme = bundleID.replacingOccurrences(of: "media.jenny.FuzhouMahjong.PurchaseFlowTests", with: "fuzhou-mahjong")
+        let invitation = try XCTUnwrap(URL(string: "\(scheme)://join/\(UUID().uuidString)"))
+        XCUIDevice.shared.system.open(invitation)
+        let stay = app.buttons["invite-stay"]
+        XCTAssertTrue(stay.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "对所有人关闭")).firstMatch.exists)
+        stay.tap()
+        XCTAssertTrue(app.buttons["host-start"].exists)
+        XCUIDevice.shared.system.open(invitation)
+        let switchTables = app.buttons["invite-switch"]
+        XCTAssertTrue(switchTables.waitForExistence(timeout: 5))
+        switchTables.tap()
+        XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["host-start"].exists)
+        app.buttons["cancel-invite-search"].tap()
+        XCTAssertTrue(scan.exists)
     }
 
     func testHostSetupHonorsSavedCustomRules() async throws {
