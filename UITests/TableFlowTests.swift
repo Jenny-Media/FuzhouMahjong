@@ -513,14 +513,16 @@ final class TableFlowTests: XCTestCase {
             }
             let picker = app.segmentedControls.firstMatch
             let option = picker.buttons[name]
-            for _ in 0..<4 where !option.exists { app.swipeUp() }
-            reveal(option, in: app)
+            let settingsList = app.collectionViews.firstMatch
+            XCTAssertTrue(settingsList.waitForExistence(timeout: 5))
+            for _ in 0..<5 where !option.isHittable { settingsList.swipeUp() }
+            XCTAssertTrue(option.isHittable)
             return picker
         }
 
         func closeSettings() {
             let done = app.buttons["Done"]
-            for _ in 0..<4 where !done.isHittable { app.swipeDown() }
+            for _ in 0..<4 where !done.isHittable { app.collectionViews.firstMatch.swipeDown() }
             XCTAssertTrue(done.isHittable)
             done.tap()
         }
