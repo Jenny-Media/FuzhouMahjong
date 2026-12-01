@@ -479,6 +479,34 @@ final class MatchTests: XCTestCase {
         XCTAssertEqual(match.table(for: .south).discardClaimFeedback, .overridden(.win, by: .win))
     }
 
+    func testFaceValuePureSuitCannotClaimGoldPairPriorityWithIncompatibleGroups() throws {
+        let gold = TileKind(.characters, 9)
+        let discard = TileKind(.characters, 6)
+        let west = [1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 1, 1, 9, 9, 9].map { TileKind(.characters, $0) }
+        let south = (1...9).map { TileKind(.circles, $0) }
+            + [1, 2, 3, 8, 8].map { TileKind(.bamboo, $0) }
+            + [4, 5].map { TileKind(.characters, $0) }
+        let rules = FuzhouHouseRules(name: "原牌清一色", flush: .faceValue)
+        var match = try fixture(hands: [.south: south, .west: west], gold: gold, draws: [discard],
+                                ruleset: .pureSuit, houseRules: rules)
+        resolveOpening(&match)
+        XCTAssertTrue(match.apply(.discard(try XCTUnwrap(match.drawn).id), by: .east))
+        XCTAssertTrue(match.legalMoves(for: .south).contains(.win))
+        XCTAssertTrue(match.legalMoves(for: .west).contains(.win))
+
+        // West can win as a Pure Suit, using all three golds as a natural triplet.
+        var uncontested = match
+        passEveryoneElse(&uncontested, except: .west)
+        XCTAssertTrue(uncontested.apply(.win, by: .west))
+        XCTAssertEqual(uncontested.result?.patterns, [.pureSuit])
+
+        // West responds first, but its scored hand has no Gold Pair to outrank South.
+        XCTAssertTrue(match.apply(.win, by: .west))
+        XCTAssertNil(match.result)
+        XCTAssertTrue(match.apply(.win, by: .south))
+        XCTAssertEqual(match.result?.winner, .south)
+    }
+
     func testDiscardWinSettlesWithoutWaitingForPungAndExplainsAnEarlierPung() throws {
         let offered = TileKind(.bamboo, 5)
         let south = [offered, offered] + (1...9).map { TileKind(.characters, $0) }

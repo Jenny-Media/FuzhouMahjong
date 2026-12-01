@@ -264,6 +264,11 @@ final class TablePresentationTests: XCTestCase {
         }
         let chowFaces = try XCTUnwrap(RackDragPreview.meldFaces(for: [chow], table: table, showsGold: true))
         XCTAssertEqual(chowFaces.map(\.id), [left.id, offered.id, right.id])
+        let duplicate = try XCTUnwrap(Tile.fullSet.first { $0.kind == left.kind && $0.id != left.id })
+        table.hand.append(duplicate)
+        let held = try XCTUnwrap(RackDragPreview.meldFaces(for: [chow], table: table, showsGold: true, grabbed: duplicate))
+        XCTAssertEqual(held.map(\.id), [duplicate.id, offered.id, right.id])
+        XCTAssertEqual(held.filter(\.fromRack).map(\.id), [duplicate.id, right.id])
     }
 
     func testKongDragPreviewUsesRackAndPreviouslyExposedTiles() throws {

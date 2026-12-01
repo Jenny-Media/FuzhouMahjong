@@ -576,9 +576,10 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     private func priority(_ move: Move, by seat: Seat, claiming tile: Tile) -> Int {
         switch move {
         case .win:
-            if ruleset != .legacy, WinningHand.isComplete((hands[seat.id] + [tile]).map(\.kind), gold: gold?.kind,
-                                                         melds: melds[seat.id].count, goldPair: true) { return 4 }
-            return 3
+            guard ruleset != .legacy, let gold else { return 3 }
+            let hand = FuzhouScoring.winningPatterns(hand: hands[seat.id] + [tile], melds: melds[seat.id],
+                gold: gold, kind: .discard, ruleset: ruleset, houseRules: houseRules)
+            return hand.patterns.contains(.goldenPair) ? 4 : 3
         case .meld(let kind, _): return kind.priority
         default: return 0
         }

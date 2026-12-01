@@ -2,6 +2,18 @@ enum FuzhouScoring {
     static func modern(hand: [Tile], melds: [Meld], flowers: [Tile], gold: Tile, dealer: Bool,
                        continuation: Int, kind: WinKind, ruleset: FuzhouRuleset, houseRules: FuzhouHouseRules? = nil)
         -> (lines: [RoundResult.Line], patterns: [WinPattern], faceValueFlush: Bool?) {
+        let (patterns, faceValueFlush, goldCount) = winningPatterns(hand: hand, melds: melds, gold: gold,
+                                                                  kind: kind, ruleset: ruleset, houseRules: houseRules)
+        var lines = baseLines(melds: melds, flowers: flowers, dealer: dealer, continuation: continuation)
+        if let bloom = fullBloom(flowers) { lines.append(bloom) }
+        if goldCount > 0 { lines.append(.init(.goldTiles(goldCount), points: goldCount * 2)) }
+        let bonuses = houseRules?.stackBonuses == true ? patterns : patterns.max(by: { $0.bonus < $1.bonus }).map { [$0] } ?? []
+        lines += bonuses.map { .init(.init(pattern: $0), points: $0.bonus) }
+        return (lines, patterns, faceValueFlush ? true : nil)
+    }
+
+    static func winningPatterns(hand: [Tile], melds: [Meld], gold: Tile, kind: WinKind, ruleset: FuzhouRuleset,
+                                houseRules: FuzhouHouseRules?) -> (patterns: [WinPattern], faceValueFlush: Bool, goldCount: Int) {
         let kinds = hand.map(\.kind)
         let joker = kind == .robGold ? nil : gold.kind
         let goldCount = hand.count(where: { $0.id != gold.id && $0.kind.matchesGold(gold.kind) })
@@ -22,12 +34,7 @@ enum FuzhouScoring {
         }
         if isFlush { patterns.append(.pureSuit) }
 
-        var lines = baseLines(melds: melds, flowers: flowers, dealer: dealer, continuation: continuation)
-        if let bloom = fullBloom(flowers) { lines.append(bloom) }
-        if goldCount > 0 { lines.append(.init(.goldTiles(goldCount), points: goldCount * 2)) }
-        let bonuses = houseRules?.stackBonuses == true ? patterns : patterns.max(by: { $0.bonus < $1.bonus }).map { [$0] } ?? []
-        lines += bonuses.map { .init(.init(pattern: $0), points: $0.bonus) }
-        return (lines, patterns, faceValueFlush ? true : nil)
+        return (patterns, faceValueFlush, goldCount)
     }
 
     static func lines(hand: [Tile], melds: [Meld], flowers: [Tile], gold: TileKind,

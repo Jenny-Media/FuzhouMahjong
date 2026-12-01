@@ -1223,7 +1223,7 @@ struct MatchView<Session: MatchSession>: View {
             nil
         } else {
             (options.count == 1 ? title(options[0], table: table) : localizedString("选择牌组"),
-             RackDragPreview.meldFaces(for: options, table: table, showsGold: showsGoldIndicator), {
+             RackDragPreview.meldFaces(for: options, table: table, showsGold: showsGoldIndicator, grabbed: tile), {
                 handleRackMelds(options, from: table, commitWhenUnique: true)
             })
         }
@@ -1260,8 +1260,10 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private func meldOptions(for tile: Tile, among moves: [Move], table: TableState) -> [Move] {
-        let exact = moves.filter { $0.meld?.ids.contains(tile.id) == true }
-        guard !exact.isEmpty, table.step == .claim, meldPreview?.selected == nil else { return exact }
+        guard !moves.isEmpty else { return [] }
+        guard table.step == .claim, meldPreview?.selected == nil else {
+            return moves.filter { $0.meld?.ids.contains(tile.id) == true }
+        }
         // Identical copies are visually interchangeable before a group is selected.
         let matching = Set(table.hand.filter { $0.kind == tile.kind }.map(\.id)).union([tile.id])
         return moves.filter { $0.meld?.ids.contains(where: matching.contains) == true }
