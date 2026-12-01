@@ -206,6 +206,126 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testGuestSwitchWithMismatchedHostKeyKeepsTheCurrentSeatAndInvitation() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "seat.json")
+        let original = NearbySession(loopback: true), invited = NearbySession(loopback: true)
+        defer { original.leave(); invited.leave() }
+        original.create(name: "Original", ruleset: .oldThree)
+        invited.create(name: "Invited")
+        try await until("both rooms ready") { original.loopbackRoom != nil && invited.loopbackRoom != nil }
+        let a = try XCTUnwrap(original.loopbackRoom), b = try XCTUnwrap(invited.loopbackRoom)
+        let pinned = ["roomID": b.id.uuidString, "hostKey": b.publicKey.base64EncodedString(), "hostName": b.name,
+                      "seatKey": UUID().uuidString, "guestName": "Returning"]
+        try JSONEncoder().encode(pinned).write(to: file)
+        let guest = NearbySession(loopback: true, seatFile: file)
+        defer { guest.leave() }
+        guest.join(a, name: "Alex")
+        try await until("Alex joins A") { guest.connected }
+        var random = FixtureRandom(seed: 341)
+        original.startMatch(using: &random)
+        try await until("Alex receives the hand at A") { guest.table != nil }
+        let hand = try XCTUnwrap(guest.table)
+        let seats = original.players
+        XCTAssertTrue(seats.contains { $0.seat == hand.viewer && $0.name == "Alex" && $0.connected })
+        let saved = try Data(contentsOf: file)
+
+        let changedKey = DiscoveredRoom(id: b.id, name: b.name, endpoint: b.endpoint, publicKey: a.publicKey)
+        guest.discoveredRoomsChanged([b.id: changedKey])
+        guest.joinInvite(b.id, name: "Alex")
+        let offer = try XCTUnwrap(guest.roomSwitch)
+        guest.respond(to: offer, switchTables: true)
+        try await until("guest sees the host verification failure") { guest.notice == .hostUnverified }
+        XCTAssertEqual(guest.roomID, a.id)
+        XCTAssertEqual(guest.table, hand)
+        XCTAssertEqual(original.players, seats)
+        XCTAssertEqual(invited.players.map(\.seat), [.east])
+        XCTAssertEqual(try Data(contentsOf: file), saved)
+        XCTAssertEqual(try XCTUnwrap(guest.roomSwitch), offer)
+
+        let discard = try XCTUnwrap(original.table?.moves.first { if case .discard = $0 { true } else { false } })
+        XCTAssertTrue(original.submit(discard))
+        try await until("Alex receives the host's discard while deciding") { guest.table?.latestDiscard != nil }
+        XCTAssertEqual(guest.notice, .hostUnverified)
+        guest.discoveredRoomsChanged([b.id: b])
+        XCTAssertEqual(guest.roomSwitch, offer)
+        guest.respond(to: offer, switchTables: false)
+        XCTAssertNil(guest.roomSwitch)
+        XCTAssertNil(guest.notice)
+        XCTAssertTrue(guest.connected)
+        XCTAssertEqual(guest.roomID, a.id)
+        XCTAssertEqual(guest.table?.viewer, hand.viewer)
+        XCTAssertEqual(original.players, seats)
+        XCTAssertEqual(invited.players.map(\.seat), [.east])
+    }
+
+    @MainActor
+    func testGuestSwitchKeepsTheCurrentSeatUntilStorageRecoversAndSwitchIsConfirmed() async throws {
+        let fm = FileManager.default
+        let fixture = fm.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? fm.removeItem(at: fixture) }
+        let directory = fixture.appending(path: "nearby"), saved = fixture.appending(path: "saved")
+        let file = directory.appending(path: "seat.json")
+        let original = NearbySession(loopback: true), invited = NearbySession(loopback: true)
+        let guest = NearbySession(loopback: true, seatFile: file)
+        defer { original.leave(); invited.leave(); guest.leave() }
+        original.create(name: "Original", ruleset: .oldThree)
+        invited.create(name: "Invited")
+        try await until("both rooms ready") { original.loopbackRoom != nil && invited.loopbackRoom != nil }
+        let a = try XCTUnwrap(original.loopbackRoom), b = try XCTUnwrap(invited.loopbackRoom)
+        guest.join(a, name: "Alex")
+        try await until("Alex joins A") { guest.connected }
+        var random = FixtureRandom(seed: 341)
+        original.startMatch(using: &random)
+        try await until("Alex receives the hand at A") { guest.table != nil }
+        let hand = try XCTUnwrap(guest.table)
+        let seats = original.players
+        XCTAssertTrue(seats.contains { $0.seat == hand.viewer && $0.name == "Alex" && $0.connected })
+        guest.discoveredRoomsChanged([b.id: b])
+        guest.joinInvite(b.id, name: "Alex")
+        let offer = try XCTUnwrap(guest.roomSwitch)
+        func assertStillAtA(file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertEqual(guest.roomSwitch, offer, file: file, line: line)
+            XCTAssertTrue(guest.connected, file: file, line: line)
+            XCTAssertEqual(guest.roomID, a.id, file: file, line: line)
+            XCTAssertEqual(guest.table, hand, file: file, line: line)
+            XCTAssertEqual(original.players, seats, file: file, line: line)
+            XCTAssertEqual(invited.players.map(\.seat), [.east], file: file, line: line)
+        }
+
+        try fm.moveItem(at: directory, to: saved)
+        try Data().write(to: directory) // Block even atomic writes under this path.
+        guest.respond(to: offer, switchTables: true)
+        try await until("guest sees the failed seat write") { guest.seatStorageIssue == .saveFailed }
+        assertStillAtA()
+        guest.retrySeatStorage()
+        XCTAssertEqual(guest.seatStorageIssue, .saveFailed)
+        assertStillAtA()
+
+        try fm.removeItem(at: directory)
+        try fm.moveItem(at: saved, to: directory)
+        guest.retrySeatStorage()
+        XCTAssertNil(guest.seatStorageIssue)
+        assertStillAtA()
+        let restored = NearbySession(loopback: true, seatFile: file)
+        XCTAssertEqual(restored.lastRoomName, a.name)
+        XCTAssertTrue(restored.earlierRooms.isEmpty)
+
+        guest.respond(to: try XCTUnwrap(guest.roomSwitch), switchTables: true)
+        try await until("A releases Alex and B seats Alex after explicit confirmation") {
+            guest.connected && guest.roomID == b.id && original.players.map(\.seat) == [.east] &&
+                invited.players.contains { $0.seat != .east && $0.name == "Alex" && $0.connected }
+        }
+        XCTAssertNil(guest.roomSwitch)
+        XCTAssertNil(guest.unconfirmedDeparture)
+        let switched = NearbySession(loopback: true, seatFile: file)
+        XCTAssertEqual(switched.lastRoomName, b.name)
+        XCTAssertTrue(switched.earlierRooms.isEmpty)
+    }
+
+    @MainActor
     func testUnansweredInvitationKeepsBothChoicesAfterTheHostCloses() async throws {
         let original = NearbySession(loopback: true), destination = NearbySession(loopback: true)
         let guest = NearbySession(loopback: true), staying = NearbySession(loopback: true)

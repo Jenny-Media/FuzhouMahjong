@@ -421,11 +421,11 @@ public final class NearbySession: MatchSession {
 
     public func retrySeatStorage() {
         if needsSeatRead { readSeats() }
-        else if isHost, seatStorageIssue == .saveFailed { _ = checkHostedSwitchStorage() }
+        else if isInRoom, seatStorageIssue == .saveFailed { _ = checkRoomSwitchStorage() }
         else if seatStorageIssue != nil { persistSeats() }
     }
 
-    private func checkHostedSwitchStorage(for destination: UUID? = nil) -> Bool {
+    private func checkRoomSwitchStorage(for destination: UUID? = nil) -> Bool {
         if let seatFile, seats.isEmpty, seatStorageIssue != .clearFailed,
            FileManager.default.fileExists(atPath: seatFile.path), !readSeats() { return false }
         if let destination, let saved = seat(in: destination),
@@ -512,7 +512,7 @@ public final class NearbySession: MatchSession {
     public func respond(to offer: RoomSwitch, switchTables: Bool) {
         guard roomSwitch == offer, let invite = pendingInvite else { return }
         if switchTables, needsSeatRead, !readSeats() { return }
-        if switchTables, isHost, !checkHostedSwitchStorage(for: offer.to) { return }
+        if switchTables, isInRoom, !checkRoomSwitchStorage(for: offer.to) { return }
         if !isInRoom, seat(in: offer.from) != nil { unconfirmedRoomID = offer.from }
         cancelInviteSearch()
         guard switchTables else { return }
@@ -1034,7 +1034,8 @@ public final class NearbySession: MatchSession {
                 didConnect = true
                 if unconfirmedRoomID == target.id { unconfirmedRoomID = nil }
                 clearRecovery()
-                notice = nil
+                // Updates from the current host do not verify an invitation to a different table.
+                if inviteSearch != .confirmSwitch || notice != .hostUnverified { notice = nil }
                 automaticallyReturning = false
                 if var accepted = seat(in: target.id), accepted.confirmed != true || seats.last != accepted {
                     accepted.confirmed = true
