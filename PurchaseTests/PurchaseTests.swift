@@ -395,6 +395,18 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(access.message, .purchaseIncomplete, "A failed retry must not promise that a guardian is still reviewing it.")
         XCTAssertTrue(access.pending.contains(id))
 
+        try await session.setSimulatedError(.purchase(.productUnavailable), forAPI: .purchase)
+        await access.purchase(id)
+        XCTAssertEqual(access.catalogMessage, .productUnavailable)
+        XCTAssertNil(access.message, "The product availability error is the current retry outcome.")
+        XCTAssertTrue(access.pending.contains(id))
+
+        try await session.setSimulatedError(.generic(.notAvailableInStorefront), forAPI: .purchase)
+        await access.purchase(id)
+        XCTAssertEqual(access.catalogMessage, .storefrontUnavailable)
+        XCTAssertNil(access.message, "A storefront error should not also claim the retry is awaiting approval.")
+        XCTAssertTrue(access.pending.contains(id))
+
         try await session.setSimulatedError(nil, forAPI: .purchase)
         session.askToBuyEnabled = true
         await access.purchase(id)

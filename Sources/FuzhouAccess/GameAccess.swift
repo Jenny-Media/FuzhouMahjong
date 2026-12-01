@@ -217,7 +217,7 @@ public final class GameAccess {
             return
         }
         busy = true
-        message = pending.isEmpty ? nil : .pendingApproval
+        message = nil
         defer { busy = false }
         if products[productID] == nil { await loadProducts() }
         guard let product = products[productID] else { return }
