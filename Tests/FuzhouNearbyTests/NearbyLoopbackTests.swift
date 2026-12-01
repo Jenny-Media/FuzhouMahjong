@@ -41,6 +41,51 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testUnansweredInvitationCanStillBeAcceptedAfterTheHostCloses() async throws {
+        let original = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+        let guest = NearbySession(loopback: true)
+        defer { original.leave(); destination.leave(); guest.leave() }
+        original.create(name: "Original")
+        destination.create(name: "Invited")
+        try await until("both rooms ready") { original.loopbackRoom != nil && destination.loopbackRoom != nil }
+        let a = try XCTUnwrap(original.loopbackRoom), b = try XCTUnwrap(destination.loopbackRoom)
+        guest.discoveredRoomsChanged([b.id: b])
+        guest.join(a, name: "Alex")
+        try await until("guest is seated at A") { guest.connected }
+        guest.joinInvite(b.id, name: "Alex")
+        let offer = try XCTUnwrap(guest.roomSwitch)
+        original.leave()
+        try await until("original host closed the table") { guest.notice == .hostClosed }
+        XCTAssertFalse(guest.isInRoom)
+        XCTAssertEqual(guest.roomSwitch, offer, "The unanswered invitation must still be actionable in the lobby.")
+        guest.respond(to: offer, switchTables: true)
+        try await until("guest joins B after choosing it") { guest.roomID == b.id && guest.connected }
+    }
+
+    @MainActor
+    func testUnansweredInvitationCanStillBeDeclinedAfterInitialJoinFails() async throws {
+        let original = NearbySession(loopback: true), guest = NearbySession(loopback: true)
+        defer { original.leave(); guest.leave() }
+        original.create(name: "Original")
+        try await until("room ready") { original.loopbackRoom != nil }
+        let a = try XCTUnwrap(original.loopbackRoom)
+        let proxy = try MoveTimeoutProxy(target: a, blockFirstReply: true)
+        defer { proxy.stop() }
+        try await until("proxy ready") { proxy.room != nil }
+        let room = try XCTUnwrap(proxy.room)
+        guest.join(room, name: "Alex")
+        try await until("host has reserved the seat but has not acknowledged it to the guest") { original.canStart }
+        guest.joinInvite(UUID(), name: "Alex")
+        let offer = try XCTUnwrap(guest.roomSwitch)
+        proxy.stop()
+        try await until("unconfirmed connection failed") { guest.notice == .joinFailed }
+        XCTAssertFalse(guest.isInRoom)
+        XCTAssertEqual(guest.roomSwitch, offer, "Failed initial join must not strand a hidden confirmation.")
+        guest.respond(to: offer, switchTables: false)
+        XCTAssertNil(guest.inviteSearch)
+    }
+
+    @MainActor
     func testGuestSwitchesAfterReleasingTheOldSeatAndKeepsAnUnconfirmedSeat() async throws {
         let original = NearbySession(loopback: true), invited = NearbySession(loopback: true)
         let guest = NearbySession(loopback: true)
@@ -57,6 +102,7 @@ final class NearbyLoopbackTests: XCTestCase {
         guest.joinInvite(UUID(), name: "Alex")
         try await until("joined B after A released seat") { guest.connected && guest.roomID == b.id && !original.canStart }
         XCTAssertTrue(guest.earlierRooms.isEmpty)
+        XCTAssertNil(guest.unconfirmedDeparture)
 
         invited.startMatch()
         try await until("B hand delivered") { guest.table != nil }
@@ -64,10 +110,16 @@ final class NearbyLoopbackTests: XCTestCase {
         try await until("seat reserved at B") { invited.paused && !guest.connected }
         guest.joinInvite(a.id, name: "Alex")
         guest.respond(to: try XCTUnwrap(guest.roomSwitch), switchTables: true)
+        let unconfirmed = "\(b.name) · \(b.code)"
+        XCTAssertEqual(guest.unconfirmedDeparture, unconfirmed, "Host B may still be paused and the departure must remain visible.")
         guest.discoveredRoomsChanged([a.id: a])
         guest.setBackgrounded(false)
         try await until("joined A from recovery") { guest.connected && guest.roomID == a.id }
         XCTAssertTrue(invited.paused)
+        XCTAssertEqual(guest.earlierRooms.map(\.id), [b.id])
+        XCTAssertEqual(guest.unconfirmedDeparture, unconfirmed)
+        guest.dismissUnconfirmedDeparture()
+        XCTAssertNil(guest.unconfirmedDeparture)
         XCTAssertEqual(guest.earlierRooms.map(\.id), [b.id])
     }
 

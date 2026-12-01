@@ -33,7 +33,7 @@ struct NearbyView: View {
     var body: some View {
         Group {
             if let table = session.table {
-                MatchView(session: session)
+                MatchView(session: session, incomingRoomInvitation: session.roomSwitch?.to)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Menu {
@@ -59,6 +59,18 @@ struct NearbyView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 if let offer = session.roomSwitch { switchPrompt(offer) }
+                if let prior = session.unconfirmedDeparture {
+                    HStack {
+                        Text("未收到\(prior)的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。")
+                            .font(.subheadline)
+                        Spacer()
+                        Button("关闭", systemImage: "xmark") { session.dismissUnconfirmedDeparture() }
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: TeaTheme.hitTarget, minHeight: TeaTheme.hitTarget)
+                    }
+                    .padding(.horizontal, TeaTheme.gutter)
+                    .teaPanel(corner: 0)
+                }
                 if let issue = session.seatStorageIssue {
                     let layout = typeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
@@ -147,6 +159,16 @@ struct NearbyView: View {
         .onChange(of: session.players) {
             if let replacement, !session.players.contains(replacement.player) { self.replacement = nil }
         }
+        .onChange(of: session.roomSwitch) { _, offer in
+            guard offer != nil else { return }
+            showsInvite = false
+            showsScanner = false
+            showsNicknameEditor = false
+            showsHostSetup = false
+            purchaseReason = nil
+            confirmsLeave = false
+            replacement = nil
+        }
     }
 
     private func switchPrompt(_ offer: NearbySession.RoomSwitch) -> some View {
@@ -157,15 +179,22 @@ struct NearbyView: View {
             : AnyLayout(HStackLayout(spacing: 8))
         return VStack(alignment: .leading, spacing: 6) {
             Text("收到牌桌邀请：\(destination)").font(.headline)
-            Text(session.isHost
-                 ? localizedString("切换后，当前牌桌（\(source)）将对所有人关闭。")
-                 : localizedString("切换后，你将离开当前牌桌（\(source)）。"))
-                .font(.subheadline)
+            if session.isInRoom {
+                Text(session.isHost
+                     ? localizedString("切换后，当前牌桌（\(source)）将对所有人关闭。")
+                     : localizedString("切换后，你将离开当前牌桌（\(source)）。"))
+                    .font(.subheadline)
+            }
             layout {
-                Button("留在这桌") { session.respond(to: offer, switchTables: false) }
+                Button(session.isInRoom ? localizedString("留在这桌") : localizedString("留在大厅")) {
+                    session.respond(to: offer, switchTables: false)
+                }
                     .buttonStyle(TeaButtonStyle()).keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("invite-stay")
-                Button("切换牌桌", role: .destructive) { session.respond(to: offer, switchTables: true) }
+                Button(session.isInRoom ? localizedString("切换牌桌") : localizedString("加入"),
+                       role: session.isInRoom ? .destructive : nil) {
+                    session.respond(to: offer, switchTables: true)
+                }
                     .buttonStyle(TeaButtonStyle(prominent: false))
                     .accessibilityIdentifier("invite-switch")
             }

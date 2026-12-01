@@ -196,13 +196,13 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(handReviewRule.label.contains("开启"))
         XCTAssertTrue(app.staticTexts["room-version-note"].label.contains("只接受支持此功能的版本"))
         XCTAssertTrue(app.staticTexts["测试房主"].exists)
-        // System delivery must target this build when the release app is also installed.
-        let bundleID = try XCTUnwrap(Bundle(for: Self.self).bundleIdentifier)
-        let scheme = bundleID.replacingOccurrences(of: "media.jenny.FuzhouMahjong.PurchaseFlowTests", with: "fuzhou-mahjong")
-        let invitation = try XCTUnwrap(URL(string: "\(scheme)://join/\(UUID().uuidString)"))
+        let invitation = try roomInvitationURL()
+        app.buttons["分享邀请"].tap()
+        XCTAssertTrue(app.navigationBars["邀请牌友"].waitForExistence(timeout: 5))
         XCUIDevice.shared.system.open(invitation)
         let stay = app.buttons["invite-stay"]
         XCTAssertTrue(stay.waitForExistence(timeout: 5))
+        XCTAssertTrue(stay.isHittable)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "对所有人关闭")).firstMatch.exists)
         stay.tap()
         XCTAssertTrue(app.buttons["host-start"].exists)
@@ -596,12 +596,6 @@ final class PurchaseFlowTests: XCTestCase {
         field.typeText(deletions + name)
     }
 
-    private func configureStore() throws -> SKTestSession {
-        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "FuzhouMahjong", withExtension: "storekit"))
-        let store = try SKTestSession(contentsOf: file)
-        store.resetToDefaultState(); store.clearTransactions(); store.disableDialogs = true
-        return store
-    }
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<7 where !element.isHittable {
             let scroll = app.scrollViews["purchase-scroll"]
@@ -624,6 +618,22 @@ final class PurchaseFlowTests: XCTestCase {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension XCTestCase {
+    // System delivery must target this build when the release app is also installed.
+    func roomInvitationURL() throws -> URL {
+        let bundleID = try XCTUnwrap(Bundle(for: type(of: self)).bundleIdentifier)
+        let scheme = bundleID.replacingOccurrences(of: "media.jenny.FuzhouMahjong.PurchaseFlowTests", with: "fuzhou-mahjong")
+        return try XCTUnwrap(URL(string: "\(scheme)://join/\(UUID().uuidString)"))
+    }
+
+    func configureStore() throws -> SKTestSession {
+        let file = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "FuzhouMahjong", withExtension: "storekit"))
+        let store = try SKTestSession(contentsOf: file)
+        store.resetToDefaultState(); store.clearTransactions(); store.disableDialogs = true
+        return store
     }
 }
 

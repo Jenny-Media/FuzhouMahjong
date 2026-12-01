@@ -22,6 +22,7 @@ struct FlowerHighlights {
 
 struct MatchView<Session: MatchSession>: View {
     let session: Session
+    var incomingRoomInvitation: UUID? = nil
     @Environment(GameAccess.self) private var access
     @State private var purchaseReason: AccessReason?
     @State private var tablePurchaseReason: AccessReason?
@@ -272,6 +273,17 @@ struct MatchView<Session: MatchSession>: View {
                !table.moves.contains(.discard(selectedID)), !table.moves.contains(.replaceFlower(selectedID)) {
                 self.selectedID = nil
             }
+        }
+        .onChange(of: incomingRoomInvitation) { _, destination in
+            guard destination != nil else { return }
+            showsScorecard = false
+            showsHistory = false
+            showsSettings = false
+            guideLesson = nil
+            inspectedSeat = nil
+            goldDiscard = nil
+            purchaseReason = nil
+            tablePurchaseReason = nil
         }
         .onChange(of: session.table?.roundNumber) { _, _ in
             closeHandReviewForNewHand()

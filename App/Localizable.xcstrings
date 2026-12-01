@@ -10432,6 +10432,34 @@
         }
       }
     },
+    "未收到%@的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未收到%@的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未收到 %@ 的離桌確認。原本那桌可能還在等你，請視需要聯絡原房主。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your departure from %@ hasn’t been confirmed. That table may still be waiting for you. Check with the host."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mesa %@ no ha confirmado tu salida. Puede que sigan esperándote. Consulta con quien organizó la partida."
+          }
+        }
+      }
+    },
     "未收到房主的离桌确认。可返回上次牌桌查看座位。": {
       "localizations": {
         "zh-Hans": {
@@ -13532,6 +13560,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te quedas con el 7 de bambú"
+          }
+        }
+      }
+    },
+    "留在大厅": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留在大厅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留在大廳"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay in the Lobby"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedarme en la sala de espera"
           }
         }
       }

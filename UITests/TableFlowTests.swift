@@ -1,4 +1,5 @@
 import FuzhouCore
+import StoreKitTest
 import UIKit
 import XCTest
 
@@ -1914,6 +1915,36 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(claimed.label.hasPrefix("电脑甲打出六万，"), claimed.label)
         XCTAssertGreaterThan(claimed.frame.height, ordinary.frame.height)
         capture("tablet-landscape-claimed-discard")
+    }
+
+    func testRoomInvitationWhileReviewingAScorecardKeepsTheHostedTable() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var game = try match(seed: 35, after: 41)
+        while game.result == nil { try playFixtureMove(in: &game) }
+        let app = XCUIApplication()
+        app.launchArguments = try savedMatchArguments(game)
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        app.launchForTesting()
+
+        app.buttons["nearby-entry"].tap()
+        app.buttons["host-create"].tap()
+        app.buttons["confirm-host-create"].tap()
+        XCTAssertTrue(app.buttons["host-start"].waitForExistence(timeout: 5))
+        app.buttons["BackButton"].tap()
+        app.buttons["practice-entry"].tap()
+        app.buttons["view-scorecard"].tap()
+        XCTAssertTrue(app.buttons["return-to-table"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(try roomInvitationURL())
+        let stay = app.buttons["invite-stay"]
+        XCTAssertTrue(stay.waitForExistence(timeout: 5))
+        XCTAssertTrue(stay.isHittable)
+        stay.tap()
+        XCTAssertTrue(app.buttons["host-start"].exists)
     }
 
     func testSettledHistoryKeepsClaimedAndWinningDiscardsInOrder() throws {
