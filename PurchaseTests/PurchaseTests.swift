@@ -1,4 +1,4 @@
-import FuzhouAccess
+@testable import FuzhouAccess
 import FuzhouCore
 import StoreKit
 import Security
@@ -296,6 +296,70 @@ final class PurchaseTests: XCTestCase {
         XCTAssertFalse(access.authorizeHosting())
     }
 
+    func testUnverifiedTrialHistoryPreservesKnownDatesAndBlocksAnUnconfirmedOffer() async throws {
+        let transaction = try await session.buyProduct(identifier: GameAccess.trialID)
+        let unverified: VerificationResult<StoreKit.Transaction> = .unverified(transaction, .invalidSignature)
+        let access = manager()
+        await access.refreshEntitlements()
+        XCTAssertEqual(access.trialEligibility, .used)
+        let knownStart = try XCTUnwrap(access.archive.firstTrialStart)
+
+        // No verified current entitlement, and StoreKit cannot verify the latest trial.
+        access.applyEntitlements(LicenseState(), trialHistory: unverified)
+        XCTAssertEqual(access.archive.firstTrialStart, knownStart)
+        XCTAssertEqual(manager().archive.firstTrialStart, knownStart)
+        XCTAssertEqual(access.trialEligibility, .unverified)
+        XCTAssertFalse(access.authorizeHosting())
+
+        session.clearTransactions()
+        await access.refreshEntitlements()
+        XCTAssertEqual(access.trialEligibility, .eligible)
+        XCTAssertFalse(access.hasUsedTrial)
+
+        let clean = manager()
+        clean.applyEntitlements(LicenseState(), trialHistory: unverified)
+        XCTAssertNil(clean.archive.firstTrialStart)
+        XCTAssertEqual(clean.trialEligibility, .unverified)
+        XCTAssertFalse(clean.authorizeHosting())
+        try await session.setSimulatedError(.purchase(.purchaseNotAllowed), forAPI: .purchase)
+        await clean.purchase(GameAccess.trialID)
+        XCTAssertEqual(clean.message, .trialHistoryUnverified)
+        XCTAssertTrue(session.allTransactions().isEmpty)
+        await clean.refreshEntitlements()
+        XCTAssertEqual(clean.trialEligibility, .eligible)
+        XCTAssertNil(clean.message)
+
+        await clean.complete(.success(unverified), productID: GameAccess.trialID)
+        XCTAssertEqual(clean.trialEligibility, .unverified)
+        XCTAssertEqual(clean.message, .trialHistoryUnverified)
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        _ = try await session.buyProduct(identifier: GameAccess.trialID)
+        let latest = await StoreKit.Transaction.latest(for: GameAccess.trialID)
+        await clean.complete(.success(try XCTUnwrap(latest)), productID: GameAccess.trialID)
+        XCTAssertEqual(clean.trialEligibility, .used)
+        XCTAssertEqual(clean.message, .updated)
+    }
+
+    func testUnverifiedTrialAfterReinstallRetainsHistoryFromTheVerifiedKeychainCache() async throws {
+        let service = "FuzhouPurchaseTests.Reinstall." + UUID().uuidString
+        defer { SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary) }
+        let transaction = try await session.buyProduct(identifier: GameAccess.trialID)
+        let original = GameAccess(defaults: defaults, keychainService: service)
+        await original.refreshEntitlements()
+        XCTAssertEqual(original.license.trialStart, transaction.originalPurchaseDate)
+
+        defaults.removeObject(forKey: GameAccess.archiveKey)
+        let reinstalled = GameAccess(defaults: defaults, keychainService: service)
+        XCTAssertNil(reinstalled.archive.firstTrialStart)
+        XCTAssertEqual(reinstalled.license.trialStart, transaction.originalPurchaseDate)
+        reinstalled.applyEntitlements(LicenseState(), trialHistory: .unverified(transaction, .invalidSignature))
+        XCTAssertFalse(reinstalled.authorizeHosting())
+        XCTAssertEqual(reinstalled.trialEligibility, .unverified)
+        let offline = GameAccess(defaults: defaults, keychainService: service)
+        XCTAssertEqual(offline.archive.firstTrialStart, transaction.originalPurchaseDate)
+        XCTAssertFalse(offline.authorizeHosting())
+    }
+
     func testActualTrialPurchaseRestoreAndExpiryDoNotRestartTheClock() async throws {
         let access = manager()
         await access.start()
@@ -382,7 +446,11 @@ final class PurchaseTests: XCTestCase {
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
         await access.purchase(id)
         XCTAssertTrue(access.pending.contains(id), "Cancelling a retry leaves the original request pending.")
-        XCTAssertEqual(access.message, .pendingApproval)
+        XCTAssertEqual(access.message, .approvalStatusUnknown)
+        await access.complete(.userCancelled, productID: GameAccess.trialID)
+        XCTAssertNil(access.message, "The other product's approval history should not appear for a cancelled trial.")
+        await access.complete(.userCancelled, productID: id)
+        XCTAssertEqual(access.message, .approvalStatusUnknown)
 
         try await session.setSimulatedError(.purchase(.purchaseNotAllowed), forAPI: .purchase)
         await access.purchase(id)

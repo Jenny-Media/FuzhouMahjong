@@ -9956,6 +9956,62 @@
         }
       }
     },
+    "暂时无法确认上次请求的审批状态。你可以再试一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t confirm whether your earlier request was approved. You can try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido confirmar si se aprobó tu solicitud anterior. Puedes volver a intentarlo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法确认上次请求的审批状态。你可以再试一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫時無法確認上次的購買要求是否已獲批准。你可以再試一次。"
+          }
+        }
+      }
+    },
+    "暂时无法确认这个账号是否用过免费体验。请点「恢复购买」再试一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t confirm whether this account has used its free trial. Tap Restore Purchases to check again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo comprobar si esta cuenta ya usó la prueba gratuita. Toca «Restaurar compras» para volver a intentarlo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法确认这个账号是否用过免费体验。请点「恢复购买」再试一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫時無法確認這個帳號是否用過免費體驗。請點一下「回復購買」再試一次。"
+          }
+        }
+      }
+    },
     "暂时无法确认这笔购买。请重试或点「恢复购买」。": {
       "localizations": {
         "en": {

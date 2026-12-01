@@ -33,7 +33,7 @@ struct NearbyView: View {
     var body: some View {
         Group {
             if let table = session.table {
-                MatchView(session: session, incomingRoomInvitation: session.roomSwitch?.to)
+                MatchView(session: session, incomingRoomInvitationID: session.roomSwitch?.id)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Menu {
@@ -159,8 +159,8 @@ struct NearbyView: View {
         .onChange(of: session.players) {
             if let replacement, !session.players.contains(replacement.player) { self.replacement = nil }
         }
-        .onChange(of: session.roomSwitch) { _, offer in
-            guard offer != nil else { return }
+        .onChange(of: session.roomSwitch?.id) { _, deliveryID in
+            guard deliveryID != nil else { return }
             showsInvite = false
             showsScanner = false
             showsNicknameEditor = false
@@ -427,7 +427,7 @@ struct NearbyView: View {
                     .accessibilityIdentifier("room-ruleset")
                 RulesetDetailsButton(ruleset: update.ruleset, houseRules: update.houseRules,
                                      resetsStreakOnPassingDraw: update.resetsStreakOnPassingDraw)
-                    .id(session.roomSwitch?.to)
+                    .id(session.roomSwitch?.id)
                 Label("结算后公开四家手牌 · \(handReviewStatus)",
                       systemImage: "rectangle.on.rectangle")
                     .font(.subheadline)

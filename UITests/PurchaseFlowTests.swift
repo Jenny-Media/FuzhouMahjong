@@ -204,13 +204,21 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(stay.waitForExistence(timeout: 5))
         XCTAssertTrue(stay.isHittable)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "对所有人关闭")).firstMatch.exists)
+        app.buttons["selected-ruleset-details"].tap()
+        let rulesTitle = app.staticTexts["ruleset-details-title"]
+        XCTAssertTrue(rulesTitle.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(rulesTitle.waitForNonExistence(timeout: 5), "Reopening an unanswered invite should dismiss rule details")
+        XCTAssertTrue(stay.isHittable)
+        app.buttons["分享邀请"].tap()
+        let shareTitle = app.navigationBars["邀请牌友"]
+        XCTAssertTrue(shareTitle.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(shareTitle.waitForNonExistence(timeout: 5), "Reopening an unanswered invite should dismiss sharing")
+        XCTAssertTrue(stay.isHittable)
         stay.tap()
         XCTAssertTrue(app.buttons["host-start"].exists)
-        app.buttons["selected-ruleset-details"].tap()
-        XCTAssertTrue(app.staticTexts["ruleset-details-title"].waitForExistence(timeout: 5))
         XCUIDevice.shared.system.open(invitation)
-        XCTAssertTrue(stay.waitForExistence(timeout: 5))
-        XCTAssertTrue(stay.isHittable)
         let switchTables = app.buttons["invite-switch"]
         XCTAssertTrue(switchTables.waitForExistence(timeout: 5))
         switchTables.tap()
@@ -275,7 +283,13 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(buy.label.contains("Try Again"))
         reveal(buy, in: app)
         buy.tap()
-        let request = try XCTUnwrap(store.allTransactions().first { $0.pendingAskToBuyConfirmation })
+        let pendingLifetimeRequest = { @Sendable in
+            store.allTransactions().first { $0.productIdentifier == "media.jenny.FuzhouMahjong.lifetime" && $0.pendingAskToBuyConfirmation }
+        }
+        let recorded = NSPredicate { _, _ in pendingLifetimeRequest() != nil }
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: recorded, evaluatedWith: nil)], timeout: 10),
+                       .completed, "StoreKit did not record a pending lifetime purchase.")
+        let request = try XCTUnwrap(pendingLifetimeRequest())
         XCTAssertFalse(app.descendants(matching: .any)["lifetime-owned"].exists)
         try store.approveAskToBuyTransaction(identifier: request.identifier)
         XCTAssertTrue(app.descendants(matching: .any)["lifetime-owned"].waitForExistence(timeout: 8))

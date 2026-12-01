@@ -139,7 +139,7 @@ private struct HomeView: View {
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
-                case .solo: MatchView(session: session, incomingRoomInvitation: nearby.roomSwitch?.to)
+                case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby: NearbyView(session: nearby)
                 case .rules: RuleGuide(ruleset: ruleset, houseRules: selectedHouseRules)
                 }

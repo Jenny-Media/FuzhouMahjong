@@ -22,7 +22,7 @@ struct FlowerHighlights {
 
 struct MatchView<Session: MatchSession>: View {
     let session: Session
-    var incomingRoomInvitation: UUID? = nil
+    var incomingRoomInvitationID: UUID? = nil
     @Environment(GameAccess.self) private var access
     @State private var purchaseReason: AccessReason?
     @State private var tablePurchaseReason: AccessReason?
@@ -274,8 +274,8 @@ struct MatchView<Session: MatchSession>: View {
                 self.selectedID = nil
             }
         }
-        .onChange(of: incomingRoomInvitation) { _, destination in
-            guard destination != nil else { return }
+        .onChange(of: incomingRoomInvitationID) { _, deliveryID in
+            guard deliveryID != nil else { return }
             showsScorecard = false
             showsHistory = false
             showsSettings = false

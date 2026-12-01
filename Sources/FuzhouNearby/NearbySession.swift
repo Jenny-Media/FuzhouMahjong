@@ -19,7 +19,8 @@ public final class NearbySession: MatchSession {
     public enum Recovery: Equatable, Sendable { case reconnecting, unavailable }
     public enum InviteSearch: Equatable, Sendable { case searching, unavailable, confirmSwitch }
 
-    public struct RoomSwitch: Equatable, Sendable {
+    public struct RoomSwitch: Identifiable, Equatable, Sendable {
+        public let id: UUID
         public let from: UUID
         public let to: UUID
     }
@@ -51,6 +52,7 @@ public final class NearbySession: MatchSession {
     }
 
     private struct PendingInvite {
+        let id = UUID()
         let roomID: UUID
         let name: @MainActor () -> String
         var previousRoomID: UUID? = nil
@@ -260,7 +262,7 @@ public final class NearbySession: MatchSession {
     public private(set) var inviteSearch: InviteSearch?
     public var roomSwitch: RoomSwitch? {
         guard inviteSearch == .confirmSwitch, let pendingInvite, let from = pendingInvite.previousRoomID else { return nil }
-        return RoomSwitch(from: from, to: pendingInvite.roomID)
+        return RoomSwitch(id: pendingInvite.id, from: from, to: pendingInvite.roomID)
     }
     public var rackOrder: [Tile.ID]?
 
@@ -394,7 +396,11 @@ public final class NearbySession: MatchSession {
 
     /// An explicit lobby action takes priority until an automatic return is acknowledged.
     public func beginLobbyChoice() {
-        if automaticallyReturning && target != nil { resetRoom() }
+        if automaticallyReturning, let target {
+            // The host can have resumed this seat before its first reply reaches us.
+            unconfirmedRoomID = target.id
+            resetRoom()
+        }
         automaticallyReturning = false
         cancelInviteSearch()
     }
@@ -473,12 +479,15 @@ public final class NearbySession: MatchSession {
 
     public func respond(to offer: RoomSwitch, switchTables: Bool) {
         guard roomSwitch == offer, let invite = pendingInvite else { return }
+        // Keep the current table and offer until we can read the destination's seat history.
+        if switchTables, needsSeatRead, !readSeats() { return }
+        if !isInRoom, seat(in: offer.from) != nil { unconfirmedRoomID = offer.from }
         cancelInviteSearch()
-        if switchTables && isInRoom {
+        guard switchTables else { return }
+        if isInRoom {
             inviteAfterLeaving = invite
             leave()
-        } else if switchTables {
-            if seat(in: offer.from) != nil { unconfirmedRoomID = offer.from }
+        } else {
             findRoom(invite)
         }
     }
@@ -509,7 +518,7 @@ public final class NearbySession: MatchSession {
         inviteDeadline?.cancel()
         inviteDeadline = nil
         pendingInvite = nil
-        if inviteSearch != nil, !isInRoom { notice = nil }
+        if notice == .searchingForInvite || notice == .invitedRoomUnavailable { notice = nil }
         inviteSearch = nil
     }
 

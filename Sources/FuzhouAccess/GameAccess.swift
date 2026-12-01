@@ -7,10 +7,11 @@ import StoreKit
 @MainActor
 @Observable
 public final class GameAccess {
+    public enum TrialEligibility: Equatable, Sendable { case checking, eligible, used, unverified }
     public enum Message: Equatable, Sendable {
-        case trialUnavailable, lifetimePriceUnavailable, catalogUnavailable, trialAlreadyUsed
+        case trialUnavailable, lifetimePriceUnavailable, catalogUnavailable, trialAlreadyUsed, trialHistoryUnverified
         case lifetimePriceRequired, purchaseNotAllowed, productUnavailable, storefrontUnavailable
-        case purchaseIncomplete, pendingApproval, unverified, updated, revoked
+        case purchaseIncomplete, pendingApproval, approvalStatusUnknown, unverified, updated, revoked
         case lifetimeRestored, trialRestored, nothingToRestore, restoreFailed
     }
 
@@ -19,6 +20,7 @@ public final class GameAccess {
     public static let archiveKey = "play-access.archive.v1"
     private static let clockKey = "play-access.last-seen.v1"
     public private(set) var license: LicenseState
+    public private(set) var trialEligibility: TrialEligibility = .checking
     public private(set) var archive: PlayArchive
     public private(set) var clock: Date
     public private(set) var products: [String: Product] = [:]
@@ -157,23 +159,51 @@ public final class GameAccess {
     public func refreshEntitlements() async {
         let revision = entitlementRevision
         var refreshed = LicenseState()
-        var trial: Transaction?
+        var trial: VerificationResult<Transaction>?
+        var unverifiedCurrentTrial: VerificationResult<Transaction>?
         for await result in Transaction.currentEntitlements {
+            if case .unverified(let candidate, _) = result, candidate.productID == Self.trialID {
+                // An untrusted result can prevent a new offer, but can never unlock the trial.
+                unverifiedCurrentTrial = result
+            }
             guard case .verified(let transaction) = result, transaction.revocationDate == nil,
                   transaction.productType == .nonConsumable else { continue }
             if transaction.productID == Self.lifetimeID { refreshed.lifetime = true }
             if transaction.productID == Self.trialID {
                 refreshed.trialStart = transaction.originalPurchaseDate
-                trial = transaction
+                trial = result
             }
         }
-        if trial == nil, let result = await Transaction.latest(for: Self.trialID),
-           case .verified(let latest) = result { trial = latest }
+        if trial == nil { trial = await Transaction.latest(for: Self.trialID) ?? unverifiedCurrentTrial }
         // A purchase/update that arrived during enumeration is newer than this snapshot.
         guard entitlementRevision == revision else { await refreshEntitlements(); return }
+        applyEntitlements(refreshed, trialHistory: trial)
+    }
+
+    func applyEntitlements(_ current: LicenseState, trialHistory: VerificationResult<Transaction>?) {
         entitlementRevision += 1
-        let trialChanged = archive.selectTrial(trial.map { ($0.originalID, $0.originalPurchaseDate) })
-        if refreshed.trialStart != nil { refreshed.trialStart = archive.firstTrialStart }
+        var refreshed = current
+        let trialChanged: Bool
+        switch trialHistory {
+        case .verified(let transaction):
+            trialChanged = archive.selectTrial((transaction.originalID, transaction.originalPurchaseDate))
+            if refreshed.trialStart != nil { refreshed.trialStart = archive.firstTrialStart }
+            trialEligibility = .used
+        case .unverified:
+            refreshed.trialStart = nil
+            // After a reinstall the keychain can be the only remaining verified trial history.
+            if archive.firstTrialStart == nil, let cachedStart = license.trialStart {
+                archive.recordTrialStart(cachedStart)
+                trialChanged = true
+            } else {
+                trialChanged = false
+            }
+            trialEligibility = .unverified
+        case nil:
+            trialChanged = archive.selectTrial(nil)
+            trialEligibility = .eligible
+        }
+        if trialEligibility != .unverified, message == .trialHistoryUnverified { message = nil }
         license = refreshed
         for id in pending where hasVerifiedPurchase(id) {
             pending.remove(id)
@@ -196,7 +226,7 @@ public final class GameAccess {
             }
             switch (trialProduct != nil, lifetimeProduct != nil) {
             case (true, true): catalogMessage = nil
-            case (false, true): catalogMessage = hasUsedTrial ? nil : .trialUnavailable
+            case (false, true): catalogMessage = .trialUnavailable
             case (_, false): catalogMessage = .lifetimePriceUnavailable
             }
             if products.count < 2 {
@@ -212,14 +242,19 @@ public final class GameAccess {
     }
     public func purchase(_ productID: String) async {
         guard !busy, !loadingProducts, [Self.trialID, Self.lifetimeID].contains(productID) else { return }
-        if productID == Self.trialID, hasUsedTrial {
-            message = .trialAlreadyUsed
-            return
-        }
         busy = true
         message = nil
         defer { busy = false }
-        if products[productID] == nil { await loadProducts() }
+        if productID == Self.trialID {
+            if trialEligibility == .checking { await refreshEntitlements() }
+            if trialEligibility == .eligible, trialProduct == nil { await loadProducts() }
+            guard trialEligibility == .eligible else {
+                message = trialEligibility == .used ? .trialAlreadyUsed : .trialHistoryUnverified
+                return
+            }
+        } else if lifetimeProduct == nil {
+            await loadProducts()
+        }
         guard let product = products[productID] else { return }
         if productID == Self.trialID, lifetimeProduct == nil {
             message = .lifetimePriceRequired
@@ -227,7 +262,7 @@ public final class GameAccess {
         }
         do { await complete(try await product.purchase(), productID: productID) }
         catch where hasVerifiedPurchase(productID) { return }
-        catch StoreKitError.userCancelled { message = pending.isEmpty ? nil : .pendingApproval }
+        catch StoreKitError.userCancelled { await complete(.userCancelled, productID: productID) }
         catch Product.PurchaseError.purchaseNotAllowed {
             message = .purchaseNotAllowed
         } catch Product.PurchaseError.productUnavailable {
@@ -253,19 +288,31 @@ public final class GameAccess {
         switch result {
         case .success(let verification):
             if case .unverified = verification, hasVerifiedPurchase(productID) { return }
-            await accept(verification)
+            await accept(verification, purchasedProductID: productID)
         // The listener can deliver a verified approval before an in-flight retry returns.
         case _ where hasVerifiedPurchase(productID): return
-        case .userCancelled: message = pending.isEmpty ? nil : .pendingApproval
+        case .userCancelled:
+            if let productID, pending.contains(productID) {
+                message = .approvalStatusUnknown
+            } else {
+                message = nil
+            }
         case .pending:
             if let productID { pending.insert(productID) }
             message = .pendingApproval
         @unknown default: message = .purchaseIncomplete
         }
     }
-    private func accept(_ result: VerificationResult<Transaction>) async {
+    private func accept(_ result: VerificationResult<Transaction>, purchasedProductID: String? = nil) async {
         guard case .verified(let transaction) = result else {
             message = .unverified
+            if case .unverified(let candidate, _) = result, (purchasedProductID ?? candidate.productID) == Self.trialID {
+                entitlementRevision += 1
+                if trialEligibility != .used {
+                    trialEligibility = .unverified
+                    message = .trialHistoryUnverified
+                }
+            }
             return
         }
         guard [Self.trialID, Self.lifetimeID].contains(transaction.productID),
@@ -276,6 +323,7 @@ public final class GameAccess {
         if transaction.productID == Self.lifetimeID { license.lifetime = transaction.revocationDate == nil }
         else {
             trialChanged = archive.selectTrial((transaction.originalID, transaction.originalPurchaseDate))
+            trialEligibility = .used
             license.trialStart = transaction.revocationDate == nil ? archive.firstTrialStart : nil
         }
         offlineCacheAvailable = vault?.write(license) ?? true
@@ -294,7 +342,7 @@ public final class GameAccess {
             switch tier {
             case .lifetime: message = .lifetimeRestored
             case .trial: message = .trialRestored
-            case .free: message = .nothingToRestore
+            case .free: message = trialEligibility == .unverified ? .trialHistoryUnverified : .nothingToRestore
             }
         } catch { message = .restoreFailed }
     }

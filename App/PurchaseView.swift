@@ -18,7 +18,7 @@ extension GameAccess {
         switch tier {
         case .lifetime: localizedString("已解锁完整版")
         case .trial: localizedString("14 天免费体验中")
-        case .free: hasUsedTrial ? localizedString("免费体验已结束") : localizedString("免费版")
+        case .free: trialEligibility == .used ? localizedString("免费体验已结束") : localizedString("免费版")
         }
     }
     var soloAllowanceText: String {
@@ -41,12 +41,14 @@ private extension GameAccess.Message {
         case .lifetimePriceUnavailable: localizedString("暂时无法获取完整版价格。请检查 App Store 账号和地区，再试一次。")
         case .catalogUnavailable: localizedString("暂时无法获取购买信息。请检查网络后重试。")
         case .trialAlreadyUsed: localizedString("你已经开启过 14 天免费体验。恢复购买不会重新开始计时。")
+        case .trialHistoryUnverified: localizedString("暂时无法确认这个账号是否用过免费体验。请点「恢复购买」再试一次。")
         case .lifetimePriceRequired: localizedString("请先联网获取完整版价格，再确认开始免费体验。")
         case .purchaseNotAllowed: localizedString("这台设备或账号暂时无法进行 App 内购买。请检查设备上的购买限制。")
         case .productUnavailable: localizedString("App Store 暂时无法提供此项目。请重新获取购买信息。")
         case .storefrontUnavailable: localizedString("你所在的 App Store 地区暂不提供此项目。请检查账号地区。")
         case .purchaseIncomplete: localizedString("购买未完成。请稍后再试。")
         case .pendingApproval: localizedString("正在等待购买批准。批准后会自动解锁。")
+        case .approvalStatusUnknown: localizedString("暂时无法确认上次请求的审批状态。你可以再试一次。")
         case .unverified: localizedString("暂时无法确认这笔购买。请重试或点「恢复购买」。")
         case .updated: localizedString("购买记录已更新。")
         case .revoked: localizedString("购买已退款或撤销。你可以打完当前这一局。")
@@ -73,7 +75,8 @@ struct PurchaseView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private var catalogIncomplete: Bool {
-        access.tier != .lifetime && (access.lifetimeProduct == nil || (!access.hasUsedTrial && access.trialProduct == nil))
+        guard access.tier != .lifetime else { return false }
+        return access.lifetimeProduct == nil || (access.trialEligibility == .eligible && access.trialProduct == nil)
     }
 
     var body: some View {
@@ -105,7 +108,7 @@ struct PurchaseView: View {
                         .font(.headline).foregroundStyle(TeaTheme.gain)
                         .accessibilityIdentifier("lifetime-owned")
                 } else {
-                    if !access.hasUsedTrial {
+                    if access.trialEligibility == .eligible {
                         VStack(alignment: .leading, spacing: 10) {
                             Button {
                                 Task { await access.purchase(GameAccess.trialID) }
@@ -117,6 +120,10 @@ struct PurchaseView: View {
                             .accessibilityIdentifier("trial-start")
                             Text(trialTerms).font(.footnote).foregroundStyle(TeaTheme.muted)
                         }
+                    } else if access.trialEligibility == .unverified {
+                        Text(GameAccess.Message.trialHistoryUnverified.localizedText)
+                            .font(.subheadline).foregroundStyle(TeaTheme.muted)
+                            .accessibilityIdentifier("trial-history-status")
                     }
                     VStack(alignment: .leading, spacing: 10) {
                         Button {
@@ -140,7 +147,7 @@ struct PurchaseView: View {
                 if access.busy || access.loadingProducts {
                     ProgressView(access.busy ? localizedString("正在处理…") : localizedString("正在获取 App Store 价格…"))
                 }
-                if let message = access.message {
+                if let message = access.message, message != .trialHistoryUnverified {
                     Text(message.localizedText).font(.subheadline).foregroundStyle(TeaTheme.muted)
                         .accessibilityIdentifier("purchase-message")
                 }
