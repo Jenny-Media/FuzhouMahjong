@@ -40,7 +40,7 @@ For a cruise test, install the app on each iPhone before departure. Enable Airpl
 
 ## Localization glossary
 
-The app uses Simplified Chinese as its development language and also supports Traditional Chinese, English, and Spanish. The first launch offers all four choices and the device language. The globe on Home and the Language row in Settings reopen the chooser. See the [localization release materials](AppStore/Localization/README.md) for storefront copy, screenshot slots, and review steps.
+The app uses Simplified Chinese as its development language and also supports Traditional Chinese, English, and Spanish. The first launch offers all four choices and the device language. When setup continues in English or Spanish, players can compare Classic and Numbers & Symbols using the same eight of characters and west wind. In every language, Settings → Appearance → Tile Face offers all four styles. The globe on Home and the Language row in Settings reopen the language chooser. See the [localization release materials](AppStore/Localization/README.md) for storefront copy, screenshot slots, and review steps.
 
 Use the short calls in table controls and the definitions in the rule guide, gesture practice, and accessibility descriptions. A **hand** (*mano*, 局) runs from the deal to a win or draw. A **match** (*partida*, 场／場) can contain several hands. In Spanish, use *Ganar con la ficha de oro* for the action and *Victoria con la ficha de oro* for the result.
 

@@ -71,6 +71,8 @@ enum TileMaterialStyle: String, CaseIterable {
 enum TileFaceStyle: String, CaseIterable {
     case photoMatched, minimal, traditional, numbersAndSymbols
 
+    static let storageKey = "table.tileFaceStyle"
+
     var title: LocalizedStringKey {
         switch self {
         case .photoMatched: "实物经典"

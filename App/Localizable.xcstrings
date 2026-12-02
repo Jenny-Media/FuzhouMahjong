@@ -2496,6 +2496,35 @@
         }
       }
     },
+    "两种牌面展示的都是八万和西风。": {
+      "comment": "Introduces the two sample tiles shown in each style.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both styles show the eight of characters and the west wind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambos diseños muestran el ocho de caracteres y el viento del oeste."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两种牌面展示的都是八万和西风。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兩款牌面都以八萬和西風為例。"
+          }
+        }
+      }
+    },
     "中": {
       "localizations": {
         "en": {
@@ -5452,6 +5481,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "可用於搶金"
+          }
+        }
+      }
+    },
+    "可随时在设置的「外观」中更换牌面。": {
+      "comment": "Tells players where to change this choice later.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can change tile faces anytime under Appearance in Settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes cambiar el diseño cuando quieras en la sección Apariencia de Ajustes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可随时在设置的「外观」中更换牌面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨時都能到「設定」的「外觀」更換牌面。"
           }
         }
       }
@@ -13452,6 +13510,64 @@
         }
       }
     },
+    "用数字 8 表示八万，用向西的指针表示西风。": {
+      "comment": "VoiceOver description of the two Numbers & Symbols preview tiles.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The eight of characters shows an 8. A compass needle points west on the wind tile."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ocho de caracteres lleva un 8 y una brújula marca el oeste en la ficha de viento."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用数字 8 表示八万，用向西的指针表示西风。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "八萬以數字 8 表示，西風則以指向西方的羅盤指針表示。"
+          }
+        }
+      }
+    },
+    "用汉字表示八万和西风。": {
+      "comment": "VoiceOver description of the two Classic preview tiles.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The eight of characters and the west wind are written in Chinese."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ocho de caracteres y el viento del oeste se representan con caracteres chinos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用汉字表示八万和西风。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "八萬和西風都以漢字表示。"
+          }
+        }
+      }
+    },
     "用这张牌胡牌，%@": {
       "localizations": {
         "en": {
@@ -18401,6 +18517,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elegir grupo"
+          }
+        }
+      }
+    },
+    "选择牌面": {
+      "comment": "First-launch heading above two tile face previews.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a tile face"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige el diseño de las fichas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择牌面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇牌面"
           }
         }
       }

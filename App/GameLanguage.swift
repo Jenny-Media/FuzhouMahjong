@@ -1,4 +1,5 @@
 import Foundation
+import FuzhouCore
 import Observation
 import SwiftUI
 
@@ -83,10 +84,14 @@ struct LanguageChooser: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @ScaledMetric(relativeTo: .subheadline) private var welcomeHeight: CGFloat = 22
+    @AppStorage(TileFaceStyle.storageKey) private var savedFace = TileFaceStyle.photoMatched
     @State private var draft: GameLanguage?
     @State private var welcomeLanguage: GameLanguage?
+    @State private var choosingFace = false
+    @State private var draftFace: TileFaceStyle?
 
     private var selection: GameLanguage { draft ?? language.selection ?? .device }
+    private var resolvedLanguage: GameLanguage { selection == .device ? language.deviceLanguage : selection }
     private var rotatesWelcome: Bool { isOnboarding && draft == nil && !reduceMotion && phase == .active }
     private var previewLocale: Locale { draft.map { language.locale(for: $0, basedOn: .current) } ?? locale }
     private var welcomeLocale: Locale {
@@ -95,6 +100,24 @@ struct LanguageChooser: View {
     }
 
     var body: some View {
+        Group {
+            if choosingFace {
+                OnboardingTileFaceChoice(selection: draftFace ?? savedFace, choose: { draftFace = $0 },
+                                         back: { choosingFace = false }, finish: {
+                    if let draftFace { savedFace = draftFace }
+                    language.select(selection)
+                })
+                .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
+            } else {
+                languagePage
+            }
+        }
+        .modifier(HingeSafeContent())
+        .foregroundStyle(TeaTheme.ink)
+        .teaBackdrop()
+    }
+
+    private var languagePage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -153,8 +176,12 @@ struct LanguageChooser: View {
                     .accessibilityIdentifier("language-cancel")
                 }
                 Button {
-                    language.select(selection)
-                    if !isOnboarding { dismiss() }
+                    if isOnboarding && (resolvedLanguage == .english || resolvedLanguage == .spanish) {
+                        choosingFace = true
+                    } else {
+                        language.select(selection)
+                        if !isOnboarding { dismiss() }
+                    }
                 } label: {
                     Text(isOnboarding ? "继续" : "保存").frame(maxWidth: .infinity)
                 }
@@ -167,9 +194,6 @@ struct LanguageChooser: View {
             .frame(maxWidth: .infinity)
             .teaFooter()
         }
-        .modifier(HingeSafeContent())
-        .foregroundStyle(TeaTheme.ink)
-        .teaBackdrop()
         .task(id: rotatesWelcome) {
             guard rotatesWelcome else { return }
             let languages = GameLanguage.allCases.filter { $0 != .device }
@@ -210,5 +234,98 @@ struct LanguageChooser: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("language-option-\(option.rawValue)")
+    }
+}
+
+private struct OnboardingTileFaceChoice: View {
+    let selection: TileFaceStyle
+    let choose: (TileFaceStyle) -> Void
+    let back: () -> Void
+    let finish: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var textSize
+    @AppStorage("table.tileStyle") private var material = TileMaterialStyle.automatic.rawValue
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("选择牌面")
+                    .font(TeaTheme.display)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("onboarding-tile-title")
+                Text("两种牌面展示的都是八万和西风。")
+                    .foregroundStyle(TeaTheme.muted)
+                let layout = textSize >= .xxLarge
+                    ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                layout {
+                    faceCard(.photoMatched, description: "用汉字表示八万和西风。")
+                    faceCard(.numbersAndSymbols, description: "用数字 8 表示八万，用向西的指针表示西风。")
+                }
+                .environment(\.tileMaterial, TileMaterialStyle(storedValue: material).resolved(for: scheme))
+                Text("可随时在设置的「外观」中更换牌面。")
+                    .font(.footnote)
+                    .foregroundStyle(TeaTheme.muted)
+            }
+            .frame(maxWidth: 460, alignment: .leading)
+            .padding(TeaTheme.gutter)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 10) {
+                Button(action: back) {
+                    if textSize.isAccessibilitySize {
+                        Image(systemName: "chevron.backward")
+                    } else {
+                        Text("上一步")
+                    }
+                }
+                .buttonStyle(TeaButtonStyle(prominent: false))
+                .accessibilityLabel("上一步")
+                .accessibilityIdentifier("onboarding-tile-back")
+                Button(action: finish) { Text("继续").frame(maxWidth: .infinity) }
+                    .buttonStyle(TeaButtonStyle())
+                    .accessibilityIdentifier("onboarding-tile-confirm")
+            }
+            .frame(maxWidth: 460)
+            .padding(.horizontal, TeaTheme.gutter)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .teaFooter()
+        }
+    }
+
+    private func faceCard(_ face: TileFaceStyle, description: LocalizedStringKey) -> some View {
+        let selected = selection == face
+        return Button { choose(face) } label: {
+            VStack(spacing: 12) {
+                HStack(spacing: 6) {
+                    TileFace(kind: TileKind(.characters, 8))
+                    TileFace(kind: TileKind(.wind, 3))
+                }
+                .aspectRatio(106 / (50 / TileFace.artworkAspectRatio), contentMode: .fit)
+                .frame(maxWidth: 106)
+                .environment(\.tileFaceStyle, face)
+                .environment(\.showsTileLabels, false)
+                .accessibilityHidden(true)
+                HStack(spacing: 6) {
+                    Text(face.title)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(selected ? TeaTheme.brass : TeaTheme.muted)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .teaPanel(emphasized: selected)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(face.title))
+        .accessibilityValue(Text(description))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("onboarding-tile-\(face.rawValue)")
     }
 }
