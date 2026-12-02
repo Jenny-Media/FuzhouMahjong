@@ -592,6 +592,80 @@ final class TableFlowTests: XCTestCase {
         capture("tile-labels-settings-es")
     }
 
+    func testNumbersAndSymbolsPickerAndLiveRack() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let fixture = try match(seed: 1, after: 1)
+        let state = fixture.table(for: .south)
+        let gold = try XCTUnwrap(state.hand.first(where: state.isGold))
+        let app = XCUIApplication()
+        let base = try savedMatchArguments(fixture)
+        app.launchArguments = base + ["-app.language", "en", "-table.tileStyle", "porcelain"]
+        app.launchForTesting()
+
+        func openSettings(_ title: String) {
+            app.buttons["home-more"].tap()
+            app.buttons[title].tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+        }
+
+        func scrollTo(_ target: XCUIElement, upward: Bool = true) {
+            let list = app.collectionViews.firstMatch
+            for _ in 0..<5 where !target.exists || !target.isHittable {
+                if upward { list.swipeUp() } else { list.swipeDown() }
+            }
+            XCTAssertTrue(target.isHittable, target.debugDescription)
+        }
+
+        let face = element("tile-face-style-picker", in: app)
+        func chooseFace(_ name: String, upward: Bool = true) {
+            scrollTo(face, upward: upward)
+            if face.value as? String != name {
+                face.tap()
+                app.buttons[name].tap()
+            }
+            XCTAssertEqual(face.value as? String, name)
+        }
+
+        func playAndCapture(_ name: String) {
+            app.buttons["practice-entry"].tap()
+            let tile = app.buttons["tile-\(gold.id)"]
+            XCTAssertTrue(tile.waitForExistence(timeout: 5))
+            tile.tap()
+            XCTAssertTrue(tile.isSelected)
+            capture(name)
+        }
+
+        openSettings("Settings")
+        chooseFace("Classic")
+        let labels = app.segmentedControls.firstMatch
+        scrollTo(labels.buttons["Off"])
+        labels.buttons["Off"].tap()
+        chooseFace("Numbers & Symbols", upward: false)
+        scrollTo(element("tile-labels-built-in", in: app))
+        XCTAssertFalse(app.buttons["Off"].exists)
+        capture("numbers-symbols-picker-en")
+        app.buttons["Done"].tap()
+        playAndCapture("numbers-symbols-porcelain-en")
+
+        app.terminate()
+        app.launchArguments = base + ["-app.language", "es", "-table.tileStyle", "blackLacquer"]
+        app.launchForTesting()
+        openSettings("Ajustes")
+        scrollTo(face)
+        XCTAssertEqual(face.value as? String, "Números y símbolos")
+        app.buttons["Listo"].tap()
+        playAndCapture("numbers-symbols-lacquer-es")
+
+        app.terminate()
+        app.launchForTesting()
+        openSettings("Ajustes")
+        chooseFace("Clásico")
+        scrollTo(labels.buttons["Ocultar"])
+        XCTAssertTrue(labels.buttons["Ocultar"].isSelected)
+        labels.buttons["Automático"].tap()
+    }
+
     func testAppearanceRowsSupportSingleAndMultiChoiceSwipes() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -611,7 +685,7 @@ final class TableFlowTests: XCTestCase {
                                                 "紫檀 · 烟灰绒", "古铜 · 马鞍革"]),
             (id: "tile-material-picker", options: ["自动", "暖白", "白釉瓷", "牙白 · 紫檀拼", "紫檀", "青白玉",
                                                   "奶油电木", "冰蓝琉璃", "竹背瓷面", "缎面黑漆"]),
-            (id: "tile-face-style-picker", options: ["实物经典", "极简", "传统雕花"]),
+            (id: "tile-face-style-picker", options: ["实物经典", "极简", "传统雕花", "数字与图案"]),
         ]
         for (id, options) in pickers {
             let picker = element(id, in: app)

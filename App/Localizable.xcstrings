@@ -9256,6 +9256,34 @@
         }
       }
     },
+    "数字与图案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbers & Symbols"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Números y símbolos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数字与图案"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "數字與圖案"
+          }
+        }
+      }
+    },
     "整局的胡牌和流局机会还会随各家的打法变化。": {
       "localizations": {
         "en": {
@@ -18093,6 +18121,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "這張牌桌沿用開局時的規則。莊家胡牌後繼續坐莊，流局後由下家坐莊。兩種情況都會把連莊次數加一。"
+          }
+        }
+      }
+    },
+    "这款牌面自带数字和图案标记。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbers and symbols are built into this tile face."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este diseño ya lleva los números y símbolos en la propia ficha."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这款牌面自带数字和图案标记。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這款牌面本身就有數字和圖案標記。"
           }
         }
       }

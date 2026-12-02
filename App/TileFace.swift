@@ -69,21 +69,23 @@ enum TileMaterialStyle: String, CaseIterable {
 }
 
 enum TileFaceStyle: String, CaseIterable {
-    case photoMatched, minimal, traditional
+    case photoMatched, minimal, traditional, numbersAndSymbols
 
     var title: LocalizedStringKey {
         switch self {
         case .photoMatched: "实物经典"
         case .minimal: "极简"
         case .traditional: "传统雕花"
+        case .numbersAndSymbols: "数字与图案"
         }
     }
 
-    fileprivate var markingsArtwork: String {
+    fileprivate func markingsArtwork(lightInk: Bool) -> String {
         switch self {
         case .photoMatched: "PhotoMatchedMarkings"
         case .minimal: "MinimalMarkings"
         case .traditional: "TraditionalMarkings"
+        case .numbersAndSymbols: lightInk ? "NumbersSymbolsLightInkMarkings" : "NumbersSymbolsMarkings"
         }
     }
 }
@@ -132,67 +134,100 @@ struct TileFace: View {
         GeometryReader { geometry in
             let width = min(geometry.size.width, geometry.size.height * Self.artworkAspectRatio)
             let height = width / Self.artworkAspectRatio
-            let shape = RoundedRectangle(cornerRadius: width * 0.13)
-            let label = showsTileLabels && width >= Self.minimumLabelWidth ? kind.faceLabel : nil
-            let showsDiamond = showsTileLabels && gold && showsGoldBadge && width >= 20
-            let labelSize = min(12, max(7, width * 0.29))
-            let labelHeight = width < 20 ? 7 : ceil(labelSize * 1.12)
-            let labelMargin = min(3, max(0.75, width * 0.055))
-            // Keep the nested gold and selection outlines within the unprinted margin.
-            let selectionWidth = min(tileMaterial == .classic ? 2 : 2.5, width * (gold ? 0.045 : 0.075))
-            let goldWidth = min(2, width * (selected ? 0.03 : 0.06))
-            let goldEdge = tileMaterial.usesLightInk ? TeaTheme.modernTileGoldBadge : TeaTheme.modernTileGoldEdge
-            let selectionEdge = switch tileMaterial {
-            case .classic: TeaTheme.color(0xF0D29A)
-            case .redwood: TeaTheme.color(0x94D5F2)
-            case .blackLacquer: TeaTheme.color(0x86CCD1)
-            default: TeaTheme.modernTileSelection
-            }
-            ZStack {
-                artwork(width: width)
-                if gold && tileMaterial == .classic {
-                    shape.fill(TeaTheme.goldShade.opacity(0.46)).blendMode(.multiply)
-                }
-            }
-            .frame(width: width, height: height)
-            .clipShape(shape)
-            .overlay {
-                if gold {
-                    let inset = selected ? selectionWidth : 0
-                    let goldShape = shape.inset(by: inset)
-                    let cornerSize = min(8, width * 0.19)
-                    goldShape.strokeBorder(goldEdge, lineWidth: goldWidth)
-                        .overlay(alignment: .topTrailing) {
-                            GoldTileCorner()
-                                .fill(goldEdge)
-                                .frame(width: cornerSize, height: cornerSize)
-                                .padding(inset)
-                                .flipsForRightToLeftLayoutDirection(true)
-                        }
-                        .clipShape(goldShape)
-                }
-                if selected {
-                    shape.strokeBorder(selectionEdge, lineWidth: selectionWidth)
-                }
-            }
-            .overlay(alignment: .topLeading) {
-                if label != nil || showsDiamond {
-                    labelRow(label, showsDiamond: showsDiamond, width: width, fontSize: labelSize,
-                             height: labelHeight)
-                        .padding(labelMargin)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if !showsTileLabels && gold && showsGoldBadge && width >= 26 {
-                    goldBadge(width: width)
+            Group {
+                if faceStyle == .numbersAndSymbols {
+                    numbersAndSymbolsFace(width: width, height: height)
+                } else {
+                    classicFace(width: width, height: height)
                 }
             }
             .shadow(color: .black.opacity(0.24), radius: selected ? 3 : 1, y: selected ? 3 : 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityLabel(kind.accessibilityName(isGold: gold))
+    }
+
+    private func numbersAndSymbolsFace(width: CGFloat, height: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: width * 0.13)
+        let lightInk = tileMaterial.usesLightInk
+        let selectionWidth = min(2.5, max(1, width * 0.038))
+        return artwork(width: width)
+            .frame(width: width, height: height)
+            .clipShape(shape)
+            .overlay {
+                if gold {
+                    Image(decorative: lightInk ? "NumbersSymbolsLightInkGold" : "NumbersSymbolsGold")
+                        .resizable()
+                        .allowsHitTesting(false)
+                }
+            }
+            .background {
+                if selected {
+                    // Put selection outside the face so the gold rim remains visible.
+                    shape.inset(by: -selectionWidth / 2)
+                        .stroke(TeaTheme.color(lightInk ? 0x85E4DE : 0x086266), lineWidth: selectionWidth)
+                }
+            }
+    }
+
+    private func classicFace(width: CGFloat, height: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: width * 0.13)
+        let label = showsTileLabels && width >= Self.minimumLabelWidth ? kind.faceLabel : nil
+        let showsDiamond = showsTileLabels && gold && showsGoldBadge && width >= 20
+        let labelSize = min(12, max(7, width * 0.29))
+        let labelHeight = width < 20 ? 7 : ceil(labelSize * 1.12)
+        let labelMargin = min(3, max(0.75, width * 0.055))
+        // Keep the nested gold and selection outlines within the unprinted margin.
+        let selectionWidth = min(tileMaterial == .classic ? 2 : 2.5, width * (gold ? 0.045 : 0.075))
+        let goldWidth = min(2, width * (selected ? 0.03 : 0.06))
+        let goldEdge = tileMaterial.usesLightInk ? TeaTheme.modernTileGoldBadge : TeaTheme.modernTileGoldEdge
+        let selectionEdge = switch tileMaterial {
+        case .classic: TeaTheme.color(0xF0D29A)
+        case .redwood: TeaTheme.color(0x94D5F2)
+        case .blackLacquer: TeaTheme.color(0x86CCD1)
+        default: TeaTheme.modernTileSelection
+        }
+        return ZStack {
+            artwork(width: width)
+            if gold && tileMaterial == .classic {
+                shape.fill(TeaTheme.goldShade.opacity(0.46)).blendMode(.multiply)
+            }
+        }
+        .frame(width: width, height: height)
+        .clipShape(shape)
+        .overlay {
+            if gold {
+                let inset = selected ? selectionWidth : 0
+                let goldShape = shape.inset(by: inset)
+                let cornerSize = min(8, width * 0.19)
+                goldShape.strokeBorder(goldEdge, lineWidth: goldWidth)
+                    .overlay(alignment: .topTrailing) {
+                        GoldTileCorner()
+                            .fill(goldEdge)
+                            .frame(width: cornerSize, height: cornerSize)
+                            .padding(inset)
+                            .flipsForRightToLeftLayoutDirection(true)
+                    }
+                    .clipShape(goldShape)
+            }
+            if selected {
+                shape.strokeBorder(selectionEdge, lineWidth: selectionWidth)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if label != nil || showsDiamond {
+                labelRow(label, showsDiamond: showsDiamond, width: width, fontSize: labelSize,
+                         height: labelHeight)
+                    .padding(labelMargin)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if !showsTileLabels && gold && showsGoldBadge && width >= 26 {
+                goldBadge(width: width)
+            }
+        }
     }
 
     private func labelRow(_ label: String?, showsDiamond: Bool, width: CGFloat, fontSize: CGFloat,
@@ -238,16 +273,18 @@ struct TileFace: View {
     }
 
     private func artwork(width: CGFloat) -> some View {
-        Image(decorative: tileMaterial.frontArtwork)
+        let compact = width <= (faceStyle == .numbersAndSymbols ? 30 : 18)
+        let lightInk = tileMaterial.usesLightInk
+        return Image(decorative: tileMaterial.frontArtwork)
             .resizable()
             .saturation(tileMaterial == .porcelain ? 0.28 : 1)
             .brightness(tileMaterial == .porcelain ? 0.05 : 0)
             .overlay {
-                if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: width <= 18) {
+                if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: compact, lightInk: lightInk) {
                     Image(uiImage: markings)
                         .resizable()
                         .aspectRatio(Self.artworkAspectRatio, contentMode: .fit)
-                        .brightness(tileMaterial.usesLightInk ? 0.52 : 0)
+                        .brightness(lightInk && faceStyle != .numbersAndSymbols ? 0.52 : 0)
                         .accessibilityHidden(true)
                 }
             }
@@ -269,12 +306,16 @@ private struct GoldTileCorner: Shape {
 enum TileMarkings {
     private static let cache = NSCache<NSString, UIImage>()
 
-    static func image(for kind: TileKind, style: TileFaceStyle, compact: Bool = false) -> UIImage? {
+    static func image(for kind: TileKind, style: TileFaceStyle, compact: Bool = false,
+                      lightInk: Bool = false) -> UIImage? {
         let atlas: (artwork: String, index: Int, columns: Int, rows: Int)
-        if style == .traditional && compact && (kind.suit == .circles || (kind.suit == .dragon && kind.rank == 3)) {
+        if style == .numbersAndSymbols && compact && kind.suit == .wind {
+            let name = lightInk ? "NumbersSymbolsLightInkCompactWinds" : "NumbersSymbolsCompactWinds"
+            atlas = (name, kind.rank - 1, 4, 1)
+        } else if style == .traditional && compact && (kind.suit == .circles || (kind.suit == .dragon && kind.rank == 3)) {
             atlas = ("TraditionalCompactMarkings", kind.suit == .circles ? kind.rank - 1 : 9, 5, 2)
         } else {
-            atlas = (style.markingsArtwork, kind.markingsIndex, 7, 6)
+            atlas = (style.markingsArtwork(lightInk: lightInk), kind.markingsIndex, 7, 6)
         }
         let key = "\(atlas.artwork)-\(atlas.index)" as NSString
         if let markings = cache.object(forKey: key) { return markings }

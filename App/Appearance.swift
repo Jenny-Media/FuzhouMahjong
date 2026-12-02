@@ -183,7 +183,18 @@ struct AppearanceSettings: View {
             }
             .listRowInsets(turntableInsets)
 
-            tileLabelsControl
+            if tileFaceStyle == .numbersAndSymbols {
+                VStack(alignment: .leading, spacing: 8) {
+                    sampleTiles.accessibilityHidden(true)
+                    Text("这款牌面自带数字和图案标记。")
+                        .font(.footnote)
+                        .foregroundStyle(TeaTheme.muted)
+                        .accessibilityIdentifier("tile-labels-built-in")
+                }
+                .padding(.vertical, 4)
+            } else {
+                tileLabelsControl
+            }
         } header: {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 8))
@@ -207,26 +218,30 @@ struct AppearanceSettings: View {
                 tileLabelsPicker.pickerStyle(.segmented)
             }
 
-            HStack(spacing: 5) {
-                TileFace(kind: TileKind(.characters, 8))
-                TileFace(kind: TileKind(.bamboo, 1))
-                TileFace(kind: TileKind(.wind, 3))
-                TileFace(kind: TileKind(.circles, 6), gold: true)
-            }
-            .frame(width: 143, height: 32 / TileFace.artworkAspectRatio)
-            .environment(\.tileMaterial, tileMaterial.resolved(for: colorScheme))
-            .environment(\.tileFaceStyle, tileFaceStyle)
-            .environment(\.showsTileLabels, visible)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("牌面标注预览")
-            .accessibilityValue(Text((visible ? TileLabels.on : .off).title))
-            .accessibilityIdentifier("tile-labels-preview")
+            sampleTiles
+                .environment(\.showsTileLabels, visible)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("牌面标注预览")
+                .accessibilityValue(Text((visible ? TileLabels.on : .off).title))
+                .accessibilityIdentifier("tile-labels-preview")
 
             Text("自动会在英文和西班牙文界面显示标注。")
                 .font(.footnote)
                 .foregroundStyle(TeaTheme.muted)
         }
         .padding(.vertical, 4)
+    }
+
+    private var sampleTiles: some View {
+        HStack(spacing: 5) {
+            TileFace(kind: TileKind(.characters, 8))
+            TileFace(kind: TileKind(.bamboo, 1))
+            TileFace(kind: TileKind(.wind, 3))
+            TileFace(kind: TileKind(.circles, 6), gold: true)
+        }
+        .frame(width: 143, height: 32 / TileFace.artworkAspectRatio)
+        .environment(\.tileMaterial, tileMaterial.resolved(for: colorScheme))
+        .environment(\.tileFaceStyle, tileFaceStyle)
     }
 
     private var tileLabelsPicker: some View {
