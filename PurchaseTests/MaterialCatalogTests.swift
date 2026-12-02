@@ -137,7 +137,8 @@ final class MaterialCatalogTests: XCTestCase {
     }
 
     func testCharacterNumeralPlacement() throws {
-        for style in TileFaceStyle.allCases {
+        // These three faces put a blue Chinese numeral above the red wan.
+        for style in [TileFaceStyle.photoMatched, .minimal, .traditional] {
             var numeralCenters: [Double] = []
             var numeralWidths: [Int] = []
             for rank in 1...9 {
@@ -204,6 +205,136 @@ final class MaterialCatalogTests: XCTestCase {
             XCTAssertEqual(compact.cgImage?.height, 268, kind.spokenName)
             XCTAssertNotEqual(try XCTUnwrap(regular.pngData()), try XCTUnwrap(compact.pngData()), kind.spokenName)
         }
+    }
+
+    func testNumbersAndSymbolsHasDistinctInkForEveryFaceAndCompactWind() throws {
+        let kinds = Set(Tile.fullSet.map(\.kind))
+        for lightInk in [false, true] {
+            var seen: Set<Data> = []
+            for kind in kinds {
+                let image = try XCTUnwrap(TileMarkings.image(for: kind, style: .numbersAndSymbols,
+                                                             lightInk: lightInk))
+                let full = try XCTUnwrap(image.pngData())
+                XCTAssertTrue(seen.insert(full).inserted, "Duplicate face: \(kind.spokenName)")
+                let context = try bitmap(for: XCTUnwrap(image.cgImage))
+                let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+                let ink = stride(from: 3, to: context.height * context.bytesPerRow, by: 4).count { pixels[$0] > 200 }
+                XCTAssertGreaterThan(ink, 100, kind.spokenName)
+                XCTAssertLessThan(ink, context.width * context.height / 2, kind.spokenName)
+
+                let compact = try XCTUnwrap(TileMarkings.image(for: kind, style: .numbersAndSymbols,
+                                                               compact: true, lightInk: lightInk)?.pngData())
+                if kind.suit == .wind {
+                    XCTAssertTrue(seen.insert(compact).inserted, "Duplicate compact wind: \(kind.spokenName)")
+                } else {
+                    XCTAssertTrue(full == compact, kind.spokenName)
+                }
+                if lightInk {
+                    let dark = try XCTUnwrap(TileMarkings.image(for: kind, style: .numbersAndSymbols)?.pngData())
+                    XCTAssertFalse(dark == full, "Dark material needs its own ink: \(kind.spokenName)")
+                }
+            }
+            XCTAssertEqual(seen.count, 46)
+        }
+    }
+
+    func testNumbersAndSymbolsSevenAndEightBambooKeepSeparatedGroupsAndMultipleInks() throws {
+        for lightInk in [false, true] {
+            for rank in [7, 8] {
+                let image = try XCTUnwrap(TileMarkings.image(for: TileKind(.bamboo, rank), style: .numbersAndSymbols,
+                                                             lightInk: lightInk)?.cgImage)
+                let context = try bitmap(for: image)
+                let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+                var bounds = CGRect.null
+                var greenInk = 0
+                var accentInk = 0
+                var inkInsideGap = 0
+                let center = image.height / 2
+                for y in 0..<image.height {
+                    for x in 0..<image.width {
+                        let pixel = pixels.advanced(by: y * context.bytesPerRow + x * 4)
+                        guard pixel[3] > 180 else { continue }
+                        bounds = bounds.union(CGRect(x: x, y: y, width: 1, height: 1))
+                        if abs(y - center) < 7 { inkInsideGap += 1 }
+                        let r = Int(pixel[0]), g = Int(pixel[1]), b = Int(pixel[2])
+                        if g > max(r, b) + 20 { greenInk += 1 }
+                        let accentContrast = rank == 7 ? r - max(g, b) : b - max(r, g)
+                        if accentContrast > 20 { accentInk += 1 }
+                    }
+                }
+                XCTAssertEqual(inkInsideGap, 0, "Bamboo \(rank) groups overlap")
+                XCTAssertGreaterThan(greenInk, 400, "Missing green stems on bamboo \(rank)")
+                XCTAssertGreaterThan(accentInk, 400, "Missing colored stems on bamboo \(rank)")
+                if rank == 8 {
+                    // Eight should fill a similar area to the surrounding high bamboo ranks.
+                    XCTAssertTrue((0.53...0.66).contains(bounds.width / CGFloat(image.width)))
+                    XCTAssertTrue((0.57...0.7).contains(bounds.height / CGFloat(image.height)))
+                }
+            }
+        }
+    }
+
+    func testNumbersAndSymbolsKeepsGoldAndSelectionVisibleWithoutCornerLabels() throws {
+        for material in [TileMaterialStyle.porcelain, .blackLacquer] {
+            for width: CGFloat in [17, 30, 48] {
+                func render(gold: Bool, selected: Bool, labels: Bool = false,
+                            style: TileFaceStyle = .numbersAndSymbols) throws -> CGImage {
+                    let renderer = ImageRenderer(content:
+                        TileFace(kind: TileKind(.wind, 3), gold: gold, selected: selected)
+                            .frame(width: width, height: width / TileFace.artworkAspectRatio)
+                            .environment(\.tileFaceStyle, style)
+                            .environment(\.tileMaterial, material)
+                            .environment(\.showsTileLabels, labels)
+                            .padding(5)
+                            .background(Color.gray)
+                    )
+                    renderer.scale = 3
+                    return try XCTUnwrap(renderer.cgImage)
+                }
+                let scaleWidth = width * 3
+                let labelArea = CGRect(x: 17, y: 17, width: scaleWidth / 2,
+                                       height: min(42, scaleWidth / 2)).integral
+                let corner = CGRect(x: 15 + 0.75 * scaleWidth, y: 15 + 0.04 * scaleWidth,
+                                    width: scaleWidth * 0.2, height: scaleWidth * 0.2).integral
+                let outerEdge = CGRect(x: 13, y: 15 + scaleWidth / 2, width: 2, height: scaleWidth / 3).integral
+                // A real west-wind label must register even in the smallest sample.
+                let classic = try render(gold: false, selected: false, style: .photoMatched)
+                let classicLabeled = try render(gold: false, selected: false, labels: true, style: .photoMatched)
+                XCTAssertGreaterThan(try changedPixelCount(classic, classicLabeled, crop: labelArea), 24,
+                                     "Label control at \(width) pt on \(material.rawValue)")
+                for selected in [false, true] {
+                    let ordinary = try render(gold: false, selected: selected)
+                    let gold = try render(gold: true, selected: selected)
+                    let labeled = try render(gold: true, selected: selected, labels: true)
+                    XCTAssertLessThanOrEqual(try changedPixelCount(gold, labeled, crop: labelArea), 4,
+                                             "Unexpected label at \(width) pt on \(material.rawValue)")
+                    XCTAssertGreaterThan(try changedPixelCount(ordinary, gold, crop: corner), 12,
+                                         "Missing gold cap at \(width) pt on \(material.rawValue)")
+                    let edge = try renderedPixels(gold, crop: outerEdge)
+                    let teal = stride(from: 0, to: edge.count, by: 4).count { index in
+                        let red = Int(edge[index]), green = Int(edge[index + 1]), blue = Int(edge[index + 2])
+                        return green > red + 40 && abs(blue - green) < 25
+                    }
+                    XCTAssertEqual(teal > 0, selected, "Outer selection at \(width) pt on \(material.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func changedPixelCount(_ first: CGImage, _ second: CGImage, crop: CGRect) throws -> Int {
+        let lhs = try renderedPixels(first, crop: crop)
+        let rhs = try renderedPixels(second, crop: crop)
+        // Ignore small gradient and antialiasing differences between independent renders.
+        return stride(from: 0, to: lhs.count, by: 4).count { index in
+            (0..<3).contains { channel in
+                abs(Int(lhs[index + channel]) - Int(rhs[index + channel])) > 24
+            }
+        }
+    }
+
+    private func renderedPixels(_ image: CGImage, crop: CGRect) throws -> Data {
+        let context = try bitmap(for: XCTUnwrap(image.cropping(to: crop)))
+        return Data(bytes: try XCTUnwrap(context.data), count: context.bytesPerRow * context.height)
     }
 
     private func markingBitmap(for kind: TileKind, style: TileFaceStyle) throws -> CGContext {

@@ -56,7 +56,7 @@ private struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(GameLanguagePreference.self) private var language
     @AppStorage("table.tileStyle") private var storedTileMaterial = TileMaterialStyle.automatic.rawValue
-    @AppStorage("table.tileFaceStyle") private var tileFaceStyle = TileFaceStyle.photoMatched
+    @AppStorage(TileFaceStyle.storageKey) private var tileFaceStyle = TileFaceStyle.photoMatched
     @AppStorage(TileLabels.storageKey) private var tileLabels = TileLabels.automatic
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
     @AppStorage("solo.ruleset") private var ruleset = FuzhouRuleset.pureSuit
@@ -469,7 +469,7 @@ struct SettingsView: View {
     @AppStorage("appearance.mode") private var appearance = GameAppearance.system
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
     @AppStorage("table.tileStyle") private var storedTileMaterial = TileMaterialStyle.automatic.rawValue
-    @AppStorage("table.tileFaceStyle") private var tileFaceStyle = TileFaceStyle.photoMatched
+    @AppStorage(TileFaceStyle.storageKey) private var tileFaceStyle = TileFaceStyle.photoMatched
     @AppStorage(TileLabels.storageKey) private var tileLabels = TileLabels.automatic
     private enum Sheet: Identifiable {
         case language, nickname

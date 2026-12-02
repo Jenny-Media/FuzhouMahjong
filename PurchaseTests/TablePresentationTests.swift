@@ -11,10 +11,14 @@ final class TablePresentationTests: XCTestCase {
             XCTAssertTrue(TileLabels.on.isVisible(for: language))
             XCTAssertFalse(TileLabels.off.isVisible(for: language))
         }
-        XCTAssertEqual(TileKind(.bamboo, 1).faceLabel, "1")
-        XCTAssertEqual(TileKind(.circles, 9).faceLabel, "9")
-        XCTAssertEqual(TileKind(.wind, 3).faceLabel, Seat.west.localizedWindAbbreviation)
-        XCTAssertNil(TileKind(.dragon, 1).faceLabel)
+        let english = Locale(identifier: "en_US")
+        let spanish = Locale(identifier: "es_MX")
+        XCTAssertEqual(TileKind(.bamboo, 1).faceLabel(in: english), "1")
+        XCTAssertEqual(TileKind(.circles, 9).faceLabel(in: spanish), "9")
+        XCTAssertEqual(TileKind(.wind, 3).faceLabel(in: english), "W")
+        XCTAssertEqual(TileKind(.wind, 3).faceLabel(in: spanish), "O")
+        XCTAssertEqual(TileKind(.wind, 3).faceLabel(in: Locale(identifier: "zh-Hant")), "西")
+        XCTAssertNil(TileKind(.dragon, 1).faceLabel(in: english))
     }
 
     func testRobGoldLessonMatchesTheDealersOpeningHand() {

@@ -461,7 +461,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         let base = ["-AppleLanguages", "(en)", "-AppleLocale", "zh_CN", "-play-access.archive.v1", "", "-solo-match.v2", ""]
-        app.launchArguments = base + ["-app.language", ""]
+        app.launchArguments = base + ["-app.language", "", "-table.tileLabels", "on"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Choose Your Language"].waitForExistence(timeout: 8))
@@ -480,6 +480,21 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(app.buttons["language-confirm"].label, "Continue")
         capture("language-onboarding-spanish-preview")
         app.buttons["language-confirm"].tap()
+        let classic = app.buttons["onboarding-tile-photoMatched"]
+        let symbols = app.buttons["onboarding-tile-numbersAndSymbols"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["onboarding-tile-title"].label, "Elige el diseño de las fichas")
+        XCTAssertTrue(classic.label.contains("Clásico"), classic.label)
+        XCTAssertTrue(symbols.label.contains("Números y símbolos"), symbols.label)
+        assertClassicPreview(classic, hasWindLabel: "O")
+        symbols.tap()
+        XCTAssertTrue(symbols.isSelected)
+        capture("tile-face-onboarding-es")
+        app.buttons["onboarding-tile-back"].tap()
+        XCTAssertTrue(app.buttons["language-option-es"].isSelected)
+        app.buttons["language-confirm"].tap()
+        XCTAssertTrue(symbols.isSelected)
+        app.buttons["onboarding-tile-confirm"].tap()
         XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2 manos más"))
 
@@ -511,6 +526,248 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["language-confirm"].tap()
         XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2 more solo hands"))
+        app.buttons["home-more"].tap()
+        app.buttons["home-settings-entry"].tap()
+        let face = app.buttons["tile-face-style-picker"]
+        reveal(face, in: app.collectionViews.firstMatch)
+        XCTAssertEqual(face.value as? String, "Numbers & Symbols")
+        face.tap()
+        app.buttons["Classic"].tap()
+        XCTAssertEqual(face.value as? String, "Classic")
+    }
+
+    func testInitialDeviceLanguageAndChineseTileFaceChoices() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        for (device, region, choice, home, symbols) in [
+            ("en", "en_US", "zh-Hans", "福州麻将", "数字与图案"),
+            ("es", "es_MX", "zh-Hant", "福州麻將", "數字與圖案"),
+        ] {
+            app.launchArguments = ["-app.language", "", "-AppleLanguages", "(\(device))", "-AppleLocale", region,
+                                   "-table.tileFaceStyle", "photoMatched", "-table.tileLabels", "automatic"]
+            app.launch()
+            let confirm = app.buttons["language-confirm"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 8))
+            XCTAssertTrue(app.buttons["language-option-device"].isSelected)
+            confirm.tap()
+            let classic = app.buttons["onboarding-tile-photoMatched"]
+            XCTAssertTrue(classic.waitForExistence(timeout: 5))
+            XCTAssertTrue(classic.isSelected)
+            assertClassicPreview(classic, hasWindLabel: device == "en" ? "W" : "O")
+            if device == "en" {
+                XCTAssertEqual(app.staticTexts["onboarding-tile-title"].label, "Choose a tile face")
+                capture("tile-face-onboarding-en")
+            }
+            let numbers = app.buttons["onboarding-tile-numbersAndSymbols"]
+            numbers.tap()
+            XCTAssertTrue(numbers.isSelected)
+            app.buttons["onboarding-tile-back"].tap()
+            app.buttons["language-option-\(choice)"].tap()
+            confirm.tap()
+            XCTAssertTrue(app.staticTexts[home].waitForExistence(timeout: 5))
+            app.terminate()
+            app.launchArguments = ["-AppleLanguages", "(\(device))", "-AppleLocale", region]
+            app.launch()
+            XCTAssertTrue(app.staticTexts[home].waitForExistence(timeout: 8))
+            app.buttons["home-more"].tap()
+            app.buttons["home-settings-entry"].tap()
+            let face = app.buttons["tile-face-style-picker"]
+            reveal(face, in: app.collectionViews.firstMatch)
+            face.tap()
+            XCTAssertTrue(app.buttons[symbols].waitForExistence(timeout: 5))
+            app.buttons[symbols].tap()
+            XCTAssertEqual(face.value as? String, symbols)
+            app.terminate()
+        }
+    }
+
+    func testLanguageOnboardingCanKeepSavedTileFace() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let device = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let picker = app.buttons["tile-face-style-picker"]
+        func openFacePicker() {
+            app.buttons["home-more"].tap()
+            app.buttons["home-settings-entry"].tap()
+            reveal(picker, in: app.collectionViews.firstMatch)
+        }
+
+        // Older installations can have a saved face before they have a game language.
+        app.launchArguments = device + ["-app.language", "en"]
+        app.launch()
+        openFacePicker()
+        picker.tap()
+        app.buttons["Traditional Carved"].tap()
+        app.terminate()
+        app.launchArguments = device + ["-app.language", "", "-table.tileLabels", "off"]
+        app.launch()
+        app.buttons["language-confirm"].tap()
+
+        let keep = app.buttons["language-tile-current"]
+        let classic = app.buttons["onboarding-tile-photoMatched"]
+        let numbers = app.buttons["onboarding-tile-numbersAndSymbols"]
+        let finish = app.buttons["onboarding-tile-confirm"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        XCTAssertTrue(keep.label.contains("Traditional Carved"), keep.label)
+        XCTAssertTrue(keep.isSelected)
+        XCTAssertEqual(classic.value as? String, "The eight of characters and the west wind are written in Chinese.")
+        XCTAssertEqual(numbers.value as? String, "The eight of characters shows an 8. A compass needle points west on the wind tile.")
+        reveal(numbers, in: app.scrollViews.firstMatch, above: finish)
+        numbers.tap()
+        XCTAssertFalse(keep.isSelected)
+        app.buttons["onboarding-tile-back"].tap()
+        app.buttons["language-confirm"].tap()
+        XCTAssertTrue(numbers.isSelected)
+        reveal(keep, in: app.scrollViews.firstMatch, above: finish)
+        keep.tap()
+        XCTAssertTrue(keep.isSelected)
+        XCTAssertFalse(classic.isSelected)
+        XCTAssertFalse(numbers.isSelected)
+        capture("tile-face-onboarding-keep-traditional-en")
+        finish.tap()
+        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = device
+        app.launch()
+        openFacePicker()
+        XCTAssertEqual(picker.value as? String, "Traditional Carved")
+    }
+
+    func testLanguageUpdatesCanCompareSaveOrCancelTileFaces() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let device = ["-AppleLanguages", "(es)", "-AppleLocale", "es_MX"]
+        app.launchArguments = device + ["-app.language", "zh-Hans", "-table.tileLabels", "automatic"]
+        app.launch()
+
+        let face = app.buttons["tile-face-style-picker"]
+        let globe = app.buttons["home-language"]
+        let save = app.buttons["language-confirm"]
+        let heading = app.staticTexts["language-tile-heading"]
+        let current = app.buttons["language-tile-current"]
+        let classic = app.buttons["onboarding-tile-photoMatched"]
+        let numbers = app.buttons["onboarding-tile-numbersAndSymbols"]
+        let scroll = app.scrollViews.firstMatch
+        func openSettings() {
+            app.buttons["home-more"].tap()
+            app.buttons["home-settings-entry"].tap()
+        }
+
+        openSettings()
+        reveal(face, in: app.collectionViews.firstMatch)
+        face.tap()
+        app.buttons["极简"].tap()
+        app.buttons["完成"].tap()
+
+        globe.tap()
+        XCTAssertFalse(heading.exists)
+        app.buttons["language-option-en"].tap()
+        XCTAssertTrue(heading.exists)
+        XCTAssertTrue(current.label.contains("Minimal"), current.label)
+        XCTAssertTrue(current.isSelected)
+        assertClassicPreview(classic, hasWindLabel: "W")
+        XCTAssertFalse(classic.isSelected)
+        XCTAssertFalse(numbers.isSelected)
+        reveal(numbers, in: scroll, above: save)
+        numbers.tap()
+        XCTAssertFalse(current.isSelected)
+        reveal(current, in: scroll, above: save)
+        current.tap()
+        XCTAssertTrue(current.isSelected)
+        XCTAssertFalse(numbers.isSelected)
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        openSettings()
+        reveal(face, in: app.collectionViews.firstMatch)
+        XCTAssertEqual(face.value as? String, "Minimal")
+        app.buttons["Done"].tap()
+
+        globe.tap()
+        app.buttons["language-option-es"].tap()
+        reveal(classic, in: scroll, above: save)
+        XCTAssertEqual(heading.label, "Diseño de las fichas (opcional)")
+        XCTAssertTrue(current.label.contains("Minimalista"), current.label)
+        XCTAssertEqual(classic.label, "Clásico")
+        assertClassicPreview(classic, hasWindLabel: "O")
+        XCTAssertEqual(numbers.label, "Números y símbolos")
+        capture("language-update-inline-es")
+        classic.tap()
+        XCTAssertTrue(classic.isSelected)
+        XCTAssertFalse(current.isSelected)
+        app.buttons["language-cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+
+        openSettings()
+        app.buttons["app-language-settings"].tap()
+        app.buttons["language-option-device"].tap()
+        reveal(classic, in: scroll, above: save)
+        XCTAssertTrue(current.label.contains("Minimalista"), current.label)
+        XCTAssertFalse(classic.isSelected)
+        XCTAssertFalse(numbers.isSelected)
+        classic.tap()
+        let chinese = app.buttons["language-option-zh-Hant"]
+        for _ in 0..<4 where !chinese.isHittable { scroll.swipeDown() }
+        chinese.tap()
+        XCTAssertFalse(heading.exists)
+        XCTAssertFalse(numbers.exists)
+        app.buttons["language-option-es"].tap()
+        reveal(numbers, in: scroll, above: save)
+        XCTAssertTrue(current.label.contains("Minimalista"), current.label)
+        XCTAssertFalse(classic.isSelected)
+        numbers.tap()
+        XCTAssertTrue(numbers.isSelected)
+        XCTAssertFalse(current.isSelected)
+        capture("language-update-inline-selected-es")
+        save.tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = device
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 8))
+        openSettings()
+        reveal(face, in: app.collectionViews.firstMatch)
+        XCTAssertEqual(face.value as? String, "Números y símbolos")
+    }
+
+    func testInlineTileFacesStackAtLargestTextSize() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-app.language", "en", "-table.tileFaceStyle", "photoMatched",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        app.buttons["home-language"].tap()
+
+        let save = app.buttons["language-confirm"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        let footerY = save.frame.minY
+        let scroll = app.scrollViews.firstMatch
+        let classic = app.buttons["onboarding-tile-photoMatched"]
+        let numbers = app.buttons["onboarding-tile-numbersAndSymbols"]
+        reveal(classic, in: scroll, above: save)
+        XCTAssertTrue(classic.isSelected)
+        let classicFrame = classic.frame
+        reveal(numbers, in: scroll, above: save)
+        let numbersFrame = numbers.frame
+        XCTAssertEqual(classicFrame.minX, numbersFrame.minX, accuracy: 1)
+        XCTAssertEqual(classicFrame.width, numbersFrame.width, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(numbersFrame.minY, classic.frame.maxY - 1)
+        XCTAssertGreaterThanOrEqual(numbersFrame.minX, scroll.frame.minX - 1)
+        XCTAssertLessThanOrEqual(numbersFrame.maxX, scroll.frame.maxX + 1)
+        numbers.tap()
+        XCTAssertTrue(numbers.isSelected)
+        XCTAssertTrue(save.isHittable)
+        XCTAssertEqual(save.frame.minY, footerY, accuracy: 1)
+        capture("language-update-inline-large-en")
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
     }
 
     func testFirstLaunchInviteWaitsForLanguageSelection() throws {
@@ -520,12 +777,15 @@ final class PurchaseFlowTests: XCTestCase {
         app.launchArguments = ["-app.language", "", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Choose Your Language"].waitForExistence(timeout: 8))
-        let invitation = try XCTUnwrap(URL(string: "fuzhou-mahjong://join/\(UUID().uuidString)"))
-        app.open(invitation)
+        app.open(try roomInvitationURL())
         XCTAssertFalse(app.buttons["cancel-invite-search"].exists)
         app.buttons["language-option-es"].tap()
         app.buttons["language-confirm"].tap()
         let cancel = app.buttons["cancel-invite-search"]
+        let finish = app.buttons["onboarding-tile-confirm"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        XCTAssertFalse(cancel.exists)
+        finish.tap()
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         XCTAssertEqual(cancel.label, "Cancelar búsqueda")
     }
@@ -543,11 +803,25 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 8))
         XCTAssertTrue(confirm.isHittable)
         let english = app.buttons["language-option-en"]
-        reveal(english, in: app)
+        reveal(english, in: app.scrollViews.firstMatch, above: confirm)
         english.tap()
         XCTAssertTrue(english.isSelected)
         XCTAssertTrue(confirm.isHittable)
         confirm.tap()
+        let finish = app.buttons["onboarding-tile-confirm"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        XCTAssertTrue(finish.isHittable)
+        let classic = app.buttons["onboarding-tile-photoMatched"]
+        reveal(classic, in: app.scrollViews.firstMatch, above: finish)
+        classic.tap()
+        XCTAssertTrue(classic.isSelected)
+        let symbols = app.buttons["onboarding-tile-numbersAndSymbols"]
+        reveal(symbols, in: app.scrollViews.firstMatch, above: finish)
+        symbols.tap()
+        XCTAssertTrue(symbols.isSelected)
+        XCTAssertTrue(finish.isHittable)
+        capture("tile-face-onboarding-en-large")
+        finish.tap()
         XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
     }
 
@@ -652,12 +926,41 @@ final class PurchaseFlowTests: XCTestCase {
         field.typeText(deletions + name)
     }
 
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<7 where !element.isHittable {
-            let scroll = app.scrollViews["purchase-scroll"]
-            if scroll.exists { scroll.swipeUp() } else { app.swipeUp() }
+    private func assertClassicPreview(_ card: XCUIElement, hasWindLabel wind: String,
+                                      file: StaticString = #filePath, line: UInt = #line) {
+        let description = card.value as? String ?? ""
+        let words = description.components(separatedBy: CharacterSet.alphanumerics.inverted)
+        XCTAssertTrue(words.contains("8") && words.contains(wind), description, file: file, line: line)
+    }
+
+    private func reveal(_ element: XCUIElement, in scroll: XCUIElement, above footer: XCUIElement) {
+        let pane = scroll.frame
+        let top = pane.minY + 12
+        let bottom = min(pane.maxY, footer.frame.minY) - 12
+        XCTAssertGreaterThan(bottom, top)
+        let middle = (top + bottom) / 2
+        let origin = scroll.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<16 {
+            let frame = element.exists ? element.frame : .zero
+            let centerY = frame.isEmpty ? bottom + (bottom - top) : frame.midY
+            // XCTest can fail the test when checking hittability of an off-pane Duo element.
+            if !frame.isEmpty && centerY >= top && centerY <= bottom && element.isHittable { return }
+            let span = min((bottom - top) * 0.62, max(50, abs(centerY - middle)))
+            let distance = centerY > middle ? -span : span
+            let start = origin.withOffset(CGVector(dx: pane.width / 2, dy: middle - pane.minY - distance / 2))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        XCTAssertTrue(element.isHittable)
+        XCTFail("Could not center \(element.identifier) in the chooser above the footer.")
+    }
+
+    private func reveal(_ element: XCUIElement, in container: XCUIElement) {
+        for _ in 0..<7 {
+            if element.exists && element.isHittable { return }
+            let scroll = container.scrollViews["purchase-scroll"]
+            if scroll.exists { scroll.swipeUp() } else { container.swipeUp() }
+        }
+        XCTFail("Could not scroll \(element.identifier) into view.")
     }
     private func skipOpening(_ app: XCUIApplication) {
         let skip = app.buttons["skip-opening"]
