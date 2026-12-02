@@ -64,7 +64,7 @@ struct MatchView<Session: MatchSession>: View {
     @State private var goldDiscard: GoldDiscard?
     @State private var meldPreview: MeldPreview?
     @AccessibilityFocusState(for: .voiceOver) private var chowFocus: ChowFocus?
-    @State private var restoreChowButtonFocus = false
+    @State private var pendingChowFocus: ChowFocus?
     @State private var robGoldChoice: RobGoldChoice?
 
     private var opening: Int? { session.openingRound }
@@ -224,7 +224,11 @@ struct MatchView<Session: MatchSession>: View {
             finishClaimLanding(claimFlight)
         }
         .onChange(of: session.table) { before, after in
-            guard let before, let after else { return }
+            pendingChowFocus = nil
+            guard let before, let after else {
+                meldPreview = nil
+                return
+            }
             if let meldPreview, before.roundNumber != after.roundNumber || before.step != after.step ||
                 before.current != after.current || before.offeredTile != after.offeredTile ||
                 !meldPreview.options.allSatisfy(after.moves.contains) {
@@ -257,12 +261,14 @@ struct MatchView<Session: MatchSession>: View {
                 flowerHighlights = FlowerHighlights()
                 goldDiscard = nil
                 meldPreview = nil
+                pendingChowFocus = nil
                 robGoldChoice = nil
                 resetDiscardMotion()
                 if let opening { finishOpening(opening) }
             }
         }
         .onDisappear {
+            pendingChowFocus = nil
             audio.stop()
             touch.stop()
             flowerHighlights = FlowerHighlights()
@@ -366,12 +372,17 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private struct TurnState: Equatable { var revision: Int; var ready: Bool }
-    private enum ChowFocus: Hashable { case button, heading }
+    private enum ChowFocus: Hashable { case button, tile(Tile.ID), heading }
     private struct MeldPreview: Equatable {
         let options: [Move]
-        var selected: Move?
+        let selected: Move?
+        let origin: ChowFocus
 
         var highlightedMoves: [Move] { selected.map { [$0] } ?? options }
+
+        func selecting(_ move: Move?) -> Self {
+            Self(options: options, selected: move, origin: origin)
+        }
     }
     private enum RobGoldChoice: Equatable {
         case choosing, selected(Tile.ID)
@@ -665,6 +676,7 @@ struct MatchView<Session: MatchSession>: View {
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("table-region")
                     } secondary: {
+                        let preview = expandedChow(in: table)
                         GeometryReader { panel in
                             let singleRow = panel.size.width >= 600
                             if let result = table.result, result.winner == table.viewer {
@@ -673,7 +685,7 @@ struct MatchView<Session: MatchSession>: View {
                                     .modifier(Felt(gameTable: true))
                             } else {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    if let preview = expandedChow(in: table) {
+                                    if let preview {
                                         chowPicker(preview, table: table, width: panel.size.width,
                                                    preferRows: !singleRow && panel.size.height > 430)
                                             .layoutPriority(-1)
@@ -687,6 +699,9 @@ struct MatchView<Session: MatchSession>: View {
                             }
                         }
                         .padding(TeaTheme.tableGutter)
+                        .accessibilityElement(children: .contain)
+                        // SwiftUI reuses the rack's accessibility container when it is the only child.
+                        .accessibilityIdentifier("hand-region", isEnabled: preview != nil)
                     }
                     .arrangementViewStyle(.split)
                 } else {
@@ -1262,7 +1277,7 @@ struct MatchView<Session: MatchSession>: View {
         } else {
             (options.count == 1 ? title(options[0], table: table) : localizedString("选择牌组"),
              RackDragPreview.meldFaces(for: options, table: table, showsGold: showsGoldIndicator, grabbed: tile), {
-                handleRackMelds(options, from: table, commitWhenUnique: true)
+                handleRackMelds(options, for: tile.id, from: table, commitWhenUnique: true)
             })
         }
         let selected = if canSwap {
@@ -1272,9 +1287,9 @@ struct MatchView<Session: MatchSession>: View {
         } else {
             playable && tile.id == activeTile(table)
         }
-        return RackTile(tile: tile, isGold: showsGoldIndicator && table.isGold(tile), isSelected: selected,
-                        isDrawn: isDrawn, drawLabel: drawLabel(table),
-                        canSelect: canSelect, canDiscard: canDiscard, rackCellWidth: rackCellWidth, rackEdge: rackEdge, select: {
+        let button = RackTile(tile: tile, isGold: showsGoldIndicator && table.isGold(tile), isSelected: selected,
+                              isDrawn: isDrawn, drawLabel: drawLabel(table),
+                              canSelect: canSelect, canDiscard: canDiscard, rackCellWidth: rackCellWidth, rackEdge: rackEdge, select: {
             if canSwap {
                 guard robGoldChoice?.tileID != tile.id, session.table?.canSubmit(.discard(tile.id)) == true else { return }
                 robGoldChoice = .selected(tile.id)
@@ -1282,7 +1297,7 @@ struct MatchView<Session: MatchSession>: View {
                 return
             }
             if !options.isEmpty {
-                handleRackMelds(options, from: table, commitWhenUnique: false)
+                handleRackMelds(options, for: tile.id, from: table, commitWhenUnique: false)
                 return
             }
             meldPreview = nil
@@ -1295,6 +1310,7 @@ struct MatchView<Session: MatchSession>: View {
         }, throwDiscard: { origin, released in
             send(.discard(tile.id), throwFrom: table.isGold(tile) ? origin : released)
         }, meldAction: meldAction, isRobGoldCandidate: canSwap, swipeReady: swipeReady)
+        return chowFocusTarget(.tile(tile.id), on: button)
     }
 
     private func meldOptions(for tile: Tile, among moves: [Move], table: TableState) -> [Move] {
@@ -1307,7 +1323,8 @@ struct MatchView<Session: MatchSession>: View {
         return moves.filter { $0.meld?.ids.contains(where: matching.contains) == true }
     }
 
-    private func handleRackMelds(_ options: [Move], from source: TableState, commitWhenUnique: Bool) {
+    private func handleRackMelds(_ options: [Move], for tileID: Tile.ID, from source: TableState,
+                                 commitWhenUnique: Bool) {
         guard active, !arranging, opening == nil, session.moveStatus == nil, pendingThrow == nil, let table = session.table,
               !localDrawInFlight(table), table.roundNumber == source.roundNumber, table.step == source.step,
               table.current == source.current, table.offeredTile == source.offeredTile,
@@ -1316,15 +1333,17 @@ struct MatchView<Session: MatchSession>: View {
         if let only, commitWhenUnique {
             send(only)
         } else if only == nil || meldPreview?.selected != only {
-            let visible = meldPreview.flatMap { preview in
-                options.allSatisfy(preview.options.contains) ? preview.options : nil
-            } ?? options
-            showMeldPreview(MeldPreview(options: visible, selected: only))
+            if let meldPreview, options.allSatisfy(meldPreview.options.contains) {
+                showMeldPreview(meldPreview.selecting(only))
+            } else {
+                showMeldPreview(MeldPreview(options: options, selected: only, origin: .tile(tileID)))
+            }
         }
     }
 
     private func showMeldPreview(_ preview: MeldPreview) {
         guard meldPreview != preview else { return }
+        pendingChowFocus = nil
         meldPreview = preview
         playHaptic(.selection)
     }
@@ -1492,7 +1511,10 @@ struct MatchView<Session: MatchSession>: View {
                 : action.label
             let button = Button {
                 if moves.count == 1 { send(first) }
-                else { showMeldPreview(MeldPreview(options: options, selected: options.count == 1 ? first : nil)) }
+                else {
+                    showMeldPreview(MeldPreview(options: options, selected: options.count == 1 ? first : nil,
+                                                origin: .button))
+                }
             } label: {
                 tableControlLabel(label, prominent: hasChowChoices && !table.moves.contains(.win))
             }
@@ -1500,17 +1522,21 @@ struct MatchView<Session: MatchSession>: View {
             .accessibilityLabel(moves.count == 1 ? title(first, table: table) : label)
             .accessibilityIdentifier("table-move-\(action.rawValue)")
             if hasChowChoices {
-                button.accessibilityFocused($chowFocus, equals: .button)
-                    .onAppear {
-                        if restoreChowButtonFocus {
-                            restoreChowButtonFocus = false
-                            chowFocus = .button
-                        }
-                    }
+                chowFocusTarget(.button, on: button)
             } else {
                 button
             }
         }
+    }
+
+    private func chowFocusTarget(_ target: ChowFocus, on button: some View) -> some View {
+        button
+            .accessibilityFocused($chowFocus, equals: target)
+            .onChange(of: pendingChowFocus == target, initial: true) {
+                guard pendingChowFocus == target else { return }
+                pendingChowFocus = nil
+                if UIAccessibility.isVoiceOverRunning { chowFocus = target }
+            }
     }
 
     private func chowPicker(_ preview: MeldPreview, table: TableState, width: CGFloat, preferRows: Bool,
@@ -1529,7 +1555,7 @@ struct MatchView<Session: MatchSession>: View {
                     .accessibilityFocused($chowFocus, equals: .heading)
                 Spacer()
                 closePreview(localizedString("关闭牌组选择"), id: "cancel-meld-preview") {
-                    restoreChowButtonFocus = UIAccessibility.isVoiceOverRunning
+                    if UIAccessibility.isVoiceOverRunning { pendingChowFocus = preview.origin }
                     meldPreview = nil
                 }
             }
@@ -1537,7 +1563,7 @@ struct MatchView<Session: MatchSession>: View {
                 ForEach(Array(preview.options.enumerated()), id: \.element) { index, option in
                     chowChoice(option, selected: preview.selected == option, table: table, faceWidth: faceWidth,
                                usesRows: usesRows) {
-                        showMeldPreview(MeldPreview(options: preview.options, selected: option))
+                        showMeldPreview(preview.selecting(option))
                     }
                     .accessibilityIdentifier("meld-option-\(index)")
                 }
@@ -1621,7 +1647,7 @@ struct MatchView<Session: MatchSession>: View {
             ForEach(Array(preview.options.enumerated()), id: \.element) { index, option in
                 let selected = option == preview.selected
                 Button {
-                    showMeldPreview(MeldPreview(options: preview.options, selected: option))
+                    showMeldPreview(preview.selecting(option))
                 } label: {
                     VStack(spacing: 1) {
                         meldTilesPreview(option, table: table)

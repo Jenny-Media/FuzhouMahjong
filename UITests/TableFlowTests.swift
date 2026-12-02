@@ -1404,6 +1404,87 @@ final class TableFlowTests: XCTestCase {
            orientation: .landscapeLeft)
     }
 
+    func testFoldedDuoKeepsChowPickerInHandPaneAcrossRotation() throws {
+        continueAfterFailure = false
+        try setUpFoldedDuo()
+        let app = try launchSavedMatch(match(seed: 56, after: 47))
+        let chow = app.buttons["table-move-chow"]
+        XCTAssertTrue(chow.waitForExistence(timeout: 5))
+        let rack = element("table-rack", in: app)
+        XCTAssertTrue(rack.exists)
+        chow.tap()
+        for posture in [FoldedPosture.book, .tabletop] {
+            XCUIDevice.shared.orientation = posture.orientation
+            assertFoldedChowPlacement(in: app, posture: posture)
+            capture("folded-chow-" + posture.rawValue)
+        }
+        app.buttons["cancel-meld-preview"].tap()
+        XCTAssertTrue(chow.waitForExistence(timeout: 5))
+        XCTAssertTrue(rack.exists)
+    }
+
+    private enum FoldedPosture: String {
+        case book, tabletop
+
+        var orientation: UIDeviceOrientation { self == .book ? .portrait : .landscapeLeft }
+    }
+
+    private func setUpFoldedDuo() throws {
+        // XCUIHinge first ships with the Xcode 27.3 XCUIAutomation module.
+        #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
+        guard #available(iOS 27.1, *) else { throw XCTSkip("Requires iOS fold regions") }
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { throw XCTSkip("Requires an iPhone Duo simulator") }
+        let originalAngle = hinge.angle
+        let originalOrientation = device.orientation
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.orientation = originalOrientation
+            XCUIDevice.shared.hinge?.angle = originalAngle
+        }
+        hinge.angle = .pi / 2
+        device.orientation = FoldedPosture.book.orientation
+        #else
+        throw XCTSkip("Requires simulator hinge control in Xcode 27.3 or later")
+        #endif
+    }
+
+    private func assertFoldedChowPlacement(in app: XCUIApplication, posture: FoldedPosture,
+                                           file: StaticString = #filePath, line: UInt = #line) {
+        // These two containers exist only when SwiftUI reports an active interior division.
+        let table = element("table-region", in: app)
+        let hand = element("hand-region", in: app)
+        let split = NSPredicate { _, _ in
+            guard table.exists, hand.exists else { return false }
+            let board = table.frame
+            let rackPane = hand.frame
+            guard !board.isEmpty, !rackPane.isEmpty else { return false }
+            switch posture {
+            case .book:
+                return board.maxX < rackPane.minX && board.minY < rackPane.maxY && rackPane.minY < board.maxY
+            case .tabletop:
+                return board.maxY < rackPane.minY && board.minX < rackPane.maxX && rackPane.minX < board.maxX
+            }
+        }
+        guard XCTWaiter.wait(for: [expectation(for: split, evaluatedWith: app)], timeout: 5) == .completed else {
+            XCTFail("Expected separate table and hand panes in \(posture.rawValue) posture", file: file, line: line)
+            return
+        }
+        let window = app.windows.firstMatch.frame
+        let discard = table.descendants(matching: .any).matching(identifier: "latest-discard").firstMatch
+        let rack = hand.descendants(matching: .any).matching(identifier: "table-rack").firstMatch
+        let picker = hand.descendants(matching: .any).matching(identifier: "chow-picker-scroll").firstMatch
+        for control in [discard, rack, picker] {
+            XCTAssertTrue(control.waitForExistence(timeout: 5), file: file, line: line)
+            XCTAssertFalse(control.frame.isEmpty, control.identifier, file: file, line: line)
+        }
+        assertContains(window, table.frame, file: file, line: line)
+        assertContains(window, hand.frame, file: file, line: line)
+        assertContains(table.frame, discard.frame, file: file, line: line)
+        assertContains(hand.frame, rack.frame, file: file, line: line)
+        assertContains(hand.frame, picker.frame, file: file, line: line)
+        XCTAssertLessThanOrEqual(picker.frame.maxY, rack.frame.minY, "Picker overlaps the rack", file: file, line: line)
+    }
+
     private func checkThreeBambooChows(arguments: [String], resumeLabel: String, choiceLabel: String,
                                        screenshotSuffix: String, orientation: UIDeviceOrientation = .portrait) throws {
         continueAfterFailure = false
