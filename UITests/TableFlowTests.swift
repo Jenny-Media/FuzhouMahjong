@@ -1365,7 +1365,10 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["meld-option-1"].isHittable)
         XCTAssertTrue(app.buttons["meld-option-2"].isHittable)
         XCTAssertFalse(app.buttons["confirm-meld"].isEnabled)
-        assertFrames([pass.frame], match: [passFrame], labels: ["pass control"])
+        app.buttons["cancel-meld-preview"].tap()
+        XCTAssertTrue(pass.waitForExistence(timeout: 5))
+        assertFrames([pass.frame], match: [passFrame], labels: ["restored pass control"])
+        app.buttons["table-move-chow"].tap()
         assertHighlighted(Set(options.flatMap { $0 }), in: state.hand, app: app, includingIdenticalCopies: true)
         app.buttons["meld-option-2"].firstMatch.tap()
         assertHighlighted(Set(options[2]), in: state.hand, app: app)
@@ -1377,6 +1380,217 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(claimed.apply(.meld(.chow, options[2]), by: .south))
         let meld = try XCTUnwrap(claimed.table(for: .south).players[Seat.south.id].melds.last)
         XCTAssertTrue(element("table-meld-\(meld.id)", in: app).exists)
+    }
+
+    func testThreeBambooChowChoicesShowSelectedRunAndClaimIt() throws {
+        try checkThreeBambooChows(arguments: [
+            "-app.language", "en", "-appearance.mode", "light", "-table.boardStyle", "snowWhite",
+            "-table.tileStyle", "porcelain", "-table.tileFaceStyle", "photoMatched", "-table.tileLabels", "on",
+        ], resumeLabel: "Resume Solo Game", choiceLabel: "Chow · 3 choices", screenshotSuffix: "")
+    }
+
+    func testSpanishThreeBambooChowChoicesWithNumbersAndSymbolsOnBlackLacquer() throws {
+        try checkThreeBambooChows(arguments: [
+            "-app.language", "es", "-appearance.mode", "dark", "-table.boardStyle", "jadeWalnut",
+            "-table.tileStyle", "blackLacquer", "-table.tileFaceStyle", "numbersAndSymbols",
+        ], resumeLabel: "Continuar partida individual", choiceLabel: "Chow · 3 opciones", screenshotSuffix: "-es-symbols-lacquer")
+    }
+
+    func testCompactLandscapeLargeTextCanChooseEachOfThreeBambooChows() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        try checkThreeBambooChows(arguments: [
+            "-app.language", "en", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+        ], resumeLabel: "Resume Solo Game", choiceLabel: "Chow · 3 choices", screenshotSuffix: "-landscape-large",
+           orientation: .landscapeLeft)
+    }
+
+    func testFoldedDuoKeepsChowPickerInHandPaneAcrossRotation() throws {
+        continueAfterFailure = false
+        try setUpFoldedDuo()
+        let app = try launchSavedMatch(match(seed: 56, after: 47))
+        let chow = app.buttons["table-move-chow"]
+        XCTAssertTrue(chow.waitForExistence(timeout: 5))
+        let rack = element("table-rack", in: app)
+        XCTAssertTrue(rack.exists)
+        chow.tap()
+        for posture in [FoldedPosture.book, .tabletop] {
+            XCUIDevice.shared.orientation = posture.orientation
+            assertFoldedChowPlacement(in: app, posture: posture)
+            capture("folded-chow-" + posture.rawValue)
+        }
+        app.buttons["cancel-meld-preview"].tap()
+        XCTAssertTrue(chow.waitForExistence(timeout: 5))
+        XCTAssertTrue(rack.exists)
+    }
+
+    private enum FoldedPosture: String {
+        case book, tabletop
+
+        var orientation: UIDeviceOrientation { self == .book ? .portrait : .landscapeLeft }
+    }
+
+    private func setUpFoldedDuo() throws {
+        // XCUIHinge first ships with the Xcode 27.3 XCUIAutomation module.
+        #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
+        guard #available(iOS 27.1, *) else { throw XCTSkip("Requires iOS fold regions") }
+        let device = XCUIDevice.shared
+        guard let hinge = device.hinge else { throw XCTSkip("Requires an iPhone Duo simulator") }
+        let originalAngle = hinge.angle
+        let originalOrientation = device.orientation
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.orientation = originalOrientation
+            XCUIDevice.shared.hinge?.angle = originalAngle
+        }
+        hinge.angle = .pi / 2
+        device.orientation = FoldedPosture.book.orientation
+        #else
+        throw XCTSkip("Requires simulator hinge control in Xcode 27.3 or later")
+        #endif
+    }
+
+    private func assertFoldedChowPlacement(in app: XCUIApplication, posture: FoldedPosture,
+                                           file: StaticString = #filePath, line: UInt = #line) {
+        // These two containers exist only when SwiftUI reports an active interior division.
+        let table = element("table-region", in: app)
+        let hand = element("hand-region", in: app)
+        let split = NSPredicate { _, _ in
+            guard table.exists, hand.exists else { return false }
+            let board = table.frame
+            let rackPane = hand.frame
+            guard !board.isEmpty, !rackPane.isEmpty else { return false }
+            switch posture {
+            case .book:
+                return board.maxX < rackPane.minX && board.minY < rackPane.maxY && rackPane.minY < board.maxY
+            case .tabletop:
+                return board.maxY < rackPane.minY && board.minX < rackPane.maxX && rackPane.minX < board.maxX
+            }
+        }
+        guard XCTWaiter.wait(for: [expectation(for: split, evaluatedWith: app)], timeout: 5) == .completed else {
+            XCTFail("Expected separate table and hand panes in \(posture.rawValue) posture", file: file, line: line)
+            return
+        }
+        let window = app.windows.firstMatch.frame
+        let discard = table.descendants(matching: .any).matching(identifier: "latest-discard").firstMatch
+        let rack = hand.descendants(matching: .any).matching(identifier: "table-rack").firstMatch
+        let picker = hand.descendants(matching: .any).matching(identifier: "chow-picker-scroll").firstMatch
+        for control in [discard, rack, picker] {
+            XCTAssertTrue(control.waitForExistence(timeout: 5), file: file, line: line)
+            XCTAssertFalse(control.frame.isEmpty, control.identifier, file: file, line: line)
+        }
+        assertContains(window, table.frame, file: file, line: line)
+        assertContains(window, hand.frame, file: file, line: line)
+        assertContains(table.frame, discard.frame, file: file, line: line)
+        assertContains(hand.frame, rack.frame, file: file, line: line)
+        assertContains(hand.frame, picker.frame, file: file, line: line)
+        XCTAssertLessThanOrEqual(picker.frame.maxY, rack.frame.minY, "Picker overlaps the rack", file: file, line: line)
+    }
+
+    private func checkThreeBambooChows(arguments: [String], resumeLabel: String, choiceLabel: String,
+                                       screenshotSuffix: String, orientation: UIDeviceOrientation = .portrait) throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = orientation
+        defer { XCUIDevice.shared.orientation = .portrait }
+        var fixture = try match(seed: 2850, after: 0)
+        let dealer = fixture.table(for: .east)
+        let discard = try XCTUnwrap((dealer.hand + [dealer.drawn].compactMap { $0 }).first {
+            $0.kind == TileKind(.bamboo, 5)
+        })
+        XCTAssertTrue(fixture.apply(.discard(discard.id), by: .east))
+        let state = fixture.table(for: .south)
+        let options = state.moves.compactMap { move -> [Tile.ID]? in
+            guard case .meld(.chow, let ids) = move else { return nil }
+            return ids
+        }
+        let rackRanks = options.map { ids in state.hand.filter { ids.contains($0.id) }.map(\.kind.rank).sorted() }
+        XCTAssertEqual(rackRanks, [[3, 4], [4, 6], [6, 7]])
+
+        let app = try launchSavedMatch(fixture, arguments: arguments, resumeLabel: resumeLabel)
+        let window = app.windows.firstMatch.frame
+        if orientation.isLandscape {
+            try XCTSkipUnless(window.width > window.height && window.height < 500,
+                              "Requires a compact-height iPhone in landscape")
+        }
+        let chow = app.buttons["table-move-chow"]
+        XCTAssertTrue(chow.waitForExistence(timeout: 5))
+        XCTAssertEqual(chow.label, choiceLabel)
+        capture("chow-three-choices" + screenshotSuffix)
+        chow.tap()
+
+        let confirm = app.buttons["confirm-meld"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertFalse(confirm.isEnabled)
+        if orientation.isLandscape { capture("chow-open" + screenshotSuffix) }
+        let visibleAnchors = ["latest-discard", "table-rack"].map { identifier -> CGRect in
+            let anchor = element(identifier, in: app)
+            XCTAssertTrue(anchor.waitForExistence(timeout: 5), identifier)
+            let frame = anchor.frame
+            XCTAssertFalse(frame.isEmpty, identifier)
+            assertContains(window, frame)
+            return frame
+        }
+        // Check every choice, ending on 4–5–6. Compact accessibility layouts can scroll vertically.
+        let picker = element("chow-picker-scroll", in: app)
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        let viewport = picker.frame.intersection(window)
+        XCTAssertFalse(viewport.isEmpty)
+        for frame in visibleAnchors {
+            XCTAssertTrue(viewport.intersection(frame).isEmpty, "Viewport \(viewport) overlaps \(frame)")
+        }
+        func reveal(_ control: XCUIElement) {
+            // Offscreen portions of a scrolled SwiftUI button still appear in its AX frame.
+            func hasVisibleTarget() -> Bool {
+                guard control.exists, control.isHittable else { return false }
+                let visible = control.frame.intersection(viewport)
+                return visible.width >= 43.5 && visible.height >= 43.5
+            }
+            if orientation.isLandscape, !hasVisibleTarget() {
+                let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+                let upper = origin.withOffset(CGVector(dx: viewport.midX - window.minX,
+                                                       dy: viewport.minY + viewport.height * 0.25 - window.minY))
+                let lower = upper.withOffset(CGVector(dx: 0, dy: viewport.height * 0.50))
+                for _ in 0..<5 where !hasVisibleTarget() {
+                    let scrollDown = control.frame.midY > viewport.midY
+                    let start = scrollDown ? lower : upper
+                    start.press(forDuration: 0.05, thenDragTo: scrollDown ? upper : lower,
+                                withVelocity: .slow, thenHoldForDuration: 0)
+                }
+            }
+            guard !hasVisibleTarget() else { return }
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "chow-unreachable-" + control.identifier + screenshotSuffix
+            tree.lifetime = .keepAlways
+            add(tree)
+            capture("chow-unreachable-" + control.identifier + screenshotSuffix)
+            XCTFail("Unreachable \(control.identifier) at \(control.frame) in \(viewport): \(app.debugDescription)")
+        }
+        for index in [0, 2, 1] {
+            let card = app.buttons["meld-option-\(index)"]
+            reveal(card)
+            card.tap()
+            XCTAssertTrue(card.isSelected)
+        }
+        XCTAssertTrue(confirm.isEnabled)
+        for tile in state.hand where tile.kind.suit == .bamboo {
+            XCTAssertEqual(app.buttons["tile-\(tile.id)"].isSelected, options[1].contains(tile.id))
+        }
+        capture("chow-selected-456" + screenshotSuffix)
+
+        reveal(confirm)
+        confirm.tap()
+        XCTAssertTrue(app.buttons["discard-action"].waitForExistence(timeout: 5))
+        XCTAssertTrue(fixture.apply(.meld(.chow, options[1]), by: .south))
+        let claimed = fixture.table(for: .south)
+        if orientation.isLandscape {
+            // The compact seat summary shows a meld count instead of the group's individual tiles.
+            let rack = element("table-rack", in: app)
+            let rackButtons = rack.descendants(matching: .button).matching(NSPredicate(format: "identifier BEGINSWITH 'tile-'"))
+            let remaining = Set(rackButtons.allElementsBoundByIndex.map(\.identifier))
+            XCTAssertEqual(remaining, Set(claimed.hand.map { "tile-\($0.id)" }))
+        } else {
+            let meld = try XCTUnwrap(claimed.players[Seat.south.id].melds.last)
+            XCTAssertTrue(element("table-meld-\(meld.id)", in: app).exists)
+            for id in options[1] { XCTAssertFalse(app.buttons["tile-\(id)"].exists) }
+        }
     }
 
     func testOpponentMeldsAndRemainingRackCanBeInspectedInBothOrientations() throws {
