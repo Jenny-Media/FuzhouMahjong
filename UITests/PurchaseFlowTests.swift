@@ -591,17 +591,14 @@ final class PurchaseFlowTests: XCTestCase {
         let face = app.buttons["tile-face-style-picker"]
         let globe = app.buttons["home-language"]
         let save = app.buttons["language-confirm"]
-        let compare = app.buttons["language-compare-tiles"]
+        let heading = app.staticTexts["language-tile-heading"]
+        let current = app.staticTexts["language-tile-current"]
         let classic = app.buttons["onboarding-tile-photoMatched"]
         let numbers = app.buttons["onboarding-tile-numbersAndSymbols"]
-        let back = app.buttons["onboarding-tile-back"]
-        let saveComparison = app.buttons["onboarding-tile-confirm"]
+        let scroll = app.scrollViews.firstMatch
         func openSettings() {
             app.buttons["home-more"].tap()
             app.buttons["home-settings-entry"].tap()
-        }
-        func revealCompare() {
-            reveal(compare, in: app.scrollViews.firstMatch, above: save)
         }
 
         openSettings()
@@ -611,9 +608,12 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["完成"].tap()
 
         globe.tap()
-        XCTAssertFalse(compare.exists)
+        XCTAssertFalse(heading.exists)
         app.buttons["language-option-en"].tap()
-        XCTAssertTrue(compare.exists)
+        XCTAssertTrue(heading.exists)
+        XCTAssertTrue(current.label.contains("Minimal"), current.label)
+        XCTAssertFalse(classic.isSelected)
+        XCTAssertFalse(numbers.isSelected)
         save.tap()
         XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
         openSettings()
@@ -623,38 +623,40 @@ final class PurchaseFlowTests: XCTestCase {
 
         globe.tap()
         app.buttons["language-option-es"].tap()
-        revealCompare()
-        capture("language-update-compare-es")
-        compare.tap()
+        reveal(classic, in: scroll, above: save)
+        XCTAssertEqual(heading.label, "Diseño de las fichas (opcional)")
+        XCTAssertTrue(current.label.contains("Minimalista"), current.label)
+        XCTAssertEqual(classic.label, "Clásico")
+        XCTAssertEqual(numbers.label, "Números y símbolos")
+        capture("language-update-inline-es")
         classic.tap()
-        back.tap()
+        XCTAssertTrue(classic.isSelected)
+        XCTAssertFalse(current.exists)
         app.buttons["language-cancel"].tap()
         XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
 
         openSettings()
         app.buttons["app-language-settings"].tap()
         app.buttons["language-option-device"].tap()
-        revealCompare()
-        compare.tap()
-        XCTAssertEqual(saveComparison.label, "Guardar")
+        reveal(classic, in: scroll, above: save)
+        XCTAssertTrue(current.label.contains("Minimalista"), current.label)
         XCTAssertFalse(classic.isSelected)
         XCTAssertFalse(numbers.isSelected)
         classic.tap()
-        back.tap()
-        app.buttons["language-option-zh-Hant"].tap()
-        XCTAssertFalse(compare.exists)
+        let chinese = app.buttons["language-option-zh-Hant"]
+        for _ in 0..<4 where !chinese.isHittable { scroll.swipeDown() }
+        chinese.tap()
+        XCTAssertFalse(heading.exists)
+        XCTAssertFalse(numbers.exists)
         app.buttons["language-option-es"].tap()
-        revealCompare()
-        compare.tap()
+        reveal(numbers, in: scroll, above: save)
+        XCTAssertTrue(current.label.contains("Minimalista"), current.label)
         XCTAssertFalse(classic.isSelected)
         numbers.tap()
         XCTAssertTrue(numbers.isSelected)
-        capture("language-update-tile-faces-es")
-        back.tap()
-        revealCompare()
-        compare.tap()
-        XCTAssertTrue(numbers.isSelected)
-        saveComparison.tap()
+        XCTAssertFalse(current.exists)
+        capture("language-update-inline-selected-es")
+        save.tap()
         XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
 
         app.terminate()
@@ -664,6 +666,42 @@ final class PurchaseFlowTests: XCTestCase {
         openSettings()
         reveal(face, in: app.collectionViews.firstMatch)
         XCTAssertEqual(face.value as? String, "Números y símbolos")
+    }
+
+    func testInlineTileFacesStackAtLargestTextSize() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-app.language", "en", "-table.tileFaceStyle", "photoMatched",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        app.buttons["home-language"].tap()
+
+        let save = app.buttons["language-confirm"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        let footerY = save.frame.minY
+        let scroll = app.scrollViews.firstMatch
+        let classic = app.buttons["onboarding-tile-photoMatched"]
+        let numbers = app.buttons["onboarding-tile-numbersAndSymbols"]
+        reveal(classic, in: scroll, above: save)
+        XCTAssertTrue(classic.isSelected)
+        let classicFrame = classic.frame
+        reveal(numbers, in: scroll, above: save)
+        let numbersFrame = numbers.frame
+        XCTAssertEqual(classicFrame.minX, numbersFrame.minX, accuracy: 1)
+        XCTAssertEqual(classicFrame.width, numbersFrame.width, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(numbersFrame.minY, classic.frame.maxY - 1)
+        XCTAssertGreaterThanOrEqual(numbersFrame.minX, scroll.frame.minX - 1)
+        XCTAssertLessThanOrEqual(numbersFrame.maxX, scroll.frame.maxX + 1)
+        numbers.tap()
+        XCTAssertTrue(numbers.isSelected)
+        XCTAssertTrue(save.isHittable)
+        XCTAssertEqual(save.frame.minY, footerY, accuracy: 1)
+        capture("language-update-inline-large-en")
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
     }
 
     func testFirstLaunchInviteWaitsForLanguageSelection() throws {
@@ -822,11 +860,30 @@ final class PurchaseFlowTests: XCTestCase {
         field.typeText(deletions + name)
     }
 
-    private func reveal(_ element: XCUIElement, in container: XCUIElement, above footer: XCUIElement? = nil) {
+    private func reveal(_ element: XCUIElement, in scroll: XCUIElement, above footer: XCUIElement) {
+        let pane = scroll.frame
+        let top = pane.minY + 12
+        let bottom = min(pane.maxY, footer.frame.minY) - 12
+        XCTAssertGreaterThan(bottom, top)
+        let middle = (top + bottom) / 2
+        let origin = scroll.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<16 {
+            let frame = element.exists ? element.frame : .zero
+            let centerY = frame.isEmpty ? bottom + (bottom - top) : frame.midY
+            // XCTest can fail the test when checking hittability of an off-pane Duo element.
+            if !frame.isEmpty && centerY >= top && centerY <= bottom && element.isHittable { return }
+            let span = min((bottom - top) * 0.62, max(50, abs(centerY - middle)))
+            let distance = centerY > middle ? -span : span
+            let start = origin.withOffset(CGVector(dx: pane.width / 2, dy: middle - pane.minY - distance / 2))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTFail("Could not center \(element.identifier) in the chooser above the footer.")
+    }
+
+    private func reveal(_ element: XCUIElement, in container: XCUIElement) {
         for _ in 0..<7 {
-            if element.exists && element.isHittable && (footer.map { element.frame.midY < $0.frame.minY - 8 } ?? true) {
-                return
-            }
+            if element.exists && element.isHittable { return }
             let scroll = container.scrollViews["purchase-scroll"]
             if scroll.exists { scroll.swipeUp() } else { container.swipeUp() }
         }

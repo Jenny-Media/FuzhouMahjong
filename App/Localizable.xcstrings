@@ -6578,35 +6578,6 @@
         }
       }
     },
-    "对比牌面": {
-      "comment": "Optional button in the language chooser to compare Classic and Numbers & Symbols tile faces.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compare tile faces"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comparar diseños de fichas"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "对比牌面"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "比較牌面"
-          }
-        }
-      }
-    },
     "将牌": {
       "localizations": {
         "en": {
@@ -7887,6 +7858,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podrás empezar la partida cuando desbloquees el juego completo."
+          }
+        }
+      }
+    },
+    "当前牌面：%@": {
+      "comment": "Shows the saved tile face when it is different from the two available previews. The placeholder is the localized tile face name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current tile face: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diseño actual: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前牌面：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前牌面：%@"
           }
         }
       }
@@ -13171,6 +13171,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "牌面"
+          }
+        }
+      }
+    },
+    "牌面（可选）": {
+      "comment": "Section heading for the optional tile face choice in the language changer.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tile face (optional)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diseño de las fichas (opcional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌面（可选）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌面（可選）"
           }
         }
       }

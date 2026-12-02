@@ -103,7 +103,7 @@ struct LanguageChooser: View {
     var body: some View {
         Group {
             if choosingFace {
-                TileFaceComparison(selection: draftFace ?? savedFace, confirmTitle: isOnboarding ? "继续" : "保存",
+                TileFaceComparison(selection: draftFace ?? savedFace,
                                    choose: { draftFace = $0 }, back: { choosingFace = false }, finish: saveSelection)
                 .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
             } else {
@@ -125,6 +125,19 @@ struct LanguageChooser: View {
     }
 
     private var languagePage: some View {
+        ScrollViewReader { scroll in
+            languageForm
+                .onChange(of: draft) {
+                    guard !isOnboarding, offersFaceComparison, textSize < .xxLarge else { return }
+                    // Reveal both examples if the pinned footer covers part of the row.
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                        scroll.scrollTo("language-tile-section")
+                    }
+                }
+        }
+    }
+
+    private var languageForm: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -155,24 +168,21 @@ struct LanguageChooser: View {
                 .teaPanel()
 
                 if !isOnboarding && offersFaceComparison {
-                    Button { choosingFace = true } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Label("对比牌面", systemImage: "rectangle.on.rectangle")
-                                .font(.subheadline.weight(.semibold))
-                            if let draftFace {
-                                Text(draftFace.title)
-                                    .font(.footnote)
-                                    .foregroundStyle(TeaTheme.muted)
-                            }
+                    let face = draftFace ?? savedFace
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("牌面（可选）")
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("language-tile-heading")
+                        if face != .photoMatched && face != .numbersAndSymbols {
+                            Text("当前牌面：\(Text(face.title))")
+                                .font(.subheadline)
+                                .foregroundStyle(TeaTheme.muted)
+                                .accessibilityIdentifier("language-tile-current")
                         }
-                        .frame(minHeight: TeaTheme.hitTarget, alignment: .leading)
-                        .contentShape(Rectangle())
+                        TileFaceCards(selection: face, choose: { draftFace = $0 })
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(TeaTheme.brass)
-                    .accessibilityLabel("对比牌面")
-                    .accessibilityValue(Text((draftFace ?? savedFace).title))
-                    .accessibilityIdentifier("language-compare-tiles")
+                    .id("language-tile-section")
                     .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
                 }
 
@@ -267,13 +277,10 @@ struct LanguageChooser: View {
 
 private struct TileFaceComparison: View {
     let selection: TileFaceStyle
-    let confirmTitle: LocalizedStringKey
     let choose: (TileFaceStyle) -> Void
     let back: () -> Void
     let finish: () -> Void
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var textSize
-    @AppStorage("table.tileStyle") private var material = TileMaterialStyle.automatic.rawValue
 
     var body: some View {
         ScrollView {
@@ -284,13 +291,7 @@ private struct TileFaceComparison: View {
                     .accessibilityIdentifier("onboarding-tile-title")
                 Text("两种牌面展示的都是八万和西风。")
                     .foregroundStyle(TeaTheme.muted)
-                let layout = textSize >= .xxLarge
-                    ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-                layout {
-                    faceCard(.photoMatched, description: "用汉字表示八万和西风。")
-                    faceCard(.numbersAndSymbols, description: "用数字 8 表示八万，用向西的指针表示西风。")
-                }
-                .environment(\.tileMaterial, TileMaterialStyle(storedValue: material).resolved(for: scheme))
+                TileFaceCards(selection: selection, choose: choose)
                 Text("可随时在设置的「外观」中更换牌面。")
                     .font(.footnote)
                     .foregroundStyle(TeaTheme.muted)
@@ -312,7 +313,7 @@ private struct TileFaceComparison: View {
                 .buttonStyle(TeaButtonStyle(prominent: false))
                 .accessibilityLabel("上一步")
                 .accessibilityIdentifier("onboarding-tile-back")
-                Button(action: finish) { Text(confirmTitle).frame(maxWidth: .infinity) }
+                Button(action: finish) { Text("继续").frame(maxWidth: .infinity) }
                     .buttonStyle(TeaButtonStyle())
                     .accessibilityIdentifier("onboarding-tile-confirm")
             }
@@ -322,6 +323,33 @@ private struct TileFaceComparison: View {
             .frame(maxWidth: .infinity)
             .teaFooter()
         }
+    }
+}
+
+private struct TileFaceCards: View {
+    let selection: TileFaceStyle
+    let choose: (TileFaceStyle) -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var textSize
+    @AppStorage("table.tileStyle") private var material = TileMaterialStyle.automatic.rawValue
+
+    var body: some View {
+        Group {
+            if textSize >= .xxLarge {
+                VStack(spacing: 12) { cards }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 12) { cards }.frame(minWidth: 292)
+                    VStack(spacing: 12) { cards }
+                }
+            }
+        }
+        .environment(\.tileMaterial, TileMaterialStyle(storedValue: material).resolved(for: scheme))
+    }
+
+    @ViewBuilder private var cards: some View {
+        faceCard(.photoMatched, description: "用汉字表示八万和西风。")
+        faceCard(.numbersAndSymbols, description: "用数字 8 表示八万，用向西的指针表示西风。")
     }
 
     private func faceCard(_ face: TileFaceStyle, description: LocalizedStringKey) -> some View {
