@@ -488,14 +488,68 @@ final class TableFlowTests: XCTestCase {
         XCTAssertEqual(element(face, in: app).value as? String, "传统雕花")
     }
 
+    func testClassicPreviewDrawsLabelsOnItsTiles() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        typealias Preview = (image: CGImage, bounds: CGRect)
+        func previews(labels: String) throws -> (classic: Preview, symbols: Preview) {
+            app.launchArguments = [
+                "-app.language", "", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                "-appearance.mode", "light", "-table.tileFaceStyle", "photoMatched",
+                "-table.tileStyle", "porcelain", "-table.tileLabels", labels,
+            ]
+            app.launch()
+            app.buttons["language-option-es"].tap()
+            app.buttons["language-confirm"].tap()
+            let classic = app.buttons["onboarding-tile-photoMatched"]
+            let symbols = app.buttons["onboarding-tile-numbersAndSymbols"]
+            XCTAssertTrue(classic.waitForExistence(timeout: 5))
+            XCTAssertTrue(symbols.isHittable)
+            func preview(_ card: XCUIElement) throws -> Preview {
+                (try uprightImage(from: card.screenshot()), CGRect(origin: .zero, size: card.frame.size))
+            }
+            let result = try (preview(classic), preview(symbols))
+            capture("tile-face-preview-labels-\(labels)-es")
+            app.terminate()
+            return result
+        }
+
+        let off = try previews(labels: "off")
+        let on = try previews(labels: "on")
+        XCTAssertEqual(off.classic.bounds, on.classic.bounds)
+        XCTAssertEqual(off.symbols.bounds, on.symbols.bounds)
+        // The tile row is centered inside each card. Its upper half excludes the title below.
+        func tileRow(in card: CGRect) -> CGRect {
+            let width = min(106, card.width - 24)
+            return CGRect(x: card.midX - width / 2, y: 12, width: width, height: (width - 6) / 4)
+        }
+        let row = tileRow(in: off.classic.bounds)
+        let tileWidth = (row.width - 6) / 2
+        for x in [row.minX, row.maxX - tileWidth] {
+            let corner = CGRect(x: x + 1, y: row.minY + 1, width: tileWidth / 2, height: row.height - 1)
+            func labelInk(in image: CGImage) throws -> Int {
+                let pixels = try screenshotPixels(in: corner, image: image, window: off.classic.bounds).bytes
+                return stride(from: 0, to: pixels.count, by: 4).count {
+                    matchesColor(0x25323C, in: pixels, at: $0, tolerance: 12)
+                }
+            }
+            XCTAssertGreaterThan(try labelInk(in: on.classic.image) - labelInk(in: off.classic.image), 6)
+        }
+        let symbolsMatch = try artworkMatch(in: tileRow(in: off.symbols.bounds), before: off.symbols.image,
+                                           held: on.symbols.image, window: off.symbols.bounds)
+        XCTAssertGreaterThan(symbolsMatch, 0.995)
+    }
+
     func testTileLabelsApplyToTheRackAndPersistAcrossLanguages() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let fixture = try match(seed: 1, after: 1)
-        let app = try launchSavedMatch(fixture, arguments: [
+        let classicFace = ["-table.tileFaceStyle", "photoMatched"]
+        let app = try launchSavedMatch(fixture, arguments: classicFace + [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-appearance.mode", "light", "-table.tileStyle", "porcelain",
-            "-table.boardStyle", "snowWhite", "-table.tileFaceStyle", "photoMatched",
+            "-table.boardStyle", "snowWhite",
         ], resumeLabel: "Resume Solo Game")
         let rack = element("table-rack", in: app)
         let rackTile = try XCTUnwrap(fixture.table(for: .south).hand.first { $0.kind == TileKind(.characters, 2) })
@@ -579,7 +633,7 @@ final class TableFlowTests: XCTestCase {
         }
         app.terminate()
 
-        let spanish = try launchSavedMatch(fixture, arguments: [
+        let spanish = try launchSavedMatch(fixture, arguments: classicFace + [
             "-AppleLanguages", "(es)", "-AppleLocale", "es_MX",
         ], resumeLabel: "Continuar partida individual")
         let spanishPicker = openTileLabels(in: spanish, revealOption: "Automático")

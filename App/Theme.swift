@@ -225,11 +225,15 @@ extension Seat {
     }
 
     var localizedWindAbbreviation: String {
+        localizedString(windAbbreviationResource)
+    }
+
+    var windAbbreviationResource: LocalizedStringResource {
         switch self {
-        case .east: localizedString(.init("wind.east.short", defaultValue: "东"))
-        case .south: localizedString(.init("wind.south.short", defaultValue: "南"))
-        case .west: localizedString(.init("wind.west.short", defaultValue: "西"))
-        case .north: localizedString(.init("wind.north.short", defaultValue: "北"))
+        case .east: .init("wind.east.short", defaultValue: "东")
+        case .south: .init("wind.south.short", defaultValue: "南")
+        case .west: .init("wind.west.short", defaultValue: "西")
+        case .north: .init("wind.north.short", defaultValue: "北")
         }
     }
 

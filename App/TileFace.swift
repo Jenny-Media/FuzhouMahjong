@@ -127,6 +127,7 @@ struct TileFace: View {
     @Environment(\.tileMaterial) private var tileMaterial
     @Environment(\.tileFaceStyle) private var faceStyle
     @Environment(\.showsTileLabels) private var showsTileLabels
+    @Environment(\.locale) private var locale
     var kind: TileKind
     var gold = false
     var selected = false
@@ -174,7 +175,7 @@ struct TileFace: View {
 
     private func classicFace(width: CGFloat, height: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: width * 0.13)
-        let label = showsTileLabels && width >= Self.minimumLabelWidth ? kind.faceLabel : nil
+        let label = showsTileLabels && width >= Self.minimumLabelWidth ? kind.faceLabel(in: locale) : nil
         let showsDiamond = showsTileLabels && gold && showsGoldBadge && width >= 20
         let labelSize = min(12, max(7, width * 0.29))
         let labelHeight = width < 20 ? 7 : ceil(labelSize * 1.12)
@@ -346,10 +347,10 @@ struct TileBack: View {
 }
 
 extension TileKind {
-    @MainActor var faceLabel: String? {
+    @MainActor func faceLabel(in locale: Locale) -> String? {
         switch suit {
         case .characters, .circles, .bamboo: String(rank)
-        case .wind: Seat(rawValue: rank - 1)?.localizedWindAbbreviation
+        case .wind: Seat(rawValue: rank - 1).map { localizedString($0.windAbbreviationResource, locale: locale) }
         case .dragon, .flower, .season: nil
         }
     }

@@ -7862,35 +7862,6 @@
         }
       }
     },
-    "当前牌面：%@": {
-      "comment": "Shows the saved tile face when it is different from the two available previews. The placeholder is the localized tile face name.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current tile face: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diseño actual: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前牌面：%@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目前牌面：%@"
-          }
-        }
-      }
-    },
     "当前积分": {
       "localizations": {
         "en": {
@@ -13626,6 +13597,35 @@
         }
       }
     },
+    "用汉字表示八万和西风，角标分别为 8 和%@。": {
+      "comment": "VoiceOver description of the Classic preview tiles when corner labels are visible. The placeholder is the localized abbreviation for west.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both tiles have Chinese markings. The corner labels show 8 for the eight of characters and %@ for the west wind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambas fichas llevan caracteres chinos. En la esquina del ocho de caracteres aparece un 8 y en la del viento del oeste, una %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "八万和西风的牌面上都有汉字，八万的角标是 8，西风的角标是「%@」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "八萬和西風的牌面上都有漢字，八萬的角標是 8，西風的角標是「%@」。"
+          }
+        }
+      }
+    },
     "用这张牌胡牌，%@": {
       "localizations": {
         "en": {
@@ -15330,6 +15330,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "繼續"
+          }
+        }
+      }
+    },
+    "继续使用「%@」": {
+      "comment": "Button to keep the previously saved tile face. The placeholder is its localized name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar «%@»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续使用「%@」"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續使用「%@」"
           }
         }
       }

@@ -85,6 +85,7 @@ struct LanguageChooser: View {
     @Environment(\.scenePhase) private var phase
     @ScaledMetric(relativeTo: .subheadline) private var welcomeHeight: CGFloat = 22
     @AppStorage(TileFaceStyle.storageKey) private var savedFace = TileFaceStyle.photoMatched
+    @AppStorage(TileLabels.storageKey) private var tileLabels = TileLabels.automatic
     @State private var draft: GameLanguage?
     @State private var welcomeLanguage: GameLanguage?
     @State private var choosingFace = false
@@ -103,9 +104,8 @@ struct LanguageChooser: View {
     var body: some View {
         Group {
             if choosingFace {
-                TileFaceComparison(selection: draftFace ?? savedFace,
-                                   choose: { draftFace = $0 }, back: { choosingFace = false }, finish: saveSelection)
-                .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
+                TileFaceComparison(choices: faceChoices, back: { choosingFace = false }, finish: saveSelection)
+                    .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
             } else {
                 languagePage
             }
@@ -122,6 +122,33 @@ struct LanguageChooser: View {
         if offersFaceComparison, let draftFace { savedFace = draftFace }
         language.select(selection)
         if !isOnboarding { dismiss() }
+    }
+
+    @ViewBuilder private var faceChoices: some View {
+        if savedFace == .minimal || savedFace == .traditional {
+            let keepingFace = draftFace == nil
+            Button { draftFace = nil } label: {
+                HStack(spacing: 8) {
+                    Text("继续使用「\(Text(savedFace.title))」")
+                        .font(.subheadline.weight(.medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: keepingFace ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(keepingFace ? TeaTheme.brass : TeaTheme.muted)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .frame(minHeight: TeaTheme.hitTarget)
+                .teaPanel(emphasized: keepingFace)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(keepingFace ? .isSelected : [])
+            .accessibilityIdentifier("language-tile-current")
+        }
+        TileFaceCards(selection: draftFace ?? savedFace, choose: { draftFace = $0 })
+            .environment(\.showsTileLabels, tileLabels.isVisible(for: resolvedLanguage))
     }
 
     private var languagePage: some View {
@@ -168,19 +195,12 @@ struct LanguageChooser: View {
                 .teaPanel()
 
                 if !isOnboarding && offersFaceComparison {
-                    let face = draftFace ?? savedFace
                     VStack(alignment: .leading, spacing: 8) {
                         Text("牌面（可选）")
                             .font(.headline)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("language-tile-heading")
-                        if face != .photoMatched && face != .numbersAndSymbols {
-                            Text("当前牌面：\(Text(face.title))")
-                                .font(.subheadline)
-                                .foregroundStyle(TeaTheme.muted)
-                                .accessibilityIdentifier("language-tile-current")
-                        }
-                        TileFaceCards(selection: face, choose: { draftFace = $0 })
+                        faceChoices
                     }
                     .id("language-tile-section")
                     .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
@@ -275,9 +295,8 @@ struct LanguageChooser: View {
     }
 }
 
-private struct TileFaceComparison: View {
-    let selection: TileFaceStyle
-    let choose: (TileFaceStyle) -> Void
+private struct TileFaceComparison<Choices: View>: View {
+    let choices: Choices
     let back: () -> Void
     let finish: () -> Void
     @Environment(\.dynamicTypeSize) private var textSize
@@ -291,7 +310,7 @@ private struct TileFaceComparison: View {
                     .accessibilityIdentifier("onboarding-tile-title")
                 Text("两种牌面展示的都是八万和西风。")
                     .foregroundStyle(TeaTheme.muted)
-                TileFaceCards(selection: selection, choose: choose)
+                choices
                 Text("可随时在设置的「外观」中更换牌面。")
                     .font(.footnote)
                     .foregroundStyle(TeaTheme.muted)
@@ -331,6 +350,8 @@ private struct TileFaceCards: View {
     let choose: (TileFaceStyle) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.showsTileLabels) private var showsTileLabels
+    @Environment(\.locale) private var locale
     @AppStorage("table.tileStyle") private var material = TileMaterialStyle.automatic.rawValue
 
     var body: some View {
@@ -348,7 +369,9 @@ private struct TileFaceCards: View {
     }
 
     @ViewBuilder private var cards: some View {
-        faceCard(.photoMatched, description: "用汉字表示八万和西风。")
+        let west = localizedString(Seat.west.windAbbreviationResource, locale: locale)
+        faceCard(.photoMatched, description: showsTileLabels
+                 ? "用汉字表示八万和西风，角标分别为 8 和\(west)。" : "用汉字表示八万和西风。")
         faceCard(.numbersAndSymbols, description: "用数字 8 表示八万，用向西的指针表示西风。")
     }
 
@@ -363,7 +386,6 @@ private struct TileFaceCards: View {
                 .aspectRatio(106 / (50 / TileFace.artworkAspectRatio), contentMode: .fit)
                 .frame(maxWidth: 106)
                 .environment(\.tileFaceStyle, face)
-                .environment(\.showsTileLabels, false)
                 .accessibilityHidden(true)
                 HStack(spacing: 6) {
                     Text(face.title)
