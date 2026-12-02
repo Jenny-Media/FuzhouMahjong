@@ -59,6 +59,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     var tabletSeating = false
     var showsDiscardStrip = true
     var scrollsInShortWindows = false
+    var reservesActionSpace = true
     let flyingDiscard: Tile.ID?
     let flyingClaim: Tile.ID?
     @Binding var inspectedSeat: Seat?
@@ -76,7 +77,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     private let inset: CGFloat = 10
     private let gap: CGFloat = 6
     private let stripHeight: CGFloat = 24
-    private let liveControlsHeight = TeaTheme.hitTarget + 48 + 4 + 12
+    private var liveControlsHeight: CGFloat { reservesActionSpace ? TeaTheme.hitTarget + 48 + 4 + 12 : 0 }
     private var usesCompactLayout: Bool { scrollsInShortWindows && size.height - 2 * inset < 365 }
 
     private func winnerBorderWidth(for seat: Seat) -> CGFloat {
