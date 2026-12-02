@@ -6578,6 +6578,35 @@
         }
       }
     },
+    "对比牌面": {
+      "comment": "Optional button in the language chooser to compare Classic and Numbers & Symbols tile faces.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare tile faces"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar diseños de fichas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对比牌面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比較牌面"
+          }
+        }
+      }
+    },
     "将牌": {
       "localizations": {
         "en": {
@@ -18522,7 +18551,7 @@
       }
     },
     "选择牌面": {
-      "comment": "First-launch heading above two tile face previews.",
+      "comment": "Heading above the two tile face previews in the language chooser.",
       "localizations": {
         "en": {
           "stringUnit": {

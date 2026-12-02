@@ -92,6 +92,7 @@ struct LanguageChooser: View {
 
     private var selection: GameLanguage { draft ?? language.selection ?? .device }
     private var resolvedLanguage: GameLanguage { selection == .device ? language.deviceLanguage : selection }
+    private var offersFaceComparison: Bool { resolvedLanguage == .english || resolvedLanguage == .spanish }
     private var rotatesWelcome: Bool { isOnboarding && draft == nil && !reduceMotion && phase == .active }
     private var previewLocale: Locale { draft.map { language.locale(for: $0, basedOn: .current) } ?? locale }
     private var welcomeLocale: Locale {
@@ -102,11 +103,8 @@ struct LanguageChooser: View {
     var body: some View {
         Group {
             if choosingFace {
-                OnboardingTileFaceChoice(selection: draftFace ?? savedFace, choose: { draftFace = $0 },
-                                         back: { choosingFace = false }, finish: {
-                    if let draftFace { savedFace = draftFace }
-                    language.select(selection)
-                })
+                TileFaceComparison(selection: draftFace ?? savedFace, confirmTitle: isOnboarding ? "继续" : "保存",
+                                   choose: { draftFace = $0 }, back: { choosingFace = false }, finish: saveSelection)
                 .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
             } else {
                 languagePage
@@ -115,6 +113,15 @@ struct LanguageChooser: View {
         .modifier(HingeSafeContent())
         .foregroundStyle(TeaTheme.ink)
         .teaBackdrop()
+        .onChange(of: offersFaceComparison) {
+            if !offersFaceComparison { draftFace = nil }
+        }
+    }
+
+    private func saveSelection() {
+        if offersFaceComparison, let draftFace { savedFace = draftFace }
+        language.select(selection)
+        if !isOnboarding { dismiss() }
     }
 
     private var languagePage: some View {
@@ -147,6 +154,28 @@ struct LanguageChooser: View {
                 }
                 .teaPanel()
 
+                if !isOnboarding && offersFaceComparison {
+                    Button { choosingFace = true } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Label("对比牌面", systemImage: "rectangle.on.rectangle")
+                                .font(.subheadline.weight(.semibold))
+                            if let draftFace {
+                                Text(draftFace.title)
+                                    .font(.footnote)
+                                    .foregroundStyle(TeaTheme.muted)
+                            }
+                        }
+                        .frame(minHeight: TeaTheme.hitTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(TeaTheme.brass)
+                    .accessibilityLabel("对比牌面")
+                    .accessibilityValue(Text((draftFace ?? savedFace).title))
+                    .accessibilityIdentifier("language-compare-tiles")
+                    .environment(\.locale, language.locale(for: resolvedLanguage, basedOn: locale))
+                }
+
                 VStack(alignment: .leading, spacing: 7) {
                     Label("随时点首页的地球图标，或在游戏设置中切换。", systemImage: "arrow.left.arrow.right")
                     Text("存档和昵称会保留。")
@@ -176,11 +205,10 @@ struct LanguageChooser: View {
                     .accessibilityIdentifier("language-cancel")
                 }
                 Button {
-                    if isOnboarding && (resolvedLanguage == .english || resolvedLanguage == .spanish) {
+                    if isOnboarding && offersFaceComparison {
                         choosingFace = true
                     } else {
-                        language.select(selection)
-                        if !isOnboarding { dismiss() }
+                        saveSelection()
                     }
                 } label: {
                     Text(isOnboarding ? "继续" : "保存").frame(maxWidth: .infinity)
@@ -237,8 +265,9 @@ struct LanguageChooser: View {
     }
 }
 
-private struct OnboardingTileFaceChoice: View {
+private struct TileFaceComparison: View {
     let selection: TileFaceStyle
+    let confirmTitle: LocalizedStringKey
     let choose: (TileFaceStyle) -> Void
     let back: () -> Void
     let finish: () -> Void
@@ -283,7 +312,7 @@ private struct OnboardingTileFaceChoice: View {
                 .buttonStyle(TeaButtonStyle(prominent: false))
                 .accessibilityLabel("上一步")
                 .accessibilityIdentifier("onboarding-tile-back")
-                Button(action: finish) { Text("继续").frame(maxWidth: .infinity) }
+                Button(action: finish) { Text(confirmTitle).frame(maxWidth: .infinity) }
                     .buttonStyle(TeaButtonStyle())
                     .accessibilityIdentifier("onboarding-tile-confirm")
             }

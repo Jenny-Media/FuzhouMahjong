@@ -580,6 +580,92 @@ final class PurchaseFlowTests: XCTestCase {
         }
     }
 
+    func testLanguageUpdatesCanCompareSaveOrCancelTileFaces() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let device = ["-AppleLanguages", "(es)", "-AppleLocale", "es_MX"]
+        app.launchArguments = device + ["-app.language", "zh-Hans"]
+        app.launch()
+
+        let face = app.buttons["tile-face-style-picker"]
+        let globe = app.buttons["home-language"]
+        let save = app.buttons["language-confirm"]
+        let compare = app.buttons["language-compare-tiles"]
+        let classic = app.buttons["onboarding-tile-photoMatched"]
+        let numbers = app.buttons["onboarding-tile-numbersAndSymbols"]
+        let back = app.buttons["onboarding-tile-back"]
+        let saveComparison = app.buttons["onboarding-tile-confirm"]
+        func openSettings() {
+            app.buttons["home-more"].tap()
+            app.buttons["home-settings-entry"].tap()
+        }
+        func revealCompare() {
+            reveal(compare, in: app.scrollViews.firstMatch, above: save)
+        }
+
+        openSettings()
+        reveal(face, in: app.collectionViews.firstMatch)
+        face.tap()
+        app.buttons["极简"].tap()
+        app.buttons["完成"].tap()
+
+        globe.tap()
+        XCTAssertFalse(compare.exists)
+        app.buttons["language-option-en"].tap()
+        XCTAssertTrue(compare.exists)
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        openSettings()
+        reveal(face, in: app.collectionViews.firstMatch)
+        XCTAssertEqual(face.value as? String, "Minimal")
+        app.buttons["Done"].tap()
+
+        globe.tap()
+        app.buttons["language-option-es"].tap()
+        revealCompare()
+        capture("language-update-compare-es")
+        compare.tap()
+        classic.tap()
+        back.tap()
+        app.buttons["language-cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+
+        openSettings()
+        app.buttons["app-language-settings"].tap()
+        app.buttons["language-option-device"].tap()
+        revealCompare()
+        compare.tap()
+        XCTAssertEqual(saveComparison.label, "Guardar")
+        XCTAssertFalse(classic.isSelected)
+        XCTAssertFalse(numbers.isSelected)
+        classic.tap()
+        back.tap()
+        app.buttons["language-option-zh-Hant"].tap()
+        XCTAssertFalse(compare.exists)
+        app.buttons["language-option-es"].tap()
+        revealCompare()
+        compare.tap()
+        XCTAssertFalse(classic.isSelected)
+        numbers.tap()
+        XCTAssertTrue(numbers.isSelected)
+        capture("language-update-tile-faces-es")
+        back.tap()
+        revealCompare()
+        compare.tap()
+        XCTAssertTrue(numbers.isSelected)
+        saveComparison.tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = device
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 8))
+        openSettings()
+        reveal(face, in: app.collectionViews.firstMatch)
+        XCTAssertEqual(face.value as? String, "Números y símbolos")
+    }
+
     func testFirstLaunchInviteWaitsForLanguageSelection() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
