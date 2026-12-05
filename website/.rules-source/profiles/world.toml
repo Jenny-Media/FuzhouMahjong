@@ -1,0 +1,338 @@
+[singapore]
+edition = "SingaporeMahjong.com · Rules for Singapore Mahjong"
+references = [
+  { title = "SingaporeMahjong.com · Singapore Mahjong Rules", url = "https://singaporemahjong.com/rules/", lang = "en", kind = "platform" },
+]
+
+[singapore.zh-Hans]
+name = "新加坡麻将"
+summary = "十三张手牌，另加猫、鼠等四张动物牌。"
+play = "四人用含花、季节、动物牌的 148 张牌。摸到花或动物时亮出并补牌。标准胡牌要四组一对。"
+score = "依番表确认起胡番数，再算牌型和奖金。配好一对动物还可能即时得分，不必等到胡牌。"
+table = "确认最低番、封顶、花牌和动物对的支付。本版网站把起胡默认设为一番，也列出可变更的选项。"
+example_title = "后来才配齐猫和鼠"
+example = "你在摸打中先亮猫、再摸到鼠，按本版默认设定，每家付给你 2 分。这笔动物奖不用等你胡牌。"
+
+[singapore.zh-Hant]
+name = "新加坡麻將"
+summary = "十三張手牌，牌組多了貓、鼠等四張動物牌。"
+play = "四人用 148 張，含花牌、季節牌和動物牌。摸到花或動物時亮出並補一張。普通胡牌要四組一對。"
+score = "按番表確認起胡番數，再計牌型和獎分。湊到一對有關聯的動物，可立即領分，和最後是否胡牌分開算。"
+table = "先確認最低番、封頂，以及花牌、動物怎麼給分。這個網站預設一番起胡，也列出可調整的選項。"
+example_title = "摸牌途中湊成貓和鼠"
+example = "你先亮貓，後來又摸到鼠。依本版預設，各家給你 2 分。這筆獎分不用等到胡牌。"
+
+[singapore.en]
+name = "Singapore Mahjong"
+summary = "A 13-tile game with four animal tiles alongside flowers and seasons."
+play = "Four players use 148 tiles. Reveal flowers, seasons, and animals as bonus tiles and take replacement draws. A standard winning hand uses four sets and a pair."
+score = "Check the minimum fan and score eligible patterns. A matching animal pair can also earn an immediate payment. Those points are separate from winning the hand."
+table = "Confirm the fan minimum, cap, and bonus payments. The cited game has a one-fan default and lets the table change some bonus values."
+example_title = "Find the cat and the mouse during play"
+example = "You reveal the cat, then draw and reveal the mouse later in the hand. Under the default schedule, each opponent pays you two points for the pair even if you do not win."
+
+[singapore.es]
+name = "Mahjong de Singapur"
+summary = "Se juega con 13 fichas en la mano. Además de flores y estaciones, hay cuatro fichas de animales."
+play = "Juegan cuatro personas con 148 fichas. Al robar una flor, una estación o un animal, se muestra y se repone. La mano habitual se completa con cuatro grupos y una pareja."
+score = "Comprueba el mínimo de fan y suma las jugadas válidas. Ciertas parejas de animales dan un pago inmediato aparte de la puntuación de la mano."
+table = "Acuerden el mínimo y el tope de fan, y cómo se pagan las fichas extra. El juego de referencia parte de un fan mínimo y permite ajustar algunas bonificaciones."
+example_title = "Te salen el gato y el ratón"
+example = "Primero muestras el gato y más tarde robas y muestras el ratón. Con la tabla predeterminada, cada rival te paga dos puntos por la pareja, aunque al final no ganes la mano."
+
+[malaysian-three-player]
+edition = "Jom Mahjong · KL Edition"
+references = [
+  { title = "Jom Mahjong · Malaysian Three-Player Mahjong Rules, KL Edition", url = "https://jommahjong.com/rules/malaysian-three-player-mahjong", lang = "en", kind = "platform" },
+]
+
+[malaysian-three-player.zh-Hans]
+name = "马来西亚三人麻将（飞牌）"
+summary = "吉隆坡版只用筒子作为数牌，配风牌、花牌和四张飞牌。"
+play = "三人用 84 张牌。摸到花牌、季节牌、动物牌或人头牌，要亮出再补牌。飞牌可留在手里作百搭，也可按规则亮出得一番再补牌。"
+score = "通常四组一对才算成牌。按飞牌版的牌型表计番，标准桌五番起胡、支付最多十番。飞牌可配将，不能凑杠。"
+table = "三人麻将各地用牌差别很大。先确认是不是吉隆坡飞牌版，并讲好最低番、封顶和飞牌怎样换回。"
+example_title = "一张飞牌的两个用法"
+example = "手中有一张飞牌时，可以留它与一张四筒作将，也可以把飞牌亮出来领一番并补牌。亮出后不能再拿回来当这一手的将。"
+
+[malaysian-three-player.zh-Hant]
+name = "馬來西亞三人麻將（飛牌）"
+summary = "吉隆坡版只用筒子這門數牌，另配風牌、花牌和四張飛牌。"
+play = "三人使用 84 張牌。花、季節、動物、人頭等獎牌要亮出補牌。飛牌可留作百搭，也可依規定亮出計一番並補牌。"
+score = "一般要四組一對。按照飛牌版的表計番，標準桌五番起胡、支付最多十番。飛牌可以作將，不能湊槓。"
+table = "地區不同，三人牌的牌組也會不同。確認是不是吉隆坡飛牌版、幾番起胡，以及什麼時候能換回副露裡的飛牌。"
+example_title = "一張飛牌，兩種用途"
+example = "手上一張飛牌可以與四筒作將，也可亮出得一番再補牌。當作獎牌亮出後，這張飛牌就不能再作將。"
+
+[malaysian-three-player.en]
+name = "Malaysian Three-Player Mahjong (Fei)"
+summary = "In the Kuala Lumpur edition, dots are the only numbered suit and four Fei act as wild tiles."
+play = "Three players use 84 tiles, including honors and bonus tiles. Reveal flowers, seasons, animals, and faces, then take replacements. A Fei can substitute in the hand or be exposed for one fan and a replacement."
+score = "A regular winning shape is four sets and a pair. The KL edition ordinarily needs five fan to win and caps payment at ten. Fei can form a pair but cannot make a kong."
+table = "Confirm the tile set, the minimum to win, and the payout cap. At a KL table, agree when a matching natural tile can retrieve a Fei from an exposed set."
+example_title = "Use the Fei or offer it"
+example = "You can keep a Fei in hand to pair with 4 dots. Alternatively, offer it for one fan and take a replacement. A Fei offered as a bonus stays exposed, so you cannot use it for the pair later."
+
+[malaysian-three-player.es]
+name = "Mahjong malasio para tres (fei)"
+summary = "En la versión de Kuala Lumpur, los círculos son el único palo numerado y hay cuatro comodines fei."
+play = "Juegan tres personas con 84 fichas, entre ellas honores y fichas extra. Al robar flores, estaciones, animales o caras, se muestran y se reponen. Puedes guardar un fei como comodín o mostrarlo para sumar un fan y robar otra ficha."
+score = "La mano habitual tiene cuatro grupos y una pareja. En la edición de Kuala Lumpur, normalmente hacen falta cinco fan y se paga un máximo de diez. El fei sirve para una pareja, pero no para un cuarteto."
+table = "Confirmen qué fichas se usan y el mínimo y tope de fan. Acuerden cuándo una ficha natural puede sustituir un fei de un grupo expuesto para recuperarlo."
+example_title = "Guardar el fei o mostrarlo"
+example = "Puedes guardar un fei para emparejarlo con el 4 de círculos. También puedes mostrarlo, sumar un fan y robar una ficha. Si lo puntúas como ficha extra, se queda expuesto y ya no sirve para esa pareja."
+
+[filipino-manila]
+edition = "Mahj Life · Filipino Mahjong (Manila Region), 2023"
+references = [
+  { title = "Mahj Life · Filipino Mahjong (Manila Region) quick reference", url = "https://mahjlife.com/wp-content/uploads/2023/09/MahjLife_FilipinoMahjongQuickReferenceManilla.pdf", lang = "en", kind = "community" },
+]
+
+[filipino-manila.zh-Hans]
+name = "菲律宾麻将（马尼拉玩法）"
+summary = "十六张手牌，亮花补牌，再以翻牌定百搭。"
+play = "四人起手 16 张，庄家多一张。按马尼拉参考版，花、季节、风和三元牌都作花牌补出，然后翻牌定百搭。可以吃上家，碰杠可以拿其他三家的弃牌。"
+score = "普通胡牌用五组一对。除了胡牌本身，还要看百搭和花牌奖励。点炮由出牌方付胡牌分，自摸由其他三家各付一份。"
+table = "这是马尼拉的一份公开玩法参考。各家庭的百搭与花牌奖，以及庄家选择方式，开打前可以先对一遍。"
+example_title = "一份分数由谁付？"
+example = "接炮胡时，出牌者支付整份胡牌分。自摸时，另外三家各付一份。同样的牌型按相同分值计算，但自摸收三份。"
+
+[filipino-manila.zh-Hant]
+name = "菲律賓麻將（馬尼拉玩法）"
+summary = "十六張手牌，先亮花補牌，再翻牌定百搭。"
+play = "四人起手 16 張，莊家多一張。依馬尼拉玩法參考，花、季節、風和三元牌都當花牌補出，再翻牌定百搭。吃牌只能吃上家，碰槓可以取其他三家的棄牌。"
+score = "通常用五組一對胡牌，另有百搭和花牌的加分。點炮由打牌的人付一份，自摸則其他三家各付一份。"
+table = "這是馬尼拉的一份公開參考。親友桌先問清楚百搭和花獎怎麼算、下局莊家怎麼決定。"
+example_title = "點炮和自摸差幾份？"
+example = "算出這手值一份時，接棄牌胡由那位出牌者付一份。若是同樣一份的自摸，其他三家各付一份。"
+
+[filipino-manila.en]
+name = "Filipino Mahjong (Manila)"
+summary = "A 16-tile game with replacement tiles and a wildcard set by a reveal."
+play = "Four players start with 16 tiles, and the dealer takes one extra. In the Manila reference, flowers, seasons, winds, and dragons are exposed and replaced. Then a reveal determines the wildcard. Chow uses the preceding discard. Pung and kong can use any opponent’s discard."
+score = "A standard win uses five sets and a pair. The schedule also covers joker and flower bonuses. On a discard win only the discarder pays the hand value. On a self-draw each opponent pays it."
+table = "Use this as a Manila community reference and agree on your table’s wildcard, bonuses, and next dealer before dealing."
+example_title = "Who pays the hand value?"
+example = "For a hand valued at one share, the discarder pays the full hand value. On a self-draw, each of the three opponents pays that amount."
+
+[filipino-manila.es]
+name = "Mahjong filipino de Manila"
+summary = "Se juega con 16 fichas. Algunas se muestran y se reponen, y luego se revela el comodín."
+play = "Juegan cuatro personas con 16 fichas. Quien reparte recibe una más. En la referencia de Manila se muestran y reponen flores, estaciones, vientos y dragones. Después se revela una ficha para fijar el comodín. Solo se reclaman escaleras a quien juega antes. Los tríos y cuartetos se pueden reclamar a cualquier rival."
+score = "La mano usual tiene cinco grupos y una pareja. También hay bonificaciones por comodines y flores. Si ganas con un descarte, paga quien lo hizo. Si ganas al robar, cada rival paga el valor de la mano."
+table = "Esta es una referencia de la comunidad de Manila. Antes de repartir, acuerden el comodín, las bonificaciones y quién reparte después."
+example_title = "¿Quién paga?"
+example = "Si la mano vale una parte y ganas con un descarte, quien lo hizo paga esa parte. Si ganas al robar con el mismo valor, cada uno de tus tres rivales paga una parte."
+
+[vietnamese-classical]
+edition = "The Mahjong Archive · Vietnamese 160-tile reference"
+references = [
+  { title = "The Mahjong Archive · How to Play Vietnamese Mahjong", url = "https://mahjongarchive.com/variant-vietnamese", lang = "en", kind = "community" },
+]
+
+[vietnamese-classical.zh-Hans]
+name = "越南麻将（古典型）"
+summary = "160 张牌，包括八张各有用途的 khung。"
+play = "这套参考规则为四人、十三张手牌。牌组包含普通字牌、皇牌、后牌和八张分色的 khung。奖牌一般亮出补牌，khung 要按其牌面用途处理。"
+score = "通常是四组一对，没有最低分门槛。按牌型和奖牌计算 phán，再照参照表换算支付。并非每张 khung 都能替代普通牌。"
+table = "不同越南牌桌不一定有同一副牌。在打之前先把八张 khung 的替代范围和奖牌用法确认清楚。"
+example_title = "大花是奖牌"
+example = "摸到红色 khung 中的大花（Đại Hoa），应按奖牌处理。它不能替代缺少的五筒来补顺子。"
+
+[vietnamese-classical.zh-Hant]
+name = "越南麻將（古典型）"
+summary = "160 張牌，其中八張 khung 各有不同用途。"
+play = "參考版四人打十三張。牌組除了字牌，也有皇牌、后牌和八張分色的 khung。獎牌通常亮出補牌，khung 則看各張標示來使用。"
+score = "一般四組一對，沒有最低分限制。依牌型和獎牌算 phán，再按表結算。不是每張 khung 都可以代替手牌。"
+table = "越南各地的牌組可能不同。先確認每張 khung 能代哪些牌，哪些要當獎牌使用。"
+example_title = "大花不是百搭"
+example = "摸到紅色 khung 裡的大花（Đại Hoa），照獎牌處理。順子如果缺五筒，不能拿大花代替。"
+
+[vietnamese-classical.en]
+name = "Vietnamese Classical Mahjong"
+summary = "A 160-tile community profile with extra bonus tiles and eight specialized khung."
+play = "This reference uses four seats and 13 tiles before drawing. The set has ordinary honors, emperors, empresses, and eight khung in two colors. Reveal and replace bonus tiles. Read each khung’s function before using it."
+score = "A regular win uses four sets and a pair, without a minimum score. Count eligible bonuses and patterns in phán, then use the settlement table. Which tiles a khung can replace depends on its identity."
+table = "Vietnamese sets and family rules vary. Identify all eight khung and what they may replace before the first deal. This guide follows the named community reference."
+example_title = "The Flower Joker is a bonus"
+example = "If you draw the red Flower Joker, Đại Hoa, handle it as a bonus tile. It cannot stand in for the missing 5 dots in a sequence."
+
+[vietnamese-classical.es]
+name = "Mahjong vietnamita clásico"
+summary = "Una versión comunitaria de 160 fichas, con fichas extra y ocho khung de funciones distintas."
+play = "Esta referencia es para cuatro personas con 13 fichas antes de robar. Además de los honores habituales, el juego incluye emperadores, emperatrices y ocho khung de dos colores. Muestra y repón las fichas extra. Cada khung se usa según su función."
+score = "La mano habitual tiene cuatro grupos y una pareja, sin un mínimo de puntos. Suma las jugadas y bonificaciones en phán y consulta la tabla de pagos. Cada khung sustituye un grupo concreto de fichas, si permite alguna sustitución."
+table = "Las fichas y las costumbres cambian de una familia a otra. Identifiquen los ocho khung y acuerden qué puede sustituir cada uno antes de repartir."
+example_title = "La flor Đại Hoa es una ficha extra"
+example = "Si robas la flor roja Đại Hoa, trátala como ficha extra. No puede sustituir el 5 de círculos que te falta para una escalera."
+
+[wright-patterson]
+edition = "Wright-Patterson Spouses’ Club · 2022 rulebook"
+references = [
+  { title = "Wright-Patterson Spouses’ Club · Rulebook and 2022 clarifications", url = "https://wrightpattersonosc.org/mah-jongg.html", lang = "en", kind = "paid" },
+]
+
+[wright-patterson.zh-Hans]
+name = "莱特—帕特森麻将"
+summary = "按俱乐部规则书里的牌型和分表打，不用 Joker。"
+play = "开局选规则书允许的牌型，并随摸打调整。牌型条目会注明花色或牌组的限制。俱乐部的公开说明明确这套规则不用 Joker。"
+score = "按规则书给达成的牌型计分。2022 年版公开补充说明中，符合条件的碰牌型若保持门清，有加倍规定。"
+table = "全桌用同一版书，同时查看对应的修订和勘误。俱乐部公开的是购书信息和补充说明。"
+example_title = "奇数对不能跨花色"
+example = "如果目标是 2022 年版里的奇数对，三条一对和五筒一对虽都是奇数，但跨了两门，不能一起组成这副牌。"
+
+[wright-patterson.zh-Hant]
+name = "萊特—帕特森麻將"
+summary = "照俱樂部的牌型表與分表打，不用 Joker。"
+play = "從規則書選一個牌型當目標，再依摸打調整。每個牌型各有花色或牌組限制。俱樂部的公開說明明列這套玩法不用 Joker。"
+score = "照規則書計成牌分數。2022 年版的公開補充說明提到，符合資格的碰牌型若保持門清，可以加倍。"
+table = "全桌使用同一版規則書，並查看該版勘誤。俱樂部網站提供購書資訊與公開補充說明。"
+example_title = "奇數對須同花色"
+example = "以 2022 年版的奇數對為目標時，一對三條和一對五筒雖是奇數，卻屬於兩門，不能一起完成這個牌型。"
+
+[wright-patterson.en]
+name = "Wright-Patterson Mah Jongg"
+summary = "Build a hand from the club’s own rulebook and scoring tables. This edition plays without jokers."
+play = "Choose a listed hand and adjust your plan as you draw and discard. The club’s catalog specifies the allowed groups and suits. Its clarification confirms that Wright-Patterson play does not use jokers."
+score = "Use the selected book’s values and any applicable modifiers for the completed hand. The 2022 clarifications double the value of a listed pung hand when it is played concealed."
+table = "Use the same edition at the table and read its corrections. The publisher page provides public clarifications and information on obtaining the book."
+example_title = "Odd Pairs uses one suit"
+example = "The 2022 clarification specifies one suit for Odd Pairs. A pair of 3 bamboo and a pair of 5 dots are both odd, but cannot go together in that listed hand."
+
+[wright-patterson.es]
+name = "Mahjong Wright-Patterson"
+summary = "Forma una mano del reglamento del club y puntúa con su tabla. Aquí se juega sin comodines."
+play = "Elige como objetivo una mano del libro y ajusta tu plan al robar y descartar. La descripción de cada mano indica qué grupos y palos admite. El club confirma que esta modalidad no usa comodines."
+score = "La puntuación depende de la mano que completes y de los ajustes de esa edición. Las aclaraciones de 2022 indican que las manos de tríos que cumplen la condición de mano cerrada se duplican."
+table = "Usen la misma edición y lean sus correcciones. El club ofrece aclaraciones públicas e información para conseguir el libro."
+example_title = "Las parejas impares van en un solo palo"
+example = "La aclaración de 2022 dice que la mano de parejas impares usa un solo palo. Una pareja de treses de bambúes y otra de cincos de círculos son impares, pero no pueden ir juntas en esa mano."
+
+[british-classical]
+edition = "Peter Gregory · Mah-Jong, British Rules (BMJA reference)"
+references = [
+  { title = "Peter Gregory · Mah-Jong Questions Answered, author’s sample", url = "https://mahjongbritishrules.wordpress.com/wp-content/uploads/2022/11/mjqa-paperback-sample.pdf", lang = "en", kind = "publisher" },
+  { title = "Mah-Jong, British Rules · author’s guide and editions", url = "https://mahjongbritishrules.wordpress.com/about-the-website/", lang = "en", kind = "publisher" },
+]
+
+[british-classical.zh-Hans]
+name = "英式古典麻将"
+summary = "常规四组一对，顺子数量有限，并承认规则书里的特殊牌型。"
+play = "四人桌通常持 13 张牌，普通胡牌用四组加一对。这套英式规则的普通手牌只允许一组顺子。规则书另外列出特殊手牌。"
+score = "看刻子、杠、对子和牌型的得分，再按适用条件翻倍。英式结算也可能涉及没胡牌的人之间的分差。"
+table = "先确定用英式协会规则还是亲友自订的规则。尤其确认顺子上限、报听及没胡人员怎么结算。"
+example_title = "两组顺子时先看限制"
+example = "普通手牌里已用一组顺子，一张弃牌又可以做第二组。在这套四人规则下不能靠第二组顺子组成普通胡牌，除非符合另外列出的特殊手牌。"
+
+[british-classical.zh-Hant]
+name = "英式古典麻將"
+summary = "普通胡牌是四組一對，順子有限制，也有另外列出的特殊牌型。"
+play = "四人桌通常持 13 張。普通胡牌要四組加一對。這套英式規則對普通手牌只允許一組順子，特殊手牌另外查表。"
+score = "先計刻、槓和相關牌組的分數，再套用符合的加倍規定。未胡牌的人之間，也可能要結算分差。"
+table = "開打前先選英式協會版或親友桌規則。特別確認順子上限、報聽方式和沒胡的人怎麼算分。"
+example_title = "普通手牌能有兩組順子嗎？"
+example = "你已有一組順子，現在又可用棄牌做第二組。這套四人規則下，普通手牌不能靠第二組順子胡牌；特殊手牌依自己的條件判定。"
+
+[british-classical.en]
+name = "British Classical Mahjong"
+summary = "A classical points-and-doubles game with a one-chow limit for ordinary four-player hands."
+play = "A regular four-player hand uses four sets and a pair, with only one chow under this British edition. The rulebook also lists special hands with their own shapes."
+score = "Add the value of eligible sets and apply doubles. Settlement can also involve scores between players who did not win. Use the edition’s chart for ordinary and special hands."
+table = "Ask which British rules the group uses. Confirm the chow limit, the ready-hand announcement, and whether non-winners settle score differences."
+example_title = "A second chow in an ordinary hand"
+example = "You have one sequence and want to use a discard to make another. Under this four-player edition, two chows cannot make an ordinary win. Check special hands separately."
+
+[british-classical.es]
+name = "Mahjong clásico británico"
+summary = "Un sistema clásico de puntos y duplicaciones, con un máximo de una escalera en la mano normal de cuatro jugadores."
+play = "La mano normal para cuatro personas tiene cuatro grupos y una pareja. En esta edición puede llevar como máximo una escalera. Las manos especiales tienen sus propios requisitos en el reglamento."
+score = "Se suman los grupos que puntúan y se duplican los puntos cuando corresponde. Quienes no ganan también pueden tener que liquidar diferencias entre sí. Consulta la tabla de la edición."
+table = "Pregunten qué reglas británicas sigue el grupo. Acuerden el límite de escaleras, cómo avisar que falta una ficha y cómo liquidar entre quienes no ganan."
+example_title = "Una segunda escalera"
+example = "Ya tienes una escalera y un descarte te permitiría formar otra. En esta edición para cuatro personas, dos escaleras no sirven para una victoria normal. Las manos especiales se comprueban aparte."
+
+[dutch-nts]
+edition = "Nederlandse Mahjong Bond · Nederlandse Toernooi Spelregels (NTS)"
+references = [
+  { title = "Nederlandse Mahjong Bond · Nederlandse Toernooi Spelregels", url = "https://mahjongbond.org/spelregels/", lang = "nl", kind = "association" },
+  { title = "Nederlandse Mahjong Bond · NTS Puntenoverzicht", url = "https://mahjongbond.org/wp-content/uploads/2019/10/190707-NMB-Puntenkaart-NTS.pdf", lang = "nl", kind = "association" },
+  { title = "Pe-ling · NTS English guides and reduced-player adaptations", url = "https://www.pe-ling.nl/rules/index.htm", lang = "en", kind = "community" },
+]
+
+[dutch-nts.zh-Hans]
+name = "荷兰竞技麻将（NTS）"
+summary = "荷兰麻将协会的古典竞赛规则，基本版为四人。"
+play = "四人按 NTS 打十三张。基本胡牌是四组一对。可按规则吃、碰、杠，也承认规则书所列的限分牌型。"
+score = "按 NTS 表计牌组分与倍数。普通胡牌至少要有两次加倍，规则书列出的特殊限分牌按各自条件判定。"
+table = "四人桌用荷兰麻将协会的规则书。若只有两人或三人，Pe-ling 另有适配简则，开打前要确定是否采用。"
+example_title = "明刻与暗刻"
+example = "三张五筒若靠碰牌凑成，是明刻，基本分为 2。若三张都自己摸到，是暗刻，基本分为 4。最后再算加倍。"
+
+[dutch-nts.zh-Hant]
+name = "荷蘭競技麻將（NTS）"
+summary = "由荷蘭麻將協會發布的古典競賽規則，以四人版為主。"
+play = "四人打十三張，普通胡牌要四組一對。依 NTS 可吃、碰、槓，也有規則書所列的限分牌型。"
+score = "按 NTS 算各牌組分數與倍數。一般胡牌要有至少兩次加倍，特殊限分牌型則依規則書所列條件判定。"
+table = "四人照荷蘭麻將協會的規則。如果只有兩人或三人，Pe-ling 有另外公布的調整版。"
+example_title = "明刻和暗刻差幾分？"
+example = "五筒碰成明刻，基本分為 2。三張都自己摸到的暗刻，基本分為 4。加倍另外計。"
+
+[dutch-nts.en]
+name = "Dutch Tournament Mahjong (NTS)"
+summary = "The standard Dutch tournament game is for four players."
+play = "In four-player NTS, start with 13 tiles. A regular winning hand needs four sets and a pair. You can chow, pung, or kong as allowed, and the federation lists special limit hands."
+score = "Use the NTS chart for set values and doubles. A regular win needs at least two doubles. The rulebook lists special limit hands with their own conditions."
+table = "Use the federation’s edition for a standard four-seat game. Pe-ling publishes separate adaptations for three or two players."
+example_title = "An exposed pung and a concealed pung"
+example = "An exposed pung of 5 dots is worth 2 base points. If you draw all three yourself and keep them concealed, that pung is worth 4 base points. Apply any qualifying doubles separately."
+
+[dutch-nts.es]
+name = "Mahjong neerlandés de competición (NTS)"
+summary = "La modalidad clásica de torneo de la federación neerlandesa se juega normalmente entre cuatro personas."
+play = "En el NTS de cuatro personas se empieza con 13 fichas. La mano normal se completa con cuatro grupos y una pareja. Se pueden reclamar escaleras, tríos y cuartetos según las reglas. La federación también recoge manos de puntuación límite."
+score = "Consulta la tabla NTS para sumar los grupos y aplicar las duplicaciones. Una victoria normal exige al menos dos duplicaciones. Las manos límite tienen sus propios requisitos."
+table = "Para cuatro personas se usa el reglamento de la federación. Pe-ling publica adaptaciones para dos o tres."
+example_title = "Un trío expuesto y otro cerrado"
+example = "Un trío expuesto de cincos de círculos vale 2 puntos base. Si robas las tres fichas y las mantienes ocultas, el trío vale 4. Las duplicaciones se aplican aparte."
+
+[australian-western]
+edition = "Mahjong WA · 2025 Tournament Rules"
+references = [
+  { title = "Mahjong WA · 2025 tournament rules", url = "https://www.mahjongwa.org.au/2025-rules", lang = "en", kind = "tournament" },
+]
+
+[australian-western.zh-Hans]
+name = "澳洲西式麻将（西澳赛制）"
+summary = "用赛事牌型表做牌，听牌要报 Fishing 并亮鱼标记。"
+play = "四人依赛事牌型表做牌，留意哪些牌型能亮碰或亮吃。只差一张时，打牌时宣布 Fishing，并把鱼标记摆在牌架上。"
+score = "同一局计胡牌分或 Fishing 分，两项不同时领。无人胡牌时，符合条件的 Fishing 和花牌仍可能得分。"
+table = "拿同一年的牌型表和计分表。先核对可明吃的牌型，以及已胡的牌型能否在赛事中再用。"
+example_title = "口头报了 Fishing，但没摆鱼"
+example = "只报出 Fishing 却没有展示鱼标记，不算完成声明。若牌局还没结束，可以等自己下个回合正确报出并亮标记。"
+
+[australian-western.zh-Hant]
+name = "澳洲西式麻將（西澳賽制）"
+summary = "照賽事牌型表做牌。聽牌要喊 Fishing，並亮出小魚標記。"
+play = "四人依牌型表打，注意每種牌型能否亮碰或亮吃。差一張時，在出牌時喊 Fishing，並把小魚標記放在牌架顯眼處。"
+score = "一局只能領胡牌分或 Fishing 分其中一項。摸完還沒人胡，符合條件的 Fishing 和花牌仍可得分。"
+table = "使用同一年度的牌型表和計分表，確認哪些牌型可亮吃、同一個牌型胡過後能否再胡。"
+example_title = "喊了 Fishing，卻忘了亮小魚"
+example = "只有口頭宣告，沒有把小魚放在看得到的地方，這次就不算。若牌局還沒完，等下次輪到自己再宣告並正確放好。"
+
+[australian-western.en]
+name = "Australian Western Mahjong (WA)"
+summary = "Build a listed tournament hand and announce Fishing when you are one tile away."
+play = "Use the Mahjong WA games sheet. Each hand sets limits on which groups can be exposed. When you are one tile away, declare Fishing as you discard and display the fish marker on your rack."
+score = "Record either Mahjong points or Fishing points for the hand, according to what you achieved. Eligible Fishing and flower scores can count even if nobody wins before the wall runs out."
+table = "Use the matching tournament rules and score sheets. Check which games allow exposed chows and which winning hands you may use only once in the event."
+example_title = "Fishing without showing the marker"
+example = "A spoken declaration without the visible fish marker does not count. If the hand is still going on your next turn, you can declare again and display the marker."
+
+[australian-western.es]
+name = "Mahjong occidental australiano (Australia Occidental)"
+summary = "Forma una mano de la lista del torneo y declara Fishing cuando te falte una ficha."
+play = "Usa la lista de manos de Mahjong WA. Cada una indica qué grupos puedes exponer. Cuando estés a una ficha de ganar, declara Fishing al descartar y deja el marcador con forma de pez a la vista en tu atril."
+score = "En cada mano se anotan puntos de victoria o de Fishing, nunca ambos. Las declaraciones de Fishing y las flores que cumplan las condiciones pueden puntuar aunque nadie gane antes de que se agote el muro."
+table = "Usen el reglamento del torneo y sus hojas de puntuación. Comprueben qué manos permiten escaleras expuestas y qué manos ganadoras se pueden usar una sola vez en el torneo."
+example_title = "Dijiste Fishing sin mostrar el pez"
+example = "Si anuncias Fishing de palabra pero el marcador no está a la vista, no cuenta. Si la mano sigue en juego cuando te vuelva a tocar, puedes declarar de nuevo y colocar el marcador."
