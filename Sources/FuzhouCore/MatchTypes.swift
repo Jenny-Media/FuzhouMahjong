@@ -9,6 +9,13 @@ public enum Seat: Int, CaseIterable, Codable, Identifiable, Sendable {
 
 public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case pureSuit, oldThree, legacy
+    case hongKongClassical = "hongKongClassical.v1"
+    case sichuanBloodBattle = "sichuanBloodBattle.v1"
+    case taiwanese16 = "taiwanese16.v1"
+
+    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .taiwanese16]
+    public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
+    public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
 
     public static let builtIn: [Self] = [.pureSuit, .oldThree]
 }
@@ -85,6 +92,8 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case discard(Int)
     case meld(MeldKind, [Int])
     case replaceFlower(Int)
+    case chooseMissingSuit(Suit)
+    case declareReady(Int)
     case win
     case pass
 }
@@ -118,6 +127,52 @@ public enum WinPattern: String, Codable, Identifiable, Sendable {
         case .pureSuit: 240
         }
     }
+}
+
+public struct RegionalTileGroup: Codable, Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable { case sequence, triplet, pair }
+    public let kind: Kind
+    public let tiles: [Tile]
+
+    init(kind: RegionalHand.Group.Kind, tiles: [Tile]) {
+        self.kind = switch kind {
+        case .sequence: .sequence
+        case .triplet: .triplet
+        case .pair: .pair
+        }
+        self.tiles = tiles
+    }
+}
+
+public struct RegionalWin: Codable, Equatable, Sendable {
+    public let winner: Seat
+    public let source: Seat?
+    public let kind: WinKind
+    public let winningTile: Tile
+    public let winningHand: [Tile]
+    public let groups: [RegionalTileGroup]
+    public let lines: [RegionalScoreLine]
+    public let total: Int
+
+    var isEightFlowersOnly: Bool {
+        groups.isEmpty && lines.contains { $0.pattern == .eightFlowers }
+    }
+}
+
+public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
+    public enum Reason: String, Codable, Sendable { case kong, kongRefund, missingSuit, notReady }
+    public let payer: Seat
+    public let receiver: Seat
+    public let amount: Int
+    public let reason: Reason
+}
+
+public struct RegionalSettlement: Codable, Equatable, Sendable {
+    public let wins: [RegionalWin]
+    let transfers: [Int]
+    public var adjustments: [RegionalScoreTransfer]? = nil
+
+    public func delta(for seat: Seat) -> Int { transfers[seat.id] }
 }
 
 public struct RoundResult: Equatable, Codable, Sendable {
@@ -205,13 +260,28 @@ public struct RoundResult: Equatable, Codable, Sendable {
     public var lines: [Line]
     var matchedPatterns: [WinPattern]? = nil
     var pureSuitUsesFaceValues: Bool? = nil
+    public var regional: RegionalSettlement? = nil
     public var patterns: [WinPattern] { matchedPatterns ?? [] }
     public var points: Int { lines.reduce(0) { $0 + $1.points } }
+    public var isEightFlowersOnly: Bool {
+        regional?.wins.first { $0.winner == winner }?.isEightFlowersOnly == true
+    }
 
     public func delta(for seat: Seat) -> Int {
+        if let regional { return regional.delta(for: seat) }
         guard let winner else { return 0 }
         if seat == winner { return points * (source == nil ? 3 : 1) }
         return source == nil || source == seat ? -points : 0
+    }
+
+    public func displaying(_ win: RegionalWin) -> Self {
+        var preview = self
+        preview.winner = win.winner
+        preview.kind = win.kind
+        preview.source = win.source
+        preview.winningTile = win.winningTile
+        preview.winningHand = win.winningHand
+        return preview
     }
 
     static let draw = Self(winner: nil, kind: nil, source: nil, winningTile: nil, lines: [])
@@ -251,10 +321,13 @@ public struct TableState: Equatable, Codable, Sendable {
         public var exposedFlowers: [Tile]? = nil
         /// Positions of concealed kongs whose tiles are withheld from this viewer.
         public var concealedKongPositions: [Int]? = nil
+        public var missingSuit: Suit? = nil
+        public var alreadyWon: Bool? = nil
+        public var declaredReady: Bool? = nil
 
         public var meldCount: Int { melds.count + (concealedKongPositions?.count ?? 0) }
     }
-    public enum Step: String, Codable, Sendable { case opening, turn, claim, finished }
+    public enum Step: String, Codable, Sendable { case opening, turn, claim, finished, chooseMissingSuit, openingFlowerWin }
 
     public var viewer: Seat
     public var hand: [Tile]
@@ -291,13 +364,20 @@ public struct TableState: Equatable, Codable, Sendable {
     public var openingIndicatorFlowerIDs: [Tile.ID]? = nil
     /// Absent on older tables that added to the streak on a draw, even when the deal passed.
     public var resetsStreakOnPassingDraw: Bool? = nil
+    /// Sichuan discard winners are public as they go out. Concealed winning tiles stay in the final result.
+    public var regionalDiscardWinners: [Tile.ID: [Seat]]? = nil
+    public var isKongOffer: Bool? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
+
+    public var isResponseWindow: Bool {
+        step == .opening || step == .claim || step == .chooseMissingSuit || step == .openingFlowerWin
+    }
 
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.
     public func displayedMelds(for player: Player) -> [Meld?] {
         var melds: [Meld?] = player.melds.map { meld in
-            step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
+            ruleset != .hongKongClassical && step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
         }
         for position in player.concealedKongPositions ?? [] where (0...melds.count).contains(position) {
             melds.insert(nil, at: position)
@@ -350,8 +430,10 @@ public struct TableState: Equatable, Codable, Sendable {
         return WinningHand.hasThreeGold((hand + [drawn]).map(\.kind), gold: gold.kind)
     }
 
+    public var kongOfferTile: Tile? { step == .claim && isKongOffer == true ? offeredTile : nil }
+
     public var latestDiscard: TableDiscard? {
-        if step == .claim, let offeredTile { return TableDiscard(seat: current, tile: offeredTile) }
+        if step == .claim, isKongOffer != true, let offeredTile { return TableDiscard(seat: current, tile: offeredTile) }
         return discardTimeline?.last
     }
 

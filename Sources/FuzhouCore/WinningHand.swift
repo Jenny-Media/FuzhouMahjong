@@ -17,6 +17,24 @@ public enum WinningHand {
 
     public static func groups(for result: RoundResult, melds: [Meld], gold: TileKind?) -> [Group]? {
         guard result.winner != nil else { return nil }
+        if let win = result.regional?.wins.first(where: { $0.winner == result.winner }) {
+            guard !win.groups.isEmpty else { return nil }
+            var groups = win.groups.map { group in
+                let kind: Group.Kind = switch group.kind {
+                case .sequence: .sequence
+                case .triplet: .triplet
+                case .pair: .pair
+                }
+                return Group(kind: kind, members: group.tiles.map { .init(tile: $0, represents: nil) })
+            }
+            if let index = groups.firstIndex(where: { $0.members.contains { $0.id == win.winningTile.id } }) {
+                let completed = groups.remove(at: index)
+                groups.insert(completed, at: 0)
+            }
+            return groups + melds.map { meld in
+                Group(kind: .meld(meld.kind), members: meld.tiles.map { .init(tile: $0, represents: nil) })
+            }
+        }
         let faceValueFlush = result.pureSuitUsesFaceValues == true
         let joker = result.kind == .robGold || faceValueFlush ? nil : gold
         let flushSuit = result.patterns.contains(.pureSuit)

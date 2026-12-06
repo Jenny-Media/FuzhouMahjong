@@ -45,7 +45,11 @@ struct RulesetDetailsPage: View {
                     .font(TeaTheme.display)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("ruleset-details-title")
-                RuleReference(ruleset: ruleset, houseRules: houseRules, resetsStreakOnPassingDraw: resetsStreakOnPassingDraw)
+                if ruleset.isFuzhou {
+                    RuleReference(ruleset: ruleset, houseRules: houseRules, resetsStreakOnPassingDraw: resetsStreakOnPassingDraw)
+                } else {
+                    RegionalRulesGuide(ruleset: ruleset)
+                }
             }
             .padding(TeaTheme.gutter)
             .frame(maxWidth: 700, alignment: .leading)

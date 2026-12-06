@@ -58,7 +58,9 @@ struct NearbyView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
-                if let offer = session.roomSwitch { switchPrompt(offer) }
+                if let offer = session.roomSwitch {
+                    switchPrompt(offer)
+                }
                 if let prior = session.unconfirmedDeparture {
                     HStack {
                         Text("未收到\(prior)的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。")
@@ -112,8 +114,8 @@ struct NearbyView: View {
                         .padding(12)
                         .teaPanel()
                         Button {
-                            session.create(name: nickname, ruleset: ruleset,
-                                           houseRules: rulesetLibrary.preset(for: customRulesetID),
+                            let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
+                            session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
                                            revealsSettledHands: revealsSettledHands)
                             showsHostSetup = false
                         } label: { Text("确认创建").frame(maxWidth: .infinity) }
@@ -137,7 +139,7 @@ struct NearbyView: View {
         .sheet(isPresented: $showsScanner) {
             InviteScanner { id in
                 showsScanner = false
-                session.joinInvite(id, name: { NearbyNickname.storedName })
+                session.joinInvite(id, name: { NearbyNickname.storedName }, previewsRules: true)
             }
         }
         .confirmationDialog("离开当前牌桌？", isPresented: $confirmsLeave, titleVisibility: .visible) {
@@ -170,14 +172,59 @@ struct NearbyView: View {
         }
     }
 
-    private func switchPrompt(_ offer: NearbySession.RoomSwitch) -> some View {
-        let source = [session.roomName, String(offer.from.uuidString.prefix(4))].compactMap { $0 }.joined(separator: " · ")
-        let destination = session.rooms.first { $0.id == offer.to }.map { "\($0.name) · \($0.code)" }
-            ?? String(offer.to.uuidString.prefix(4))
+    private func invitePreview(_ id: UUID, room: DiscoveredRoom) -> some View {
+        let destination = "\(room.name) · \(room.code)"
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
             : AnyLayout(HStackLayout(spacing: 8))
         return VStack(alignment: .leading, spacing: 6) {
             Text("收到牌桌邀请：\(destination)").font(.headline)
+            inviteRuleSummary(room)
+            layout {
+                Button("取消") { session.cancelInviteSearch() }
+                    .buttonStyle(TeaButtonStyle(prominent: false))
+                    .accessibilityIdentifier("invite-preview-cancel")
+                Button("加入") { session.confirmInvite(id, previewedRoom: room) }
+                    .buttonStyle(TeaButtonStyle())
+                    .accessibilityIdentifier("invite-preview-join")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, TeaTheme.gutter)
+        .padding(14)
+        .teaPanel()
+    }
+
+    private func inviteRuleSummary(_ room: DiscoveredRoom) -> some View {
+        Label(advertisedRuleTitle(room) ?? variantText("variant.invite.rulesUnavailable"),
+              systemImage: "list.bullet.rectangle")
+            .font(.subheadline)
+            .accessibilityIdentifier("invite-rules-preview")
+    }
+
+    private func advertisedRuleTitle(_ room: DiscoveredRoom) -> String? {
+        guard let rules = room.advertisedRuleset else { return nil }
+        if !rules.isFuzhou { return rules.title }
+        let variant = variantText("variant.fuzhou")
+        if rules == .legacy { return variant }
+        let title = room.advertisesCustomRules ? localizedString("自定义规则") : rules.title
+        return localizedString("\(variant) · \(title)")
+    }
+
+    private func switchPrompt(_ offer: NearbySession.RoomSwitch) -> some View {
+        let source = [session.roomName, String(offer.from.uuidString.prefix(4))].compactMap { $0 }.joined(separator: " · ")
+        let room = session.inviteDestination
+        let unavailable = session.inviteSearch == .switchUnavailable
+        let destination = room.map { "\($0.name) · \($0.code)" } ?? String(offer.to.uuidString.prefix(4))
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("收到牌桌邀请：\(destination)").font(.headline)
+            if let room {
+                inviteRuleSummary(room)
+            } else if session.inviteNeedsRulesPreview {
+                let notice: NearbySession.Notice = unavailable ? .invitedRoomUnavailable : .searchingForInvite
+                Text(notice.message).font(.subheadline)
+            }
             if session.isInRoom {
                 Text(session.isHost
                      ? localizedString("切换后，当前牌桌（\(source)）将对所有人关闭。")
@@ -193,12 +240,19 @@ struct NearbyView: View {
                 }
                     .buttonStyle(TeaButtonStyle()).keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("invite-stay")
-                Button(session.isInRoom ? localizedString("切换牌桌") : localizedString("加入"),
-                       role: session.isInRoom ? .destructive : nil) {
-                    session.respond(to: offer, switchTables: true)
-                }
+                if unavailable && room == nil {
+                    Button("重新查找邀请牌桌") { session.retryInviteSearch() }
+                        .buttonStyle(TeaButtonStyle(prominent: false))
+                        .accessibilityIdentifier("invite-switch-retry")
+                } else {
+                    Button(session.isInRoom ? localizedString("切换牌桌") : localizedString("加入"),
+                           role: session.isInRoom ? .destructive : nil) {
+                        session.respond(to: offer, switchTables: true, previewedRoom: room)
+                    }
                     .buttonStyle(TeaButtonStyle(prominent: false))
+                    .disabled(session.inviteNeedsRulesPreview && room == nil)
                     .accessibilityIdentifier("invite-switch")
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -258,7 +312,7 @@ struct NearbyView: View {
                         .buttonStyle(TeaButtonStyle(prominent: false))
                     }
                 }
-                if let search = session.inviteSearch, search != .confirmSwitch {
+                if let search = session.inviteSearch, search == .searching || search == .unavailable {
                     HStack(spacing: 8) {
                         if search == .unavailable {
                             Button("重新查找邀请牌桌") { session.retryInviteSearch() }
@@ -272,6 +326,9 @@ struct NearbyView: View {
 
                 if session.needsHandReviewConfirmation {
                     handReviewConfirmation
+                } else if session.inviteSearch == .confirmJoin,
+                          let id = session.latestInvitationID, let room = session.inviteDestination {
+                    invitePreview(id, room: room)
                 } else if session.isInRoom && !session.automaticallyReturning {
                     roster
                 } else {
@@ -348,6 +405,10 @@ struct NearbyView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(room.name)的牌桌").font(.headline)
+                                if let title = advertisedRuleTitle(room) {
+                                    Text(title)
+                                        .font(.footnote).foregroundStyle(TeaTheme.muted)
+                                }
                                 Text(room.code).font(.caption.monospaced()).foregroundStyle(TeaTheme.muted)
                             }
                             Spacer()
@@ -376,6 +437,10 @@ struct NearbyView: View {
                     .disabled(inviteRoom == nil)
                 }
 
+                if let title = inviteRoom.flatMap(advertisedRuleTitle) {
+                    Text(title)
+                        .font(.footnote).foregroundStyle(TeaTheme.muted)
+                }
                 if !inviteCode.isEmpty, inviteCode.count == 4, inviteRoom == nil {
                     Text("还未找到唯一匹配的牌桌。请核对邀请码，或扫描房主的二维码。")
                         .font(.footnote).foregroundStyle(TeaTheme.muted)
@@ -501,6 +566,7 @@ private extension NearbySession.Notice {
         case .roomUnreachable: localizedString("连不上这张牌桌。请在列表中重新选择。")
         case .seatReleased: localizedString("原来的座位已释放。请让房主新建牌桌后再邀请你。")
         case .roomFullOrStarted: localizedString("牌桌已满或对局已开始。")
+        case .incompatibleRules: variantText("variant.incompatible")
         case .hostClosed: localizedString("房主已结束牌桌。")
         case .joinFailed: localizedString("没能加入牌桌。请检查 Wi-Fi，再试一次。")
         }

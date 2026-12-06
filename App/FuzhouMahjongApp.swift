@@ -176,11 +176,13 @@ private struct HomeView: View {
             pendingSaveChoice = nil
             opensSoloAfterSetup = false
             path = [.nearby]
-            nearby.joinInvite(id, name: { NearbyNickname.storedName })
+            nearby.joinInvite(id, name: { NearbyNickname.storedName }, previewsRules: true)
         }
     }
 
-    private var selectedHouseRules: FuzhouHouseRules? { rulesetLibrary.preset(for: customRulesetID) }
+    private var selectedHouseRules: FuzhouHouseRules? {
+        ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
+    }
 
     private var home: some View {
         GeometryReader { geometry in
@@ -299,10 +301,11 @@ private struct HomeView: View {
     }
 
     private func prepareSoloGame(_ ruleset: FuzhouRuleset, _ customID: String) -> Bool {
-        let houseRules = rulesetLibrary.preset(for: customID)
+        let savedPreset = rulesetLibrary.preset(for: customID)
+        let houseRules = ruleset.isFuzhou ? savedPreset : nil
         guard session.startNew(ruleset: ruleset, houseRules: houseRules) else { return false }
         self.ruleset = ruleset
-        customRulesetID = houseRules?.id.uuidString ?? ""
+        customRulesetID = savedPreset?.id.uuidString ?? ""
         opensSoloAfterSetup = true
         return true
     }
@@ -432,7 +435,8 @@ private struct SoloSetup: View {
                     .accessibilityIdentifier("confirm-new-solo-game")
                 Button("取消", role: .cancel) {}
             } message: {
-                let title = ruleset.displayTitle(houseRules: library.preset(for: customID))
+                let houseRules = ruleset.isFuzhou ? library.preset(for: customID) : nil
+                let title = ruleset.displayTitle(houseRules: houseRules)
                 Text("新牌局采用「\(title)」，从东一局开始。当前单机牌局的进度会被清除。")
             }
             .sheet(isPresented: $showsPurchase) { PurchaseSheet(reason: .solo) }
