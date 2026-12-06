@@ -6,7 +6,9 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 
 - **Hong Kong Classical** uses the [HKMA Classical rules](https://www.hkmahjong.org/rules?lang=en) with 136 tiles, three faan to win, and a ten-faan cap.
 - **Sichuan Blood Battle** uses [World Mahjong Tour hand rules](https://worldmahjongtour.live/tournament-rules-sichuan-mahjong/). Choose a missing suit before the first discard. Seats that win stop playing, while the others continue until the hand ends.
+- **Sichuan Blood Flow** uses the [Hi8 rules](https://hi8.com/g/sichuanmajiang/guize). Pass three tiles of one suit before choosing a missing suit. Winning locks your wait, and you can win again before the wall runs out.
 - **Taiwanese 16-tile** uses the [Mahjong Masters tai table](https://mahjongmasters.com/zh/rules/) with a 1,000-point base, 200 points per tai, and dealer-continuation bonuses. Flowers are replaced automatically. The table leaves 16 tiles in the wall.
+- **Zung Jung** uses [Alan Kwan’s v3.3 rules and formal payments](https://www.zj-mahjong.info/zj33_rules_eng.html). Add compatible patterns to get the hand value. The winner collects three times that value, with discard liability affecting how the other players split the payment.
 
 The app implements table play with automatic move validation and scoring. The published references also describe in-person tournament procedures such as refereeing and ranking.
 
