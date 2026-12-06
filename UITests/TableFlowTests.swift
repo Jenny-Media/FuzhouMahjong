@@ -44,7 +44,10 @@ final class TableFlowTests: XCTestCase {
             XCTAssertTrue(element("table-rack", in: app).exists)
             XCTAssertFalse(element("gold-indicator", in: app).exists)
 
-            if ruleset == .sichuanBloodBattle {
+            if ruleset == .sichuanBloodFlow {
+                try exerciseBloodFlowExchange(in: app)
+            }
+            if ruleset.isSichuan {
                 let missing = app.buttons["choose-missing-suit-0"]
                 XCTAssertTrue(missing.waitForExistence(timeout: 5))
                 missing.tap()
@@ -54,6 +57,26 @@ final class TableFlowTests: XCTestCase {
             capture("variant-\(ruleset.rawValue)")
             app.terminate()
         }
+    }
+
+    private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {
+        let confirm = app.buttons["confirm-tile-exchange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertFalse(confirm.isEnabled)
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tile-"))
+        var selected: Set<String> = []
+        for expectedCount in 1...3 {
+            let tile = try XCTUnwrap(tiles.allElementsBoundByIndex.first {
+                $0.isEnabled && $0.isHittable && !selected.contains($0.identifier)
+            })
+            selected.insert(tile.identifier)
+            tile.tap()
+            XCTAssertEqual(app.staticTexts["exchange-selection-count"].label, "\(expectedCount)/3")
+            XCTAssertEqual(confirm.isEnabled, expectedCount == 3)
+        }
+        capture("sichuan-blood-flow-exchange")
+        confirm.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 6))
     }
 
     func testGesturePracticeTeachesDiscardAndChowWithoutStartingAHand() throws {

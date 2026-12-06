@@ -177,7 +177,18 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     .accessibilityIdentifier("inspected-flowers-\(seat.id)")
                                 }
                             }
-                            if melds.isEmpty, player.flowerCount == 0 {
+                            if let tiles = player.bloodFlowWinningTiles, !tiles.isEmpty {
+                                Text(variantText("variant.flow.winningTiles")).font(.headline)
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
+                                    ForEach(tiles) { tile in
+                                        TileFace(kind: tile.kind).frame(width: 36, height: 50)
+                                            .accessibilityElement(children: .ignore)
+                                            .accessibilityLabel(tile.kind.spokenName)
+                                    }
+                                }
+                                .accessibilityIdentifier("blood-flow-winning-tiles-\(seat.id)")
+                            }
+                            if melds.isEmpty, player.flowerCount == 0, player.bloodFlowWinningTiles?.isEmpty != false {
                                 Text("还没有亮出的牌")
                             }
                             ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
@@ -556,8 +567,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                         Text(name).font((tabletSeating ? Font.subheadline : .caption).weight(.semibold))
                         HStack(spacing: 2) {
                             Text(dealer ? localizedString("庄 · \(player.score)") : player.score.formatted(.number.locale(GameLanguagePreference.shared.locale)))
-                            if player.meldCount > 0 || player.flowerCount > 0 {
+                            if player.meldCount > 0 || player.flowerCount > 0 || player.bloodFlowWinningTiles?.isEmpty == false {
                                 Image(systemName: "magnifyingglass")
+                            }
+                            if let count = player.bloodFlowWinningTiles?.count, count > 0 {
+                                Label(count.formatted(.number.locale(GameLanguagePreference.shared.locale)), systemImage: "checkmark.seal")
+                                    .labelStyle(.titleAndIcon)
                             }
                         }
                         .font((tabletSeating ? Font.caption : .caption2).monospacedDigit())
@@ -573,7 +588,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 }
                 .frame(width: max(0, identityWidth), alignment: vertical ? .center : .leading)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(([spokenSeat] + roles + [declaration?.spoken].compactMap { $0 }).joined(separator: "\n"))
+                .accessibilityLabel(([spokenSeat] + roles + [declaration?.spoken, bloodFlowWins(for: player)].compactMap { $0 }).joined(separator: "\n"))
                 .accessibilityIdentifier("seat-score-\(seat.id)")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("查看这位玩家的亮牌")
@@ -909,6 +924,11 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             return (variantText("variant.tw.readyBadge"), variantText("variant.tw.readyStatus"), "checkmark.circle")
         }
         return nil
+    }
+
+    private func bloodFlowWins(for player: TableState.Player) -> String? {
+        guard let count = player.bloodFlowWinningTiles?.count, count > 0 else { return nil }
+        return "\(variantText("variant.flow.wins")) \(count.formatted(.number.locale(GameLanguagePreference.shared.locale)))"
     }
 
     private func name(of seat: Seat) -> String {

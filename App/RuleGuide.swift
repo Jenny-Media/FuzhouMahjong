@@ -10,6 +10,7 @@ extension FuzhouRuleset {
         case .legacy: localizedString("旧版存档规则")
         case .hongKongClassical: variantText("variant.hk.title")
         case .sichuanBloodBattle: variantText("variant.sc.title")
+        case .sichuanBloodFlow: variantText("variant.flow.title")
         case .taiwanese16: variantText("variant.tw.title")
         }
     }
@@ -25,6 +26,7 @@ extension FuzhouRuleset {
         case .legacy: localizedString("早期单机牌局沿用的玩法")
         case .hongKongClassical: variantText("variant.hk.summary")
         case .sichuanBloodBattle: variantText("variant.sc.summary")
+        case .sichuanBloodFlow: variantText("variant.flow.summary")
         case .taiwanese16: variantText("variant.tw.summary")
         }
     }

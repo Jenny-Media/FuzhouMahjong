@@ -33,6 +33,25 @@ final class NearbyLoopbackTests: XCTestCase {
             guest.setBackgrounded(false)
             try await until("regional guest reconnects") { guest.connected && !host.paused }
             XCTAssertEqual(guest.table, guestView)
+            if ruleset == .sichuanBloodFlow {
+                XCTAssertEqual(guestView.step, .exchangeTiles)
+                let exchange = try XCTUnwrap(guestView.moves.first)
+                XCTAssertTrue(guest.submit(exchange))
+                try await until("host stores the guest's exchange") { guest.table?.moves.isEmpty == true }
+                guest.setBackgrounded(true)
+                try await until("host waits for the guest during exchange") { host.paused }
+                guest.setBackgrounded(false)
+                try await until("guest's exchange remains committed after rejoining") {
+                    guest.connected && !host.paused && guest.table?.moves.isEmpty == true
+                }
+                XCTAssertEqual(guest.table?.hand, guestView.hand)
+                let hostExchange = try XCTUnwrap(host.table?.moves.first)
+                XCTAssertTrue(host.submit(hostExchange))
+                for _ in 0..<2 { host.advanceComputer() }
+                try await until("all players receive their new tiles") { guest.table?.step == .chooseMissingSuit }
+                XCTAssertEqual(guest.table?.hand.count, 13)
+                XCTAssertNotEqual(guest.table?.hand, guestView.hand)
+            }
         }
     }
 

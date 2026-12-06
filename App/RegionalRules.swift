@@ -13,6 +13,8 @@ struct RegionalRulesGuide: View {
         let (prefix, sourceURL) = switch ruleset {
         case .sichuanBloodBattle:
             ("variant.sc", "https://worldmahjongtour.live/tournament-rules-sichuan-mahjong/")
+        case .sichuanBloodFlow:
+            ("variant.flow", "https://hi8.com/g/sichuanmajiang/guize")
         case .taiwanese16:
             ("variant.tw", "https://mahjongmasters.com/zh/rules/")
         default:

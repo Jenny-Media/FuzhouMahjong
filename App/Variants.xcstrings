@@ -2978,6 +2978,412 @@
           }
         }
       }
+    },
+    "variant.flow.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四川麻将·血流成河"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四川麻將·血流成河"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichuan Blood Flow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichuan · Río de sangre"
+          }
+        }
+      }
+    },
+    "variant.flow.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先换三张再定缺。胡了继续打，一局可以胡多次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先換三張再定缺。胡了繼續打，一局可以胡多次。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exchange three tiles, clear one suit, and keep playing after each win."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia tres fichas, descarta un palo y sigue jugando después de cada victoria."
+          }
+        }
+      }
+    },
+    "variant.flow.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用万、筒、条，共 108 张。每人选三张同花色的牌交给下家，再选一门定缺。庄家先出牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用萬、筒、條，共 108 張。每人選三張同花色的牌交給下家，再選一門定缺。莊家先出牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players use 108 suited tiles. Pass three tiles of one suit to the next player, then choose a suit to clear. The dealer discards first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juegan cuatro personas con 108 fichas de los tres palos. Pasa tres fichas del mismo palo a quien juega después de ti y elige un palo para descartar primero. Quien reparte hace el primer descarte."
+          }
+        }
+      }
+    },
+    "variant.flow.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有缺门牌就得先打。可以碰、杠，不能吃；普通胡牌是四组一对，七对也能胡。胡过之后听口锁定，摸什么打什么，仍可再胡、补杠或暗杠。暗杠不能改变听口。牌墙摸完才结束。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有缺門牌就得先打。可以碰、槓，不能吃。一般用四組一對胡牌，七對也能胡。胡過之後鎖定聽口，摸甚麼便打甚麼，仍可再胡、補槓或暗槓。暗槓不能改變聽口。摸完牌牆才結束。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard your chosen suit first. You can claim pungs and kongs. Win with four sets and a pair or with seven pairs. After winning, keep your wait and play each draw. You can win again, add to a pung, or declare a concealed kong that keeps your wait. The hand ends when the wall runs out."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarta primero el palo que elegiste. Puedes reclamar tríos y cuartetos. Gana con cuatro grupos y una pareja, o con siete parejas. Tras ganar conservas la misma espera y descartas lo que robes. Puedes volver a ganar, ampliar un trío o declarar un cuarteto oculto que mantenga tu espera. La mano acaba al agotarse el muro."
+          }
+        }
+      }
+    },
+    "variant.flow.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次胡牌单独结算，按 2 的番数次方计分，最多四番。接炮由放炮者付分。自摸向另外三家各收胡牌分再加 1，已经胡过的人也要付。杠分另算。摸完牌后再查花猪、查叫。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次胡牌分開結算，按 2 的番數次方計分，最多四番。接炮由放炮者付分。自摸向另外三家各收胡牌分再加 1，已胡過的人也要付。槓分另計。摸完牌後再查花豬、查叫。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score each win separately. Each fan doubles the value, up to four fan. The discarder pays on a discard win. On a self-draw, each opponent pays the hand value plus one, including players who already won. Kongs and end-of-wall penalties are settled separately."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada victoria se puntúa por separado. Cada fan duplica el valor, hasta un máximo de cuatro. Si ganas con un descarte, paga quien lo hizo. Si ganas al robar, cada rival paga el valor de la mano más un punto, aunque ya haya ganado. Los cuartetos y las penalizaciones de fin de mano se liquidan aparte."
+          }
+        }
+      }
+    },
+    "variant.flow.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你先接炮胡清一色，放炮者付 4 分。下一圈你自摸同样的清一色，另外三家各付 5 分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你先接炮胡清一色，放炮者付 4 分。下一圈你自摸同樣的清一色，另外三家各付 5 分。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You win a pure flush on a discard and collect four points. Later, you draw another winning tile for the same flush. Each opponent now pays five points."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganas con un descarte y una mano de un solo palo. Quien descartó paga cuatro puntos. Más adelante, robas otra ficha ganadora para la misma mano y cada rival paga cinco puntos."
+          }
+        }
+      }
+    },
+    "variant.flow.exchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认换牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認換牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exchange tiles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar fichas"
+          }
+        }
+      }
+    },
+    "variant.flow.chooseExchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选三张同花色的牌交给下家"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選三張同花色的牌交給下家"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose three tiles of one suit to pass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige tres fichas del mismo palo"
+          }
+        }
+      }
+    },
+    "variant.flow.waitExchange": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待其他玩家换牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等其他玩家換牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the other players to exchange"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a que los demás cambien fichas"
+          }
+        }
+      }
+    },
+    "variant.flow.locked": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听口已锁定。可胡牌、杠牌或打出摸到的牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽口已鎖定。可以胡牌、槓牌或打出摸到的牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your wait is locked. Win, declare an allowed kong, or discard your draw."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu espera es fija. Puedes ganar, declarar un cuarteto permitido o descartar lo que robes."
+          }
+        }
+      }
+    },
+    "variant.flow.winningTiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌张"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌張"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winning tiles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichas ganadoras"
+          }
+        }
+      }
+    },
+    "variant.flow.wins": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌次数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌次數"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Victorias"
+          }
+        }
+      }
+    },
+    "variant.flow.perPayer": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每家付分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每家付分"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Points per payer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos por rival que paga"
+          }
+        }
+      }
+    },
+    "pattern.terminalInEveryGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "带幺九"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帶幺九"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal in every set and pair"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal en cada grupo y en la pareja"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

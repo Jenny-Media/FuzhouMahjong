@@ -12,9 +12,11 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case hongKongClassical = "hongKongClassical.v1"
     case sichuanBloodBattle = "sichuanBloodBattle.v1"
     case taiwanese16 = "taiwanese16.v1"
+    case sichuanBloodFlow = "sichuanBloodFlow.v1"
 
-    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .taiwanese16]
+    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
+    public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
 
     public static let builtIn: [Self] = [.pureSuit, .oldThree]
@@ -93,6 +95,7 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case meld(MeldKind, [Int])
     case replaceFlower(Int)
     case chooseMissingSuit(Suit)
+    case exchangeTiles([Int])
     case declareReady(Int)
     case win
     case pass
@@ -324,10 +327,13 @@ public struct TableState: Equatable, Codable, Sendable {
         public var missingSuit: Suit? = nil
         public var alreadyWon: Bool? = nil
         public var declaredReady: Bool? = nil
+        public var bloodFlowWinningTiles: [Tile]? = nil
 
         public var meldCount: Int { melds.count + (concealedKongPositions?.count ?? 0) }
     }
-    public enum Step: String, Codable, Sendable { case opening, turn, claim, finished, chooseMissingSuit, openingFlowerWin }
+    public enum Step: String, Codable, Sendable {
+        case opening, turn, claim, finished, chooseMissingSuit, openingFlowerWin, exchangeTiles
+    }
 
     public var viewer: Seat
     public var hand: [Tile]
@@ -364,14 +370,14 @@ public struct TableState: Equatable, Codable, Sendable {
     public var openingIndicatorFlowerIDs: [Tile.ID]? = nil
     /// Absent on older tables that added to the streak on a draw, even when the deal passed.
     public var resetsStreakOnPassingDraw: Bool? = nil
-    /// Sichuan discard winners are public as they go out. Concealed winning tiles stay in the final result.
+    /// Sichuan discard claim winners are public during the hand.
     public var regionalDiscardWinners: [Tile.ID: [Seat]]? = nil
     public var isKongOffer: Bool? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 
     public var isResponseWindow: Bool {
-        step == .opening || step == .claim || step == .chooseMissingSuit || step == .openingFlowerWin
+        step == .opening || step == .claim || step == .chooseMissingSuit || step == .openingFlowerWin || step == .exchangeTiles
     }
 
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.

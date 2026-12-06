@@ -25,8 +25,11 @@ struct MatchResults: View {
         ScrollView {
             VStack(spacing: 16) {
                 if let regional = result.regional {
+                    let winners = regional.wins.map(\.winner).reduce(into: [Seat]()) { list, seat in
+                        if !list.contains(seat) { list.append(seat) }
+                    }
                     let label = regional.wins.isEmpty ? localizedString("流局")
-                        : regional.wins.map { displayName($0.winner, viewer: table.viewer, names: names) }
+                        : winners.map { displayName($0, viewer: table.viewer, names: names) }
                             .formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
                     banner(label, value: localizedString("\(signed(result.delta(for: table.viewer))) 分"),
                            valueLabel: "你的积分变化", detail: table.ruleset.title)
@@ -147,6 +150,7 @@ struct MatchResults: View {
     private var regionalScoreUnit: String {
         switch table.ruleset {
         case .sichuanBloodBattle: "variant.baseValue"
+        case .sichuanBloodFlow: "variant.flow.perPayer"
         case .taiwanese16: "variant.tai"
         default: "variant.faan"
         }
@@ -270,6 +274,7 @@ private struct SettledHandsReview: View {
     }
 
     private var selectedWin: RoundResult? {
+        guard table.ruleset != .sichuanBloodFlow else { return nil }
         if let win = result.regional?.wins.first(where: { $0.winner == seat }) { return result.displaying(win) }
         return result.winner == seat ? result : nil
     }

@@ -38,6 +38,7 @@ struct MatchView<Session: MatchSession>: View {
     @AppStorage("table.sound.enabled") private var soundEnabled = true
     @AppStorage("table.sound.nearbyOwnMovesOnly") private var nearbyOwnMovesOnly = true
     @State private var selectedID: Tile.ID?
+    @State private var exchangeSelection: Set<Tile.ID> = []
     @State private var inspectedSeat: Seat?
     @State private var showsHistory = false
     @State private var showsSettings = false
@@ -225,6 +226,9 @@ struct MatchView<Session: MatchSession>: View {
         }
         .onChange(of: session.table) { before, after in
             pendingChowFocus = nil
+            if after?.step != .exchangeTiles || before?.roundNumber != after?.roundNumber || before?.viewer != after?.viewer {
+                exchangeSelection.removeAll()
+            }
             guard let before, let after else {
                 meldPreview = nil
                 return
@@ -586,9 +590,11 @@ struct MatchView<Session: MatchSession>: View {
             if !flowers.isEmpty { flowerHighlights.reveal(flowers, at: .now) }
         }
         let winner: Seat?
-        if after.ruleset == .sichuanBloodBattle {
+        if after.ruleset.isSichuan {
             let newWinners = after.players.filter { player in
-                player.alreadyWon == true && !before.players.contains { $0.seat == player.seat && $0.alreadyWon == true }
+                guard let prior = before.players.first(where: { $0.seat == player.seat }) else { return false }
+                return (player.alreadyWon == true && prior.alreadyWon != true)
+                    || (player.bloodFlowWinningTiles?.count ?? 0) > (prior.bloodFlowWinningTiles?.count ?? 0)
             }.map(\.seat)
             winner = newWinners.contains(after.viewer) ? after.viewer : newWinners.first
         } else {
@@ -956,7 +962,7 @@ struct MatchView<Session: MatchSession>: View {
             if showsResultActions { resultActions(table, result: result, fillsWidth: true) }
         } else if opening == nil, scenePhase == .active,
                   arranging || (!session.paused && session.moveStatus == nil && !table.moves.isEmpty) {
-            let responding = !arranging && (table.step == .claim || table.step == .opening)
+            let responding = !arranging && (table.step == .claim || table.step == .opening || table.step == .exchangeTiles)
             Group {
                 if arranging { arrangementControls }
                 else { actions(table) }
@@ -1289,8 +1295,15 @@ struct MatchView<Session: MatchSession>: View {
         let canSwap = playable && robGoldChoice != nil && table.step == .opening && table.canSubmit(.discard(tile.id))
         let previewsMeld = !options.isEmpty && meldPreview?.selected != nil
         let canPlayOrdinaryTile = playable && !previewsOwnTurnMeld(table)
+        let exchanging = table.step == .exchangeTiles
+        let toggledExchange = exchangeSelection.symmetricDifference([tile.id])
+        let canSelectExchange = exchanging && playable && (exchangeSelection.contains(tile.id) || table.moves.contains {
+            guard case .exchangeTiles(let ids) = $0 else { return false }
+            return toggledExchange.isSubset(of: ids)
+        })
         let canDiscard = canPlayOrdinaryTile && !canSwap && options.isEmpty && table.moves.contains(.discard(tile.id))
-        let canSelect = canSwap || !options.isEmpty || canDiscard || (canPlayOrdinaryTile && table.moves.contains(.replaceFlower(tile.id)))
+        let canSelect = canSelectExchange || canSwap || !options.isEmpty || canDiscard
+            || (canPlayOrdinaryTile && table.moves.contains(.replaceFlower(tile.id)))
         let swipeReady: (() -> Void)? = playsHaptics && (canDiscard || options.count == 1)
             ? { playHaptic(.selection) } : nil
         let meldAction: (label: String, preview: [RackDragPreview.Face]?, perform: () -> Void)? = if options.isEmpty {
@@ -1301,7 +1314,9 @@ struct MatchView<Session: MatchSession>: View {
                 handleRackMelds(options, for: tile.id, from: table, commitWhenUnique: true)
             })
         }
-        let selected = if canSwap {
+        let selected = if exchanging {
+            exchangeSelection.contains(tile.id)
+        } else if canSwap {
             robGoldChoice?.tileID == tile.id
         } else if meldPreview?.selected != nil {
             previewsMeld
@@ -1311,6 +1326,11 @@ struct MatchView<Session: MatchSession>: View {
         let button = RackTile(tile: tile, isGold: showsGoldIndicator && table.isGold(tile), isSelected: selected,
                               isDrawn: isDrawn, drawLabel: drawLabel(table),
                               canSelect: canSelect, canDiscard: canDiscard, rackCellWidth: rackCellWidth, rackEdge: rackEdge, select: {
+            if canSelectExchange {
+                exchangeSelection = toggledExchange
+                playHaptic(.selection)
+                return
+            }
             if canSwap {
                 guard robGoldChoice?.tileID != tile.id, session.table?.canSubmit(.discard(tile.id)) == true else { return }
                 robGoldChoice = .selected(tile.id)
@@ -1383,13 +1403,31 @@ struct MatchView<Session: MatchSession>: View {
             } else if let meldPreview, meldPreview.options.allSatisfy(table.moves.contains) {
                 meldConfirmation(meldPreview, table: table)
             }
-            if table.step == .chooseMissingSuit {
+            if table.step == .exchangeTiles {
+                exchangeActions(table)
+            } else if table.step == .chooseMissingSuit {
                 missingSuitActions(table)
             } else {
                 availableActions(table)
             }
         }
         .disabled(!active || session.moveStatus != nil || pendingThrow != nil || localDrawInFlight(table))
+    }
+
+    private func exchangeActions(_ table: TableState) -> some View {
+        let move = Move.exchangeTiles(exchangeSelection.sorted())
+        let ready = table.canSubmit(move)
+        return HStack(spacing: 8) {
+            Text("\(exchangeSelection.count)/3")
+                .monospacedDigit()
+                .accessibilityIdentifier("exchange-selection-count")
+            Button { send(move) } label: {
+                tableControlLabel(variantText("variant.flow.exchange"), prominent: ready, primary: true)
+            }
+            .buttonStyle(.plain)
+            .disabled(!ready)
+            .accessibilityIdentifier("confirm-tile-exchange")
+        }
     }
 
     private func missingSuitActions(_ table: TableState) -> some View {
@@ -1534,6 +1572,9 @@ struct MatchView<Session: MatchSession>: View {
         }
         if table.moves.contains(.win), table.step == .opening { return localizedString("可以抢金，也可以过") }
         if table.step == .opening { return localizedString("等待牌友决定是否抢金") }
+        if table.step == .exchangeTiles {
+            return variantText(table.moves.isEmpty ? "variant.flow.waitExchange" : "variant.flow.chooseExchange")
+        }
         if table.step == .chooseMissingSuit {
             return variantText(table.moves.isEmpty ? "variant.sc.waitChoose" : "variant.sc.choose")
         }
@@ -1564,7 +1605,12 @@ struct MatchView<Session: MatchSession>: View {
             if drawCue.replacesFlowers { return localizedString("\(name)正在补花") }
             return drawFlight.fromReserve ? localizedString("\(name)正在补牌") : localizedString("\(name)正在摸牌")
         }
-        if table.current == table.viewer { return localizedString("轮到你了") }
+        if table.current == table.viewer {
+            if table.players.first(where: { $0.seat == table.viewer })?.bloodFlowWinningTiles?.isEmpty == false {
+                return variantText("variant.flow.locked")
+            }
+            return localizedString("轮到你了")
+        }
         return localizedString("轮到\(name)了")
     }
 

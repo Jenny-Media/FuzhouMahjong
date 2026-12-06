@@ -8,6 +8,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case humanWin, noCallsSelfDraw, seatFlowers, flowerSet, taiwaneseReplacementWin
     case edgeWait, closedWait, pairWait, halfWait, allCalled, threeConcealedPungs, fiveConcealedPungs
     case heavenlyReady, earthlyReady, eightFlowers
+    case terminalInEveryGroup
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {
