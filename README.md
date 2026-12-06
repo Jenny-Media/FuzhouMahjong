@@ -1,6 +1,6 @@
 # 同桌麻将·福州 for iPhone
 
-The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, and Taiwanese 16-tile in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
+The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, and Zung Jung in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
 
 Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial choice. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
 

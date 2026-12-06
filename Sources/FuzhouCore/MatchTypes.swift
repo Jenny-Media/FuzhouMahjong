@@ -13,8 +13,9 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case sichuanBloodBattle = "sichuanBloodBattle.v1"
     case taiwanese16 = "taiwanese16.v1"
     case sichuanBloodFlow = "sichuanBloodFlow.v1"
+    case zungJung = "zungJung.v3.3"
 
-    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16]
+    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
@@ -382,8 +383,9 @@ public struct TableState: Equatable, Codable, Sendable {
 
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.
     public func displayedMelds(for player: Player) -> [Meld?] {
+        let revealsConcealedKongs = ruleset == .hongKongClassical || ruleset == .zungJung
         var melds: [Meld?] = player.melds.map { meld in
-            ruleset != .hongKongClassical && step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
+            !revealsConcealedKongs && step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
         }
         for position in player.concealedKongPositions ?? [] where (0...melds.count).contains(position) {
             melds.insert(nil, at: position)

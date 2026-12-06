@@ -9,6 +9,10 @@ public enum RegionalPattern: String, Codable, Sendable {
     case edgeWait, closedWait, pairWait, halfWait, allCalled, threeConcealedPungs, fiveConcealedPungs
     case heavenlyReady, earthlyReady, eightFlowers
     case terminalInEveryGroup
+    case noTerminals, smallThreeWinds, bigThreeWinds, twoConcealedPungs, oneKong, twoKongs, threeKongs
+    case twoIdenticalSequences, twoIdenticalSequencesTwice, threeIdenticalSequences, fourIdenticalSequences
+    case threeSimilarSequences, smallThreeSimilarTriplets, threeSimilarTriplets, nineTileStraight
+    case threeConsecutiveTriplets, fourConsecutiveTriplets, mixedOutside, pureOutside, mixedTerminalsAndHonors
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {

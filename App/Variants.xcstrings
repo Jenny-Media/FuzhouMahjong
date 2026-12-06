@@ -3384,6 +3384,789 @@
           }
         }
       }
+    },
+    "variant.zj.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中庸麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中庸麻雀"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zung Jung Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong Zung Jung"
+          }
+        }
+      }
+    },
+    "variant.zj.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和种按分数相加。同一系列只取最高一项，和牌者收总分的三倍。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和種按分數相加。同一系列只取最高一項，和牌者收總分的三倍。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the best pattern in each series. The winner collects three times the hand value."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suma la mejor jugada de cada serie. Quien gana cobra el triple del valor de la mano."
+          }
+        }
+      }
+    },
+    "variant.zj.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 136 张牌，无花牌。闲家各拿 13 张，庄家多拿一张先打。留 14 张作王牌区。每局结束后换庄。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 136 張牌，無花牌。閒家各拿 13 張，莊家多拿一張先打。留 14 張作王牌區。每局結束後換莊。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players use 136 tiles. The dealer starts with an extra tile and discards first. The dead wall keeps 14 tiles. The deal passes after every hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juegan cuatro personas con 136 fichas, sin flores. Quien reparte empieza con una ficha más y hace el primer descarte. Se reservan 14 fichas en el muro muerto. El turno de repartir pasa al final de cada mano."
+          }
+        }
+      }
+    },
+    "variant.zj.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以吃、碰、杠。普通和牌由四组一对组成，也可和七对子或十三么九。这套规则没有起和分数限制。多人同时叫和时，顺着出牌方向由离放炮者最近的人和牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以上、碰、槓。普通和牌由四組一對組成，也可和七對子或十三么九。這套規則沒有起和分數限制。多人同時叫和時，按出牌方向由離銃家最近的人和牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claim a chow, pung, or kong. A winning hand is four sets and a pair, seven pairs, or thirteen orphans. There is no minimum hand value. If two players claim the same winning discard, the nearer seat in turn order wins."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes reclamar escaleras, tríos y cuartetos. Para ganar, reúne cuatro grupos y una pareja, siete parejas o trece huérfanos. No hay mínimo de puntos. Si dos personas reclaman el mismo descarte para ganar, se adelanta quien esté antes en el orden de juego."
+          }
+        }
+      }
+    },
+    "variant.zj.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一系列只算最高一项，番牌刻子可以逐副相加。普通牌型合计最多 320 分；有 320 分或以上的和种时，只算最高一项。和牌者收手牌分的三倍。自摸和小牌由三家平付。超过 25 分的接炮和，通常由责任方补足差额。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一系列只計最高一項，番牌刻子可以逐副相加。普通和種合計最多 320 分；有 320 分或以上的和種時，只計最高一項。和牌者收手牌分的三倍。自摸和小牌由三家平付。超過 25 分的食銃，通常由有責任的一家補足差額。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score the highest pattern in each series, with value honors counted per set. Combined patterns are capped at 320. If a single pattern is worth 320 or more, use the highest listed value alone. The winner collects three times the hand value. Self-draws and hands worth up to 25 split equally. On a larger discard win, the responsible player usually covers the difference."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta la jugada de mayor valor de cada serie y suma cada grupo de honores con valor. El total de jugadas combinadas tiene un tope de 320. Si una sola jugada vale 320 o más, cuenta únicamente la de mayor valor. Quien gana cobra el triple del valor de la mano. Si gana al robar o la mano vale hasta 25 puntos, sus rivales pagan por igual. En una victoria por descarte que supera ese valor, quien sea responsable suele cubrir la diferencia."
+          }
+        }
+      }
+    },
+    "variant.zj.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你用弃牌和出 60 分。若放炮的人承担责任，他付 130 分，另外两家各付 25 分，你共收 180 分。同一巡已有别人打过这张牌时，由先打的人承担；若是你先打过，三家平付。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你食銃和出 60 分。若銃家要負責，他付 130 分，另外兩家各付 25 分，你共收 180 分。同一巡若已有別人打過這張牌，由先打的人負責；若是你先打過，三家平付。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your hand is worth 60 points and you win on a discard. If the discarder is responsible, they pay 130 and the other two pay 25 each, for a total of 180. If someone discarded that tile earlier in the same round, the first discarder may be responsible instead. If it was you, everyone pays an equal share."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu mano vale 60 puntos y ganas con un descarte. Si responde quien lo hizo, paga 130 y las otras dos personas pagan 25 cada una. Cobras 180 en total. Si alguien descartó esa misma ficha antes en la misma vuelta, puede responder quien la descartó primero. Si fuiste tú, tus tres rivales pagan por igual."
+          }
+        }
+      }
+    },
+    "variant.zj.handValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和牌分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和牌分"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand value"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valor de la mano"
+          }
+        }
+      }
+    },
+    "pattern.noTerminals": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断幺九"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷么九"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No terminals or honors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin terminales ni honores"
+          }
+        }
+      }
+    },
+    "pattern.smallThreeWinds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小三风"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小三風"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two wind pungs and a wind pair"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos tríos de vientos y una pareja de viento"
+          }
+        }
+      }
+    },
+    "pattern.bigThreeWinds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大三风"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大三風"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three wind pungs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres tríos de vientos"
+          }
+        }
+      }
+    },
+    "pattern.twoConcealedPungs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二暗刻"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二暗刻"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two concealed pungs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos tríos ocultos"
+          }
+        }
+      }
+    },
+    "pattern.oneKong": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One kong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cuarteto"
+          }
+        }
+      }
+    },
+    "pattern.twoKongs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two kongs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos cuartetos"
+          }
+        }
+      }
+    },
+    "pattern.threeKongs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three kongs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres cuartetos"
+          }
+        }
+      }
+    },
+    "pattern.twoIdenticalSequences": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般高"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般高"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two identical chows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos escaleras idénticas"
+          }
+        }
+      }
+    },
+    "pattern.twoIdenticalSequencesTwice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两般高"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兩般高"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two pairs of identical chows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos pares de escaleras idénticas"
+          }
+        }
+      }
+    },
+    "pattern.threeIdenticalSequences": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一色三同顺"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一色三同順"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three identical chows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres escaleras idénticas"
+          }
+        }
+      }
+    },
+    "pattern.fourIdenticalSequences": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一色四同顺"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一色四同順"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four identical chows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro escaleras idénticas"
+          }
+        }
+      }
+    },
+    "pattern.threeSimilarSequences": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三色同顺"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三色同順"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same chow in all three suits"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La misma escalera en los tres palos"
+          }
+        }
+      }
+    },
+    "pattern.smallThreeSimilarTriplets": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三色小同刻"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三色小同刻"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two pungs and a pair of the same rank"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos tríos y una pareja del mismo número"
+          }
+        }
+      }
+    },
+    "pattern.threeSimilarTriplets": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三色同刻"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三色同刻"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same pung in all three suits"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mismo trío en los tres palos"
+          }
+        }
+      }
+    },
+    "pattern.nineTileStraight": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一气通贯"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一氣通貫"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-suit straight from 1 to 9"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escalera del 1 al 9 en un solo palo"
+          }
+        }
+      }
+    },
+    "pattern.threeConsecutiveTriplets": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三连刻"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三連刻"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three consecutive pungs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres tríos consecutivos"
+          }
+        }
+      }
+    },
+    "pattern.fourConsecutiveTriplets": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四连刻"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四連刻"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four consecutive pungs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro tríos consecutivos"
+          }
+        }
+      }
+    },
+    "pattern.mixedOutside": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混全带幺"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混全帶么"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal or honor in every group"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un terminal o un honor en cada grupo"
+          }
+        }
+      }
+    },
+    "pattern.pureOutside": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纯全带幺"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "純全帶么"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal in every group"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un terminal en cada grupo"
+          }
+        }
+      }
+    },
+    "pattern.mixedTerminalsAndHonors": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混幺九"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混么九"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only terminals and honors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo terminales y honores"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

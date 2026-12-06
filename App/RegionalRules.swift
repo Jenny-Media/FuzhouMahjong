@@ -17,6 +17,8 @@ struct RegionalRulesGuide: View {
             ("variant.flow", "https://hi8.com/g/sichuanmajiang/guize")
         case .taiwanese16:
             ("variant.tw", "https://mahjongmasters.com/zh/rules/")
+        case .zungJung:
+            ("variant.zj", "https://www.zj-mahjong.info/zj33_rules_eng.html")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

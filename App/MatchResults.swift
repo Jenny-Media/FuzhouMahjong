@@ -152,6 +152,7 @@ struct MatchResults: View {
         case .sichuanBloodBattle: "variant.baseValue"
         case .sichuanBloodFlow: "variant.flow.perPayer"
         case .taiwanese16: "variant.tai"
+        case .zungJung: "variant.zj.handValue"
         default: "variant.faan"
         }
     }

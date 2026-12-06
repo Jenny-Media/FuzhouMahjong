@@ -70,7 +70,15 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private var isSichuan: Bool { ruleset.isSichuan }
     private var isBloodFlow: Bool { ruleset == .sichuanBloodFlow }
     private var isTaiwanese: Bool { ruleset == .taiwanese16 }
-    private var remaining: Int { max(0, wall.count - (isTaiwanese ? 16 : 0)) }
+    private var isZungJung: Bool { ruleset == .zungJung }
+    private var remaining: Int {
+        let reserve = switch ruleset {
+        case .taiwanese16: 16
+        case .zungJung: 14
+        default: 0
+        }
+        return max(0, wall.count - reserve)
+    }
     private var setCount: Int { isTaiwanese ? 5 : 4 }
     private var choosesExchange: Bool { exchangeSelections != nil && result == nil }
     private var choosesMissingSuit: Bool { isSichuan && missingSuits.count < 4 && result == nil }
@@ -498,7 +506,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         var moves: [Move] = []
         if let win = scoredWin(seat, tile: tile, source: current, kong: kong) {
             let canClaimWin: Bool
-            if isBloodFlow {
+            if isBloodFlow || isZungJung {
                 canClaimWin = true
             } else if isSichuan {
                 let waivedPayout = declinedWins[seat.id].values.max() ?? 0
@@ -520,7 +528,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             && makesHongKongLiability(for: seat, claiming: tile.kind)
         if matches.count >= 2, !declinedPungs[seat.id].contains(tile.kind), !repeatWouldCreateLiability {
             let ids = Array(matches.prefix(2)).map(\.id)
-            if hands[seat.id].contains(where: { !ids.contains($0.id) && (isTaiwanese || $0.kind != tile.kind) }) {
+            if hands[seat.id].contains(where: { !ids.contains($0.id) && (isTaiwanese || isZungJung || $0.kind != tile.kind) }) {
                 moves.append(.meld(.pung, ids))
             }
         }
@@ -533,7 +541,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 guard taken.count == 2 else { continue }
                 let ids = taken.map(\.id)
                 let forbidden = chowDiscardRestriction(taken, suit: tile.kind.suit)
-                if hands[seat.id].contains(where: { !ids.contains($0.id) && (isTaiwanese || !forbidden.contains($0.kind)) }) {
+                if hands[seat.id].contains(where: { !ids.contains($0.id) && (isTaiwanese || isZungJung || !forbidden.contains($0.kind)) }) {
                     moves.append(.meld(.chow, ids))
                 }
             }
@@ -554,7 +562,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
 
         let source = current
         for claim in offer.claims {
-            if !isBloodFlow, claim.moves.contains(.win), claim.choice != .win,
+            if !isBloodFlow, !isZungJung, claim.moves.contains(.win), claim.choice != .win,
                let pass = scoredWin(claim.seat, tile: offer.tile, source: source, kong: offer.kong) {
                 if isTaiwanese {
                     markMissedTaiwaneseWait(for: claim.seat, offeredTile: offer.tile.kind, value: pass.total)
@@ -814,6 +822,14 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             return ScoredHand(shape: RegionalHand(form: .regular, groups: []), lines: [],
                               total: 0, context: context)
         }
+        if isZungJung {
+            if case .meld(.concealedKong, _)? = kong { return nil }
+            // Robbing a kong and winning on the final discard are distinct events.
+            if kong != nil { context.lastTile = false }
+            guard let score = ZungJungScoring.best(concealed: concealed, melds: melds[seat.id], context: context) else { return nil }
+            return ScoredHand(shape: score.shape, lines: score.lines, total: score.points, context: context,
+                              winningGroup: score.winningGroup)
+        }
         let orphansOnly: Bool
         if case .meld(.concealedKong, _)? = kong { orphansOnly = true }
         else { orphansOnly = false }
@@ -870,6 +886,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             transfers = TaiwaneseScoring.transfers(winner: winner, source: source, dealer: dealer,
                                                   continuation: continuation, tai: hasRegularWin ? win.total : nil,
                                                   eightFlowers: eightFlowers)
+        } else if isZungJung {
+            let responsible = ZungJungScoring.responsibleSeat(winner: winner, source: source, winningTile: tile,
+                                                            discards: timeline)
+            transfers = ZungJungScoring.transfers(points: win.total, winner: winner, responsible: responsible)
         } else {
             transfers = HongKongScoring.transfers(faan: win.total, winner: winner, context: win.context,
                                                  liable: liableSeat(for: winner))
