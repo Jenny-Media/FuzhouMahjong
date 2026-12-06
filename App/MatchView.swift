@@ -434,6 +434,7 @@ struct MatchView<Session: MatchSession>: View {
 
     private func performOpening(_ round: Int) async {
         let dealsDealerTile = session.table?.lastDraw?.isOpeningDeal == true
+        let rackSize = session.table?.ruleset.rackSize ?? FuzhouMatch.rackSize
         openingAnimationRound = round
         openingStage = .shuffle(reduceMotion ? nil : .now)
         do {
@@ -452,13 +453,13 @@ struct MatchView<Session: MatchSession>: View {
                 let clock = ContinuousClock()
                 let dealStart = clock.now
                 let circuit = OpeningDeal.tileInterval * Double(Seat.allCases.count)
-                for pass in 0..<FuzhouMatch.rackSize {
+                for pass in 0..<rackSize {
                     let arrival = OpeningDeal.flightDuration + Double(pass) * circuit
                     try await clock.sleep(until: dealStart.advanced(by: .seconds(arrival)))
                     play(.deal)
                 }
                 if dealsDealerTile {
-                    try await clock.sleep(until: dealStart.advanced(by: .seconds(OpeningDeal.dealerArrival)))
+                    try await clock.sleep(until: dealStart.advanced(by: .seconds(OpeningDeal.dealerArrival(rackSize: rackSize))))
                     play(.deal)
                 } else {
                     try await Task.sleep(for: .milliseconds(280))
@@ -793,7 +794,7 @@ struct MatchView<Session: MatchSession>: View {
         ZStack(alignment: .topLeading) {
             if let dealStage {
                 OpeningDeal(viewer: table.viewer, dealer: table.dealer, dealsDealerTile: table.lastDraw?.isOpeningDeal == true,
-                            stage: dealStage, anchors: anchors)
+                            rackSize: table.ruleset.rackSize, stage: dealStage, anchors: anchors)
             } else if let drawFlight, let seat = drawCue?.seat,
                       let source = anchors[drawFlight.fromReserve ? .reserve : .wall],
                       let destination = anchors[seat == table.viewer ? .drawn : .player(seat)] {
@@ -1032,6 +1033,16 @@ struct MatchView<Session: MatchSession>: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("skip-opening")
             }
+            if let missing = table.players.first(where: { $0.seat == table.viewer })?.missingSuit {
+                Label(variantText("variant.sc.missing.\(missing.rawValue)"), systemImage: "circle.slash")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityIdentifier("missing-suit-status")
+            }
+            if table.players.first(where: { $0.seat == table.viewer })?.declaredReady == true {
+                Label(variantText("variant.tw.readyStatus"), systemImage: "checkmark.circle")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityIdentifier("taiwan-ready-status")
+            }
             if showsGoldIndicator, let gold = table.gold {
                 Button { guideLesson = .gold } label: { goldIndicator(gold.kind) }
                     .buttonStyle(.plain)
@@ -1077,7 +1088,8 @@ struct MatchView<Session: MatchSession>: View {
     private func rack(_ table: TableState, availableWidth: CGFloat, landscape: Bool,
                       maximumCellWidth: CGFloat = RackTile.standardRackCellWidth) -> some View {
         let tiles = orderedHand(table.hand)
-        let count = landscape ? FuzhouMatch.rackSize : FuzhouMatch.rackSize / 2
+        let rackSize = table.ruleset.rackSize
+        let count = landscape ? rackSize : (rackSize + 1) / 2
         let slotCount = landscape ? count + 1 : count
         let rim = RackTile.rackSidePadding
         let cellWidth = min(maximumCellWidth, max(0, availableWidth - rim * 2) / CGFloat(slotCount))
@@ -1087,7 +1099,7 @@ struct MatchView<Session: MatchSession>: View {
         let columns = Array(repeating: GridItem(.fixed(cellWidth), spacing: 0), count: count)
         return HStack(alignment: .bottom, spacing: 0) {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: dealStage?.isDealing != true)) { time in
-                let landed = dealStage?.landed(for: table.viewer, dealer: table.dealer, at: time.date) ?? tiles.count
+                let landed = dealStage?.landed(for: table.viewer, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize) ?? tiles.count
                 LazyVGrid(columns: columns, spacing: 4) {
                     ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
                         Group {
@@ -1139,7 +1151,7 @@ struct MatchView<Session: MatchSession>: View {
         let cellWidth = rackCellWidth ?? TeaTheme.hitTarget
         let cellHeight = max(TeaTheme.hitTarget, RackTile.faceSize(for: rackCellWidth).height)
         return TimelineView(.animation(minimumInterval: 1 / 30, paused: dealStage?.isDealing != true)) { time in
-            let dealerTileLanded = table.lastDraw?.isOpeningDeal == true && dealStage?.dealerTileLanded(at: time.date) == true
+            let dealerTileLanded = table.lastDraw?.isOpeningDeal == true && dealStage?.dealerTileLanded(at: time.date, rackSize: table.ruleset.rackSize) == true
             let visible = tile != nil && (opening == nil || dealerTileLanded) && !localDrawInFlight(table)
             drawnTileDock(tile, table: table, rackCellWidth: rackCellWidth, cellWidth: cellWidth, cellHeight: cellHeight,
                           visible: visible)
@@ -1356,15 +1368,36 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private func actions(_ table: TableState) -> some View {
-        VStack(alignment: table.step == .claim || table.step == .opening ? .center : .trailing, spacing: 4) {
+        VStack(alignment: table.isResponseWindow ? .center : .trailing, spacing: 4) {
             if let robGoldChoice, let gold = table.gold, table.moves.contains(.win), table.step == .opening {
                 robGoldConfirmation(robGoldChoice, gold: gold, table: table)
             } else if let meldPreview, meldPreview.options.allSatisfy(table.moves.contains) {
                 meldConfirmation(meldPreview, table: table)
             }
-            availableActions(table)
+            if table.step == .chooseMissingSuit {
+                missingSuitActions(table)
+            } else {
+                availableActions(table)
+            }
         }
         .disabled(!active || session.moveStatus != nil || pendingThrow != nil || localDrawInFlight(table))
+    }
+
+    private func missingSuitActions(_ table: TableState) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            ForEach(table.moves, id: \.self) { move in
+                if case .chooseMissingSuit(let suit) = move {
+                    Button { send(move) } label: {
+                        tableControlLabel(variantText("suit.\(suit.rawValue)"), prominent: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("choose-missing-suit-\(suit.rawValue)")
+                }
+            }
+        }
+        .disabled(session.paused)
     }
 
     private func availableActions(_ table: TableState) -> some View {
@@ -1395,6 +1428,19 @@ struct MatchView<Session: MatchSession>: View {
             meldControl(melds, action: .pung, table: table)
             meldControl(melds, action: .kong, table: table)
             meldControl(melds, action: .chow, table: table)
+            if table.moves.contains(where: { if case .declareReady = $0 { true } else { false } }) {
+                let ready = selected.map(Move.declareReady).flatMap { table.moves.contains($0) ? $0 : nil }
+                Button {
+                    if let ready { send(ready) }
+                } label: {
+                    tableControlLabel(variantText("variant.tw.declareReady"), prominent: ready != nil && !session.paused)
+                }
+                .buttonStyle(.plain)
+                .disabled(ready == nil || session.paused)
+                .opacity(ready == nil || session.paused ? 0.5 : 1)
+                .accessibilityHint(variantText("variant.tw.readyHint"))
+                .accessibilityIdentifier("taiwan-declare-ready")
+            }
             if canPass {
                 moveButton(.pass, label: localizedString("过"), table: table)
             } else {
@@ -1479,6 +1525,12 @@ struct MatchView<Session: MatchSession>: View {
         }
         if table.moves.contains(.win), table.step == .opening { return localizedString("可以抢金，也可以过") }
         if table.step == .opening { return localizedString("等待牌友决定是否抢金") }
+        if table.step == .chooseMissingSuit {
+            return variantText(table.moves.isEmpty ? "variant.sc.waitChoose" : "variant.sc.choose")
+        }
+        if table.players.first(where: { $0.seat == table.viewer })?.alreadyWon == true {
+            return variantText("variant.sc.afterWin")
+        }
         if let meldPreview {
             return meldPreview.selected == nil ? localizedString("轻点一个牌组")
                 : localizedString("点确认，或上滑标记的手牌")

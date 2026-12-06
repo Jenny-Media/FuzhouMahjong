@@ -5,6 +5,38 @@ import Network
 
 final class NearbyLoopbackTests: XCTestCase {
     @MainActor
+    func testRegionalRulesAreAdvertisedAndResumeOnTheSameSeat() async throws {
+        for ruleset in FuzhouRuleset.regionalRulesets {
+            let host = NearbySession(loopback: true)
+            let guest = NearbySession(loopback: true)
+            defer { guest.leave(); host.leave() }
+            host.create(name: "Host", ruleset: ruleset)
+            try await until("regional listener ready") { host.loopbackRoom != nil }
+            let room = try XCTUnwrap(host.loopbackRoom)
+            XCTAssertEqual(room.advertisedRuleset, ruleset)
+            let txt = NearbySession.roomTXTRecord(id: room.id, name: room.name, publicKey: room.publicKey, ruleset: ruleset)
+            XCTAssertEqual(txt["rules"], ruleset.rawValue)
+            guest.join(room, name: "Guest")
+            try await until("regional guest seated") { guest.connected }
+            XCTAssertEqual(guest.update?.ruleset, ruleset)
+            host.startMatch()
+            try await until("guest receives the regional deal") { guest.table != nil }
+            let guestView = try XCTUnwrap(guest.table)
+            let hostView = try XCTUnwrap(host.table)
+            XCTAssertEqual(guestView.ruleset, ruleset)
+            XCTAssertEqual(guestView.hand.count, ruleset.rackSize)
+            XCTAssertNil(guestView.gold)
+            XCTAssertNil(guestView.drawn)
+            XCTAssertTrue(Set(guestView.hand.map(\.id)).isDisjoint(with: hostView.hand.map(\.id)))
+            guest.setBackgrounded(true)
+            try await until("host waits for a regional guest") { host.paused }
+            guest.setBackgrounded(false)
+            try await until("regional guest reconnects") { guest.connected && !host.paused }
+            XCTAssertEqual(guest.table, guestView)
+        }
+    }
+
+    @MainActor
     func testInvitationShowsAChoiceBeforeClosingTheHostedRoom() async throws {
         let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
         let guest = NearbySession(loopback: true)

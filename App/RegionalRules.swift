@@ -1,0 +1,47 @@
+import FuzhouCore
+import SwiftUI
+
+@MainActor
+func variantText(_ key: String) -> String {
+    localizedString(LocalizedStringResource(String.LocalizationValue(key), table: "Variants"))
+}
+
+struct RegionalRulesGuide: View {
+    let ruleset: FuzhouRuleset
+
+    var body: some View {
+        let (prefix, sourceURL) = switch ruleset {
+        case .sichuanBloodBattle:
+            ("variant.sc", "https://worldmahjongtour.live/tournament-rules-sichuan-mahjong/")
+        case .taiwanese16:
+            ("variant.tw", "https://mahjongmasters.com/zh/rules/")
+        default:
+            ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
+        }
+        VStack(alignment: .leading, spacing: 14) {
+            guideCard("variant.setup", "\(prefix).deal")
+            guideCard("variant.play", "\(prefix).turn")
+            guideCard("variant.scoring", "\(prefix).score")
+            guideCard("variant.example", "\(prefix).example")
+            if let source = URL(string: sourceURL) {
+                Link(variantText("variant.reference"), destination: source)
+                    .foregroundStyle(TeaTheme.brass)
+            }
+        }
+        .accessibilityIdentifier("regional-rules-guide")
+    }
+
+    private func guideCard(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(variantText(title))
+                .font(.headline).foregroundStyle(TeaTheme.brass)
+                .accessibilityAddTraits(.isHeader)
+            Text(variantText(text))
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .teaPanel()
+    }
+}

@@ -9,6 +9,7 @@ public struct DiscoveredRoom: Identifiable, Sendable {
     public let name: String
     let endpoint: NWEndpoint
     let publicKey: Data
+    public var advertisedRuleset: FuzhouRuleset? = nil
 
     public var code: String { String(id.uuidString.prefix(4)) }
 }
@@ -29,6 +30,7 @@ public final class NearbySession: MatchSession {
         case discoveryWaiting, discoveryFailed, hostingLocked, hostUnverified, joining
         case searchingForInvite, invitedRoomUnavailable, startLocked, leaveUnconfirmed
         case hostingWaiting, hostingFailed, roomUnreachable, seatReleased, roomFullOrStarted, hostClosed, joinFailed
+        case incompatibleRules
     }
 
     public enum SeatStorageIssue: Equatable, Sendable {
@@ -157,11 +159,12 @@ public final class NearbySession: MatchSession {
     var loopbackRoom: DiscoveredRoom? {
         guard !advertises, let host, let port = listener?.port, port != .any else { return nil }
         return DiscoveredRoom(id: host.id, name: host.name, endpoint: .hostPort(host: "127.0.0.1", port: port),
-                              publicKey: host.agreementKey.publicKey.rawRepresentation)
+                              publicKey: host.agreementKey.publicKey.rawRepresentation,
+                              advertisedRuleset: host.match.ruleset)
     }
 
     private enum GuestMessage: Codable {
-        case join(UUID, String, supportsHandReview: Bool?, acceptsHandReview: Bool?)
+        case join(UUID, String, supportsHandReview: Bool?, acceptsHandReview: Bool?, supportedRegionalRules: [String]?)
         case move(Move, Int, id: UUID?)
         case leave
     }
@@ -169,6 +172,7 @@ public final class NearbySession: MatchSession {
     private enum HostMessage: Codable {
         case update(RoomUpdate)
         case handReviewConfirmationRequired
+        case incompatibleRules
         case rejected
         case closed
     }
@@ -193,7 +197,7 @@ public final class NearbySession: MatchSession {
         let tile: Tile?
 
         init?(_ table: TableState?) {
-            guard let table, table.step == .claim || table.step == .opening else { return nil }
+            guard let table, table.isResponseWindow else { return nil }
             round = table.roundNumber
             step = table.step
             current = table.current
@@ -811,7 +815,8 @@ public final class NearbySession: MatchSession {
                   let name = txt["name"], let rawKey = txt["key"], let key = Data(base64Encoded: rawKey),
                   key.count == 32, id != host?.id else { continue }
             available[id] = DiscoveredRoom(id: id, name: NearbyMatch.normalizedName(name),
-                                            endpoint: result.endpoint, publicKey: key)
+                                            endpoint: result.endpoint, publicKey: key,
+                                            advertisedRuleset: txt["rules"].flatMap(FuzhouRuleset.init(rawValue:)))
         }
         discoveredRoomsChanged(available)
     }
@@ -824,7 +829,7 @@ public final class NearbySession: MatchSession {
         }
     }
 
-    static func roomTXTRecord(id: UUID, name: String, publicKey: Data) -> NWTXTRecord {
+    static func roomTXTRecord(id: UUID, name: String, publicKey: Data, ruleset: FuzhouRuleset? = nil) -> NWTXTRecord {
         // A single TXT entry must fit its key, separator, and value in 255 bytes.
         var remainingBytes = 240
         var label = ""
@@ -834,8 +839,10 @@ public final class NearbySession: MatchSession {
             label.append(character)
             remainingBytes -= bytes
         }
-        return NWTXTRecord(["v": "1", "id": id.uuidString, "name": NearbyMatch.normalizedName(label),
-                            "key": publicKey.base64EncodedString()])
+        var fields = ["v": "1", "id": id.uuidString, "name": NearbyMatch.normalizedName(label),
+                      "key": publicKey.base64EncodedString()]
+        if let ruleset { fields["rules"] = ruleset.rawValue }
+        return NWTXTRecord(fields)
     }
 
     private func openListener() {
@@ -848,7 +855,8 @@ public final class NearbySession: MatchSession {
             let open = try NWListener(using: parameters)
             if advertises {
                 let txt = Self.roomTXTRecord(id: host.id, name: host.name,
-                                             publicKey: host.agreementKey.publicKey.rawRepresentation)
+                                             publicKey: host.agreementKey.publicKey.rawRepresentation,
+                                             ruleset: host.match.ruleset)
                 open.service = NWListener.Service(name: host.id.uuidString, type: Self.service, txtRecord: txt)
             }
             listener = open
@@ -904,8 +912,12 @@ public final class NearbySession: MatchSession {
             guard let clear = try link.cipher?.open(data) else { wire.close(); return }
             links[wire.id] = link
             switch try JSONDecoder().decode(GuestMessage.self, from: clear) {
-            case let .join(key, name, supportsHandReview, acceptsHandReview):
+            case let .join(key, name, supportsHandReview, acceptsHandReview, supportedRegionalRules):
                 guard link.seat == nil else { wire.close(); return }
+                if !host.match.ruleset.isFuzhou, supportedRegionalRules?.contains(host.match.ruleset.rawValue) != true {
+                    sendToGuest(supportedRegionalRules == nil ? .rejected : .incompatibleRules, wire: wire)
+                    return
+                }
                 if host.match.revealsSettledHands, supportsHandReview == true, acceptsHandReview != true {
                     sendToGuest(.handReviewConfirmationRequired, wire: wire)
                     return
@@ -1009,7 +1021,8 @@ public final class NearbySession: MatchSession {
                 guard prepareSeatForJoin(room) else { resetRoom(); return }
                 wire.send(guestKey)
                 _ = sendToHost(.join(seatKey, guestName, supportsHandReview: true,
-                                     acceptsHandReview: seat(in: room.id)?.acceptsHandReview))
+                                     acceptsHandReview: seat(in: room.id)?.acceptsHandReview,
+                                     supportedRegionalRules: FuzhouRuleset.regionalRulesets.map(\.rawValue)))
             }
             wire.received = { [weak self] wire, frame in self?.guestReceived(frame, from: wire) }
             wire.ended = { [weak self] wire in self?.guestLost(wire) }
@@ -1053,6 +1066,9 @@ public final class NearbySession: MatchSession {
                 automaticallyReturning = false
                 needsHandReviewConfirmation = true
                 notice = nil
+            case .incompatibleRules:
+                resetRoom()
+                notice = .incompatibleRules
             case .rejected:
                 let returning = didConnect || seat(in: target.id)?.confirmed == true
                 forgetSeat(in: target.id)

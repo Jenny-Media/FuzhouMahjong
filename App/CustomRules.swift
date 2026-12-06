@@ -127,23 +127,76 @@ struct RulesetPicker: View {
     @Environment(RulesetLibrary.self) private var library
     @State private var showsLibrary = false
 
+    @State private var lastFuzhouRules = FuzhouRuleset.pureSuit
+
     private var pureSuitBonus: Binding<Bool> {
         Binding(get: { selection == .pureSuit }, set: { selection = $0 ? .pureSuit : .oldThree })
     }
 
     var body: some View {
-        let custom = library.preset(for: selectedCustomID)
+        let custom = selection.isFuzhou ? library.preset(for: selectedCustomID) : nil
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.footnote.weight(.semibold)).foregroundStyle(TeaTheme.muted)
                 .accessibilityHidden(true)
-            if custom == nil {
+            Menu {
+                Button {
+                    if !selection.isFuzhou { selection = lastFuzhouRules }
+                } label: {
+                    if selection.isFuzhou { Label(variantText("variant.fuzhou"), systemImage: "checkmark") }
+                    else { Text(variantText("variant.fuzhou")) }
+                }
+                .accessibilityIdentifier("choose-fuzhou-variant")
+                ForEach(FuzhouRuleset.regionalRulesets, id: \.self) { rules in
+                    Button {
+                        if selection.isFuzhou { lastFuzhouRules = selection }
+                        selection = rules
+                        selectedCustomID = ""
+                    } label: {
+                        if rules == selection { Label(rules.title, systemImage: "checkmark") }
+                        else { Text(rules.title) }
+                    }
+                    .accessibilityIdentifier("choose-\(rules.rawValue)")
+                }
+            } label: {
+                HStack {
+                    Text(selection.isFuzhou ? variantText("variant.fuzhou") : selection.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: TeaTheme.hitTarget)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(variantText("variant.picker"))
+            .accessibilityValue(selection.isFuzhou ? variantText("variant.fuzhou") : selection.title)
+            .accessibilityIdentifier("variant-picker")
+
+            if selection.isFuzhou && custom == nil {
                 Toggle("清一色加分", isOn: pureSuitBonus)
                     .font(.subheadline.weight(.semibold))
                     .frame(minHeight: TeaTheme.hitTarget)
                     .accessibilityIdentifier("pure-suit-bonus")
             }
 
-            Menu {
+            if selection.isFuzhou {
+                customRulesMenu(custom)
+            }
+
+            RulesetDetailsButton(ruleset: selection, houseRules: custom, resetsStreakOnPassingDraw: true)
+        }
+        .padding(12)
+        .teaPanel(corner: TeaTheme.controlCorner)
+        .onAppear {
+            if selection == .legacy { selection = .pureSuit }
+        }
+        .fullScreenCover(isPresented: $showsLibrary) {
+            CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
+        }
+    }
+
+    private func customRulesMenu(_ custom: FuzhouHouseRules?) -> some View {
+        Menu {
                 if custom != nil {
                     Button("使用标准规则") { selectedCustomID = "" }
                         .accessibilityIdentifier("use-standard-rules")
@@ -172,17 +225,6 @@ struct RulesetPicker: View {
                 .contentShape(Rectangle())
             }
             .accessibilityIdentifier("custom-rules-menu")
-
-            RulesetDetailsButton(ruleset: selection, houseRules: custom, resetsStreakOnPassingDraw: true)
-        }
-        .padding(12)
-        .teaPanel(corner: TeaTheme.controlCorner)
-        .onAppear {
-            if selection == .legacy { selection = .pureSuit }
-        }
-        .fullScreenCover(isPresented: $showsLibrary) {
-            CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
-        }
     }
 }
 

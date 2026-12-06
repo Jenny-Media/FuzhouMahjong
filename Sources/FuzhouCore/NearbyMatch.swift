@@ -42,7 +42,7 @@ public struct NearbyMatch: Sendable {
 
     private var reservations: [Reservation]
     private var match: FuzhouMatch?
-    private let ruleset: FuzhouRuleset
+    public let ruleset: FuzhouRuleset
     private let houseRules: FuzhouHouseRules?
     public let revealsSettledHands: Bool
     private var settledPlayerNames: [Seat: String]?
@@ -57,8 +57,8 @@ public struct NearbyMatch: Sendable {
 
     public init(hostName: String, ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
                 revealsSettledHands: Bool = false) {
-        self.ruleset = houseRules?.baseRuleset ?? ruleset
-        self.houseRules = houseRules
+        self.houseRules = ruleset.isFuzhou ? houseRules : nil
+        self.ruleset = self.houseRules?.baseRuleset ?? ruleset
         self.revealsSettledHands = revealsSettledHands
         reservations = [Reservation(key: UUID(), player: .init(seat: .east, name: hostName, connected: true))]
     }
@@ -143,7 +143,7 @@ public struct NearbyMatch: Sendable {
         let before = match?.table(for: seat)
         guard match?.apply(move, by: seat) == true else { return false }
         let after = match?.table(for: seat)
-        let sameResponseWindow = (before?.step == .claim || before?.step == .opening) &&
+        let sameResponseWindow = before?.isResponseWindow == true &&
             after?.step == before?.step && after?.offeredTile == before?.offeredTile
         recordSettlementNames()
         bump(preserveWindow: sameResponseWindow)

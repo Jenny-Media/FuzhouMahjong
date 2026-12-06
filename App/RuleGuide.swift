@@ -8,6 +8,9 @@ extension FuzhouRuleset {
         case .pureSuit: localizedString("清一色加分")
         case .oldThree: localizedString("清一色不加分")
         case .legacy: localizedString("旧版存档规则")
+        case .hongKongClassical: variantText("variant.hk.title")
+        case .sichuanBloodBattle: variantText("variant.sc.title")
+        case .taiwanese16: variantText("variant.tw.title")
         }
     }
 
@@ -20,6 +23,9 @@ extension FuzhouRuleset {
         case .pureSuit: localizedString("抢金、三金倒、金雀、清一色加分")
         case .oldThree: localizedString("抢金、三金倒、金雀加分")
         case .legacy: localizedString("早期单机牌局沿用的玩法")
+        case .hongKongClassical: variantText("variant.hk.summary")
+        case .sichuanBloodBattle: variantText("variant.sc.summary")
+        case .taiwanese16: variantText("variant.tw.summary")
         }
     }
 }
@@ -51,6 +57,14 @@ struct RuleGuide: View {
     }
 
     var body: some View {
+        if ruleset.isFuzhou {
+            fuzhouGuide
+        } else {
+            RulesetDetailsPage(ruleset: ruleset, houseRules: nil, showsCloseButton: showsCloseButton)
+        }
+    }
+
+    private var fuzhouGuide: some View {
         let frames = lesson.frames(claim: claim)
         let title = ruleset.displayTitle(houseRules: houseRules)
         let wide = verticalSizeClass == .compact && !typeSize.isAccessibilitySize
@@ -58,7 +72,7 @@ struct RuleGuide: View {
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
 
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("玩法 · \(title)")
                     .font(.caption.weight(.semibold)).foregroundStyle(TeaTheme.brass)
