@@ -264,6 +264,9 @@ nav a:hover, nav a[aria-current] { color: var(--brass); }
 .rules-outline a:hover { text-decoration: underline; }
 .rules-list { margin-block: .9rem; padding-inline-start: 1.25rem; }
 .rules-list li + li { margin-top: .55rem; }
+.rules-walkthrough li + li { margin-top: 1rem; }
+.rules-walkthrough li::marker { color: var(--brass); font-weight: 650; }
+.rules-walkthrough h3 { color: var(--text); font-size: 1.05rem; margin-bottom: .25rem; }
 .rules-list strong, .rules-topic dt { color: var(--text); }
 .rules-topic, .rules-example { margin-top: .85rem; padding: clamp(1rem, 3vw, 1.35rem); border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); }
 .rules-topic h3, .rules-example h3 { font-size: 1.05rem; }
