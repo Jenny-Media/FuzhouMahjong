@@ -304,35 +304,35 @@ references = [
 [australian-western.zh-Hans]
 name = "澳洲西式麻将（西澳赛制）"
 summary = "用赛事牌型表做牌，听牌要报 Fishing 并亮鱼标记。"
-play = "四人依赛事牌型表做牌，留意哪些牌型能亮碰或亮吃。只差一张时，打牌时宣布 Fishing，并把鱼标记摆在牌架上。"
+play = "四人依赛事牌型表做牌，留意哪些牌型能亮碰或亮吃。只差一张时，出牌时宣布 Fishing，并把鱼标记摆在牌架的显眼处。完成这两步才有资格胡牌。"
 score = "同一局计胡牌分或 Fishing 分，两项不同时领。无人胡牌时，符合条件的 Fishing 和花牌仍可能得分。"
 table = "拿同一年的牌型表和计分表。先核对可明吃的牌型，以及已胡的牌型能否在赛事中再用。"
 example_title = "口头报了 Fishing，但没摆鱼"
-example = "只报出 Fishing 却没有展示鱼标记，不算完成声明。若牌局还没结束，可以等自己下个回合正确报出并亮标记。"
+example = "只报 Fishing 却没有亮鱼标记，这次声明无效，既不能拿 Fishing 分，也不能胡牌。如果下次轮到自己时牌局还没结束，可以在出牌时重新声明并亮出标记。"
 
 [australian-western.zh-Hant]
 name = "澳洲西式麻將（西澳賽制）"
 summary = "照賽事牌型表做牌。聽牌要喊 Fishing，並亮出小魚標記。"
-play = "四人依牌型表打，注意每種牌型能否亮碰或亮吃。差一張時，在出牌時喊 Fishing，並把小魚標記放在牌架顯眼處。"
+play = "四人依牌型表打，注意每種牌型能否亮碰或亮吃。差一張時，在出牌時喊 Fishing，並把小魚標記放在牌架顯眼處。兩步都做了才可以胡牌。"
 score = "一局只能領胡牌分或 Fishing 分其中一項。摸完還沒人胡，符合條件的 Fishing 和花牌仍可得分。"
 table = "使用同一年度的牌型表和計分表，確認哪些牌型可亮吃、同一個牌型胡過後能否再胡。"
 example_title = "喊了 Fishing，卻忘了亮小魚"
-example = "只有口頭宣告，沒有把小魚放在看得到的地方，這次就不算。若牌局還沒完，等下次輪到自己再宣告並正確放好。"
+example = "只有口頭宣告、沒有亮小魚，這次就不算，既不能拿 Fishing 分，也不能胡牌。下次輪到自己時若牌局還沒結束，可以出牌時重新宣告並亮出標記。"
 
 [australian-western.en]
 name = "Australian Western Mahjong (WA)"
 summary = "Build a listed tournament hand and announce Fishing when you are one tile away."
-play = "Use the Mahjong WA games sheet. Each hand sets limits on which groups can be exposed. When you are one tile away, declare Fishing as you discard and display the fish marker on your rack."
+play = "Use the Mahjong WA games sheet. Each hand sets limits on which groups can be exposed. When you are one tile away, declare Fishing as you discard and display the fish marker where everyone can see it on your rack. You must do both before you can win."
 score = "Record either Mahjong points or Fishing points for the hand, according to what you achieved. Eligible Fishing and flower scores can count even if nobody wins before the wall runs out."
 table = "Use the matching tournament rules and score sheets. Check which games allow exposed chows and which winning hands you may use only once in the event."
 example_title = "Fishing without showing the marker"
-example = "A spoken declaration without the visible fish marker does not count. If the hand is still going on your next turn, you can declare again and display the marker."
+example = "A spoken declaration without a visible fish marker is invalid. You cannot score Fishing points or declare Mahjong yet. If the hand is still going on your next turn, you can declare Fishing as you discard and display the marker."
 
 [australian-western.es]
 name = "Mahjong occidental australiano (Australia Occidental)"
 summary = "Forma una mano de la lista del torneo y declara Fishing cuando te falte una ficha."
-play = "Usa la lista de manos de Mahjong WA. Cada una indica qué grupos puedes exponer. Cuando estés a una ficha de ganar, declara Fishing al descartar y deja el marcador con forma de pez a la vista en tu atril."
+play = "Usa la lista de manos de Mahjong WA. Cada una indica qué grupos puedes exponer. Cuando estés a una ficha de ganar, declara Fishing al descartar y deja el marcador con forma de pez a la vista en tu atril. Para poder ganar, tienes que hacer las dos cosas."
 score = "En cada mano se anotan puntos de victoria o de Fishing, nunca ambos. Las declaraciones de Fishing y las flores que cumplan las condiciones pueden puntuar aunque nadie gane antes de que se agote el muro."
 table = "Usen el reglamento del torneo y sus hojas de puntuación. Comprueben qué manos permiten escaleras expuestas y qué manos ganadoras se pueden usar una sola vez en el torneo."
 example_title = "Dijiste Fishing sin mostrar el pez"
-example = "Si anuncias Fishing de palabra pero el marcador no está a la vista, no cuenta. Si la mano sigue en juego cuando te vuelva a tocar, puedes declarar de nuevo y colocar el marcador."
+example = "Si anuncias Fishing de palabra pero el pez no está a la vista, la declaración no vale. Aún no puedes anotar puntos de Fishing ni cantar mahjong. Si la mano sigue en juego cuando te vuelva a tocar, puedes volver a declarar Fishing al descartar y mostrar el pez."
