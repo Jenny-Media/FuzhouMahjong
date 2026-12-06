@@ -348,6 +348,10 @@ struct NearbyView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(room.name)的牌桌").font(.headline)
+                                if let rules = room.advertisedRuleset {
+                                    Text(rules.isFuzhou ? variantText("variant.fuzhou") : rules.title)
+                                        .font(.footnote).foregroundStyle(TeaTheme.muted)
+                                }
                                 Text(room.code).font(.caption.monospaced()).foregroundStyle(TeaTheme.muted)
                             }
                             Spacer()
@@ -376,6 +380,10 @@ struct NearbyView: View {
                     .disabled(inviteRoom == nil)
                 }
 
+                if let rules = inviteRoom?.advertisedRuleset {
+                    Text(rules.isFuzhou ? variantText("variant.fuzhou") : rules.title)
+                        .font(.footnote).foregroundStyle(TeaTheme.muted)
+                }
                 if !inviteCode.isEmpty, inviteCode.count == 4, inviteRoom == nil {
                     Text("还未找到唯一匹配的牌桌。请核对邀请码，或扫描房主的二维码。")
                         .font(.footnote).foregroundStyle(TeaTheme.muted)
@@ -501,6 +509,7 @@ private extension NearbySession.Notice {
         case .roomUnreachable: localizedString("连不上这张牌桌。请在列表中重新选择。")
         case .seatReleased: localizedString("原来的座位已释放。请让房主新建牌桌后再邀请你。")
         case .roomFullOrStarted: localizedString("牌桌已满或对局已开始。")
+        case .incompatibleRules: variantText("variant.incompatible")
         case .hostClosed: localizedString("房主已结束牌桌。")
         case .joinFailed: localizedString("没能加入牌桌。请检查 Wi-Fi，再试一次。")
         }

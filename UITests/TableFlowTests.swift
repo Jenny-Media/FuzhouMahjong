@@ -7,6 +7,55 @@ import XCTest
 final class TableFlowTests: XCTestCase {
     private var heldDragScreenshot: XCUIScreenshot?
 
+    func testRegionalRulesPickerStartsEachVariant() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        for ruleset in FuzhouRuleset.regionalRulesets {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-app.language", "en", "-play-access.archive.v1", "",
+                "-solo-match.v2", "", "-solo.ruleset", "pureSuit", "--ui-test-manual-opening",
+            ]
+            app.launchForTesting()
+            let startEntry = app.buttons["practice-entry"]
+            XCTAssertTrue(startEntry.waitForExistence(timeout: 6))
+            startEntry.tap()
+            let variantPicker = element("variant-picker", in: app)
+            XCTAssertTrue(variantPicker.waitForExistence(timeout: 5))
+            variantPicker.tap()
+            let choose = element("choose-\(ruleset.rawValue)", in: app)
+            XCTAssertTrue(choose.waitForExistence(timeout: 5), ruleset.rawValue)
+            choose.tap()
+
+            let details = app.buttons["selected-ruleset-details"]
+            XCTAssertTrue(details.waitForExistence(timeout: 5))
+            details.tap()
+            let guide = element("regional-rules-guide", in: app)
+            XCTAssertTrue(guide.waitForExistence(timeout: 5), ruleset.rawValue)
+            let done = app.buttons["Done"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5))
+            done.tap()
+
+            app.buttons["start-solo-setup"].tap()
+            let skip = app.buttons["skip-opening"]
+            XCTAssertTrue(skip.waitForExistence(timeout: 6), ruleset.rawValue)
+            skip.tap()
+            XCTAssertTrue(skip.waitForNonExistence(timeout: 6))
+            XCTAssertTrue(element("table-rack", in: app).exists)
+            XCTAssertFalse(element("gold-indicator", in: app).exists)
+
+            if ruleset == .sichuanBloodBattle {
+                let missing = app.buttons["choose-missing-suit-0"]
+                XCTAssertTrue(missing.waitForExistence(timeout: 5))
+                missing.tap()
+                XCTAssertTrue(element("missing-suit-status", in: app).waitForExistence(timeout: 5))
+                XCTAssertTrue(missing.waitForNonExistence(timeout: 5))
+            }
+            capture("variant-\(ruleset.rawValue)")
+            app.terminate()
+        }
+    }
+
     func testGesturePracticeTeachesDiscardAndChowWithoutStartingAHand() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -1049,7 +1098,7 @@ final class TableFlowTests: XCTestCase {
         var archive = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(FuzhouMatch())) as? [String: Any])
         archive.removeValue(forKey: "resetsStreakOnPassingDraw")
         let older = try JSONDecoder().decode(FuzhouMatch.self, from: JSONSerialization.data(withJSONObject: archive))
-        app.launchArguments = try savedMatchArguments(older) + ["-solo.customRulesetID", ""]
+        app.launchArguments = try savedMatchArguments(older) + ["-solo.ruleset", "pureSuit", "-solo.customRulesetID", ""]
         app.launchForTesting()
 
         let savedRules = app.buttons["saved-solo-rules"]

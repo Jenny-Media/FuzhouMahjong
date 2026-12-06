@@ -86,7 +86,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private func visiblePlayer(_ seat: Seat) -> TableState.Player? {
         guard let player = table.players.first(where: { $0.seat == seat }) else { return nil }
-        return opening?.presenting(player, indicatorFlowers: table.openingIndicatorCredits(for: seat)) ?? player
+        let indicatorFlowers = table.ruleset.isFuzhou ? table.openingIndicatorCredits(for: seat) : []
+        return opening?.presenting(player, indicatorFlowers: indicatorFlowers) ?? player
     }
 
     private func inspectedHandCount(for player: TableState.Player) -> Int? {
@@ -323,13 +324,13 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 HStack(spacing: 4) {
                     ForEach([3, 2, 1], id: \.self) { offset in
                         let seat = table.viewer.advanced(offset)
-                        let dealt = opening?.landed(for: seat, dealer: table.dealer, at: time.date) ?? 0
+                        let dealt = opening?.landed(for: seat, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize) ?? 0
                         SeatBadge(seat: table.wind(for: seat), highlighted: pendingDraw == seat, board: board)
                             .dynamicTypeSize(...DynamicTypeSize.large)
                             .overlay(alignment: .bottom) {
                                 if opening?.isDealing == true, dealt > 0 {
                                     Capsule().fill(board.accent)
-                                        .frame(width: 16 * CGFloat(dealt) / CGFloat(FuzhouMatch.rackSize), height: 2)
+                                        .frame(width: 16 * CGFloat(dealt) / CGFloat(table.ruleset.rackSize), height: 2)
                                 }
                             }
                             .anchorPreference(key: TableAnchors.self, value: .bounds) { [.player(seat): $0] }
@@ -507,7 +508,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     private func seatCard(_ seat: Seat, width: CGFloat, height: CGFloat, vertical: Bool = false) -> some View {
         if let player = visiblePlayer(seat) {
             let acting = opening == nil && !paused && table.step == .turn && table.current == seat
-            let won = table.result?.winner == seat
+            let won = table.result?.winner == seat || player.alreadyWon == true
             let highlighted = acting || won
             let dealer = table.dealer == seat
             let wind = table.wind(for: seat)
@@ -657,18 +658,18 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private func opponentRack(_ player: TableState.Player, counts: OpponentRackCounts) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: opening?.isDealing != true)) { time in
-            let landed = opening?.landed(for: player.seat, dealer: table.dealer, at: time.date) ?? counts.landed
+            let landed = opening?.landed(for: player.seat, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize) ?? counts.landed
             Canvas { context, size in
                 let back = context.resolve(Image(decorative: tileMaterial.backArtwork))
-                for index in 0..<min(FuzhouMatch.rackSize, landed) {
-                    let slot = OpeningDeal.opponentSlot(index, in: CGRect(origin: .zero, size: size))
+                for index in 0..<min(table.ruleset.rackSize, landed) {
+                    let slot = OpeningDeal.opponentSlot(index, in: CGRect(origin: .zero, size: size), rackSize: table.ruleset.rackSize)
                     OpeningDeal.drawBack(back, in: context, at: slot.center, width: slot.width)
                 }
                 let extraLanded = opening.map {
-                    player.seat == table.dealer && table.lastDraw?.isOpeningDeal == true && $0.dealerTileLanded(at: time.date)
-                } ?? (counts.landed > FuzhouMatch.rackSize)
+                    player.seat == table.dealer && table.lastDraw?.isOpeningDeal == true && $0.dealerTileLanded(at: time.date, rackSize: table.ruleset.rackSize)
+                } ?? (counts.landed > table.ruleset.rackSize)
                 if extraLanded {
-                    let extra = OpeningDeal.opponentDealerSlot(in: CGRect(origin: .zero, size: size))
+                    let extra = OpeningDeal.opponentDealerSlot(in: CGRect(origin: .zero, size: size), rackSize: table.ruleset.rackSize)
                     OpeningDeal.drawBack(back, in: context, at: extra.center, width: extra.width)
                 }
             }
