@@ -150,7 +150,6 @@ struct RulesetPicker: View {
                     Button {
                         if selection.isFuzhou { lastFuzhouRules = selection }
                         selection = rules
-                        selectedCustomID = ""
                     } label: {
                         if rules == selection { Label(rules.title, systemImage: "checkmark") }
                         else { Text(rules.title) }

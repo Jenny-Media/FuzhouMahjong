@@ -18,7 +18,7 @@ public struct DiscoveredRoom: Identifiable, Sendable {
 @Observable
 public final class NearbySession: MatchSession {
     public enum Recovery: Equatable, Sendable { case reconnecting, unavailable }
-    public enum InviteSearch: Equatable, Sendable { case searching, unavailable, confirmSwitch }
+    public enum InviteSearch: Equatable, Sendable { case searching, unavailable, confirmJoin, confirmSwitch }
 
     public struct RoomSwitch: Identifiable, Equatable, Sendable {
         public let id: UUID
@@ -58,6 +58,8 @@ public final class NearbySession: MatchSession {
         let roomID: UUID
         let name: @MainActor () -> String
         var previousRoomID: UUID? = nil
+        var previewsRules = false
+        var approvedRoom: DiscoveredRoom?
     }
 
     private struct SeatArchive: Codable {
@@ -269,6 +271,11 @@ public final class NearbySession: MatchSession {
         guard inviteSearch == .confirmSwitch, let pendingInvite, let from = pendingInvite.previousRoomID else { return nil }
         return RoomSwitch(id: pendingInvite.id, from: from, to: pendingInvite.roomID)
     }
+    public var inviteDestination: DiscoveredRoom? {
+        guard let pendingInvite else { return nil }
+        return rooms.first { $0.id == pendingInvite.roomID }
+    }
+    public var inviteNeedsRulesPreview: Bool { pendingInvite?.previewsRules == true }
     public var rackOrder: [Tile.ID]?
 
     public var table: TableState? {
@@ -491,13 +498,14 @@ public final class NearbySession: MatchSession {
     }
 
     /// Reads the current nickname when a room is found and a new seat is needed.
-    public func joinInvite(_ id: UUID, name: @escaping @MainActor () -> String) {
+    public func joinInvite(_ id: UUID, name: @escaping @MainActor () -> String, previewsRules: Bool = false) {
         if roomID == id {
             if roomSwitch != nil { cancelInviteSearch() }
             return
         }
         let unansweredOffer = roomSwitch
-        let invite = PendingInvite(roomID: id, name: name, previousRoomID: roomID ?? unansweredOffer?.from)
+        let invite = PendingInvite(roomID: id, name: name, previousRoomID: roomID ?? unansweredOffer?.from,
+                                   previewsRules: previewsRules)
         if leaving {
             // A later link must not redirect a switch the player already confirmed.
             if inviteAfterLeaving == nil { inviteAfterLeaving = invite }
@@ -508,13 +516,26 @@ public final class NearbySession: MatchSession {
         if isInRoom || unansweredOffer != nil {
             pendingInvite = invite
             inviteSearch = .confirmSwitch
+            if previewsRules { browse() }
         } else {
             findRoom(invite)
         }
     }
 
-    public func respond(to offer: RoomSwitch, switchTables: Bool) {
-        guard roomSwitch == offer, let invite = pendingInvite else { return }
+    public func confirmInvite(_ id: UUID, previewedRoom: DiscoveredRoom) {
+        guard inviteSearch == .confirmJoin, pendingInvite?.id == id, !suspended, !inviteJoiningDeferred,
+              let invite = pendingInvite, let room = inviteDestination,
+              isSameInvitationRoom(previewedRoom, as: room) else { return }
+        startJoin(room, name: invite.name)
+    }
+
+    public func respond(to offer: RoomSwitch, switchTables: Bool, previewedRoom: DiscoveredRoom? = nil) {
+        guard roomSwitch == offer, var invite = pendingInvite else { return }
+        if switchTables, invite.previewsRules {
+            guard !suspended, let previewedRoom, let room = inviteDestination,
+                  isSameInvitationRoom(previewedRoom, as: room) else { return }
+            invite.approvedRoom = room
+        }
         if switchTables, needsSeatRead, !readSeats() { return }
         if switchTables, isInRoom, !checkRoomSwitchStorage(for: offer.to) { return }
         if !isInRoom, seat(in: offer.from) != nil { unconfirmedRoomID = offer.from }
@@ -562,17 +583,32 @@ public final class NearbySession: MatchSession {
     }
 
     private func advanceInviteSearch() {
-        guard let pendingInvite, inviteSearch == .searching, !suspended, !isInRoom else { return }
-        guard let room = rooms.first(where: { $0.id == pendingInvite.roomID }) else {
+        guard let pendingInvite, inviteSearch == .searching || inviteSearch == .confirmJoin,
+              !suspended, !isInRoom else { return }
+        guard let room = inviteDestination else {
+            if inviteSearch == .confirmJoin {
+                inviteSearch = .searching
+                notice = .searchingForInvite
+            }
             if inviteDeadline == nil { startInviteDeadline(for: pendingInvite.roomID) }
             return
         }
-        if inviteJoiningDeferred {
+        if inviteJoiningDeferred || (pendingInvite.previewsRules
+            && !isSameInvitationRoom(pendingInvite.approvedRoom, as: room)) {
             inviteDeadline?.cancel()
             inviteDeadline = nil
+            if !inviteJoiningDeferred {
+                inviteSearch = .confirmJoin
+                notice = nil
+            }
             return
         }
         startJoin(room, name: pendingInvite.name)
+    }
+
+    private func isSameInvitationRoom(_ preview: DiscoveredRoom?, as room: DiscoveredRoom) -> Bool {
+        guard let preview else { return false }
+        return preview.id == room.id && preview.publicKey == room.publicKey && preview.advertisedRuleset == room.advertisedRuleset
     }
 
     private func startInviteDeadline(for roomID: UUID) {

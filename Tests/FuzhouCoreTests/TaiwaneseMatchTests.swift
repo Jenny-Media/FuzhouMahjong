@@ -62,6 +62,134 @@ final class TaiwaneseMatchTests: XCTestCase {
         XCTAssertEqual(match.dealer, repeats ? .east : .south)
     }
 
+    func testOwnKongReplacementDoesNotCountAsFirstDraw() throws {
+        let greenDragon = TileKind(.dragon, 2)
+        let southKinds = Array(repeating: greenDragon, count: 3)
+            + (1...6).map { TileKind(.characters, $0) }
+            + (1...3).map { TileKind(.circles, $0) }
+            + (1...3).map { TileKind(.bamboo, $0) }
+            + [TileKind(.dragon, 1)]
+        var match = try firstDrawForSouth(rack: southKinds, drawn: greenDragon, replacement: .init(.dragon, 1))
+        let moves = match.legalMoves(for: .south)
+        XCTAssertFalse(moves.contains(.win))
+        let kong = try XCTUnwrap(moves.first { if case .meld(.concealedKong, _) = $0 { true } else { false } })
+        XCTAssertTrue(match.apply(kong, by: .south))
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertTrue(match.apply(.win, by: .south))
+        let lines = try XCTUnwrap(match.result?.regional?.wins.first?.lines)
+        XCTAssertTrue(lines.contains(.init(.taiwaneseReplacementWin, 1)))
+        XCTAssertFalse(lines.contains { $0.pattern == .earthlyWin })
+    }
+
+    func testDeclinedSelfDrawRequiresKongOfNonWinningKind() throws {
+        let other = (1...3).map { TileKind(.characters, $0) }
+            + (1...3).map { TileKind(.bamboo, $0) }
+            + Array(repeating: TileKind(.dragon, 1), count: 3)
+            + Array(repeating: TileKind(.wind, 2), count: 2)
+        let cases: [(dots: [Int], draw: Int, canWinAfterKong: Bool)] = [
+            ([3, 4, 5, 5, 5], 5, false),
+            ([4, 5, 5, 5, 5], 3, true),
+        ]
+        for example in cases {
+            let rack = example.dots.map { TileKind(.circles, $0) } + other
+            var match = try firstDrawForSouth(rack: rack, drawn: .init(.circles, example.draw), replacement: .init(.circles, 2))
+            let moves = match.legalMoves(for: .south)
+            XCTAssertTrue(moves.contains(.win))
+            let kong = try XCTUnwrap(moves.first { if case .meld(.concealedKong, _) = $0 { true } else { false } })
+            XCTAssertTrue(match.apply(kong, by: .south))
+            match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+            XCTAssertEqual(match.legalMoves(for: .south).contains(.win), example.canWinAfterKong)
+        }
+    }
+
+    private func firstDrawForSouth(rack: [TileKind], drawn: TileKind, replacement: TileKind) throws -> FuzhouMatch {
+        var unused = Tile.fullSet
+        func take(_ kind: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(unused.firstIndex { $0.kind == kind })
+            return unused.remove(at: index)
+        }
+        let firstDiscard = try take(.init(.wind, 4))
+        let firstDraw = try take(drawn)
+        let reserve = try take(replacement)
+        let south = try rack.map(take)
+        func otherRack() throws -> [Tile] {
+            try (0..<16).map { _ in
+                let index = try XCTUnwrap(unused.firstIndex { !$0.kind.suit.isBonus })
+                return unused.remove(at: index)
+            }
+        }
+        let east = try otherRack(), west = try otherRack(), north = try otherRack()
+        let deal = (0..<16).flatMap { [east[$0], south[$0], west[$0], north[$0]] }
+        let deck = [reserve] + unused + [firstDraw, firstDiscard] + deal.reversed()
+        var match = FuzhouMatch(deck: deck, ruleset: .taiwanese16)
+        XCTAssertTrue(match.apply(.discard(firstDiscard.id), by: .east))
+        for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(match.apply(.pass, by: seat))
+        }
+        return match
+    }
+
+    func testNondealerCanWinWithEightOpeningFlowersBeforeDealerActs() throws {
+        var match = try openingEightFlowerMatch()
+        let south = match.table(for: .south)
+        let flowers = try XCTUnwrap(south.players[Seat.south.id].exposedFlowers)
+        XCTAssertEqual(flowers.count, 8)
+        XCTAssertEqual(south.step, .openingFlowerWin)
+        XCTAssertEqual(south.moves, [.win, .pass])
+        XCTAssertTrue(match.legalMoves(for: .east).isEmpty)
+        XCTAssertFalse(match.apply(.win, by: .east))
+        XCTAssertEqual(match.nextComputerMove(excluding: [.east])?.0, .south)
+        XCTAssertEqual(match.nextComputerMove(excluding: [.east])?.1, .win)
+        XCTAssertFalse(match.hasComputerMove(excluding: [.south]))
+
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertEqual(match.table(for: .south), south)
+        XCTAssertTrue(match.apply(.win, by: .south))
+        let win = try XCTUnwrap(match.result?.regional?.wins.first)
+        XCTAssertEqual(win.winner, .south)
+        XCTAssertEqual(win.lines, [.init(.eightFlowers, 8)])
+        XCTAssertEqual(Set(win.winningHand), Set(flowers))
+        XCTAssertEqual(match.scores, [28_400, 34_800, 28_400, 28_400])
+        let settled = match.table(for: .east, revealsSettledHands: true)
+        XCTAssertEqual(settled.result?.isEightFlowersOnly, true)
+        XCTAssertEqual(settled.settledHands?[.east]?.count, 17)
+        XCTAssertEqual(south.hand.count, 16)
+        XCTAssertEqual(settled.settledHands?[.south], south.hand)
+        XCTAssertNil(match.table(for: .east, revealsSettledHands: false).settledHands)
+    }
+
+    func testPassingOpeningFlowersResumesDealersHeavenlyWinAfterRestoring() throws {
+        var match = try openingEightFlowerMatch()
+        let dealerDraw = match.table(for: .east).drawn
+        XCTAssertTrue(match.apply(.pass, by: .south))
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertEqual(match.table(for: .east).step, .turn)
+        XCTAssertEqual(match.table(for: .east).drawn, dealerDraw)
+        XCTAssertTrue(match.legalMoves(for: .south).isEmpty)
+        XCTAssertTrue(match.apply(.win, by: .east))
+        XCTAssertTrue(match.result?.regional?.wins.first?.lines.contains(.init(.heavenlyWin, 16)) == true)
+    }
+
+    private func openingEightFlowerMatch() throws -> FuzhouMatch {
+        var wall = Tile.fullSet.filter { !$0.kind.suit.isBonus }
+        let eastKinds = (1...6).map { TileKind(.characters, $0) }
+            + (1...6).map { TileKind(.circles, $0) }
+            + (1...3).map { TileKind(.bamboo, $0) }
+            + Array(repeating: TileKind(.dragon, 1), count: 2)
+        let east = try eastKinds.map { kind in
+            let index = try XCTUnwrap(wall.firstIndex { $0.kind == kind })
+            return wall.remove(at: index)
+        }
+        let south = Tile.fullSet.filter { $0.kind.suit.isBonus } + Array(wall.prefix(8))
+        wall.removeFirst(8)
+        let west = Array(wall.prefix(16))
+        wall.removeFirst(16)
+        let north = Array(wall.prefix(16))
+        wall.removeFirst(16)
+        let deal = (0..<16).flatMap { [east[$0], south[$0], west[$0], north[$0]] }
+        return FuzhouMatch(deck: wall + [east[16]] + deal.reversed(), ruleset: .taiwanese16)
+    }
+
     func testEightFlowerAwardHasNoBasePayment() {
         XCTAssertEqual(TaiwaneseScoring.transfers(winner: .east, source: nil, dealer: .east, continuation: 2,
                                                   tai: nil, eightFlowers: true), [4_800, -1_600, -1_600, -1_600])

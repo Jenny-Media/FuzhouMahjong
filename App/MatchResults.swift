@@ -153,8 +153,9 @@ struct MatchResults: View {
     }
 
     private func winningTiles(for winner: Seat, result hand: RoundResult? = nil) -> some View {
-        scoreGroup("胡牌的牌组") {
-            WinningGroups(table: table, result: hand ?? result, winner: winner, boardSize: nil)
+        let shownResult = hand ?? result
+        return scoreGroup(shownResult.isEightFlowersOnly ? LocalizedStringKey(shownResult.winTitle) : "胡牌的牌组") {
+            WinningGroups(table: table, result: shownResult, winner: winner, boardSize: nil)
         }
     }
 
@@ -268,6 +269,11 @@ private struct SettledHandsReview: View {
         _seat = State(initialValue: result.winner ?? table.viewer)
     }
 
+    private var selectedWin: RoundResult? {
+        if let win = result.regional?.wins.first(where: { $0.winner == seat }) { return result.displaying(win) }
+        return result.winner == seat ? result : nil
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -286,8 +292,8 @@ private struct SettledHandsReview: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settled-seat-name")
-                    if seat == result.winner {
-                        Text("\(result.winTitle) · \(signed(result.delta(for: seat))) 分")
+                    if let selectedWin {
+                        Text("\(selectedWin.winTitle) · \(signed(result.delta(for: seat))) 分")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(TeaTheme.brass)
                     }
@@ -324,7 +330,7 @@ private struct SettledHandsReview: View {
     private func tileGrid(_ tiles: [Tile]) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
             ForEach(tiles) { tile in
-                let winning = seat == result.winner && tile.id == result.winningTile?.id
+                let winning = tile.id == selectedWin?.winningTile?.id
                 let gold = table.isGold(tile)
                 TileFace(kind: tile.kind, gold: gold, selected: winning)
                     .frame(width: 36, height: 36 / TileFace.artworkAspectRatio)
@@ -469,7 +475,7 @@ private struct WinningGroups: View {
                                  spacing: gap, alignment: .topLeading)]
 
             VStack(alignment: compact ? .center : .leading, spacing: 5) {
-                Text("五组牌和一对将牌")
+                Text(groupCaption(groups))
                     .font(compact ? .caption2 : .footnote)
                     .foregroundStyle(muted)
                 LazyVGrid(columns: grid, alignment: .leading, spacing: gap) {
@@ -492,6 +498,12 @@ private struct WinningGroups: View {
                     .accessibilityIdentifier("revealed-meld-\(meld.id)")
             }
         }
+    }
+
+    private func groupCaption(_ groups: [WinningHand.Group]) -> String {
+        if groups.allSatisfy({ $0.kind == .pair }) { return variantText("variant.groups.sevenPairs") }
+        if groups.count == 5 { return variantText("variant.groups.four") }
+        return localizedString("五组牌和一对将牌")
     }
 
     private func boardTileWidth(height: CGFloat, groups: [WinningHand.Group], columns: Int, gap: CGFloat) -> CGFloat {
@@ -602,7 +614,8 @@ private extension WinningHand.Group.Kind {
 @MainActor
 extension RoundResult {
     var winTitle: String {
-        patterns.contains(.threeGold) ? WinPattern.threeGold.localizedTitle : kind?.label ?? localizedString("胡")
+        if isEightFlowersOnly { return variantText("pattern.eightFlowers") }
+        return patterns.contains(.threeGold) ? WinPattern.threeGold.localizedTitle : kind?.label ?? localizedString("胡")
     }
 }
 

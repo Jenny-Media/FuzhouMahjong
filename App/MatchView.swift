@@ -585,7 +585,16 @@ struct MatchView<Session: MatchSession>: View {
             })
             if !flowers.isEmpty { flowerHighlights.reveal(flowers, at: .now) }
         }
-        if before.result == nil, let winner = after.result?.winner {
+        let winner: Seat?
+        if after.ruleset == .sichuanBloodBattle {
+            let newWinners = after.players.filter { player in
+                player.alreadyWon == true && !before.players.contains { $0.seat == player.seat && $0.alreadyWon == true }
+            }.map(\.seat)
+            winner = newWinners.contains(after.viewer) ? after.viewer : newWinners.first
+        } else {
+            winner = before.result == nil ? after.result?.winner : nil
+        }
+        if let winner {
             if !reduceMotion { emphasizedWinner = winner }
             play(.win, by: winner)
             if winner == after.viewer { playHaptic(.win) }
@@ -1528,6 +1537,9 @@ struct MatchView<Session: MatchSession>: View {
         if table.step == .chooseMissingSuit {
             return variantText(table.moves.isEmpty ? "variant.sc.waitChoose" : "variant.sc.choose")
         }
+        if table.step == .openingFlowerWin {
+            return variantText(table.moves.contains(.win) ? "variant.tw.openingFlowers.claim" : "variant.tw.openingFlowers.wait")
+        }
         if table.players.first(where: { $0.seat == table.viewer })?.alreadyWon == true {
             return variantText("variant.sc.afterWin")
         }
@@ -1536,6 +1548,9 @@ struct MatchView<Session: MatchSession>: View {
                 : localizedString("点确认，或上滑标记的手牌")
         }
         if table.step == .claim {
+            if table.kongOfferTile != nil {
+                return variantText(table.moves.contains(.win) ? "variant.kong.canRob" : "variant.kong.wait")
+            }
             if table.moves.contains(where: { $0.meld != nil }) { return localizedString("轻点或上滑高亮牌") }
             return table.moves.isEmpty ? localizedString("等待牌友要牌或过牌")
                 : localizedString("可以要这张牌，也可以过")
@@ -1807,6 +1822,7 @@ struct MatchView<Session: MatchSession>: View {
         case .win:
             return switch table.step {
             case .opening: localizedString(.init("table.action.robGold", defaultValue: "抢金"))
+            case .openingFlowerWin: variantText("pattern.eightFlowers")
             case .claim: localizedString("胡")
             default: table.canDeclareThreeGold ? WinPattern.threeGold.localizedTitle
                 : localizedString(.init("table.action.selfDraw", defaultValue: "自摸"))
@@ -2135,7 +2151,7 @@ private struct TableOverview: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([table.discardSummary(discard, playerName: name(discard.seat)),
-                             claim.map { discardClaimSummary(playerName: name($0.seat), action: $0.action) }]
+                             claim.map { discardClaimSummary(playerName: claimNames($0.seats, name: name), action: $0.action) }]
             .compactMap { $0 }.joined(separator: "\n"))
         .accessibilityIdentifier("overview-discard-\(discard.id)")
     }
@@ -2210,7 +2226,7 @@ private struct TableHistory: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(table.discardSummary(discard, playerName: name(discard.seat)))
                 if let claim = table.claim(of: discard) {
-                    Text(discardClaimSummary(playerName: name(claim.seat), action: claim.action))
+                    Text(discardClaimSummary(playerName: claimNames(claim.seats, name: name), action: claim.action))
                         .font(.subheadline).foregroundStyle(TeaTheme.brass)
                 }
             }

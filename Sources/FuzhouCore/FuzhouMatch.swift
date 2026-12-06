@@ -130,7 +130,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     public func legalMoves(for seat: Seat) -> [Move] {
         if let regionalMatch { return regionalMatch.legalMoves(for: seat) }
         switch step {
-        case .finished, .chooseMissingSuit:
+        case .finished, .chooseMissingSuit, .openingFlowerWin:
             return []
         case .opening:
             guard responses.contains(.pending(seat)) else { return [] }
@@ -192,7 +192,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
                 drawTurn(fromReserve: true)
             case .pass, .chooseMissingSuit, .declareReady: return false
             }
-        case .finished, .chooseMissingSuit:
+        case .finished, .chooseMissingSuit, .openingFlowerWin:
             return false
         }
         return true
@@ -213,7 +213,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     public func hasComputerMove(excluding humans: Set<Seat>) -> Bool {
         if let regionalMatch { return regionalMatch.hasComputerMove(excluding: humans) }
         return switch step {
-        case .finished, .chooseMissingSuit: false
+        case .finished, .chooseMissingSuit, .openingFlowerWin: false
         case .turn: !humans.contains(current) && !legalMoves(for: current).isEmpty
         case .claim, .opening:
             responses.contains {

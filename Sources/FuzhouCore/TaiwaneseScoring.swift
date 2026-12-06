@@ -95,7 +95,10 @@ enum TaiwaneseScoring {
         if suits.isEmpty { lines.append(.init(.allHonors, 16)) }
         if dragons == 3 { lines.append(.init(.bigDragons, 8)) }
         if dragons == 2, pair?.suit == .dragon { lines.append(.init(.smallDragons, 4)) }
-        if winds == 4 { lines.append(.init(.bigWinds, 16)) }
+        if winds == 4 {
+            let stackable = lines.filter { [.seatWind, .prevailingWind, .allHonors].contains($0.pattern) }
+            return stackable + [.init(.bigWinds, 16)]
+        }
         if winds == 3, pair?.suit == .wind { lines.append(.init(.smallWinds, 8)) }
 
         let concealedPungs = shape.groups.count { $0.kind == .triplet }

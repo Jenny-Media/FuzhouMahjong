@@ -48,6 +48,7 @@ final class SichuanMatchTests: XCTestCase {
         XCTAssertEqual(board.current, .north)
         XCTAssertTrue(board.moves.isEmpty)
         XCTAssertEqual(board.players.filter { $0.alreadyWon == true }.map(\.seat), [.south, .west])
+        XCTAssertEqual(board.regionalDiscardWinners?[thrown.id], [.south, .west])
         XCTAssertEqual(board.players.map(\.score).reduce(0, +), 0)
         XCTAssertTrue(match.legalMoves(for: .south).isEmpty)
         for _ in 0..<400 where match.result == nil {
