@@ -1,8 +1,8 @@
 [hong-kong]
-edition = "Hong Kong Mahjong Association (HKMA) · Classical Mahjong"
+edition = "Hong Kong Mahjong Association (HKMA) · Classical Mahjong · Chinese rulebook"
 references = [
   { title = "香港麻雀協會 · 香港麻雀總例", url = "https://docs.google.com/document/d/1TgdYpE_5Qiht_lBco3BqN_ijZJDRWugwzRzv946raq0/edit?usp=sharing", lang = "zh-Hant", kind = "association" },
-  { title = "Hong Kong Mahjong Association · Classical Mahjong", url = "https://docs.google.com/document/d/1a66AhGRZE6IJmA_nd-C7gIQfSJ7sXo_2-c4XgVnMpTQ/edit?usp=sharing", lang = "en", kind = "association" },
+  { title = "Hong Kong Mahjong Association · Classical Mahjong · May 2023", url = "https://docs.google.com/document/d/1a66AhGRZE6IJmA_nd-C7gIQfSJ7sXo_2-c4XgVnMpTQ/edit?usp=sharing", lang = "en", kind = "historical" },
 ]
 
 [hong-kong.zh-Hans]
@@ -10,7 +10,7 @@ name = "香港清章麻雀"
 summary = "港式十三张，按番数判断能否食糊。"
 play = "四人各持 13 张，庄家多拿一张先打。普通牌型为四组加一对。吃顺子只能用上家的弃牌，碰和杠可以用其他三家的弃牌。"
 score = "香港麻雀协会这一版三番起糊。先数符合的番，再按番数和食糊方式查结算表。清一色、对对糊等各有番值。"
-table = "先确认起糊番数、封顶番数以及花牌是否计番。参加香港麻雀协会的比赛时，按该场赛事所用的清章总例。"
+table = "本页以香港麻雀协会的中文清章总例为准。若用 144 张牌，花牌加番按中文版计算。开局前先确认用不用花牌、几番起糊及几番封顶。参加协会比赛时，按主办方指定的版本。"
 example_title = "凑齐牌型还差一番"
 example = "在三番起糊的桌上，一副四组一对的牌若只值两番，仍不能食糊。可以改做有番的牌型，例如用一副红中刻子加番。"
 
@@ -19,7 +19,7 @@ name = "香港清章麻雀"
 summary = "港式十三張，用番數決定夠唔夠起糊。"
 play = "四人各持 13 張，莊家多拿一張先打。通常以四組加一對食糊。上家的棄牌可以上牌湊順子，碰和槓則可以取其他三家的棄牌。"
 score = "香港麻雀協會這一版三番起糊。先數牌型有幾多番，再按番數和食糊方式查結算表。清一色、對對糊等各有番值。"
-table = "開枱前先講清楚幾番起糊、幾番封頂，同埋花牌點計。參加香港麻雀協會比賽時，按該場賽事採用的清章總例。"
+table = "本頁跟香港麻雀協會的中文清章總例。打 144 張有花牌的玩法，花牌番數按中文版計。開枱前先講好用唔用花牌、幾番起糊同幾番封頂。比賽則跟主辦方指定的版本。"
 example_title = "牌型砌齊，仲差一番"
 example = "三番起糊的一枱，四組一對只有兩番，仍然唔可以食糊。手上若有一對紅中，可以等第三張，碰成一副有番的紅中。"
 
@@ -28,7 +28,7 @@ name = "Hong Kong Old Style Mahjong"
 summary = "A 13-tile Cantonese game where a complete hand must also meet the table’s faan minimum."
 play = "Four players hold 13 tiles, with the dealer taking an extra tile and discarding first. A regular win is four sets and a pair. A chow uses the preceding player’s discard, while a pung or kong can use a discard from any opponent."
 score = "Under the HKMA edition, you need at least three faan to win. Add the faan from qualifying patterns, such as a pure suit or all pungs, then look up how much each player pays according to how the hand was won."
-table = "Confirm the faan minimum, the scoring cap, and which flower bonuses apply. For an HKMA event, use the Classical Mahjong edition specified by the organizer."
+table = "This guide follows the HKMA’s Chinese Classical Mahjong rulebook. At a 144-tile table, use its flower bonuses. Agree on whether to use flowers and on the faan minimum and cap. For an HKMA event, check the organizer’s specified edition."
 example_title = "One faan short"
 example = "At a three-faan table, four sets and a pair worth only two faan cannot win. To build toward three faan, you could make a red dragon pung and use a different tile for your pair."
 
@@ -37,7 +37,7 @@ name = "Mahjong clásico de Hong Kong"
 summary = "En esta modalidad cantonesa de 13 fichas, para ganar también hay que alcanzar un mínimo de faan."
 play = "Juegan cuatro personas con 13 fichas. Quien reparte recibe una más y descarta primero. La mano habitual se hace con cuatro grupos y una pareja. Solo puedes reclamar una ficha de quien juega antes que tú para formar una escalera. Para un trío o un cuarteto sirve el descarte de cualquier rival."
 score = "El reglamento de la HKMA exige al menos tres faan para ganar. Suma los faan de las jugadas válidas, como una mano de un solo palo o de puros tríos. Luego consulta la tabla para saber cuánto paga cada persona según cómo hayas ganado."
-table = "Acuerden el mínimo, el tope de faan y cómo se cuentan las flores. En un torneo de la HKMA, sigan la edición de las reglas clásicas que indique la organización."
+table = "Esta guía sigue el reglamento clásico en chino de la HKMA. Si juegan con 144 fichas, usen sus bonificaciones por flores. Acuerden si jugarán con flores, el mínimo y el tope de faan. En un torneo, comprueben qué edición indica la organización."
 example_title = "Falta un faan"
 example = "Si la mesa exige tres faan, una mano de cuatro grupos y una pareja que suma dos todavía no vale. Para llegar al mínimo, puedes formar un trío de dragones rojos y buscar otra pareja."
 
@@ -365,7 +365,7 @@ references = [
 [mcr.zh-Hans]
 name = "国标麻将（MCR）"
 summary = "查 81 个番种，花牌以外至少凑够 8 分才能和。"
-play = "四人用含八张花牌的牌组。通常持 13 张，以四组一对和牌，也有七对等特殊牌型。花牌亮出后补牌。"
+play = "四人用含八张花牌的牌组。通常持 13 张，以四组一对和牌，也有七对等特殊牌型。摸到花牌时，可以亮出花牌并从牌墙尾补一张，也可以直接打出这张花牌，不补牌。"
 score = "按竞赛规则的 81 个番种计分。能兼计的番种相加，规定不能同计的只算适用的一项。先凑够 8 分起和，再计花牌。"
 table = "参赛前确认所用规则书、裁判补充规定和番种译名。同名番种在其他地方玩法里不一定同分。"
 example_title = "七分加两朵花够不够？"
@@ -374,7 +374,7 @@ example = "其他番种合计 7 分，另有两朵花，还是不能和。如果
 [mcr.zh-Hant]
 name = "國標麻將（MCR）"
 summary = "按 81 個番種計分，不含花牌至少要有 8 分才能和。"
-play = "四人使用含八張花牌的牌組。通常手持 13 張，以四組一對和牌，也有七對等特殊牌型。摸到花牌先亮出再補牌。"
+play = "四人使用含八張花牌的牌組。通常手持 13 張，以四組一對和牌，也有七對等特殊牌型。摸到花牌時，可以亮出花牌並從牌牆尾補一張，也可以直接打出這張花牌，不補牌。"
 score = "依競賽規則的 81 個番種計分。能併計的相加，不能併計的依表判定。先達到 8 分的門檻，再加花牌分。"
 table = "參賽前確認規則書版本、裁判補充規定和番種譯名。相同番名在別的玩法裡未必同分。"
 example_title = "七分加兩朵花夠嗎？"
@@ -383,7 +383,7 @@ example = "其他番種共 7 分，另有兩朵花，仍不能和牌。若不含
 [mcr.en]
 name = "Mahjong Competition Rules (MCR)"
 summary = "Score a hand from 81 patterns and reach eight points before adding flowers."
-play = "Four players use a set with eight flower tiles. A standard hand starts with 13 and wins with four sets and a pair. The rulebook also recognizes special hands. Reveal flowers and draw replacements."
+play = "Four players use a set with eight flower tiles. A standard hand starts with 13 and wins with four sets and a pair. The rulebook also recognizes special hands. When you draw a flower during play, you can reveal it and take a replacement from the back of the wall, or discard the flower without taking a replacement."
 score = "Add eligible patterns from the 81-pattern table, following its rules about combinations that cannot score together. A win needs at least eight points before flower points are counted."
 table = "Use the tournament’s specified edition and scoring clarifications. A pattern with a familiar name may have a different value under another Mahjong ruleset."
 example_title = "Seven points and two flowers"
@@ -392,7 +392,7 @@ example = "Seven points from the hand plus two flowers cannot qualify. If the ha
 [mcr.es]
 name = "Reglas de Competición de Mahjong (MCR)"
 summary = "El reglamento recoge 81 formas de puntuar. Para ganar hacen falta ocho puntos sin contar las flores."
-play = "Juegan cuatro personas con un juego que incluye ocho flores. Una mano normal empieza con 13 fichas y se completa con cuatro grupos y una pareja. También hay manos especiales. Al robar una flor, se muestra y se repone."
+play = "Juegan cuatro personas con un juego que incluye ocho flores. Una mano normal empieza con 13 fichas y se completa con cuatro grupos y una pareja. También hay manos especiales. Durante la partida, si robas una flor, puedes mostrarla y robar una ficha del final del muro, o descartarla sin robar otra ficha."
 score = "Suma las jugadas válidas de la tabla de 81. Algunas no se pueden combinar y hay que seguir la regla que indica la tabla. Las flores se suman después de alcanzar los ocho puntos."
 table = "Usen el reglamento y las aclaraciones del torneo. Una jugada con el mismo nombre puede valer otra cantidad en una modalidad distinta."
 example_title = "Siete puntos y dos flores"
@@ -412,7 +412,7 @@ play = "四人打十三张。通常以四组一对胡牌，也承认规则所列
 score = "把不同系列中可兼计的牌型分数相加。同一系列只计一项，役牌按组加分。没有得分牌型的合法胡牌计 1 分。多种牌型合计至多 320 分；若某一项本身就值 320 分或以上，只计最高的单项。自摸和弃牌胡的分摊方式见基本规则。"
 table = "先确认版本和支付方式。把牌型分与最后每家支付的分数分开记录，会比较容易核对。"
 example_title = "两个可以一起算的牌型"
-example = "一副门前清的牌如果全是 2 到 8 的数牌，且没有别的牌型可加，就算门前清 5 分加断幺九 5 分，共 10 分。"
+example = "一副由四组一对组成的门前清牌，如果全是 2 到 8 的数牌，且没有其他加分牌型，门前清和断幺九各计 5 分，共 10 分。七对按特殊牌型计分，不另计门前清。"
 
 [zung-jung.zh-Hant]
 name = "中庸麻雀（Zung Jung）"
@@ -421,7 +421,7 @@ play = "四人打十三張，一般以四組一對和牌，也承認章程所列
 score = "把不同系列中可以同計的牌型分數加起來。同一系列只計一項，役牌按組加分。沒有得分牌型的合法和牌計 1 分。多個牌型合計最多 320 分；若有一項本身值 320 分或以上，只計最高的單項。自摸和出銃的分攤方式見基本規則。"
 table = "先確認版本和支付方式。牌型分與每家的實際支付分開登記，比較容易對數。"
 example_title = "兩個牌型一起計"
-example = "門前清的一手牌若全部是 2 至 8 的數牌，且沒有其他加分牌型，門前清 5 分加上斷么九 5 分，合共 10 分。"
+example = "一副由四組一對組成的門前清牌，如果全是 2 至 8 的數牌，且沒有其他加分牌型，門前清和斷么九各計 5 分，合共 10 分。七對按特殊牌型計分，不另計門前清。"
 
 [zung-jung.en]
 name = "Zung Jung Mahjong"
@@ -430,16 +430,16 @@ play = "Four players start with 13 tiles. A regular hand wins with four sets and
 score = "Add eligible patterns from different series. Count at most one pattern per series, with a separate allowance for each set of value honors. A legal hand with no scoring pattern is worth 1 point. Cap the combined score at 320. If one listed pattern is worth 320 or more, score only the highest single pattern. Use the basic rules to split payments."
 table = "Agree on the version and how to settle the hand. Keep the value of the hand separate from how much each player pays."
 example_title = "Two patterns add together"
-example = "A concealed winning hand made only of number tiles 2 to 8 earns 5 for Concealed Hand and 5 for No Terminals. If no other patterns apply, its hand value is 10."
+example = "A concealed hand of four sets and a pair scores 5 for Concealed Hand. If it uses only number tiles 2 to 8 and no other patterns apply, No Terminals adds 5 for a total of 10. Score Seven Pairs without the Concealed Hand bonus."
 
 [zung-jung.es]
 name = "Mahjong Zung Jung"
 summary = "Suma el valor de las jugadas compatibles. La versión 3.3 recoge 44."
 play = "Juegan cuatro personas con 13 fichas. La mano habitual tiene cuatro grupos y una pareja, aunque también hay manos especiales. Se pueden reclamar escaleras, tríos y cuartetos."
-score = "Suma las jugadas válidas de series distintas. Cuenta como máximo una jugada por serie, con una excepción para los tríos de honores de valor. Una mano válida sin jugadas puntuables vale 1 punto. La suma tiene un tope de 320. Si una jugada vale por sí sola 320 puntos o más, cuenta solo la de mayor valor. Consulta las reglas básicas para repartir los pagos."
+score = "Suma las jugadas válidas de series distintas. Cuenta como máximo una jugada por serie. Como excepción, cada trío o cuarteto de dragones o del viento propio suma 10 puntos. Una mano válida sin jugadas puntuables vale 1 punto. La suma tiene un tope de 320. Si una jugada vale por sí sola 320 puntos o más, cuenta solo la de mayor valor. Consulta las reglas básicas para repartir los pagos."
 table = "Acuerden la edición y el sistema de pagos. Anoten por separado el valor de la mano y lo que tiene que pagar cada persona."
 example_title = "Dos jugadas que sí se suman"
-example = "Una mano cerrada formada solo por números del 2 al 8 recibe 5 puntos por Mano cerrada y 5 por Sin terminales ni honores. Si no hay otra jugada válida, vale 10."
+example = "Una mano cerrada de cuatro grupos y una pareja suma 5 puntos por Mano cerrada. Si solo tiene fichas del 2 al 8 y no puntúa por ninguna otra jugada, suma otros 5 por Sin terminales ni honores y vale 10 en total. La jugada de Siete parejas se puntúa sin el bono de Mano cerrada."
 
 [american]
 edition = "National Mah Jongg League (NMJL) · current annual card"
