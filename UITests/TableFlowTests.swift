@@ -63,6 +63,7 @@ final class TableFlowTests: XCTestCase {
         let confirm = app.buttons["confirm-tile-exchange"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         XCTAssertFalse(confirm.isEnabled)
+        XCTAssertFalse(app.staticTexts["Waiting for the first discard"].exists)
         let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tile-"))
         var selected: Set<String> = []
         for expectedCount in 1...3 {

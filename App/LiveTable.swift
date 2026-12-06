@@ -414,7 +414,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             Button { inspectedSeat = seat } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(table.wind(for: seat).localizedWindName) · \(name(of: seat))").font(.subheadline.weight(.semibold))
-                    Text([role, table.dealer == seat ? localizedString("庄家") : nil,
+                    Text([role, bloodFlowWins(for: player), table.dealer == seat ? localizedString("庄家") : nil,
                           localizedString("\(player.score)分")].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption.monospacedDigit()).foregroundStyle(board.ink)
                     if let declaration = publicDeclaration(for: player) {
@@ -902,7 +902,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 .accessibilityIdentifier(kongOffer ? "kong-offer" : "latest-discard")
                 .id(latest.id)
                 .transition(.opacity)
-            } else if opening == nil {
+            } else if opening == nil && table.step != .exchangeTiles {
                 Text("等待第一张出牌").font(.caption).foregroundStyle(board.muted)
                     .transition(.opacity)
             }
