@@ -51,6 +51,7 @@ public struct NearbyMatch: Sendable {
 
     public var players: [RoomPlayer] { reservations.map(\.player).sorted { $0.seat.id < $1.seat.id } }
     public var started: Bool { match != nil }
+    public var usesCustomRules: Bool { houseRules != nil }
     public var paused: Bool { started && reservations.contains { !$0.player.connected } }
     public var canStart: Bool { !started && reservations.count >= 2 }
     public var humanSeats: Set<Seat> { Set(reservations.map(\.player.seat)) }

@@ -66,6 +66,37 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testCustomFuzhouInviteRequiresTheAdvertisedCustomFlagAtConfirmation() async throws {
+        let host = NearbySession(loopback: true), guest = NearbySession(loopback: true)
+        defer { guest.leave(); host.leave() }
+        let custom = FuzhouHouseRules(name: "Weekend Rules", discardPayment: .allOpponents)
+        host.create(name: "Host", houseRules: custom)
+        try await until("custom host listener ready") { host.loopbackRoom != nil }
+        let room = try XCTUnwrap(host.loopbackRoom)
+        XCTAssertEqual(room.advertisedRuleset, .pureSuit)
+        XCTAssertTrue(room.advertisesCustomRules)
+        let builtInTXT = NearbySession.roomTXTRecord(id: room.id, name: room.name, publicKey: room.publicKey,
+                                                    ruleset: .pureSuit)
+        XCTAssertNil(builtInTXT["custom"])
+        let customTXT = NearbySession.roomTXTRecord(id: room.id, name: room.name, publicKey: room.publicKey,
+                                                   ruleset: .pureSuit, usesCustomRules: true)
+        XCTAssertEqual(customTXT["custom"], "1")
+        XCTAssertFalse(customTXT.dictionary.values.contains(custom.name))
+
+        guest.joinInvite(room.id, name: { "Guest" }, previewsRules: true)
+        guest.discoveredRoomsChanged([room.id: room])
+        let delivery = try XCTUnwrap(guest.latestInvitationID)
+        XCTAssertEqual(guest.inviteSearch, .confirmJoin)
+        var builtIn = room
+        builtIn.advertisesCustomRules = false
+        guest.confirmInvite(delivery, previewedRoom: builtIn)
+        XCTAssertFalse(guest.isInRoom)
+        guest.confirmInvite(delivery, previewedRoom: room)
+        try await until("guest joins after confirming the custom room") { guest.connected }
+        XCTAssertEqual(guest.update?.houseRules, custom)
+    }
+
+    @MainActor
     func testRegionalSwitchWaitsForThePreviewedDestination() async throws {
         let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
         defer { host.leave(); destination.leave() }
@@ -88,6 +119,73 @@ final class NearbyLoopbackTests: XCTestCase {
         host.respond(to: offer, switchTables: true, previewedRoom: room)
         try await until("host switched after viewing destination rules") { host.connected && host.roomID == room.id }
         XCTAssertEqual(host.update?.ruleset, .taiwanese16)
+    }
+
+    @MainActor
+    func testInviteDeliveredDuringLeavePublishesTheQueuedIdentity() async throws {
+        for hasOldInvite in [false, true] {
+            let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+            let guest = NearbySession(loopback: true)
+            defer { guest.leave(); host.leave(); destination.leave() }
+            host.create(name: "Original")
+            destination.create(name: "Destination", ruleset: .taiwanese16)
+            try await until("both listeners ready") { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+            let original = try XCTUnwrap(host.loopbackRoom)
+            let invited = try XCTUnwrap(destination.loopbackRoom)
+            if hasOldInvite {
+                guest.joinInvite(UUID(), name: { "Guest" }, previewsRules: true)
+                guest.cancelInviteSearch()
+            }
+            let oldID = guest.latestInvitationID
+            XCTAssertEqual(oldID != nil, hasOldInvite)
+            guest.join(original, name: "Guest")
+            try await until("guest seated") { guest.connected }
+            guest.discoveredRoomsChanged([invited.id: invited])
+
+            guest.leave()
+            guest.joinInvite(invited.id, name: { "Guest" }, previewsRules: true)
+            guest.joinInvite(UUID(), name: { "Different guest" }, previewsRules: true)
+            try await until("queued invitation can be confirmed") { guest.inviteSearch == .confirmJoin }
+            XCTAssertEqual(guest.inviteDestination?.id, invited.id)
+            let queuedID = try XCTUnwrap(guest.latestInvitationID)
+            XCTAssertNotEqual(queuedID, oldID)
+            if let oldID {
+                guest.confirmInvite(oldID, previewedRoom: invited)
+                XCTAssertFalse(guest.isInRoom)
+            }
+            guest.confirmInvite(queuedID, previewedRoom: invited)
+            try await until("guest joins the confirmed destination") { guest.connected && guest.roomID == invited.id }
+        }
+    }
+
+    @MainActor
+    func testSwitchInviteTimesOutAndRetriesWithoutLeavingCurrentTable() async throws {
+        let host = NearbySession(loopback: true, inviteTimeout: .milliseconds(100))
+        let destination = NearbySession(loopback: true)
+        defer { host.leave(); destination.leave() }
+        host.create(name: "Original")
+        destination.create(name: "Destination", ruleset: .taiwanese16)
+        try await until("destination listener ready") { destination.loopbackRoom != nil }
+        let room = try XCTUnwrap(destination.loopbackRoom)
+        let original = try XCTUnwrap(host.roomID)
+        host.joinInvite(room.id, name: { "Host" }, previewsRules: true)
+        let offer = try XCTUnwrap(host.roomSwitch)
+
+        try await until("current-table invitation reaches a bounded result") { host.inviteSearch == .switchUnavailable }
+        XCTAssertEqual(host.roomSwitch, offer)
+        XCTAssertEqual(host.roomID, original)
+        XCTAssertTrue(host.isHost)
+        host.retryInviteSearch()
+        host.retryInviteSearch()
+        XCTAssertEqual(host.inviteSearch, .confirmSwitch)
+        XCTAssertEqual(host.roomSwitch, offer)
+        host.discoveredRoomsChanged([room.id: room])
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(host.inviteSearch, .confirmSwitch)
+        XCTAssertEqual(host.roomID, original)
+
+        host.respond(to: offer, switchTables: true, previewedRoom: room)
+        try await until("host switches after explicit confirmation") { host.connected && host.roomID == room.id }
     }
 
     @MainActor

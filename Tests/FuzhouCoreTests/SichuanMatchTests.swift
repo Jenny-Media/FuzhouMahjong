@@ -72,6 +72,64 @@ final class SichuanMatchTests: XCTestCase {
         XCTAssertEqual(outcome.deltas, [-9, 9, 0, 0])
     }
 
+    func testLastDiscardBonusRequiresTheFinalTileFromTheWall() throws {
+        for discardsLastDraw in [false, true] {
+            var unused = Tile.fullSet.filter { $0.kind.suit.isNumbered }
+            func take(_ kind: TileKind) throws -> Tile {
+                let index = try XCTUnwrap(unused.firstIndex { $0.kind == kind })
+                return unused.remove(at: index)
+            }
+            let winningTile = try take(.init(.circles, 3))
+            let otherTile = try take(.init(.bamboo, 9))
+            let finalDraw = discardsLastDraw ? winningTile : otherTile
+            let heldTile = discardsLastDraw ? otherTile : winningTile
+            let precedingDraws = try tiles(.characters, [6, 7, 8]).map(take)
+            let dealerExtra = try take(.init(.characters, 9))
+            let east = try (tiles(.circles, [1, 2, 4, 5, 6, 7, 8, 9]) + tiles(.bamboo, [4, 5, 6, 1, 1])).map(take)
+            func fillRack(_ count: Int) throws -> [Tile] {
+                try (0..<count).map { _ in
+                    let index = try XCTUnwrap(unused.firstIndex { $0.kind.suit != .characters })
+                    return unused.remove(at: index)
+                }
+            }
+            let south = try fillRack(13), west = try fillRack(13), north = [heldTile] + (try fillRack(12))
+            let deal = (0..<13).flatMap { [east[$0], south[$0], west[$0], north[$0]] }
+            let deck = [finalDraw] + precedingDraws + unused + [dealerExtra] + deal.reversed()
+            XCTAssertEqual(deck.count, 108)
+            var match = FuzhouMatch(deck: deck, ruleset: .sichuanBloodBattle)
+            for seat in Seat.allCases { XCTAssertTrue(match.apply(.chooseMissingSuit(.characters), by: seat)) }
+
+            for _ in 0..<120 {
+                let table = match.table(for: .east)
+                if table.step == .claim {
+                    for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
+                        XCTAssertTrue(match.apply(.pass, by: seat))
+                    }
+                } else if table.remaining > 0 {
+                    let tile = try XCTUnwrap(match.table(for: table.current).drawn)
+                    XCTAssertTrue(match.apply(.discard(tile.id), by: table.current))
+                } else {
+                    break
+                }
+            }
+
+            XCTAssertEqual(match.table(for: .east).remaining, 0)
+            XCTAssertEqual(match.table(for: .north).drawn, finalDraw)
+            XCTAssertTrue(match.apply(.discard(winningTile.id), by: .north))
+            match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+            XCTAssertTrue(match.apply(.win, by: .east))
+            for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
+                XCTAssertTrue(match.apply(.pass, by: seat))
+            }
+            let outcome = try XCTUnwrap(match.result)
+            let win = try XCTUnwrap(outcome.regional?.wins.first)
+            XCTAssertEqual(win.winningTile, winningTile)
+            XCTAssertEqual(win.total, 1)
+            XCTAssertEqual(win.lines.contains(.init(.lastDiscard, 1)), discardsLastDraw)
+            XCTAssertEqual(outcome.delta(for: .east), discardsLastDraw ? 2 : 1)
+        }
+    }
+
     private func tiles(_ suit: Suit, _ ranks: [Int]) -> [TileKind] { ranks.map { TileKind(suit, $0) } }
 
     private func deck(south: [TileKind], west: [TileKind], dealerDraw: TileKind) throws -> [Tile] {

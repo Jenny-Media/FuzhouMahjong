@@ -45,6 +45,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private var feedback: [Seat: DiscardClaimFeedback] = [:]
     private var lastDraw: TableDraw?
     private var lastDrawWasKongReplacement: Bool? = nil
+    private var lastWallDiscard: Tile.ID? = nil
 
     private(set) var dealer = Seat.east
     private(set) var current = Seat.east
@@ -111,6 +112,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         feedback = [:]
         lastDraw = nil
         lastDrawWasKongReplacement = nil
+        lastWallDiscard = nil
         result = nil
         current = dealer
         drawn = nil
@@ -301,14 +303,20 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         return discards[seat.id].isEmpty && draws[seat.id] == 1 && timeline.count < 5
     }
 
+    private func canClaimEightFlowers(_ seat: Seat) -> Bool {
+        guard isTaiwanese, flowers[seat.id].count == 8, let lastDraw, lastDraw.seat == seat else { return false }
+        return lastDraw.isOpeningDeal == true || lastDraw.flowersReplaced > 0
+    }
+
     private func canWinByDraw(_ seat: Seat, tile: Tile) -> Bool {
-        if isTaiwanese, flowers[seat.id].count == 8 { return true }
+        if canClaimEightFlowers(seat) { return true }
         if isTaiwanese, !declinedWins[seat.id].isEmpty { return false }
         return scoredWin(seat, tile: tile, source: nil) != nil
     }
 
     private mutating func discard(_ id: Tile.ID, by seat: Seat) {
         markSkippedTaiwaneseSelfDraw(for: seat)
+        if isSichuan, remaining == 0, drawn?.id == id { lastWallDiscard = id }
         gatherDraw()
         guard let tile = take([id], from: seat).first else { return }
         if isTaiwanese, declinedWins[seat.id][tile.kind] == nil { declinedWins[seat.id] = [:] }
@@ -641,10 +649,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     }
 
     private mutating func replaceDealtFlowers() -> Bool {
-        while hands.contains(where: { $0.contains(where: { $0.kind.suit.isBonus }) }) {
-            for offset in 0..<4 {
-                let seat = dealer.advanced(offset)
-                for index in hands[seat.id].indices where hands[seat.id][index].kind.suit.isBonus {
+        for offset in 0..<4 {
+            let seat = dealer.advanced(offset)
+            for index in hands[seat.id].indices {
+                while hands[seat.id][index].kind.suit.isBonus {
                     guard remaining > 0 else { return false }
                     flowers[seat.id].append(hands[seat.id][index])
                     hands[seat.id][index] = wall.removeFirst()
@@ -682,7 +690,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         var context = RegionalWinContext(winningTile: tile.kind, source: source,
                                          seatWind: seatWind(seat), prevailingWind: prevailingWind)
         context.robbedKong = kong != nil
-        context.lastTile = remaining == 0
+        context.lastTile = remaining == 0 && (!isSichuan || source == nil || lastWallDiscard == tile.id)
         context.afterFlower = source == nil && lastDraw?.isOpeningDeal != true && (lastDraw?.flowersReplaced ?? 0) > 0
         // A kong claimed directly from a discard does not earn Taiwan's replacement bonus.
         context.kongChain = isTaiwanese && replacementKongSource != nil ? 0 : kongChain
@@ -718,7 +726,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 return ScoredHand(shape: score.shape, lines: score.lines, total: score.tai, context: context,
                                   winningGroup: score.winningGroup)
             }
-            guard source == nil, flowers[seat.id].count == 8 else { return nil }
+            guard source == nil, canClaimEightFlowers(seat) else { return nil }
             return ScoredHand(shape: RegionalHand(form: .regular, groups: []), lines: [],
                               total: 0, context: context)
         }
@@ -761,7 +769,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             transfers = outcome.deltas
             lines += outcome.lines
         } else if isTaiwanese {
-            let eightFlowers = source == nil && flowers[winner.id].count == 8
+            let eightFlowers = source == nil && canClaimEightFlowers(winner)
             let hasRegularWin = !win.shape.groups.isEmpty && declinedWins[winner.id].isEmpty
             if !hasRegularWin {
                 lines = []

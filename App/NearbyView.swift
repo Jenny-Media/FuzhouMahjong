@@ -195,21 +195,25 @@ struct NearbyView: View {
     }
 
     private func inviteRuleSummary(_ room: DiscoveredRoom) -> some View {
-        let ruleTitle = room.advertisedRuleset.map(advertisedRuleTitle)
-        return Label(ruleTitle ?? variantText("variant.invite.rulesUnavailable"), systemImage: "list.bullet.rectangle")
+        Label(advertisedRuleTitle(room) ?? variantText("variant.invite.rulesUnavailable"),
+              systemImage: "list.bullet.rectangle")
             .font(.subheadline)
             .accessibilityIdentifier("invite-rules-preview")
     }
 
-    private func advertisedRuleTitle(_ rules: FuzhouRuleset) -> String {
+    private func advertisedRuleTitle(_ room: DiscoveredRoom) -> String? {
+        guard let rules = room.advertisedRuleset else { return nil }
         if !rules.isFuzhou { return rules.title }
         let variant = variantText("variant.fuzhou")
-        return rules == .legacy ? variant : localizedString("\(variant) · \(rules.title)")
+        if rules == .legacy { return variant }
+        let title = room.advertisesCustomRules ? localizedString("自定义规则") : rules.title
+        return localizedString("\(variant) · \(title)")
     }
 
     private func switchPrompt(_ offer: NearbySession.RoomSwitch) -> some View {
         let source = [session.roomName, String(offer.from.uuidString.prefix(4))].compactMap { $0 }.joined(separator: " · ")
         let room = session.inviteDestination
+        let unavailable = session.inviteSearch == .switchUnavailable
         let destination = room.map { "\($0.name) · \($0.code)" } ?? String(offer.to.uuidString.prefix(4))
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
             : AnyLayout(HStackLayout(spacing: 8))
@@ -218,7 +222,8 @@ struct NearbyView: View {
             if let room {
                 inviteRuleSummary(room)
             } else if session.inviteNeedsRulesPreview {
-                Text(NearbySession.Notice.searchingForInvite.message).font(.subheadline)
+                let notice: NearbySession.Notice = unavailable ? .invitedRoomUnavailable : .searchingForInvite
+                Text(notice.message).font(.subheadline)
             }
             if session.isInRoom {
                 Text(session.isHost
@@ -235,13 +240,19 @@ struct NearbyView: View {
                 }
                     .buttonStyle(TeaButtonStyle()).keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("invite-stay")
-                Button(session.isInRoom ? localizedString("切换牌桌") : localizedString("加入"),
-                       role: session.isInRoom ? .destructive : nil) {
-                    session.respond(to: offer, switchTables: true, previewedRoom: room)
-                }
+                if unavailable && room == nil {
+                    Button("重新查找邀请牌桌") { session.retryInviteSearch() }
+                        .buttonStyle(TeaButtonStyle(prominent: false))
+                        .accessibilityIdentifier("invite-switch-retry")
+                } else {
+                    Button(session.isInRoom ? localizedString("切换牌桌") : localizedString("加入"),
+                           role: session.isInRoom ? .destructive : nil) {
+                        session.respond(to: offer, switchTables: true, previewedRoom: room)
+                    }
                     .buttonStyle(TeaButtonStyle(prominent: false))
                     .disabled(session.inviteNeedsRulesPreview && room == nil)
                     .accessibilityIdentifier("invite-switch")
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -394,8 +405,8 @@ struct NearbyView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(room.name)的牌桌").font(.headline)
-                                if let rules = room.advertisedRuleset {
-                                    Text(advertisedRuleTitle(rules))
+                                if let title = advertisedRuleTitle(room) {
+                                    Text(title)
                                         .font(.footnote).foregroundStyle(TeaTheme.muted)
                                 }
                                 Text(room.code).font(.caption.monospaced()).foregroundStyle(TeaTheme.muted)
@@ -426,8 +437,8 @@ struct NearbyView: View {
                     .disabled(inviteRoom == nil)
                 }
 
-                if let rules = inviteRoom?.advertisedRuleset {
-                    Text(advertisedRuleTitle(rules))
+                if let title = inviteRoom.flatMap(advertisedRuleTitle) {
+                    Text(title)
                         .font(.footnote).foregroundStyle(TeaTheme.muted)
                 }
                 if !inviteCode.isEmpty, inviteCode.count == 4, inviteRoom == nil {
