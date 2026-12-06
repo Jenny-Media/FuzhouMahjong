@@ -7,7 +7,7 @@ references = [
 [singapore.zh-Hans]
 name = "新加坡麻将"
 summary = "十三张手牌，另加猫、鼠等四张动物牌。"
-play = "四人用含花、季节、动物牌的 148 张牌。摸到花或动物时亮出并补牌。标准胡牌要四组一对。"
+play = "四人用含花、季节、动物牌的 148 张牌。摸到花牌、季节牌或动物牌时亮出并补牌。标准胡牌要四组一对。"
 score = "依番表确认起胡番数，再算牌型和奖金。配好一对动物还可能即时得分，不必等到胡牌。"
 table = "确认最低番、封顶、花牌和动物对的支付。本版网站把起胡默认设为一番，也列出可变更的选项。"
 example_title = "后来才配齐猫和鼠"
@@ -16,7 +16,7 @@ example = "你在摸打中先亮猫、再摸到鼠，按本版默认设定，每
 [singapore.zh-Hant]
 name = "新加坡麻將"
 summary = "十三張手牌，牌組多了貓、鼠等四張動物牌。"
-play = "四人用 148 張，含花牌、季節牌和動物牌。摸到花或動物時亮出並補一張。普通胡牌要四組一對。"
+play = "四人用 148 張，含花牌、季節牌和動物牌。摸到花牌、季節牌或動物牌時亮出並補一張。普通胡牌要四組一對。"
 score = "按番表確認起胡番數，再計牌型和獎分。湊到一對有關聯的動物，可立即領分，和最後是否胡牌分開算。"
 table = "先確認最低番、封頂，以及花牌、動物怎麼給分。這個網站預設一番起胡，也列出可調整的選項。"
 example_title = "摸牌途中湊成貓和鼠"
@@ -109,7 +109,7 @@ example = "算出這手值一份時，接棄牌胡由那位出牌者付一份。
 [filipino-manila.en]
 name = "Filipino Mahjong (Manila)"
 summary = "A 16-tile game with replacement tiles and a wildcard set by a reveal."
-play = "Four players start with 16 tiles, and the dealer takes one extra. In the Manila reference, flowers, seasons, winds, and dragons are exposed and replaced. Then a reveal determines the wildcard. Chow uses the preceding discard. Pung and kong can use any opponent’s discard."
+play = "Four players start with 16 tiles, and the dealer takes one extra. In the Manila reference, flowers, seasons, winds, and dragons are exposed and replaced. Then a reveal determines the wildcard. A chow can use only a discard from the player immediately before you. Pung and kong can use any opponent’s discard."
 score = "A standard win uses five sets and a pair. The schedule also covers joker and flower bonuses. On a discard win only the discarder pays the hand value. On a self-draw each opponent pays it."
 table = "Use this as a Manila community reference and agree on your table’s wildcard, bonuses, and next dealer before dealing."
 example_title = "Who pays the hand value?"

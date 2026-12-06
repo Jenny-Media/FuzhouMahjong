@@ -43,7 +43,7 @@ example = "Si la mesa exige tres faan, una mano de cuatro grupos y una pareja qu
 
 [hong-kong.walkthrough]
 zh-Hans = [
-  { title = "发牌，庄家先打", text = "你坐南位。东位是庄家，起手 14 张，其他三家各 13 张。有花牌就先亮出补牌。东家打出第一张后，无人叫牌时按南、西、北、东的顺序轮流摸一张、打一张。" },
+  { title = "发牌，庄家先打", text = "你坐南位。东位是庄家，起手 14 张，其他三家各 13 张。这始牌例用 136 张牌，不加花牌。东家打出第一张后，无人叫牌时按南、西、北、东的顺序轮流摸一张、打一张。" },
   { title = "吃一副顺子", text = "几轮后，上家东家打出三筒。你用手里的一筒、二筒吃成一二三筒，亮出这副顺子，再打一张四万。接下来轮到西家。" },
   { title = "听六筒和九筒", text = "再过几轮，你摸进八筒，打掉最后一张万子。亮出的是一二三筒，手里有三张四筒、五六七筒、七八筒和一对西风。六筒或九筒都能补成最后一副顺子。" },
   { title = "接炮，收 32 分", text = "北家打出九筒，你食糊。整副牌只有筒子和字牌，混一色计 3 番，刚好达到起糊门槛。按清章结算表，北家独付 32 分。" },
@@ -51,7 +51,7 @@ zh-Hans = [
   { title = "结算后换庄", text = "摊开手牌核对四组一对及番数。两种结局都由南家食糊，东家下庄，下一局轮到你坐庄。" },
 ]
 zh-Hant = [
-  { title = "開局，莊家先打", text = "你坐南位。東家做莊，起手 14 張，其餘三家各 13 張。有花牌就先亮出補牌。東家打出第一張後，無人叫牌時，按南、西、北、東的次序輪流摸一張、打一張。" },
+  { title = "開局，莊家先打", text = "你坐南位。東家做莊，起手 14 張，其餘三家各 13 張。這副牌例用 136 張牌，不加花牌。東家打出第一張後，無人叫牌時，按南、西、北、東的次序輪流摸一張、打一張。" },
   { title = "上牌湊一副順子", text = "過咗幾巡，上家東家打出三筒。你用手上的一筒、二筒上牌，亮出一二三筒，再打出四萬。接住到西家。" },
   { title = "叫六筒、九筒", text = "再過幾巡，你摸到八筒，打走最後一張萬子。門前有一二三筒，手上有三張四筒、五六七筒、七八筒同一對西風。六筒或者九筒都可以湊齊最後一副順子。" },
   { title = "食九筒，收 32 分", text = "北家打出九筒，你食糊。成副牌只有筒子同字牌，混一色計 3 番，啱啱夠起糊。按清章計分表，北家一個人付 32 分。" },
@@ -59,7 +59,7 @@ zh-Hant = [
   { title = "計完分就換莊", text = "攤開牌核對四組一對同番數。兩個結局都係南家食糊，東家落莊，下局輪到你做莊。" },
 ]
 en = [
-  { title = "Deal and start with East", text = "You sit South. East is the dealer and starts with 14 tiles. Everyone else starts with 13. Reveal and replace flowers if you are using them. East discards first. If nobody claims a tile, turns go South, West, North, then East, drawing and discarding one tile at a time." },
+  { title = "Deal and start with East", text = "You sit South. East is the dealer and starts with 14 tiles. Everyone else starts with 13. This example uses 136 tiles and leaves out the flower rules. East discards first. If nobody claims a tile, turns go South, West, North, then East, drawing and discarding one tile at a time." },
   { title = "Call a chow", text = "A few turns in, East discards 3 dots. East plays immediately before you, so you can combine that discard with your 1 and 2 dots. Expose the 1–2–3 dots chow and discard 4 characters. West goes next." },
   { title = "Wait for 6 or 9 dots", text = "On a later turn, you draw 8 dots and discard your last character tile. Besides your exposed chow, you have three 4 dots, 5–6–7 dots, 7–8 dots, and a pair of West winds. Either 6 or 9 dots completes your last sequence." },
   { title = "Win on a discard for 32 points", text = "North discards 9 dots and you call mahjong. One numbered suit plus honors makes a half flush worth 3 faan, just enough to win. The HKMA table gives a 32-point payment, all from North." },
@@ -67,7 +67,7 @@ en = [
   { title = "Check the hand and pass the deal", text = "Show your hand so the table can verify the four sets, the pair, and the faan. In either ending, East passes the deal to you in South for the next hand." },
 ]
 es = [
-  { title = "Reparte y empieza por el Este", text = "Te sientas en el Sur. El Este reparte y empieza con 14 fichas. Los demás reciben 13. Si juegan con flores, muéstrenlas y repónganlas. El Este descarta primero. Cuando nadie reclama, el turno pasa al Sur, al Oeste, al Norte y de nuevo al Este. Cada persona roba y luego descarta." },
+  { title = "Reparte y empieza por el Este", text = "Te sientas en el Sur. El Este reparte y empieza con 14 fichas. Los demás reciben 13. En este ejemplo se juega con 136 fichas, sin flores. El Este descarta primero. Cuando nadie reclama, el turno pasa al Sur, al Oeste, al Norte y de nuevo al Este. Cada persona roba y luego descarta." },
   { title = "Reclama una ficha para una escalera", text = "Unas vueltas después, el Este descarta el 3 de círculos. Como juega justo antes que tú, puedes usar su ficha con tu 1 y tu 2. Muestra la escalera del 1 al 3 de círculos y descarta el 4 de caracteres. Le toca al Oeste." },
   { title = "Espera el 6 o el 9 de círculos", text = "Más adelante robas el 8 de círculos y descartas tu última ficha de caracteres. Además de la escalera expuesta, tienes un trío de cuatros de círculos, la escalera del 5 al 7, el 7 y el 8 de círculos y una pareja de vientos del Oeste. El 6 o el 9 de círculos completa tu última escalera." },
   { title = "Gana con un descarte y cobra 32 puntos", text = "El Norte descarta el 9 de círculos y cantas mahjong. Tu mano combina un solo palo con honores, lo que da 3 faan, justo el mínimo para ganar. Según la tabla de la HKMA, solo el Norte te paga los 32 puntos." },
@@ -79,7 +79,7 @@ es = [
 edition = "Mahjong Masters · 2025 Tournament Rules"
 references = [
   { title = "麻將大師 · 2025 台灣十六張麻將賽事規則", url = "https://drive.google.com/file/d/1jWd2DMxJLTFbnQ7WRIjvsGQCqT1vN5JO/view", lang = "zh-Hant", kind = "tournament" },
-  { title = "Mahjong Masters · 2025 Taiwanese 16-Tile Tournament Rules", url = "https://mahjongmasters.com/zh/rules/", lang = "en", kind = "tournament" },
+  { title = "Mahjong Masters · 2025 Taiwanese 16-Tile Tournament Summary", url = "https://mahjongmasters.com/zh/rules/", lang = "en", kind = "tournament_summary" },
 ]
 
 [taiwanese.zh-Hans]
@@ -87,7 +87,7 @@ name = "台湾十六张麻将"
 summary = "五组一对，按底分加台数结算。"
 play = "四人打牌，闲家起手 16 张，庄家 17 张先打。花牌亮出后补牌。基本胡牌由五组加一对组成，杠仍只算一组。"
 score = "把计分表所列牌型和相关台数计入，庄家和连庄也可能影响台数。麻将大师 2025 年赛事的底为 1,000 分，每台 200 分。"
-table = "家里打牌的底分、每台分值和连庄加台可能与比赛不同。开打前先定好用哪张计分表。"
+table = "麻将在家和比赛的底分、每台分值和连庄加台可以不同。比赛看主办方的中文原文。例如同一张牌有人要胡、有人要碰时，中文规则第 9 条第 22 款规定胡牌优先。"
 example_title = "底加三台"
 example = "如果按台表算出这笔结算共三台，且无需再加庄家台数，那么是 1,000 + 3 × 200，共 1,600 分。"
 
@@ -96,7 +96,7 @@ name = "台灣十六張麻將"
 summary = "五組一對，結算看底和台。"
 play = "四人開打，閒家起手 16 張，莊家 17 張先打。摸到花牌先亮出再補牌。一般胡牌要五組加一對，槓也算一組。"
 score = "照台表算牌型，莊家及連莊也可能加台。麻將大師 2025 年賽制每底 1,000 分，每台 200 分。"
-table = "親友場先講好底分、每台的分值，以及莊家和連莊怎麼算。比賽則用該場公布的台表。"
+table = "親友場先講好底、台和連莊怎麼算。比賽以主辦單位的中文原文為準。依第 9 條第 22 款，同一張牌有人要胡、有人要碰時，胡牌優先。"
 example_title = "一底三台怎麼算？"
 example = "若這筆結算合計三台，沒有其他莊家加台，按賽制算 1,000 + 3 × 200，就是 1,600 分。"
 
@@ -105,7 +105,7 @@ name = "Taiwanese 16-Tile Mahjong"
 summary = "Build five sets and a pair, then add the value of your tai to the base score."
 play = "Four players start with 16 tiles each, except the dealer, who starts with 17 and discards first. Reveal flowers and draw replacements. A standard hand needs five sets and a pair, and a kong counts as one set."
 score = "Use the scoring table to count tai for the hand and any applicable dealer or continuation bonuses. The 2025 Mahjong Masters edition uses a base of 1,000 points and 200 points per tai."
-table = "Agree on the base, value per tai, and dealer adjustments. A family table may use a different scoring chart from the tournament."
+table = "Agree on the base, value per tai, and dealer adjustments at a family table. For this tournament the Chinese rulebook governs. Under rule 9.22, a win takes priority over a pung on the same discard."
 example_title = "The base plus three tai"
 example = "If a payment comes to three tai after applying the table’s bonuses, it is 1,000 + 3 × 200, or 1,600 points under this edition."
 
@@ -114,7 +114,7 @@ name = "Mahjong taiwanés de 16 fichas"
 summary = "Forma cinco grupos y una pareja. La cuenta empieza con una base y suma los tai."
 play = "Cada persona empieza con 16 fichas, salvo quien reparte, que recibe 17 y descarta primero. Las flores se muestran y se reponen. Para una mano normal hacen falta cinco grupos y una pareja. El cuarteto cuenta como un grupo."
 score = "Cuenta los tai según la tabla. El resultado también puede incluir tai por ser quien reparte o por haber conservado el turno de reparto. En la edición 2025 de Mahjong Masters, la base es de 1.000 puntos y cada tai vale 200."
-table = "Antes de empezar, fijen la base, el valor de cada tai y los ajustes por reparto. En casa pueden usar una tabla distinta a la del torneo."
+table = "En casa, acuerden la base, el valor de cada tai y los ajustes por reparto. En el torneo rige el reglamento en chino. Según la regla 9.22, si alguien canta mahjong y otra persona reclama el mismo descarte para un trío, tiene prioridad quien gana."
 example_title = "La base más tres tai"
 example = "Si, después de los ajustes, el pago es de tres tai, la cuenta es 1.000 + 3 × 200, es decir, 1.600 puntos."
 
@@ -207,7 +207,7 @@ zh-Hans = [
 zh-Hant = [
   { title = "起手後定缺", text = "四人只用萬、筒、條，共 108 張。東家坐莊，起手 14 張先打，其餘各 13 張。你坐南位，起手後選萬子為定缺。手上還有萬子，就得先打萬子。第一巡你打掉九萬，留下筒子、條子。" },
   { title = "摸打幾巡，東家先胡", text = "沒人喊牌時按座次摸一張、打一張。可以碰、槓，不能吃。幾巡後，北家打出六萬，東家一般牌型胡牌，收北家 1 分後退出這局。你和西、北兩家繼續。" },
-  { title = "聽五條配成對子", text = "你已打光萬子。手上有一二三筒、四五六筒、二三四條、七八九條，以及一張五條。再拿一張五條配成對子，就是四組一對的一般胡牌，基本分 1 分。" },
+  { title = "聽五條配成對子", text = "你已打光萬子。手上有一二三筒、四五六筒、一二三條、七八九條，以及一張五條。再拿一張五條配成對子，就是四組一對的一般胡牌，基本分 1 分。" },
   { title = "西家放銃，付你 1 分", text = "西家打出五條，你胡牌，只有西家付 1 分。你是第二位胡牌的人，退出這局，西、北兩家繼續打。" },
   { title = "如果自摸，收 4 分", text = "如果沒人打出五條，你自己從牌牆摸到五條，西家和北家各付基本分 1 分，再加自摸 1 分。東家已胡牌，這筆不用付。你共收 4 分後退出。" },
   { title = "打到第三家胡牌", text = "兩個結局都是由西、北兩家繼續。接著西家打出一張牌，北家胡牌，按一般牌型收西家 1 分。這時已經有三家胡牌，這局結束。若先摸完牌牆，就按賽事規則查叫結算。" },
@@ -238,8 +238,8 @@ references = [
 [sichuan-blood-flow.zh-Hans]
 name = "四川麻将·血流成河"
 summary = "胡过还能继续摸打，同一局可以多次胡牌。"
-play = "四人只用万、筒、条。按 Hi8 的玩法先换三张，再定缺，缺门的牌要优先打掉。可以碰杠，不能吃。"
-score = "通常是四组一对，也可胡七对。第一次胡牌后手牌锁定，之后摸打仍可再胡。每次单独计分，普通胡牌分四番封顶。胡过的人仍要为后来别家的自摸付分。"
+play = "四人只用万、筒、条。按 Hi8 的规则，发完牌后选同一门的三张换给下家，再定缺。手里还有缺门的牌时必须先打。缺门的牌不能碰、杠，其他两门可以碰、杠。不能吃。"
+score = "通常是四组一对，也可胡七对。第一次胡牌后听口锁定，继续摸打，可以再胡。除非再次胡牌或开合规的杠，否则摸什么就打什么。可以补杠，也可以在不改变听口时暗杠。胡过后不能再碰或直杠。每次胡牌单独计分，普通胡牌分四番封顶。胡过的人仍要为别家后来的自摸付分。"
 table = "血战到底是胡了就退出，血流成河则继续打。若朋友说打「四川麻将」，先问是哪一种，再确认换牌和封顶规则。"
 example_title = "同一家前后胡两次"
 example = "甲先接乙的弃牌胡了一次。几轮后甲自己摸到胡牌张，只要这次也符合要求，就可以再胡并另算一笔。"
@@ -247,8 +247,8 @@ example = "甲先接乙的弃牌胡了一次。几轮后甲自己摸到胡牌张
 [sichuan-blood-flow.zh-Hant]
 name = "四川麻將·血流成河"
 summary = "胡牌後繼續摸打，同一局可以胡不只一次。"
-play = "四人只用萬、筒、條。Hi8 的打法先換三張，再定缺，要優先打掉缺門的牌。可以碰、槓，不能吃。"
-score = "通常以四組一對胡牌，也可以胡七對。第一次胡牌後手牌鎖定，之後還能摸打再胡。每次分開結算，普通胡牌分四番封頂。胡過的人仍要為別家之後的自摸付分。"
+play = "四人只用萬、筒、條。按 Hi8 的規則，起手先選同一門的三張換給下家，再定缺。手上還有缺門的牌就得先打。缺門的牌不能碰、槓，其餘兩門可以碰、槓。不能吃。"
+score = "通常以四組一對胡牌，也可以胡七對。第一次胡牌後聽口鎖定，繼續摸打，還能再胡。除非再次胡牌或開符合規定的槓，否則摸什麼就打什麼。可以補槓，也可以在不改變聽口時暗槓。胡過後不能再碰或直槓。每次胡牌分開計分，普通胡牌分四番封頂。胡過的人仍要為別家後來的自摸付分。"
 table = "血戰到底一胡就退，血流成河胡完還能繼續。揪牌時先確認是哪一種，並講好怎麼換牌、幾番封頂。"
 example_title = "同一局胡兩次"
 example = "甲先用乙打出的牌胡了一次。幾輪後甲自摸，只要這次也符合胡牌條件，就能再胡一次，分開計分。"
@@ -256,8 +256,8 @@ example = "甲先用乙打出的牌胡了一次。幾輪後甲自摸，只要這
 [sichuan-blood-flow.en]
 name = "Sichuan Blood Flow"
 summary = "Stay in the hand after winning and score each time you win again."
-play = "Four players use characters, dots, and bamboo. In Hi8’s edition, exchange three tiles and declare a suit to clear. Discard that suit first whenever you hold it. You can call a pung or kong. You cannot claim a discard to expose a sequence."
-score = "A regular win uses four sets and a pair, with seven pairs as a special hand. After the first win the hand is locked. Count each win separately. The regular hand value is capped at four fan. A player who already won still pays for an opponent’s later self-draw."
+play = "Four players use characters, dots, and bamboo. After the deal, give the next player three tiles of one suit. Then declare a suit to clear and discard it first whenever you hold it. Pungs and kongs can use the other two suits. Chow calls are unavailable."
+score = "A regular win uses four sets and a pair, with seven pairs as a special hand. After winning, keep the same wait and continue playing. Discard each new draw unless you win again or declare an allowed kong. You may add to an exposed pung or declare a concealed kong that preserves your wait. You can no longer call a pung or complete a kong from a discard. Score each win separately. The regular hand value is capped at four fan. A player who has already won still pays for an opponent’s later self-draw."
 table = "Ask which Sichuan game is being played. Under Blood Battle a winner sits out. Under Blood Flow everyone keeps playing. Confirm the exchange and scoring cap with the table."
 example_title = "Two wins for one player"
 example = "Alex first wins on Bo’s discard. Several turns later Alex draws another winning tile. If that second win is legal, it scores as a separate win."
@@ -265,8 +265,8 @@ example = "Alex first wins on Bo’s discard. Several turns later Alex draws ano
 [sichuan-blood-flow.es]
 name = "Mahjong de Sichuan · Río de sangre"
 summary = "Después de ganar sigues en juego y puedes volver a puntuar en la misma mano."
-play = "Juegan cuatro personas, solo con caracteres, círculos y bambúes. En la versión de Hi8 se intercambian tres fichas y se elige un palo para descartar primero. Puedes reclamar un descarte para exponer un trío o un cuarteto. Para exponer una escalera, esa reclamación no está permitida."
-score = "La mano habitual tiene cuatro grupos y una pareja. También se puede ganar con siete parejas. Después de la primera victoria ya no puedes cambiar la mano. Cada victoria se puntúa por separado. El valor normal de la mano tiene un tope de cuatro fan. Quien ya ganó debe pagar si más tarde un rival gana al robar."
+play = "Juegan cuatro personas con caracteres, círculos y bambú. Tras el reparto, pasa tres fichas del mismo palo a quien juega después de ti. Luego elige el palo que vas a descartar primero siempre que tengas fichas de ese palo. Puedes formar tríos y cuartetos con los otros dos palos. Las escaleras se forman con fichas propias."
+score = "La mano habitual tiene cuatro grupos y una pareja. También puedes ganar con siete parejas. Tras ganar, sigues jugando con la misma espera. Descarta cada ficha que robes, salvo si vuelves a ganar o declaras un cuarteto permitido. Puedes ampliar un trío expuesto a cuarteto o declarar un cuarteto oculto si no cambia tu espera. Ya no puedes reclamar descartes para tríos ni cuartetos. Cada victoria se puntúa por separado. El valor normal de la mano tiene un tope de cuatro fan. Quien ya ganó debe pagar si más tarde un rival gana al robar."
 table = "Pregunten qué modalidad de Sichuan jugarán. En Batalla hasta el final, quien gana sale de la mano. En Río de sangre, sigue jugando. Acuerden el intercambio de fichas y el tope de puntuación."
 example_title = "Dos victorias en una mano"
 example = "Alex gana primero con un descarte de Bo. Unas vueltas después, Alex roba otra ficha ganadora. Si cumple los requisitos, se anota una segunda victoria por separado."
@@ -284,7 +284,7 @@ play = "四人用 136 张牌，通常持 13 张，摸进一张后再打出一张
 score = "胡牌至少要有一项役。宝牌能加翻，但本身不是役。按翻数、符数、庄闲以及自摸或荣和查点数。"
 table = "先选具体版本。这里用 WRC 2025；其他规则的赤宝牌和比赛结算可能不同。"
 example_title = "自己打过的牌还在等"
-example = "你等 2 筒和 5 筒，先前打过 2 筒。按舍牌振听，两张都不能荣和，但仍可以自摸。"
+example = "你的手牌已有一项役，等 2 筒和 5 筒。你先前打过 2 筒，按舍牌振听，两张都不能荣和，但自己摸到任一张仍能胡。"
 
 [riichi.zh-Hant]
 name = "日本立直麻將（四人）"
@@ -293,7 +293,7 @@ play = "四人用 136 張牌，通常手持 13 張，摸一張再打一張。門
 score = "和牌至少要有一項役。寶牌加翻，但本身不算役。點數依翻、符、莊閒以及自摸或榮和而定。"
 table = "先確定用哪一版。這裡採 WRC 2025；不同賽制的赤寶牌和對局結算可能不一樣。"
 example_title = "等到自己打過的牌"
-example = "你的待牌是 2 筒和 5 筒，先前打過 2 筒，就構成捨牌振聽。兩張都不能榮和，仍然可以自摸。"
+example = "你的手牌已有一項役，等 2 筒和 5 筒。你先前打過 2 筒，構成捨牌振聽。兩張都不能榮和，自己摸到任一張仍然可以和牌。"
 
 [riichi.en]
 name = "Japanese Riichi (Four Players)"
@@ -302,7 +302,7 @@ play = "Four players use 136 tiles and normally keep 13 before drawing. A player
 score = "You need at least one yaku, a qualifying pattern or condition. Dora add han once the hand qualifies. Payments depend on han, fu, who dealt, and whether you won by ron on a discard or tsumo on your draw."
 table = "Choose the rule edition before play. This guide uses WRC 2025. Other editions may differ on red dora and end-of-match scoring."
 example_title = "Your discard is one of your waits"
-example = "Your hand waits on 2 or 5 dots, and you previously discarded 2 dots. Discard furiten blocks ron on both tiles. You can still win by drawing either one yourself."
+example = "Your hand already has a yaku and waits on 2 or 5 dots. You previously discarded 2 dots, so discard furiten blocks ron on both tiles. You can still win by drawing either one yourself."
 
 [riichi.es]
 name = "Mahjong japonés riichi (cuatro jugadores)"
@@ -311,7 +311,7 @@ play = "Juegan cuatro personas con 136 fichas y una mano habitual de 13 antes de
 score = "Necesitas al menos un yaku, es decir, una combinación o condición válida. Las dora suman han, pero no cuentan como yaku. El pago depende de los han y los fu, de quién reparte y de si ganas por descarte (ron) o al robar (tsumo)."
 table = "Elijan una edición antes de jugar. Aquí se usa WRC 2025. Otros reglamentos pueden cambiar las dora rojas y la clasificación final."
 example_title = "Ya descartaste una de las fichas que esperas"
-example = "Si esperas el 2 o el 5 de círculos y ya descartaste el 2, estás en furiten por descarte. No puedes cantar ron con ninguna de las dos fichas, pero sí ganar si robas una."
+example = "Tu mano ya tiene un yaku y esperas el 2 o el 5 de círculos. Como ya descartaste el 2, estás en furiten por descarte. No puedes cantar ron con ninguna de las dos fichas. Si robas una de ellas, puedes ganar."
 
 [sanma]
 edition = "Tenhou · Ranked Three-Player Rules"
@@ -402,14 +402,14 @@ example = "Si tu mano suma siete puntos, las dos flores no te permiten ganar. Si
 edition = "Alan Kwan · Zung Jung v3.3"
 references = [
   { title = "Alan Kwan · Zung Jung v3.3 scoring patterns", url = "https://www.zj-mahjong.info/zj33_patterns_eng.html", lang = "en", kind = "association" },
-  { title = "Zung Jung Mahjong · official rules library", url = "https://www.zj-mahjong.info/", lang = "en", kind = "association" },
+  { title = "Alan Kwan · Zung Jung v3.3 basic rules and payments", url = "https://www.zj-mahjong.info/zj33_rules_eng.html", lang = "en", kind = "association" },
 ]
 
 [zung-jung.zh-Hans]
 name = "中庸麻将（Zung Jung）"
 summary = "把符合条件的牌型分数相加。v3.3 有 44 种牌型。"
 play = "四人打十三张。通常以四组一对胡牌，也承认规则所列的特殊牌型。基本吃、碰、杠照常进行。"
-score = "依 v3.3 的牌型表加分，并遵守不能兼计的规定。对对和是 30 分；门前清和断幺九各 5 分。分数算好后，再按自摸或弃牌胡结算。"
+score = "把不同系列中可兼计的牌型分数相加。同一系列只计一项，役牌按组加分。没有得分牌型的合法胡牌计 1 分。多种牌型合计至多 320 分；若某一项本身就值 320 分或以上，只计最高的单项。自摸和弃牌胡的分摊方式见基本规则。"
 table = "先确认版本和支付方式。把牌型分与最后每家支付的分数分开记录，会比较容易核对。"
 example_title = "两个可以一起算的牌型"
 example = "一副门前清的牌如果全是 2 到 8 的数牌，且没有别的牌型可加，就算门前清 5 分加断幺九 5 分，共 10 分。"
@@ -418,7 +418,7 @@ example = "一副门前清的牌如果全是 2 到 8 的数牌，且没有别的
 name = "中庸麻雀（Zung Jung）"
 summary = "把符合條件的牌型分數加起來。v3.3 收錄 44 種牌型。"
 play = "四人打十三張，一般以四組一對和牌，也承認章程所列的特殊牌型。基本的上牌、碰、槓照常進行。"
-score = "依 v3.3 的牌型表加分，並遵守不能同計的規定。對對和 30 分，門前清與斷么九各 5 分。計好牌型分再依自摸或出銃結算。"
+score = "把不同系列中可以同計的牌型分數加起來。同一系列只計一項，役牌按組加分。沒有得分牌型的合法和牌計 1 分。多個牌型合計最多 320 分；若有一項本身值 320 分或以上，只計最高的單項。自摸和出銃的分攤方式見基本規則。"
 table = "先確認版本和支付方式。牌型分與每家的實際支付分開登記，比較容易對數。"
 example_title = "兩個牌型一起計"
 example = "門前清的一手牌若全部是 2 至 8 的數牌，且沒有其他加分牌型，門前清 5 分加上斷么九 5 分，合共 10 分。"
@@ -427,7 +427,7 @@ example = "門前清的一手牌若全部是 2 至 8 的數牌，且沒有其他
 name = "Zung Jung Mahjong"
 summary = "Add the point values of eligible patterns. Version 3.3 lists 44."
 play = "Four players start with 13 tiles. A regular hand wins with four sets and a pair, and the rules list special shapes as well. Players can call chows, pungs, and kongs."
-score = "Add the pattern values, observing the rules about overlap. For example, All Triplets is 30 points, Concealed Hand is 5, and No Terminals is 5. Settle payments after finding the hand value."
+score = "Add eligible patterns from different series. Count at most one pattern per series, with a separate allowance for each set of value honors. A legal hand with no scoring pattern is worth 1 point. Cap the combined score at 320. If one listed pattern is worth 320 or more, score only the highest single pattern. Use the basic rules to split payments."
 table = "Agree on the version and how to settle the hand. Keep the value of the hand separate from how much each player pays."
 example_title = "Two patterns add together"
 example = "A concealed winning hand made only of number tiles 2 to 8 earns 5 for Concealed Hand and 5 for No Terminals. If no other patterns apply, its hand value is 10."
@@ -436,7 +436,7 @@ example = "A concealed winning hand made only of number tiles 2 to 8 earns 5 for
 name = "Mahjong Zung Jung"
 summary = "Suma el valor de las jugadas compatibles. La versión 3.3 recoge 44."
 play = "Juegan cuatro personas con 13 fichas. La mano habitual tiene cuatro grupos y una pareja, aunque también hay manos especiales. Se pueden reclamar escaleras, tríos y cuartetos."
-score = "Suma las jugadas válidas según la tabla y respeta las que no se pueden combinar. Por ejemplo, una mano de puros tríos vale 30 puntos, una mano cerrada vale 5 y una mano sin terminales ni honores vale 5. Después se calculan los pagos."
+score = "Suma las jugadas válidas de series distintas. Cuenta como máximo una jugada por serie, con una excepción para los tríos de honores de valor. Una mano válida sin jugadas puntuables vale 1 punto. La suma tiene un tope de 320. Si una jugada vale por sí sola 320 puntos o más, cuenta solo la de mayor valor. Consulta las reglas básicas para repartir los pagos."
 table = "Acuerden la edición y el sistema de pagos. Anoten por separado el valor de la mano y lo que tiene que pagar cada persona."
 example_title = "Dos jugadas que sí se suman"
 example = "Una mano cerrada formada solo por números del 2 al 8 recibe 5 puntos por Mano cerrada y 5 por Sin terminales ni honores. Si no hay otra jugada válida, vale 10."
