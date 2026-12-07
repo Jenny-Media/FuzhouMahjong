@@ -23,6 +23,8 @@ struct RegionalRulesGuide: View {
             ("variant.sg", "https://singaporemahjong.com/rules/")
         case .shanghaiKnocking:
             ("variant.sh", "https://hi8.com/g/shanghaimajiang")
+        case .dutchNTS:
+            ("variant.nts", "https://mahjongbond.org/spelregels/")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

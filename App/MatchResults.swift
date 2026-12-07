@@ -77,6 +77,16 @@ struct MatchResults: View {
                                 .accessibilityIdentifier("regional-score-total")
                         }
                     }
+                    if let handValues = regional.handValues {
+                        scoreGroup(LocalizedStringKey(variantText("variant.nts.handValues"))) {
+                            ForEach(Seat.allCases) { seat in
+                                if let value = handValues[seat] {
+                                    scoreRow(displayName(seat, viewer: table.viewer, names: names),
+                                             amount: value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                }
+                            }
+                        }
+                    }
                     if let adjustments = regional.adjustments {
                         scoreGroup("本局积分变化") {
                             ForEach(Array(adjustments.enumerated()), id: \.offset) { _, payment in
@@ -154,6 +164,7 @@ struct MatchResults: View {
         case .taiwanese16: "variant.tai"
         case .zungJung: "variant.zj.handValue"
         case .shanghaiKnocking: "variant.flow.perPayer"
+        case .dutchNTS: "variant.nts.handValue"
         default: "variant.faan"
         }
     }

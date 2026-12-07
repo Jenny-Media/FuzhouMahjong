@@ -16,9 +16,10 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case zungJung = "zungJung.v3.3"
     case singapore = "singapore.v1"
     case shanghaiKnocking = "shanghaiKnocking.v1"
+    case dutchNTS = "dutchNTS.2019"
 
     public static let regionalRulesets: [Self] = [
-        .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore, .shanghaiKnocking,
+        .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore, .shanghaiKnocking, .dutchNTS,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -182,6 +183,7 @@ public struct RegionalSettlement: Codable, Equatable, Sendable {
     public let wins: [RegionalWin]
     let transfers: [Int]
     public var adjustments: [RegionalScoreTransfer]? = nil
+    public var handValues: [Seat: Int]? = nil
 
     public func delta(for seat: Seat) -> Int { transfers[seat.id] }
 }

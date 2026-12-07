@@ -15,6 +15,9 @@ public enum RegionalPattern: String, Codable, Sendable {
     case threeConsecutiveTriplets, fourConsecutiveTriplets, mixedOutside, pureOutside, mixedTerminalsAndHonors
     case pingWu, animals, animalSet, seasonSet, sevenFlowers, replacementWin
     case shanghaiFlowers, shanghaiSingleWait, shanghaiDrawStreak, shanghaiOpeningDouble, shanghaiPurePungs, shanghaiWindPungs
+    case ntsBasePoints, ntsHandDoubles, ntsHiddenTreasure, ntsPlumBlossom, ntsMoonlitSea, ntsJadeHand
+    case ntsWindingSnake, ntsHonorTwins, ntsPureTwins, ntsVeryCleanTwins, ntsCleanTwins
+    case ntsPekingCourt, ntsWindSnake, ntsDragonSnake
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {
