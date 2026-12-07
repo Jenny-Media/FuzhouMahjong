@@ -78,6 +78,17 @@ final class NearbyLoopbackTests: XCTestCase {
             try await until("\(ruleset) second Charleston pass") { guest.table?.americanCharlestonStage == 2 }
             XCTAssertEqual(guest.table?.hand.count, 13)
             XCTAssertNotEqual(guest.table?.hand, deal.hand)
+            XCTAssertNil(host.moveStatus)
+            XCTAssertNil(guest.moveStatus)
+            let secondHostPass = try XCTUnwrap(host.table?.moves.first)
+            let secondGuestPass = try XCTUnwrap(guest.table?.moves.first)
+            XCTAssertTrue(host.submit(secondHostPass))
+            XCTAssertTrue(guest.submit(secondGuestPass))
+            try await until("\(ruleset) guest committed the second pass") { guest.table?.moves.isEmpty == true }
+            for _ in 0..<2 { host.advanceComputer() }
+            try await until("\(ruleset) third Charleston pass") { guest.table?.americanCharlestonStage == 3 }
+            XCTAssertNil(host.moveStatus)
+            XCTAssertNil(guest.moveStatus)
         }
     }
 

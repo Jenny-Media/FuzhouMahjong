@@ -34,6 +34,30 @@ public struct RoomUpdate: Equatable, Codable, Sendable {
     public var ruleset: FuzhouRuleset { matchRuleset ?? table?.ruleset ?? .legacy }
 }
 
+/// Identifies the response window used by the host's move validation and the clients' pending controls.
+package struct TableResponseWindow: Equatable, Sendable {
+    package let round: Int
+    package let step: TableState.Step
+    package let current: Seat
+    package let tile: Tile?
+    private let kongRevealTiles: [Tile]?
+    private let goulashExchangePass: Int?
+    private let hongKongFlowerOffer: Tile?
+    private let americanCharlestonStage: Int?
+
+    package init?(_ table: TableState?) {
+        guard let table, table.isResponseWindow else { return nil }
+        round = table.roundNumber
+        step = table.step
+        current = table.current
+        tile = table.offeredTile
+        kongRevealTiles = table.kongRevealTiles
+        goulashExchangePass = table.goulashExchangePass
+        hongKongFlowerOffer = table.hongKongFlowerOffer
+        americanCharlestonStage = table.americanCharlestonStage
+    }
+}
+
 /// The host owns the wall and validates moves. A guest receives only their projected update.
 public struct NearbyMatch: Sendable {
     private struct Reservation: Sendable {
@@ -147,17 +171,11 @@ public struct NearbyMatch: Sendable {
     }
 
     private mutating func apply(_ move: Move, seat: Seat) -> Bool {
-        let before = match?.table(for: seat)
+        let before = TableResponseWindow(match?.table(for: seat))
         guard match?.apply(move, by: seat) == true else { return false }
-        let after = match?.table(for: seat)
-        let sameResponseWindow = before?.isResponseWindow == true && after?.step == before?.step
-            && after?.offeredTile == before?.offeredTile && after?.kongRevealTiles == before?.kongRevealTiles
-            && after?.goulashExchangePass == before?.goulashExchangePass
-            && after?.hongKongFlowerOffer == before?.hongKongFlowerOffer
-            && after?.americanCharlestonStage == before?.americanCharlestonStage
-            && (before?.step != .drawTenpai || after?.current == before?.current)
+        let after = TableResponseWindow(match?.table(for: seat))
         recordSettlementNames()
-        bump(preserveWindow: sameResponseWindow)
+        bump(preserveWindow: before != nil && before == after)
         return true
     }
 

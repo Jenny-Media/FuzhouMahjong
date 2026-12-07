@@ -15,6 +15,26 @@ public struct DiscoveredRoom: Identifiable, Sendable {
     public var code: String { String(id.uuidString.prefix(4)) }
 }
 
+private extension TableResponseWindow {
+    func matchesSettledDiscard(in table: TableState) -> Bool {
+        guard step == .claim, let tile, table.roundNumber == round,
+              table.step == .turn || table.step == .finished else { return false }
+        return table.latestDiscard == TableDiscard(seat: current, tile: tile)
+    }
+
+    func overridingMove(in table: TableState) -> Move? {
+        guard let tile, matchesSettledDiscard(in: table) else { return nil }
+        if let result = table.result, result.kind == .discard, result.winningTile == tile,
+           let winner = result.winner, winner != table.viewer { return .win }
+        for player in table.players where player.seat != table.viewer {
+            if let meld = player.melds.first(where: { $0.from == current && $0.tiles.contains(tile) }) {
+                return .meld(meld.kind, meld.tiles.filter { $0 != tile }.map(\.id).sorted())
+            }
+        }
+        return nil
+    }
+}
+
 @MainActor
 @Observable
 public final class NearbySession: MatchSession {
@@ -195,44 +215,11 @@ public final class NearbySession: MatchSession {
         var match: NearbyMatch
     }
 
-    private struct ResponseWindow: Equatable {
-        let round: Int
-        let step: TableState.Step
-        let current: Seat
-        let tile: Tile?
-
-        init?(_ table: TableState?) {
-            guard let table, table.isResponseWindow else { return nil }
-            round = table.roundNumber
-            step = table.step
-            current = table.current
-            tile = table.offeredTile
-        }
-
-        func matchesSettledDiscard(in table: TableState) -> Bool {
-            guard step == .claim, let tile, table.roundNumber == round,
-                  table.step == .turn || table.step == .finished else { return false }
-            return table.latestDiscard == TableDiscard(seat: current, tile: tile)
-        }
-
-        func overridingMove(in table: TableState) -> Move? {
-            guard let tile, matchesSettledDiscard(in: table) else { return nil }
-            if let result = table.result, result.kind == .discard, result.winningTile == tile,
-               let winner = result.winner, winner != table.viewer { return .win }
-            for player in table.players where player.seat != table.viewer {
-                if let meld = player.melds.first(where: { $0.from == current && $0.tiles.contains(tile) }) {
-                    return .meld(meld.kind, meld.tiles.filter { $0 != tile }.map(\.id).sorted())
-                }
-            }
-            return nil
-        }
-    }
-
     private struct Submission {
         let id = UUID()
         let move: Move
         let revision: Int
-        let window: ResponseWindow?
+        let window: TableResponseWindow?
         var acknowledged = false
     }
 
@@ -258,7 +245,7 @@ public final class NearbySession: MatchSession {
     private var leaveDeadline: Task<Void, Never>?
     private var submission: Submission?
     private var submissionTimeout: Task<Void, Never>?
-    private var overriddenSubmission: (window: ResponseWindow, feedback: DiscardClaimFeedback)?
+    private var overriddenSubmission: (window: TableResponseWindow, feedback: DiscardClaimFeedback)?
 
     public private(set) var rooms: [DiscoveredRoom] = []
     public private(set) var update: RoomUpdate?
@@ -671,7 +658,7 @@ public final class NearbySession: MatchSession {
 
     public func submit(_ move: Move) -> Bool {
         guard !paused, submission == nil, let update, update.table?.canSubmit(move) == true else { return false }
-        var submitted = Submission(move: move, revision: update.revision, window: ResponseWindow(update.table))
+        var submitted = Submission(move: move, revision: update.revision, window: TableResponseWindow(update.table))
         if host != nil {
             guard host?.match.submit(move, seat: .east, basedOn: update.revision) == true else { return false }
             if submitted.window != nil {
@@ -708,7 +695,7 @@ public final class NearbySession: MatchSession {
         }
         guard var submission else { return }
         let receipt = update.moveReceipt.flatMap { $0.id == submission.id ? $0 : nil }
-        if let window = submission.window, ResponseWindow(update.table) != window {
+        if let window = submission.window, TableResponseWindow(update.table) != window {
             // A higher-priority claim can settle before this guest's move reaches the host.
             if let table = update.table, table.discardClaimFeedback == nil, submission.move != .pass,
                let winner = window.overridingMove(in: table) {
