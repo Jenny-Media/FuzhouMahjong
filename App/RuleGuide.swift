@@ -28,6 +28,7 @@ extension FuzhouRuleset {
         case .xiamen: variantText("variant.xm.title")
         case .guangdongPushDown: variantText("variant.gd.title")
         case .nanchang: variantText("variant.nc.title")
+        case .wuhan: variantText("variant.wh.title")
         }
     }
 
@@ -60,6 +61,7 @@ extension FuzhouRuleset {
         case .xiamen: variantText("variant.xm.summary")
         case .guangdongPushDown: variantText("variant.gd.summary")
         case .nanchang: variantText("variant.nc.summary")
+        case .wuhan: variantText("variant.wh.summary")
         }
     }
 }

@@ -494,6 +494,412 @@
         }
       }
     },
+    "variant.wh.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "武汉麻将·红中赖子杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "武漢麻將・紅中賴子槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wuhan Red Dragon and Laizi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Wuhan · Dragón rojo y laizi"
+          }
+        }
+      }
+    },
+    "variant.wh.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先开口才可胡，红中和赖子有专门的杠法。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先開口才可胡，紅中和賴子有專門的槓法。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open your hand to win, with special kongs for red dragons and laizi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la mano antes de ganar. El dragón rojo y el laizi tienen cuartetos especiales."
+          }
+        }
+      }
+    },
+    "variant.wh.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 136 张牌，不含花牌。每家 13 张，庄家多摸一张。翻一张牌，顺位下一张为赖子，跳过红中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 136 張牌，不含花牌。每家 13 張，莊家多摸一張。翻一張牌，順位下一張為賴子，跳過紅中。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 136 tiles with no flowers. Start with 13 tiles each and one extra for the dealer. Reveal an indicator. The next face is laizi, skipping red dragon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se juega con 136 fichas, sin flores. Cada persona recibe 13 y la banca toma una más. Se revela un indicador. La ficha siguiente es el laizi, saltando el dragón rojo."
+          }
+        }
+      }
+    },
+    "variant.wh.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌前要先吃、碰或明杠。红中和赖子都可单张开杠，补摸一张。手里留红中时不能胡。最后四张每家只摸不打，仍可自摸。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌前要先吃、碰或明槓。紅中和賴子都可單張開槓，補摸一張。手裡留紅中時不能胡。最後四張每家只摸不打，仍可自摸。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call a chow, pung, or open kong before you can win. A red dragon or laizi can be declared on its own as a kong with a replacement draw. A red dragon cannot remain in a winning hand. Each of the last four draws can win by self-draw, with no discard."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de ganar, reclama una escalera, un trío o un cuarteto abierto. Puedes declarar un cuarteto con un solo dragón rojo o laizi y robar una ficha de reposición. La mano ganadora no puede contener dragones rojos. En los cuatro últimos turnos solo se roba. Aún puedes ganar con la ficha robada."
+          }
+        }
+      }
+    },
+    "variant.wh.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小胡要吃过牌，并用二、五或八作将。两张赖子普通摸打不能小胡，杠开时例外。碰碰胡、清一色、风一色、将一色等为大胡。开口、杠和硬胡另算倍数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小胡要吃過牌，並用二、五或八作將。兩張賴子普通摸打不能小胡，槓開時例外。碰碰胡、清一色、風一色、將一色等為大胡。開口、槓和硬胡另算倍數。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A small win needs an exposed chow and a pair of 2s, 5s, or 8s. Two laizi block an ordinary small win, with an exception on a kong replacement. All pungs, a pure suit, all honors, and all 2-5-8 are big wins. An open hand, kongs, and natural wins affect the payment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para una victoria básica necesitas una escalera expuesta y una pareja de doses, cincos u ochos. Con dos laizi no puedes ganar de forma básica en un turno normal, pero sí con la reposición de un cuarteto. Puros tríos, un solo palo, todos honores o solo 2, 5 y 8 son victorias grandes. Abrir la mano, declarar cuartetos y ganar sin sustituciones afecta el pago."
+          }
+        }
+      }
+    },
+    "variant.wh.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你只碰过一组，手里有三个不同花色的顺子和一对五条。这手牌虽然齐了，但没有吃过，所以不能小胡。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你只碰過一組，手裡有三個不同花色的順子和一對五條。這手牌雖然齊了，但沒有吃過，所以不能小胡。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your only call is a pung. Three concealed chows in different suits and a pair of 5 bamboo complete the shape, but the small win needs an exposed chow."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu única reclamación fue un trío. Tres escaleras ocultas de distintos palos y una pareja de cincos de bambú completan la mano. Para una victoria básica también hace falta una escalera expuesta."
+          }
+        }
+      }
+    },
+    "variant.wh.laizi": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赖子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "賴子"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laizi wildcard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodín laizi"
+          }
+        }
+      }
+    },
+    "variant.wh.bonusKong": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开单张杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開單張槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare special kong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declarar cuarteto especial"
+          }
+        }
+      }
+    },
+    "variant.wh.passSeaDraw": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束摸牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束摸牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass last draw"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasar el último robo"
+          }
+        }
+      }
+    },
+    "pattern.wuhanHardWin": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬胡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬胡"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natural win"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Victoria sin sustituciones"
+          }
+        }
+      }
+    },
+    "pattern.wuhanAllJiang": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将一色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將一色"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All 2s, 5s, and 8s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo doses, cincos y ochos"
+          }
+        }
+      }
+    },
+    "variant.wh.kongBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C"
+          }
+        }
+      }
+    },
+    "variant.wh.bonusKongs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单张杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單張槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special kongs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuartetos especiales"
+          }
+        }
+      }
+    },
+    "variant.wh.melds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌组"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌組"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupos"
+          }
+        }
+      }
+    },
     "pattern.afterKong": {
       "extractionState": "manual",
       "localizations": {

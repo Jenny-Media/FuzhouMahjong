@@ -29,9 +29,10 @@ enum WildcardHand {
 
     static func groups(_ tiles: [TileKind], wildcards: Set<TileKind>, sets setCount: Int,
                        needsPair: Bool = true, using sets: Sets = .standard,
-                       showsSubstitutions: Bool = false) -> [RegionalHand.Group]? {
+                       showsSubstitutions: Bool = false, allowedFaces: Set<TileKind>? = nil,
+                       allowedPairFaces: Set<TileKind>? = nil) -> [RegionalHand.Group]? {
         guard setCount >= 0, tiles.count == 3 * setCount + (needsPair ? 2 : 0) else { return nil }
-        if sets == .standard, needsPair, !tiles.contains(where: wildcards.contains) {
+        if sets == .standard, needsPair, allowedFaces == nil, allowedPairFaces == nil, !tiles.contains(where: wildcards.contains) {
             return RegionalHand.shapes(tiles, sets: setCount, exposed: 0).first?.groups
         }
         let templates = switch sets {
@@ -40,29 +41,39 @@ enum WildcardHand {
         case .pungs: pungsByTile
         }
         return search(tiles, wildcards: wildcards, sets: setCount, needsPair: needsPair,
-                      templates: templates, showsSubstitutions: showsSubstitutions)
+                      templates: templates, showsSubstitutions: showsSubstitutions,
+                      allowedFaces: allowedFaces, allowedPairFaces: allowedPairFaces)
     }
 
     private static func search(_ tiles: [TileKind], wildcards: Set<TileKind>, sets setCount: Int,
-                               needsPair: Bool, templates: [[Template]], showsSubstitutions: Bool) -> [RegionalHand.Group]? {
+                               needsPair: Bool, templates: [[Template]], showsSubstitutions: Bool,
+                               allowedFaces: Set<TileKind>?, allowedPairFaces: Set<TileKind>?) -> [RegionalHand.Group]? {
         var counts = Array(repeating: UInt8(0), count: kinds.count)
         var wild: [TileKind] = []
         for tile in tiles {
             if wildcards.contains(tile) {
                 wild.append(tile)
             } else {
-                guard let index = RegionalHand.index(of: tile), counts[index] < 4 else { return nil }
+                guard allowedFaces?.contains(tile) != false,
+                      let index = RegionalHand.index(of: tile), counts[index] < 4 else { return nil }
                 counts[index] += 1
             }
         }
         var solver = Search(counts: counts, wild: wild.sorted(), templates: templates,
-                            showsSubstitutions: showsSubstitutions)
+                            showsSubstitutions: showsSubstitutions, allowedFaces: allowedFaces)
         if !needsPair { return solver.findSets(setCount) }
-        for pair in pairs where counts[pair.indices[0]] > 0 {
+        let candidates = (allowedFaces == nil && allowedPairFaces == nil) ? pairs : pairs.filter { pair in
+            let tile = kinds[pair.indices[0]]
+            return allowedFaces?.contains(tile) != false && allowedPairFaces?.contains(tile) != false
+        }
+        for pair in candidates where counts[pair.indices[0]] > 0 {
             if let groups = solver.match(pair, requiringNaturalAt: 0, thenSets: setCount) { return groups }
         }
         // A pair made entirely of wildcards is available regardless of the represented face.
-        return solver.match(pairs[0], requiringNaturalAt: nil, thenSets: setCount, wildOnly: true)
+        guard let first = wild.first else { return nil }
+        let natural = candidates.first { kinds[$0.indices[0]] == first }
+        guard let pair = (allowedFaces != nil || allowedPairFaces != nil ? natural : nil) ?? candidates.first else { return nil }
+        return solver.match(pair, requiringNaturalAt: nil, thenSets: setCount, wildOnly: true)
     }
 
     private struct Search {
@@ -75,6 +86,7 @@ enum WildcardHand {
         var wild: [TileKind]
         let templates: [[Template]]
         let showsSubstitutions: Bool
+        let allowedFaces: Set<TileKind>?
         var failed: Set<State> = []
 
         mutating func findSets(_ remaining: Int) -> [RegionalHand.Group]? {
@@ -83,13 +95,15 @@ enum WildcardHand {
                 guard wild.count == 3 * remaining else { return nil }
                 return (0..<remaining).map { index in
                     let faces = Array(wild[(3 * index)..<(3 * index + 3)])
-                    let represented = Array(repeating: faces[0], count: 3)
+                    let first = faces[0]
+                    let representedFace = allowedFaces?.contains(first) == false ? allowedFaces?.min() ?? first : first
+                    let represented = Array(repeating: representedFace, count: 3)
                     return group(.triplet, faces: faces, represented: represented)
                 }
             }
             let state = State(counts: counts, wildCount: wild.count)
             guard !failed.contains(state) else { return nil }
-            for template in templates[first] {
+            for template in templates[first] where template.indices.allSatisfy({ allowedFaces?.contains(kinds[$0]) != false }) {
                 let anchor = template.indices.firstIndex(of: first)
                 if let groups = match(template, requiringNaturalAt: anchor, thenSets: remaining - 1) { return groups }
             }

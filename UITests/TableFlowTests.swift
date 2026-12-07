@@ -75,6 +75,9 @@ final class TableFlowTests: XCTestCase {
                 let indicator = element("regional-wildcard-indicator", in: app)
                 XCTAssertTrue(indicator.exists || app.buttons["view-scorecard"].exists)
             }
+            if ruleset == .wuhan {
+                XCTAssertTrue(element("regional-wildcard-indicator", in: app).exists)
+            }
             if ruleset == .nanchang {
                 let indicator = element("regional-wildcard-indicator", in: app)
                 XCTAssertTrue(indicator.exists)
@@ -128,6 +131,43 @@ final class TableFlowTests: XCTestCase {
         for _ in 0..<3 where !horse.isHittable { app.swipeUp() }
         XCTAssertTrue(horse.isHittable)
         capture("guangdong-horse-settlement")
+    }
+
+    func testWuhanOffersASpecialKongFromTheRack() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 170)
+        let player = FuzhouMatch.player
+        func handOnPlayerTurn() throws -> FuzhouMatch {
+            var match = FuzhouMatch(using: &random, ruleset: .wuhan)
+            let draw = try XCTUnwrap(match.table(for: .east).drawn)
+            XCTAssertTrue(match.apply(.discard(draw.id), by: .east))
+            for seat in Seat.allCases where match.table(for: seat).step == .claim
+                && match.legalMoves(for: seat).contains(.pass) {
+                XCTAssertTrue(match.apply(.pass, by: seat))
+            }
+            XCTAssertEqual(match.current, player)
+            return match
+        }
+        func redDragon(in match: FuzhouMatch) -> Tile? {
+            let table = match.table(for: player)
+            return table.hand.first { $0.kind == TileKind(.dragon, 1) && table.moves.contains(.replaceFlower($0.id)) }
+        }
+        var match = try handOnPlayerTurn()
+        for _ in 0..<24 where redDragon(in: match) == nil {
+            match = try handOnPlayerTurn()
+        }
+        let red = try XCTUnwrap(redDragon(in: match))
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let tile = app.buttons["tile-\(red.id)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        let action = app.buttons["discard-action"]
+        XCTAssertEqual(action.label, "Declare special kong")
+        action.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("table-rack", in: app).exists)
+        capture("wuhan-red-dragon-kong")
     }
 
     private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {

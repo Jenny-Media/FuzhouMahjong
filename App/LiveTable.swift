@@ -452,7 +452,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                         Text(opening?.title ?? localizedString("手牌 \(table.concealedCount(for: player)) 张")).font(.caption)
                     }
                     if table.result == nil, player.flowerCount > 0 || player.meldCount > 0 {
-                        Text("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组").font(.caption)
+                        if table.ruleset == .wuhan {
+                            let melds = player.meldCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
+                            Text("\(bonusCountLabel(player)) · \(variantText("variant.wh.melds")) \(melds)").font(.caption)
+                        } else {
+                            Text("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组").font(.caption)
+                        }
                     }
                     ForEach(hiddenKongs, id: \.self) { _ in
                         MeldTiles(meld: nil, width: 15)
@@ -700,7 +705,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         let flowerCount = bonusCountLabel(player)
         let shown = layout.tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
         return HStack(spacing: layout.spacing) {
-            Text("花").frame(width: layout.labelWidth)
+            Text(table.ruleset == .wuhan ? variantText("variant.wh.kongBadge") : localizedString("花"))
+                .frame(width: layout.labelWidth)
             ForEach(layout.tiles) { flower in
                 TileFace(kind: flower.kind)
                     .frame(width: layout.tileWidth, height: layout.tileWidth / TileFace.artworkAspectRatio)
@@ -726,9 +732,14 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     }
 
     private func bonusCountLabel(_ player: TableState.Player) -> String {
-        if table.ruleset != .singapore { return localizedString("花牌 \(player.flowerCount) 张") }
+        let key = switch table.ruleset {
+        case .singapore: "variant.sg.bonusTiles"
+        case .wuhan: "variant.wh.bonusKongs"
+        default: nil as String?
+        }
+        guard let key else { return localizedString("花牌 \(player.flowerCount) 张") }
         let count = player.flowerCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
-        return "\(variantText("variant.sg.bonusTiles")) · \(count)"
+        return "\(variantText(key)) · \(count)"
     }
 
     private func smallRack(count: Int, width: CGFloat) -> some View {

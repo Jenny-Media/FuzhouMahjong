@@ -72,7 +72,7 @@ struct MatchResults: View {
                             }
                             ForEach(Array(win.lines.enumerated()), id: \.offset) { index, line in
                                 let value = line.value.formatted(.number.locale(GameLanguagePreference.shared.locale))
-                                let multiplier = table.ruleset == .nanchang
+                                let multiplier = line.pattern == .wuhanHardWin || table.ruleset == .nanchang
                                     || (table.ruleset == .xiamen && index == win.lines.count - 1)
                                 scoreRow(variantText("pattern.\(line.pattern.rawValue)"),
                                          amount: multiplier ? "×\(value)" : value)
@@ -246,6 +246,7 @@ struct MatchResults: View {
         case .australianWA: "variant.wa.awards"
         case .xiamen, .guangdongPushDown: "variant.flow.perPayer"
         case .nanchang: "variant.nc.received"
+        case .wuhan: "variant.baseValue"
         default: "variant.faan"
         }
     }

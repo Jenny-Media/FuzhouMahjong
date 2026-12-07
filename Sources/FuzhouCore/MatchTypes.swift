@@ -29,11 +29,12 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case xiamen = "xiamen.kaiyun"
     case guangdongPushDown = "guangdong.jj2011"
     case nanchang = "nanchang.tongcheng"
+    case wuhan = "wuhan.bianfeng2017"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang,
+        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -480,6 +481,7 @@ public struct TableState: Equatable, Codable, Sendable {
     public var australianUsedHands: Set<Int>? = nil
     public var xiamenWhiteFace: TileKind? = nil
     public var nanchangLowerJing: [TileKind]? = nil
+    public var wuhanSeaDraw: Bool? = nil
 
     public var seats: [Seat] { ruleset.seats }
 

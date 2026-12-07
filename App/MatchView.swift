@@ -1219,6 +1219,7 @@ struct MatchView<Session: MatchSession>: View {
         case .malaysianKL: variantText("variant.kl.fei")
         case .xiamen: variantText("variant.xm.gold")
         case .nanchang: variantText("variant.nc.upper")
+        case .wuhan: variantText("variant.wh.laizi")
         default: variantText("variant.wildcard")
         }
     }
@@ -1701,14 +1702,18 @@ struct MatchView<Session: MatchSession>: View {
                 .accessibilityIdentifier(readyActionID(table.ruleset))
             }
             if canPass {
-                let label = table.ruleset == .singapore && table.step == .turn
-                    ? variantText("variant.sg.finish") : localizedString("过")
-                moveButton(.pass, label: label, table: table)
+                moveButton(.pass, label: title(.pass, table: table), table: table)
             } else {
                 Button {
                     if let selected { send(replacesFlower ? .replaceFlower(selected) : .discard(selected)) }
                 } label: {
-                    let label = replacesFlower ? localizedString("补花") : localizedString("出牌")
+                    let label = if !replacesFlower {
+                        localizedString("出牌")
+                    } else if table.ruleset == .wuhan {
+                        variantText("variant.wh.bonusKong")
+                    } else {
+                        localizedString("补花")
+                    }
                     tableControlLabel(label,
                                       prominent: selected != nil && !canWin && !session.paused, primary: true)
                 }
@@ -2206,7 +2211,10 @@ struct MatchView<Session: MatchSession>: View {
             default: table.canDeclareThreeGold ? WinPattern.threeGold.localizedTitle
                 : localizedString(.init("table.action.selfDraw", defaultValue: "自摸"))
             }
-        case .pass: return localizedString("过")
+        case .pass:
+            if table.step == .turn, table.ruleset == .singapore { return variantText("variant.sg.finish") }
+            if table.step == .turn, table.wuhanSeaDraw == true { return variantText("variant.wh.passSeaDraw") }
+            return localizedString("过")
         case .claimKongReveal(let id, .win):
             let face = table.kongRevealTiles?.first { $0.id == id }?.kind.spokenName ?? ""
             return "\(localizedString("胡")) · \(face)"
