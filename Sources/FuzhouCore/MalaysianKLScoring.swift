@@ -118,7 +118,7 @@ enum MalaysianKLScoring {
             }
             if dots.isEmpty { lines.append(.init(.allHonors, 10)) }
             // With one extra dot, containing all of 1112345678999 is sufficient.
-            if melds.isEmpty && RegionalHand.isNineGates(interpreted, winningTile: .init(.circles, 1), selfDraw: true) {
+            if melds.isEmpty && RegionalHand.isNineGates(interpreted, winningTile: .init(.circles, 1), requiresNineSidedWait: false) {
                 lines.append(.init(.nineGates, 10))
             }
             let raw = lines.reduce(0) { $0 + $1.value }

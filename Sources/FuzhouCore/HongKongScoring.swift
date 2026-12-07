@@ -138,7 +138,7 @@ enum HongKongScoring {
             (.earthlyWin, context.opening == .firstDiscard && !context.selfDraw),
             (.consecutiveKongs, context.selfDraw && context.kongChain >= 2),
             (.nineGates, melds.isEmpty && RegionalHand.isNineGates(
-                concealed, winningTile: context.winningTile, selfDraw: context.selfDraw
+                concealed, winningTile: context.winningTile, requiresNineSidedWait: !context.selfDraw
             )),
         ]
         if let limit = limits.first(where: { $0.1 }) { return [.init(limit.0, 10)] }

@@ -44,14 +44,14 @@ struct RegionalHand {
         return results
     }
 
-    /// Nine Gates requires the designated thirteen tiles before a discard win.
-    static func isNineGates(_ tiles: [TileKind], winningTile: TileKind, selfDraw: Bool) -> Bool {
+    /// Some rulesets require the thirteen-tile Nine Gates wait before the winning tile arrives.
+    static func isNineGates(_ tiles: [TileKind], winningTile: TileKind, requiresNineSidedWait: Bool) -> Bool {
         guard tiles.count == 14, winningTile.suit.isNumbered,
               tiles.allSatisfy({ $0.suit == winningTile.suit }) else { return false }
         var ranks = Array(repeating: 0, count: 9)
         for tile in tiles { ranks[tile.rank - 1] += 1 }
         let base = [3, 1, 1, 1, 1, 1, 1, 1, 3]
-        if selfDraw { return zip(ranks, base).allSatisfy { $0.0 >= $0.1 } }
+        if !requiresNineSidedWait { return zip(ranks, base).allSatisfy { $0.0 >= $0.1 } }
         ranks[winningTile.rank - 1] -= 1
         return ranks == base
     }

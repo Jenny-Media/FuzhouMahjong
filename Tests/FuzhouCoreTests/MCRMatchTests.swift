@@ -58,6 +58,53 @@ final class MCRMatchTests: XCTestCase {
         XCTAssertEqual(score.lines.reduce(0) { $0 + $1.value }, score.total)
     }
 
+    func testNineGatesRequiresTheNineSidedWaitBeforeDrawingOrClaiming() throws {
+        let suit = Suit.characters
+        let waiting = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9].map { TileKind(suit, $0) }
+        let eight = TileKind(suit, 8)
+        let three = TileKind(suit, 3)
+        let flushTiles = waiting.filter { $0 != three } + [eight, three]
+        for source in [nil, Seat.east] {
+            let context = RegionalWinContext(winningTile: eight, source: source, seatWind: .south, prevailingWind: .east)
+            let nineGates = try XCTUnwrap(MCRScoring.best(concealed: waiting + [eight],
+                melds: [], flowers: 0, context: context, lastCopy: false))
+            XCTAssertTrue(nineGates.fans.contains(.nineGates))
+            XCTAssertFalse(nineGates.fans.contains(.fullFlush))
+            XCTAssertEqual(nineGates.fans.contains(.fullyConcealed), source == nil)
+
+            let flushContext = RegionalWinContext(winningTile: three, source: source, seatWind: .south, prevailingWind: .east)
+            let flush = try XCTUnwrap(MCRScoring.best(concealed: flushTiles,
+                melds: [], flowers: 0, context: flushContext, lastCopy: false))
+            XCTAssertFalse(flush.fans.contains(.nineGates))
+            XCTAssertTrue(flush.fans.contains(.fullFlush))
+        }
+    }
+
+    func testTwoConcealedKongsDoNotCountTheSameTwoSetsTwice() throws {
+        let kongs = [TileKind(.characters, 1), TileKind(.bamboo, 9)].map { face in
+            Meld(kind: .concealedKong, tiles: physical(Array(repeating: face, count: 4)), from: nil)
+        }
+        let south = TileKind(.wind, 2)
+        let red = TileKind(.dragon, 1)
+        let chow = [7, 8, 9].map { TileKind(.circles, $0) }
+        let context = RegionalWinContext(winningTile: red, source: nil, seatWind: .west, prevailingWind: .east)
+
+        let openPung = Meld(kind: .pung, tiles: physical([south, south, south]), from: .south)
+        let twoConcealed = try XCTUnwrap(MCRScoring.best(concealed: chow + [red, red],
+            melds: kongs + [openPung], flowers: 0, context: context, lastCopy: false))
+        XCTAssertEqual(Set(twoConcealed.fans),
+                       [.twoConcealedKongs, .allTypes, .outsideHand, .terminalPung, .singleWait, .selfDraw])
+        XCTAssertEqual(twoConcealed.total, 23)
+        XCTAssertEqual(MCRScoring.transfers(fan: twoConcealed.total, winner: .west, source: nil), [-31, -31, 93, -31])
+
+        let openChow = Meld(kind: .chow, tiles: physical(chow), from: .south)
+        let threeConcealed = try XCTUnwrap(MCRScoring.best(concealed: [south, south, south, red, red],
+            melds: kongs + [openChow], flowers: 0, context: context, lastCopy: false))
+        XCTAssertTrue(threeConcealed.fans.contains(.twoConcealedKongs))
+        XCTAssertTrue(threeConcealed.fans.contains(.threeConcealedPungs))
+        XCTAssertEqual(threeConcealed.total, 39)
+    }
+
     func testSeatRotationAndTablePointsSurviveAReopenedMatch() throws {
         var random = MCRTestRandom(state: 7)
         var match = FuzhouMatch(using: &random, ruleset: .mcr)

@@ -169,7 +169,7 @@ enum DutchNTSScoring {
         if counts.keys.count == 13, counts.keys.allSatisfy(\.isTerminalOrHonor) {
             return Limit(pattern: .thirteenOrphans, points: handLimit)
         }
-        if let tile = concealed.first, RegionalHand.isNineGates(concealed, winningTile: tile, selfDraw: true) {
+        if let tile = concealed.first, RegionalHand.isNineGates(concealed, winningTile: tile, requiresNineSidedWait: false) {
             return Limit(pattern: .nineGates, points: handLimit)
         }
         if counts.values.allSatisfy({ $0.isMultiple(of: 2) }) {

@@ -52,7 +52,7 @@ enum ZungJungScoring {
         if shape.form == .regular, melds.allSatisfy({ $0.kind == .concealedKong }) { lines.append(.init(.concealed, 5)) }
         if tiles.allSatisfy({ !$0.isTerminalOrHonor }) { lines.append(.init(.noTerminals, 5)) }
         if numberedSuits.count == 1 { lines.append(honors ? .init(.halfFlush, 40) : .init(.fullFlush, 80)) }
-        if melds.isEmpty, RegionalHand.isNineGates(tiles, winningTile: context.winningTile, selfDraw: false) {
+        if melds.isEmpty, RegionalHand.isNineGates(tiles, winningTile: context.winningTile, requiresNineSidedWait: true) {
             lines.append(.init(.nineGates, 480))
         }
         lines += honorPatterns(triplets: triplets, pair: pair, onlyHonors: numberedSuits.isEmpty, seatWind: context.seatWind)

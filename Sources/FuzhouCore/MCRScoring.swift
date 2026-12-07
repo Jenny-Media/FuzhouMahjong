@@ -236,7 +236,9 @@ enum MCRScoring {
             default: false
             }
         })
-        add(.nineGates, when: closed && melds.isEmpty && RegionalHand.isNineGates(tiles, winningTile: context.winningTile, selfDraw: true))
+        add(.nineGates, when: melds.isEmpty && RegionalHand.isNineGates(
+            tiles, winningTile: context.winningTile, requiresNineSidedWait: true
+        ))
         add(.allTerminals, when: hasValidPair && allTiles.allSatisfy(\.isTerminal))
         add(.allHonors, when: hasValidPair && allTiles.allSatisfy { $0.suit.isHonor })
         add(.terminalsAndHonors, when: hasValidPair && honors && numberedSuits.count > 0 && allTiles.allSatisfy(\.isTerminalOrHonor))
@@ -457,6 +459,7 @@ enum MCRScoring {
         .lastDraw: [.selfDraw],
         .kongReplacement: [.selfDraw],
         .robbingKong: [.lastCopy],
+        .twoConcealedKongs: [.twoConcealedPungs],
         .meldedHand: [.singleWait],
         .twoDragonPungs: [.dragonPung],
         .fullyConcealed: [.selfDraw],

@@ -141,7 +141,7 @@ enum RiichiScoring {
         if dragons == 3 { limits.append(.bigDragons) }
         if winds == 4 { limits.append(.bigWinds) }
         else if winds == 3, pair?.suit == .wind { limits.append(.smallWinds) }
-        if melds.isEmpty, RegionalHand.isNineGates(concealed, winningTile: conditions.winningTile, selfDraw: true) {
+        if melds.isEmpty, RegionalHand.isNineGates(concealed, winningTile: conditions.winningTile, requiresNineSidedWait: false) {
             limits.append(.nineGates)
         }
         if !limits.isEmpty { return score(shape, winningGroup: winningGroup, yakuman: limits) }
