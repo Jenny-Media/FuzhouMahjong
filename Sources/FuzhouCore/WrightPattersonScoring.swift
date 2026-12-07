@@ -72,11 +72,32 @@ enum WrightPattersonScoring {
         }
     }
 
-    static func sets(in match: ListedMahjongMatcher.Match, melds: [Meld], winningTile: Tile, selfDraw: Bool) -> [Set] {
-        let concealed = match.groups.compactMap { group -> Set? in
-            guard let first = group.first, group.count >= 2, group.allSatisfy({ $0.kind == first.kind }) else { return nil }
-            return .init(face: first.kind, count: group.count, concealed: selfDraw || !group.contains(winningTile))
+    static func winningValue(_ match: ListedMahjongMatcher.Match, melds: [Meld], flowers: [Tile],
+                             points: WrightPattersonPointTable, tile: Tile, context: RegionalWinContext)
+        -> (base: Int, doubles: Int, total: Int, winningGroup: Int?) {
+        let exposed = sets(concealed: [], melds: melds)
+        func score(finishing index: Int?) -> (base: Int, doubles: Int, total: Int, winningGroup: Int?) {
+            let rackSets = match.groups.enumerated().compactMap { groupIndex, group -> Set? in
+                guard let first = group.first, group.count >= 2,
+                      group.allSatisfy({ $0.kind == first.kind }) else { return nil }
+                return .init(face: first.kind, count: group.count, concealed: context.selfDraw || groupIndex != index)
+            }
+            let value = points.handValue(sets: rackSets + exposed, flowers: flowers, wind: context.seatWind,
+                                         prevailing: context.prevailingWind, win: true, selfDraw: context.selfDraw,
+                                         namedLimit: match.hand.declaredLimit)
+            return (value.base, value.doubles, value.total, index)
         }
-        return concealed + sets(concealed: [], melds: melds)
+
+        let original = match.groups.firstIndex { $0.contains(tile) }
+        var best = score(finishing: original)
+        if !context.selfDraw {
+            // The winning discard can replace any identical tile in this arrangement.
+            for index in match.groups.indices where index != original
+                && match.groups[index].contains(where: { $0.kind == tile.kind }) {
+                let candidate = score(finishing: index)
+                if candidate.total > best.total { best = candidate }
+            }
+        }
+        return best
     }
 }

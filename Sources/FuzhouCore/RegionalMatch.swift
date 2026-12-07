@@ -3176,12 +3176,9 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if isWrightPatterson, let handList, let points = handList.wrightPattersonPoints {
             if let kong, ordinaryMeld(in: kong)?.kind != .addedKong { return nil }
             let tiles = hands[seat.id] + [tile]
-            func score(_ match: ListedMahjongMatcher.Match) -> (base: Int, doubles: Int, total: Int) {
-                let sets = WrightPattersonScoring.sets(in: match, melds: melds[seat.id],
-                                                      winningTile: tile, selfDraw: context.selfDraw)
-                return points.handValue(sets: sets, flowers: flowers[seat.id], wind: context.seatWind,
-                                        prevailing: context.prevailingWind, win: true, selfDraw: context.selfDraw,
-                                        namedLimit: match.hand.declaredLimit)
+            func score(_ match: ListedMahjongMatcher.Match) -> (base: Int, doubles: Int, total: Int, winningGroup: Int?) {
+                WrightPattersonScoring.winningValue(match, melds: melds[seat.id], flowers: flowers[seat.id],
+                                                    points: points, tile: tile, context: context)
             }
             guard let match = ListedMahjongMatcher.best(tiles, open: wrightPattersonOpenGroups(for: seat),
                                                        list: handList, joker: nil, selfDraw: context.selfDraw,
@@ -3201,7 +3198,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 ? [RegionalScoreLine(.wrightNamedLimit, value.total)]
                 : [.init(.wrightBase, value.base), .init(.wrightDoubles, value.doubles)]
             return .init(shape: .init(form: .regular, groups: groups), lines: lines, total: value.total,
-                         context: context, winningGroup: match.groups.firstIndex(where: { $0.contains(tile) }),
+                         context: context, winningGroup: value.winningGroup,
                          importedHandID: match.hand.handID)
         }
         if let hongKongModern {

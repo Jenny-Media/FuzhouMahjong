@@ -113,6 +113,55 @@ final class WrightPattersonMatchTests: XCTestCase {
         XCTAssertEqual(win.total, 84)
     }
 
+    func testDiscardWinScoresAndRevealsTheBestGroupForTheWinningTileAfterRestore() throws {
+        let twoDot = TileKind(.circles, 2)
+        let chow = (2...4).map { TileKind(.circles, $0) }
+        let red = TileKind(.dragon, 1)
+        let nineBamboo = TileKind(.bamboo, 9)
+        let eye = TileKind(.characters, 8)
+        let arrangement = [chow, [twoDot, twoDot, twoDot], [red, red, red],
+                           [nineBamboo, nineBamboo, nineBamboo], [eye, eye]]
+        let hand = ListedMahjongHand(handID: "Original discard assignment", points: 0,
+            groups: arrangement.map { .init(faces: $0.map(ListedMahjongHand.Face.tile), canExpose: false, allowsJokers: false) },
+            requiresConcealed: false)
+        let list = ListedMahjongHandList(edition: .wrightPatterson, printing: "Original assignment fixture",
+                                        hands: [hand], wrightPattersonPoints: try source().wrightPattersonPoints)
+        let imported = try ListedMahjongHandList.read(JSONEncoder().encode(list))
+        let targets = Set(arrangement.flatMap { $0 })
+
+        for (winningFace, total) in [(twoDot, 80), (nineBamboo, 72)] {
+            var waiting = arrangement.flatMap { $0 }.filter { $0 != red }
+            waiting.remove(at: try XCTUnwrap(waiting.lastIndex(of: winningFace)))
+            let deck = try openingDeck([.south: waiting, .west: [red, red, red]], extra: winningFace)
+            var match = FuzhouMatch(deck: deck, ruleset: .wrightPatterson, handList: imported)
+            for stage in 1...3 {
+                for seat in Seat.allCases {
+                    let table = match.table(for: seat)
+                    let sent = table.hand.filter { stage == 3 && seat == .west ? $0.kind == red : !targets.contains($0.kind) }
+                    XCTAssertEqual(sent.prefix(3).count, 3)
+                    XCTAssertTrue(match.apply(.exchangeTiles(sent.prefix(3).map(\.id).sorted()), by: seat))
+                }
+            }
+            let discard = try XCTUnwrap(match.table(for: .east).drawn)
+            XCTAssertEqual(discard.kind, winningFace)
+            XCTAssertTrue(match.apply(.discard(discard.id), by: .east))
+            let previous = match.table(for: .south)
+            match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+            XCTAssertEqual(match.table(for: .south), previous)
+            XCTAssertTrue(match.apply(.win, by: .south))
+
+            let win = try XCTUnwrap(match.result?.regional?.wins.first)
+            XCTAssertEqual(win.source, .east)
+            XCTAssertEqual(win.total, total)
+            let completed = try XCTUnwrap(win.groups.first { $0.tiles.contains(win.winningTile) })
+            if winningFace == twoDot {
+                XCTAssertEqual(completed.kind, .sequence)
+            } else {
+                XCTAssertEqual(completed.kind, .triplet)
+            }
+        }
+    }
+
     func testNearbyRequiresSourceAndRetainsThePrinting() throws {
         let list = try source()
         let guest = UUID()
