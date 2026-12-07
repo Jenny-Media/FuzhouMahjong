@@ -41,6 +41,10 @@ public enum RegionalPattern: String, Codable, Sendable {
     case mcrOpenKong, mcrOneVoidedSuit, mcrNoHonors, mcrFlowers
     case vietNoFlowersNoLeaves, vietThrowingBonuses, vietJokerFree, vietNaturalMosquito, vietMosquito
     case vietBankedJoker, vietJokerSet, vietLiabilityBonus, vietSingleWait
+    case britishBaseScore, britishDoubles, britishFlowerValue, britishPurity, britishBuriedTreasure
+    case britishImperialJade, britishHeadsAndTails, britishThreeScholars, britishWindsAndDragons
+    case britishFourBlessings, britishFourfoldPlenty, britishAllPairHonors, britishKnitting
+    case britishTripleKnitting, britishWrigglingSnake, britishTwofoldFortune
     case ningboHard, ningboCaishenWait, ningboTwoPairsWait, ningboThreeCaishen
     case wuhanAllJiang, wuhanHardWin
     case nanchangThirteenBroken, nanchangSevenStars, nanchangJingWait, nanchangGerman, nanchangDoubleGerman

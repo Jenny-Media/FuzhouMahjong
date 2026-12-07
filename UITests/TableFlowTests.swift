@@ -234,6 +234,47 @@ final class TableFlowTests: XCTestCase {
         capture("vietnamese-khung-banked")
     }
 
+    func testBritishGoulashExchangesThreeTiles() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 127)
+        let viewer = FuzhouMatch.player
+        var match = FuzhouMatch(using: &random, ruleset: .britishClassical)
+        for _ in 0..<300 where match.result == nil {
+            if let pass = Seat.allCases.first(where: { match.legalMoves(for: $0).contains(.pass) }) {
+                XCTAssertTrue(match.apply(.pass, by: pass))
+            } else {
+                let player = match.table(for: viewer).current
+                let draw = try XCTUnwrap(match.table(for: player).drawn)
+                XCTAssertTrue(match.apply(.discard(draw.id), by: player))
+            }
+        }
+        XCTAssertNotNil(match.result)
+        XCTAssertNil(match.result?.winner)
+        match.nextRound()
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let wild = element("regional-wildcard-indicator", in: app)
+        XCTAssertTrue(wild.waitForExistence(timeout: 5))
+        let confirm = app.buttons["confirm-tile-exchange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertFalse(confirm.isEnabled)
+        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tile-"))
+        var ids = Set<String>()
+        for count in 1...3 {
+            let tile = try XCTUnwrap(choices.allElementsBoundByIndex.first {
+                $0.isEnabled && $0.isHittable && !ids.contains($0.identifier)
+            })
+            ids.insert(tile.identifier)
+            tile.tap()
+            XCTAssertEqual(app.staticTexts["exchange-selection-count"].label, "\(count)/3")
+        }
+        XCTAssertTrue(confirm.isEnabled)
+        capture("british-goulash-pass-first")
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["0/3"].waitForExistence(timeout: 8)
+            || confirm.waitForNonExistence(timeout: 3))
+    }
+
     private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {
         let confirm = app.buttons["confirm-tile-exchange"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))

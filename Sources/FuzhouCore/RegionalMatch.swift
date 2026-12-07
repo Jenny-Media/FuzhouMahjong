@@ -80,6 +80,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private var mcrFirstDealer: Seat?
     private var ningbo: NingboRound?
     private var vietnamese: VietnameseRound?
+    private var british: BritishRound?
     private var wins: [RegionalWin] = []
     private var changes = Array(repeating: 0, count: 4)
     private var adjustments: [RegionalScoreTransfer] = []
@@ -119,7 +120,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private var dealerRepeats: Bool {
         guard let result else { return false }
         if isShanghai || isNanchang { return result.winner == nil }
-        if isWuhan || isNingbo || isVietnamese { return result.winner == nil || result.winner == dealer }
+        if isWuhan || isNingbo || isVietnamese || isBritish { return result.winner == nil || result.winner == dealer }
         if isHangzhou || isMalaysian || isXiamen { return result.winner == nil || result.winner == dealer }
         if isChangsha {
             return result.winner == nil || (wins.count > 1 ? wins.first?.source : result.winner) == dealer
@@ -164,6 +165,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private var isMCR: Bool { ruleset == .mcr }
     private var isNingbo: Bool { ruleset == .ningbo }
     private var isVietnamese: Bool { ruleset == .vietnameseClassical }
+    private var isBritish: Bool { ruleset == .britishClassical }
     private var mcrSeating: [Seat]? {
         mcrFirstDealer.map { MCRScoring.seating(round: dealerTurns / 4, firstDealer: $0) }
     }
@@ -185,7 +187,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         return ruleset.seats.indices.map { ruleset.advanced(from: dealer, by: $0) }.first { decisions[$0] == nil }
     }
     private var choosingOpeningBonuses: Bool { changsha.map { $0.openingResponses.count < Seat.allCases.count } == true }
-    private var usesSeparateDeadWall: Bool { isDutchNTS || isTianjin || isVietnamese }
+    private var usesSeparateDeadWall: Bool { isDutchNTS || isTianjin || isVietnamese || isBritish }
     private var wildcardKinds: [TileKind]? {
         if isHangzhou { return [HangzhouScoring.wildcard] }
         if let manilaIndicator { return [manilaIndicator.kind] }
@@ -194,6 +196,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if let nanchang { return nanchang.upperKinds }
         if let wuhan { return [wuhan.laizi] }
         if let ningbo { return ningbo.wildcards.sorted() }
+        if british?.goulash == true { return [BritishScoring.wild] }
         return tianjin.map { TianjinScoring.wildcardKinds(indicator: $0.indicator.kind) }
     }
     private var hasMultipleDiscardWins: Bool { isSichuan || isShanghai || isChangsha || isSanma }
@@ -204,7 +207,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         case .nanchang: 32
         case .wuhan: 10
         case .singapore: 15
-        case .dutchNTS, .tianjin, .vietnameseClassical: deadWallTilesRemaining ?? 0
+        case .dutchNTS, .tianjin, .vietnameseClassical, .britishClassical: deadWallTilesRemaining ?? 0
         default: 0
         }
         return max(0, wall.count - reserve)
@@ -252,12 +255,13 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         xiamen = nil
         malaysian = isMalaysian ? MalaysianKLRound() : nil
         vietnamese = isVietnamese ? VietnameseRound() : nil
+        british = isBritish ? BritishRound(goulash: result.map { $0.winner == nil } ?? false) : nil
         wall = deck.filter {
             if isSichuan || isChangsha { return $0.kind.suit.isNumbered }
             if isHarbin { return $0.kind.suit.isNumbered || $0.kind == HarbinScoring.redDragon }
             if isSanma { return SanmaScoring.usesTile($0) }
             if isMalaysian { return MalaysianKLScoring.isTile($0) }
-            return isTaiwanese || isSingapore || isShanghai || isManila || isAustralian || isXiamen || isMCR || isNingbo || isVietnamese || !$0.kind.suit.isBonus
+            return isTaiwanese || isSingapore || isShanghai || isManila || isAustralian || isXiamen || isMCR || isNingbo || isVietnamese || isBritish || !$0.kind.suit.isBonus
         }
         nanchang = nil
         if isNanchang, wall.count >= 34 {
@@ -278,7 +282,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         guangdongHorse = isGuangdong && !wall.isEmpty ? wall.removeFirst() : nil
         harbin = isHarbin ? HarbinHand(luckyTile: wall.isEmpty ? nil : wall.removeFirst()) : nil
         changsha = nil
-        deadWallTilesRemaining = if isDutchNTS { 14 } else if isVietnamese { 26 } else { nil }
+        deadWallTilesRemaining = if isDutchNTS || isBritish { 14 } else if isVietnamese { 26 } else { nil }
         hangzhouFloats = isHangzhou ? [:] : nil
         tianjin = nil
         if isTianjin, wall.indices.contains(tianjinReserveCount) {
@@ -305,7 +309,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         declinedPungs = Array(repeating: [], count: 4)
         hongKongPassedCalls = nil
         missingSuits = [:]
-        exchangeSelections = isBloodFlow ? [:] : nil
+        exchangeSelections = isBloodFlow || british?.goulash == true ? [:] : nil
         singaporePayAll = isSingapore ? [:] : nil
         wins = []
         changes = Array(repeating: 0, count: 4)
@@ -357,7 +361,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                                  flowersReplaced: flowers[dealer.id].count, isOpeningDeal: true)
             draws[dealer.id] = 1
         } else if !isManila && !isMalaysian {
-            if isSingapore || isShanghai || isAustralian || isMCR || isNingbo, !replaceDealtFlowers() {
+            if isSingapore || isShanghai || isAustralian || isMCR || isNingbo || isBritish, !replaceDealtFlowers() {
                 if result == nil { finishHand() }
                 return
             }
@@ -455,7 +459,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             roundNumber: handNumber, wind: prevailingWind, handNumber: dealerTurns % ruleset.seats.count + 1,
             matchFinished: matchFinished, current: riichiTenpaiSeat ?? current, step: step, offeredTile: offer?.tile,
             moves: legalMoves(for: viewer), players: ruleset.seats.map { seat in
-                let kongPositions = (isSichuan || isTaiwanese || isShanghai || isDutchNTS || isHangzhou || isChangsha || isManila || isAustralian || isMalaysian || isXiamen || isGuangdong || isNanchang || isWuhan || isMCR || isNingbo || isVietnamese)
+                let kongPositions = (isSichuan || isTaiwanese || isShanghai || isDutchNTS || isHangzhou || isChangsha || isManila || isAustralian || isMalaysian || isXiamen || isGuangdong || isNanchang || isWuhan || isMCR || isNingbo || isVietnamese || isBritish)
                     && seat != viewer && result == nil
                     ? melds[seat.id].indices.filter { melds[seat.id][$0].kind == .concealedKong } : []
                 let publicMelds = melds[seat.id].enumerated().filter { !kongPositions.contains($0.offset) }.map(\.element)
@@ -467,7 +471,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                              alreadyWon: activeSeats.contains(seat) ? nil : true,
                              declaredReady: readyDeclarations[seat] != nil || knocking?.ready.contains(seat) == true
                                 || harbin?.readyDiscards[seat] != nil || changsha?.readyKongs.contains(seat) == true
-                                || riichi?.declarations[seat] != nil || australian?.fishing.contains(seat) == true ? true : nil,
+                                || riichi?.declarations[seat] != nil || australian?.fishing.contains(seat) == true
+                                || british?.fishing[seat] != nil ? true : nil,
                              xiamenYoujin: xiamen?.youjin[seat],
                              bloodFlowWinningTiles: isBloodFlow ? wins.filter { $0.winner == seat }.map(\.winningTile) : nil,
                              winBlocked: seat == viewer && (knocking?.missedWin.contains(seat) == true
@@ -491,7 +496,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             xiamenWhiteFace: xiamen?.indicator.kind == XiamenScoring.white ? nil : xiamen?.indicator.kind,
             nanchangLowerJing: nanchang?.lowerKinds, wuhanSeaDraw: wuhan?.seaDraw == true ? true : nil,
             seatingOrder: mcrSeating,
-            ningboBaoPartners: ningbo == nil ? nil : NingboScoring.contracts(melds)[viewer]?.sorted { $0.id < $1.id }
+            ningboBaoPartners: ningbo == nil ? nil : NingboScoring.contracts(melds)[viewer]?.sorted { $0.id < $1.id },
+            goulashExchangePass: choosesExchange ? british.map { $0.exchangePass + 1 } : nil
         )
     }
 
@@ -513,6 +519,11 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             return changsha?.openingResponses.contains(seat) == true ? [] : [.revealOpeningBonuses, .pass]
         }
         if let exchangeSelections {
+            if isBritish {
+                // East can take the win even if their exchange choice already arrived.
+                let openingWin = seat == dealer && drawn.map { canWinByDraw(seat, tile: $0) } == true
+                return (openingWin ? [.win] : []) + (exchangeSelections[seat] == nil ? britishExchangeChoices(for: seat) : [])
+            }
             return exchangeSelections[seat] == nil ? exchangeMoves(for: seat) : []
         }
         if choosesMissingSuit {
@@ -543,7 +554,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         let harbinReady = harbin?.readyDiscards[seat] != nil
         let changshaReady = changsha?.readyKongs.contains(seat) == true
         let riichiReady = riichi?.declarations[seat] != nil
-        let locksWait = isBloodFlowLocked(seat) || hasKnocked || harbinReady || changshaReady || riichiReady
+        let standsPat = british?.standingDuringExchange.contains(seat) == true
+        let locksWait = isBloodFlowLocked(seat) || hasKnocked || harbinReady || changshaReady || riichiReady || standsPat
         let discardsLastDraw = isChangsha && remaining == 0 && drawn != nil
         let mandatoryFollow = xiamenFollowDiscards(in: tiles)
         let discardable = if readyDeclarations[seat] != nil || locksWait || discardsLastDraw { [drawn].compactMap { $0 } }
@@ -570,6 +582,9 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             }
         }
         moves += harbinReadyMoves
+        if let british, !standsPat {
+            moves += britishReadyDiscards(in: discardable, for: seat, goulash: british.goulash)
+        }
         if let australian, !australian.fishing.contains(seat) {
             let used = australian.usedHands[seat, default: []]
             var waitsByDiscard: [TileKind: Bool] = [:]
@@ -637,7 +652,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 return TaiwaneseScoring.waits(afterDiscard: remainder, melds: []).isEmpty ? nil : .declareReady(tile.id)
             }
         }
-        if canDrawKongReplacement, readyDeclarations[seat] == nil, xiamen?.youjin[seat] == nil {
+        if canDrawKongReplacement, !standsPat, readyDeclarations[seat] == nil, xiamen?.youjin[seat] == nil {
             let wildcards = Set(wildcardKinds ?? [])
             let waits: (([TileKind], [Meld]) -> Set<TileKind>)? = if hasKnocked { ShanghaiScoring.waits }
                 else if harbinReady { HarbinScoring.waits }
@@ -656,12 +671,16 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 return .meld(.concealedKong, tiles.map(\.id).sorted())
             }
             for group in melds[seat.id] where group.kind == .pung && group.wildcardRepresentations?.isEmpty != false {
+                if british?.goulash == true { continue }
                 if let tile = grouped[xiamenFace(group.tiles[0].kind)]?.first,
-                   !(locksWait || isSingapore || isShanghai || isDutchNTS || isTianjin || isManila || isAustralian || isMalaysian || isGuangdong || isNanchang || isWuhan) || tile.id == drawn.id {
+                   !(locksWait || isSingapore || isShanghai || isDutchNTS || isTianjin || isManila || isAustralian || isMalaysian || isGuangdong || isNanchang || isWuhan || isBritish) || tile.id == drawn.id {
                     if let waits, !preservesReadyWait(seat, by: .addedKong, tiles: [tile], drawn: drawn, using: waits) { continue }
                     if isShanghai { return moves.filter { $0 == .win } + [.meld(.addedKong, [tile.id])] }
                     moves.append(.meld(.addedKong, [tile.id]))
                 }
+            }
+            if british?.goulash == true {
+                moves += britishWildcardKongs(in: tiles, by: seat, drawn: drawn)
             }
             if isChangsha {
                 let sealOptions = moves.compactMap { move -> Move? in
@@ -712,6 +731,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             resolveOffer()
             return true
         }
+        if choosesExchange, isBritish {
+            applyBritishExchange(move, by: seat)
+            return true
+        }
         switch move {
         case .exchangeTiles(let ids):
             exchangeSelections?[seat] = ids
@@ -726,6 +749,13 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             if stage >= 2 { xiamen?.protectedSeat = seat }
             discard(id, by: seat, declaringReady: true)
         case .declareReady(let id):
+            if let british {
+                let kept = rack(for: seat).filter { $0.id != id }
+                self.british?.fishing[seat] = BritishScoring.waits(kept.map(\.kind), melds: melds[seat.id], goulash: british.goulash)
+                if discards[seat.id].isEmpty && melds[seat.id].isEmpty { self.british?.originalCall.insert(seat) }
+                discard(id, by: seat, declaringReady: true)
+                return true
+            }
             if isAustralian {
                 australian?.fishing.insert(seat)
                 discard(id, by: seat, declaringReady: true)
@@ -819,6 +849,9 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             self.drawn = returned
         case .abortNineTerminals:
             finishSanmaAbort(reason: .sanmaNineTerminals)
+        case .substitutedMeld(let kind, let ids, _) where isBritish && kind.isKong:
+            guard let tile = rack(for: seat).first(where: { $0.id == ids.first }) else { return false }
+            openOffer(for: tile, kong: move)
         case .meld(let kind, let ids):
             guard let first = ids.first, let tile = rack(for: seat).first(where: { $0.id == first }) else {
                 return false
@@ -837,10 +870,12 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     }
 
     private func exchangeMoves(for seat: Seat) -> [Move] {
-        let grouped = Dictionary(grouping: rack(for: seat), by: \.kind.suit)
+        let tiles = rack(for: seat)
+        let bySuit = Dictionary(grouping: tiles, by: \.kind.suit)
+        let groups = isBritish ? [tiles] : Suit.allCases.compactMap { bySuit[$0] }
         var moves: [Move] = []
-        for suit in Suit.allCases {
-            let ids = grouped[suit, default: []].map(\.id).sorted()
+        for group in groups {
+            let ids = group.map(\.id).sorted()
             guard ids.count >= 3 else { continue }
             for first in 0..<(ids.count - 2) {
                 for second in (first + 1)..<(ids.count - 1) {
@@ -857,16 +892,146 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         guard let exchangeSelections, exchangeSelections.count == Seat.allCases.count else { return }
         let openingTile = drawn
         gatherDraw()
-        let outgoing = Seat.allCases.map { take(exchangeSelections[$0, default: []], from: $0) }
+        let incomingFrom = british == nil
+            ? Seat.allCases.map { $0.advanced(-1) }
+            : Seat.allCases.map(britishExchangePartner)
+        let outgoing = Seat.allCases.map { seat in
+            let partner = incomingFrom[seat.id]
+            if british?.standingDuringExchange.contains(seat) == true
+                || british?.standingDuringExchange.contains(partner) == true { return [Tile]() }
+            return take(exchangeSelections[seat, default: []], from: seat)
+        }
         for seat in Seat.allCases {
-            hands[seat.id] += outgoing[seat.advanced(-1).id]
+            hands[seat.id] += outgoing[incomingFrom[seat.id].id]
             sort(seat)
         }
-        // Keep the dealer's extra tile in the draw slot, replacing it with an incoming tile if exchanged.
+        // Keep the extra tile separate, including when an incoming tile replaces it.
         let kept = openingTile.flatMap { take([$0.id], from: dealer).first }
-        let replacement = outgoing[dealer.advanced(-1).id].last
+        let replacement = outgoing[incomingFrom[dealer.id].id].last
         drawn = kept ?? replacement.flatMap { take([$0.id], from: dealer).first }
         self.exchangeSelections = nil
+        if let british, british.exchangePass < 2 {
+            self.british?.exchangePass += 1
+            beginBritishExchange()
+        }
+    }
+
+    private func britishReadyDiscards(in tiles: [Tile], for seat: Seat, goulash: Bool) -> [Move] {
+        var waitsByFace: [TileKind: Set<TileKind>] = [:]
+        return tiles.compactMap { tile in
+            if waitsByFace[tile.kind] == nil {
+                let remainder = tiles.filter { $0.id != tile.id }.map(\.kind)
+                waitsByFace[tile.kind] = BritishScoring.waits(remainder, melds: melds[seat.id], goulash: goulash)
+            }
+            guard let waits = waitsByFace[tile.kind], !waits.isEmpty else { return nil }
+            if british?.fishing[seat] == waits && tile.id == drawn?.id { return nil }
+            return .declareReady(tile.id)
+        }
+    }
+
+    private func britishExchangePartner(_ seat: Seat) -> Seat {
+        let offset = ruleset.offset(of: seat, from: dealer)
+        return advanced(from: dealer, by: offset ^ [2, 1, 3][british?.exchangePass ?? 0])
+    }
+
+    private func britishExchangeChoices(for seat: Seat) -> [Move] {
+        let partnerStands = british?.standingDuringExchange.contains(britishExchangePartner(seat)) == true
+        if partnerStands { return [] }
+        let tiles = rack(for: seat)
+        if seat == dealer {
+            return exchangeMoves(for: seat) + britishReadyDiscards(in: tiles, for: seat, goulash: true)
+        }
+        let waits = BritishScoring.waits(tiles.map(\.kind), melds: [], goulash: true)
+        return exchangeMoves(for: seat) + (waits.isEmpty ? [] : [.pass])
+    }
+
+    private mutating func beginBritishExchange() {
+        var skipped: [Seat: [Tile.ID]] = [:]
+        for seat in Seat.allCases where british?.standingDuringExchange.contains(seat) == true {
+            skipped[seat] = []
+            skipped[britishExchangePartner(seat)] = []
+        }
+        exchangeSelections = skipped
+        resolveExchange()
+    }
+
+    private mutating func applyBritishExchange(_ move: Move, by seat: Seat) {
+        switch move {
+        case .win:
+            if let drawn { finishWin(seat, tile: drawn, source: nil) }
+            return
+        case .exchangeTiles(let ids):
+            exchangeSelections?[seat] = ids
+        case .pass, .declareReady:
+            let other = britishExchangePartner(seat)
+            let kept: [Tile]
+            if case .declareReady(let id) = move {
+                // East keeps 13 tiles and discards the announced tile once the passes are over.
+                let full = rack(for: seat)
+                kept = full.filter { $0.id != id }
+                gatherDraw()
+                drawn = take([id], from: seat).first
+            } else {
+                kept = rack(for: seat)
+            }
+            british?.fishing[seat] = BritishScoring.waits(kept.map(\.kind), melds: [], goulash: true)
+            british?.originalCall.insert(seat)
+            british?.standingDuringExchange.insert(seat)
+            exchangeSelections?[seat] = []
+            exchangeSelections?[other] = []
+        default:
+            return
+        }
+        resolveExchange()
+    }
+
+    private func britishWildcardClaims(for seat: Seat, tile: Tile) -> [Move] {
+        let hand = hands[seat.id]
+        let wild = BritishScoring.wild
+        let groups = Dictionary(grouping: hand.filter { $0.kind != wild }, by: \.kind)
+        let jokers = hand.filter { $0.kind == wild }
+        let faces = tile.kind == wild ? groups.keys.sorted() : [tile.kind]
+        let alreadyMelded = Set(melds[seat.id].compactMap(BritishScoring.setFace))
+        var result: [Move] = []
+        for face in faces where !alreadyMelded.contains(face) {
+            let natural = groups[face, default: []]
+            for kind: MeldKind in [.pung, .openKong] where kind == .pung || canDrawKongReplacement {
+                let needed = kind == .pung ? 2 : 3
+                let maxWild = (kind == .pung ? 1 : 2) - (tile.kind == wild ? 1 : 0)
+                for count in 0...maxWild where count <= jokers.count && needed - count <= natural.count {
+                    let taken = Array(natural.prefix(needed - count) + jokers.prefix(count))
+                    let substitutions = (taken + [tile]).filter { $0.kind == wild }.map { TileSubstitution(id: $0.id, face: face) }
+                    let ids = taken.map(\.id).sorted()
+                    result.append(substitutions.isEmpty ? .meld(kind, ids) : .substitutedMeld(kind, ids, substitutions))
+                }
+            }
+        }
+        return result
+    }
+
+    private func britishWildcardKongs(in tiles: [Tile], by seat: Seat, drawn: Tile) -> [Move] {
+        let wild = BritishScoring.wild
+        let jokers = tiles.filter { $0.kind == wild }
+        let byFace = Dictionary(grouping: tiles.filter { $0.kind != wild }, by: \.kind)
+        let existing = melds[seat.id]
+        let used = Set(existing.compactMap(BritishScoring.setFace))
+        var result: [Move] = []
+        for face in byFace.keys.sorted() where !used.contains(face) {
+            let natural = byFace[face, default: []]
+            for count in 1...2 where count <= jokers.count && natural.count >= 4 - count {
+                let substitutions = jokers.prefix(count).map { TileSubstitution(id: $0.id, face: face) }
+                let ids = (natural.prefix(4 - count).map(\.id) + substitutions.map(\.id)).sorted()
+                result.append(.substitutedMeld(.concealedKong, ids, substitutions))
+            }
+        }
+        for pung in existing where pung.kind == .pung {
+            guard let face = BritishScoring.setFace(pung) else { continue }
+            if drawn.kind == face { result.append(.meld(.addedKong, [drawn.id])) }
+            if drawn.kind == wild {
+                result.append(.substitutedMeld(.addedKong, [drawn.id], [.init(id: drawn.id, face: face)]))
+            }
+        }
+        return result
     }
 
     private func preservesBloodFlowWait(_ seat: Seat, withKong tiles: [Tile], draw: Tile) -> Bool {
@@ -964,6 +1129,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 return
             }
         }
+        if isBritish && drawn?.id != id && !discards[seat.id].isEmpty {
+            british?.originalCall.remove(seat)
+            if !declaringReady { british?.fishing.removeValue(forKey: seat) }
+        }
         gatherDraw()
         guard let tile = take([id], from: seat).first else { return }
         keepAustralianFishingIfReady(seat)
@@ -1025,6 +1194,16 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             }
             if choosesExchange {
                 let tiles = rack(for: seat)
+                if isBritish {
+                    if moves.contains(.win) { return (seat, .win) }
+                    if moves.contains(.pass) { return (seat, .pass) }
+                    if let ready = moves.first(where: { if case .declareReady = $0 { true } else { false } }) {
+                        return (seat, ready)
+                    }
+                    let unwanted = tiles.sorted { (utility($0, in: tiles), $0.id) < (utility($1, in: tiles), $1.id) }
+                    let exchange = Move.exchangeTiles(unwanted.prefix(3).map(\.id).sorted())
+                    if moves.contains(exchange) { return (seat, exchange) }
+                }
                 let groups = Dictionary(grouping: tiles, by: \.kind.suit).values.filter { $0.count >= 3 }
                 let choices = groups.map { group in
                     group.sorted { (utility($0, in: tiles), $0.id) < (utility($1, in: tiles), $1.id) }
@@ -1134,6 +1313,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private func utility(_ tile: Tile, in tiles: [Tile]) -> Int {
         if isWuhan, tile.kind == WuhanScoring.red { return -1 }
         if isVietnamese, VietnameseScoring.wildcardKinds.contains(tile.kind) { return 24 }
+        if british?.goulash == true, tile.kind == BritishScoring.wild { return 24 }
         if wildcardKinds?.contains(tile.kind) == true { return 24 }
         return tiles.reduce(0) { value, other in
             guard other.id != tile.id, other.kind.suit == tile.kind.suit else { return value }
@@ -1158,7 +1338,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     }
 
     private func claims(for seat: Seat, tile: Tile, kong: Move?) -> [Move] {
-        if (!isNanchang && wildcardKinds?.contains(tile.kind) == true) || xiamen?.protectedSeat != nil || (isMCR && tile.kind.suit.isBonus)
+        if (!isNanchang && !isBritish && wildcardKinds?.contains(tile.kind) == true) || xiamen?.protectedSeat != nil || (isMCR && tile.kind.suit.isBonus)
             || (isWuhan && tile.kind == WuhanScoring.red) || (isNingbo && tile.kind.suit.isBonus) { return [] }
         var moves: [Move] = []
         if let win = scoredWin(seat, tile: tile, source: current, kong: kong) {
@@ -1172,7 +1352,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 canClaimWin = declinedWins[seat.id][tile.kind] == nil
             } else if isNingbo {
                 canClaimWin = declinedWins[seat.id].isEmpty
-            } else if isWuhan || isMCR {
+            } else if isWuhan || isMCR || isBritish {
                 canClaimWin = true
             } else if isNanchang {
                 canClaimWin = win.total > (declinedWins[seat.id].values.max() ?? 0)
@@ -1188,12 +1368,17 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         }
         guard kong == nil, remaining > 0, melds[seat.id].count < setCount, readyDeclarations[seat] == nil,
               harbin?.readyDiscards[seat] == nil,
+              british?.standingDuringExchange.contains(seat) != true,
               changsha?.readyKongs.contains(seat) != true,
               riichi?.declarations[seat] == nil,
               !dealsFourKongDraw,
               !isBloodFlowLocked(seat), knocking?.ready.contains(seat) != true,
               tile.kind.suit != missingSuits[seat] else { return moves }
         let natural = xiamenFace(tile.kind)
+        if british?.goulash == true {
+            moves += britishWildcardClaims(for: seat, tile: tile)
+            return moves
+        }
         if isVietnamese {
             moves += vietnameseClaims(for: seat, tile: tile, canChow: seat == advanced(from: current, by: 1))
             return moves
@@ -1218,13 +1403,15 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             let ids = Array(matches.prefix(2)).map(\.id)
             if hands[seat.id].contains(where: {
                 !ids.contains($0.id)
-                    && (isTaiwanese || isZungJung || isSingapore || isDutchNTS || isHangzhou || isTianjin || isHarbin || isManila || isAustralian || isMalaysian || isXiamen || isGuangdong || isNanchang || isMCR || (isNingbo && melds[seat.id].count == 3) || $0.kind != tile.kind)
+                    && (isBritish || isTaiwanese || isZungJung || isSingapore || isDutchNTS || isHangzhou || isTianjin || isHarbin || isManila || isAustralian || isMalaysian || isXiamen || isGuangdong || isNanchang || isMCR || (isNingbo && melds[seat.id].count == 3) || $0.kind != tile.kind)
             }) {
                 moves.append(.meld(.pung, ids))
             }
         }
         let canChow = seat == advanced(from: current, by: 1)
-        if !isSichuan, !isTianjin, !isSanma, !isGuangdong, canChow || isHarbin, natural.suit.isNumbered, !repeatWouldCreateLiability {
+        let allowsChow = !isBritish || !melds[seat.id].contains { $0.kind.isChow }
+        if !isSichuan, !isTianjin, !isSanma, !isGuangdong, allowsChow,
+           canChow || isHarbin, natural.suit.isNumbered, !repeatWouldCreateLiability {
             for start in max(1, natural.rank - 2)...min(7, natural.rank) {
                 let ranks = (start..<(start + 3)).filter { $0 != natural.rank }
                 let kinds = ranks.map { TileKind(natural.suit, $0) }
@@ -1239,7 +1426,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 if canChow, allowsAustralianMeld(.chow, tiles: taken + [tile], by: seat, source: current),
                    hands[seat.id].contains(where: {
                     !ids.contains($0.id)
-                        && (isTaiwanese || isZungJung || isSingapore || isDutchNTS || isHangzhou || isHarbin || isManila || isAustralian || isMalaysian || isXiamen || isNanchang || isWuhan || isMCR || (isNingbo && melds[seat.id].count == 3) || !forbidden.contains($0.kind))
+                        && (isBritish || isTaiwanese || isZungJung || isSingapore || isDutchNTS || isHangzhou || isHarbin || isManila || isAustralian || isMalaysian || isXiamen || isNanchang || isWuhan || isMCR || (isNingbo && melds[seat.id].count == 3) || !forbidden.contains($0.kind))
                 }) {
                     moves.append(.meld(.chow, ids))
                 }
@@ -1462,6 +1649,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                     if kind.isKong { payNanchangJingKong(offer.tile.kind) }
                 }
                 keepAustralianFishingIfReady(current)
+                british?.originalCall.remove(current)
+                british?.fishing.removeValue(forKey: current)
                 if isRiichi { riichiClaimedMeld(kind, tile: offer.tile, by: current, source: source) }
                 if kind == .readyChow { harbin?.mustDeclareReady = leading.seat }
                 updateHarbinLuckyTile()
@@ -1491,7 +1680,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             }
         }
         if let kong = offer.kong.flatMap(ordinaryMeld) {
-            completeKong(kong.kind, ids: kong.ids, seals: kong.seals)
+            let substitutions: [TileSubstitution]
+            if case .substitutedMeld(_, _, let faces)? = offer.kong { substitutions = faces }
+            else { substitutions = [] }
+            completeKong(kong.kind, ids: kong.ids, seals: kong.seals, substitutions: substitutions)
         } else if case .extractNorth(let id)? = offer.kong {
             completeNorthExtraction(id)
         } else if dealsFourKongDraw, offer.kong == nil {
@@ -1513,6 +1705,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     }
 
     private func priority(_ move: Move) -> Int {
+        if british?.goulash == true {
+            if move == .win { return 4 }
+            if ordinaryMeld(in: move) != nil { return 3 }
+        }
         if isVietnamese {
             if move == .win { return 1_000 }
             if let meld = ordinaryMeld(in: move) {
@@ -1561,7 +1757,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         })
     }
 
-    private mutating func completeKong(_ kind: MeldKind, ids: [Tile.ID], seals: Bool = false) {
+    private mutating func completeKong(_ kind: MeldKind, ids: [Tile.ID], seals: Bool = false,
+                                       substitutions: [TileSubstitution] = []) {
         showPendingSanmaKanDora()
         let addedOnDraw = drawn.map { ids.contains($0.id) } == true
         gatherDraw()
@@ -1569,14 +1766,30 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if isTaiwanese, let tile = tiles.first, declinedWins[current.id][tile.kind] == nil {
             declinedWins[current.id] = [:]
         }
+        let newFaces = Dictionary(uniqueKeysWithValues: substitutions.map { ($0.id, $0.face) })
         if kind == .addedKong, let tile = tiles.first,
-           let index = melds[current.id].firstIndex(where: {
-               $0.kind == .pung && xiamenFace($0.tiles[0].kind) == xiamenFace(tile.kind)
+           let index = melds[current.id].firstIndex(where: { meld in
+               guard meld.kind == .pung, let first = meld.tiles.first else { return false }
+               if isBritish {
+                   return (meld.wildcardRepresentations?[first.id] ?? first.kind) == (newFaces[tile.id] ?? tile.kind)
+               }
+               return xiamenFace(first.kind) == xiamenFace(tile.kind)
            }) {
             melds[current.id][index].kind = .addedKong
             melds[current.id][index].tiles.append(tile)
+            if !newFaces.isEmpty {
+                var faces = melds[current.id][index].wildcardRepresentations ?? [:]
+                faces.merge(newFaces) { _, new in new }
+                melds[current.id][index].wildcardRepresentations = faces
+            }
         } else {
-            melds[current.id].append(Meld(kind: kind, tiles: tiles, from: nil))
+            var meld = Meld(kind: kind, tiles: tiles, from: nil)
+            if !newFaces.isEmpty { meld.wildcardRepresentations = newFaces }
+            melds[current.id].append(meld)
+        }
+        if isBritish {
+            british?.fishing.removeValue(forKey: current)
+            british?.originalCall.remove(current)
         }
         if isXiamen {
             xiamen?.heavenlyReady.remove(current)
@@ -1907,7 +2120,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             if isBloodFlow { settleBloodFlowDraw() }
             else if isSichuan { settleSichuanDraw() }
             else if isRiichi { startRiichiTenpai() }
-            else if isSingapore || isTianjin || isChangsha || isManila || isAustralian || isMalaysian || isGuangdong || isNanchang || isWuhan || isMCR || isNingbo || isVietnamese { finishHand() }
+            else if isSingapore || isTianjin || isChangsha || isManila || isAustralian || isMalaysian || isGuangdong || isNanchang || isWuhan || isMCR || isNingbo || isVietnamese || isBritish { finishHand() }
             else { result = .draw }
             return
         }
@@ -1940,7 +2153,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         }
         let priorKongs = kongChain
         var flowersReplaced = flowerReplacement ? (lastDraw?.flowersReplaced ?? 0) + 1 : 0
-        if isTaiwanese || isSingapore || isShanghai || isManila || isAustralian || isMalaysian || isXiamen || isNingbo || (isMCR && opening) {
+        if isTaiwanese || isSingapore || isShanghai || isManila || isAustralian || isMalaysian || isXiamen || isNingbo || isBritish || (isMCR && opening) {
             while replacesAsBonus(tile) {
                 if isSingapore { exposeSingaporeBonus(tile, for: current) }
                 else if isShanghai { exposeShanghaiFlower(tile, for: current) }
@@ -1949,12 +2162,13 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 else { flowers[current.id].append(tile) }
                 if result != nil { return }
                 flowersReplaced += 1
-                guard remaining > 0 else {
-                    if isSingapore || isManila || isAustralian || isMalaysian || isNingbo { finishHand() }
+                guard isBritish ? canDrawKongReplacement && !wall.isEmpty : remaining > 0 else {
+                    if isSingapore || isManila || isAustralian || isMalaysian || isNingbo || isBritish { finishHand() }
                     else { result = .draw }
                     return
                 }
                 tile = wall.removeFirst()
+                if isBritish { deadWallTilesRemaining = (deadWallTilesRemaining ?? 0) - 1 }
             }
             if flowersReplaced > 0 { kongChain = 0 }
         }
@@ -2224,9 +2438,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                         guard result == nil, remaining > 0 else { return false }
                         hands[seat.id].insert(wall.removeFirst(), at: index)
                     } else {
-                        guard remaining > 0 else { return false }
+                        guard isBritish ? canDrawKongReplacement && !wall.isEmpty : remaining > 0 else { return false }
                         flowers[seat.id].append(tile)
                         hands[seat.id][index] = wall.removeFirst()
+                        if isBritish { deadWallTilesRemaining = (deadWallTilesRemaining ?? 0) - 1 }
                     }
                 }
             }
@@ -2372,6 +2587,16 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             }
         }
         let concealed = (hands[seat.id] + [tile]).map(\.kind)
+        if let british {
+            if let kong, ordinaryMeld(in: kong)?.kind != .addedKong { return nil }
+            if source == nil { context.afterFlower = (lastDraw?.flowersReplaced ?? 0) > 0 }
+            let conditions = BritishScoring.Conditions(context: context, goulash: british.goulash,
+                                                       originalCall: british.originalCall.contains(seat))
+            guard let score = BritishScoring.best(concealed: concealed, melds: melds[seat.id],
+                                                  flowers: flowers[seat.id], conditions: conditions) else { return nil }
+            return ScoredHand(shape: score.shape, lines: score.lines, total: score.total,
+                              context: context, winningGroup: score.winningGroup)
+        }
         if let vietnamese {
             if let kong {
                 guard case .meld(.addedKong, _) = kong else { return nil }
@@ -2689,6 +2914,15 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             let liable = singaporeLiability(winner: winner, source: source, tile: tile, win: win)
             transfers = SingaporeScoring.transfers(fan: win.total, winner: winner, source: source, liable: liable,
                                                    asSelfDraw: win.shape.form == .thirteenOrphans)
+        } else if let british {
+            let values = Seat.allCases.map { seat in
+                if seat == winner { return win.total }
+                return BritishScoring.losingValue(tiles: hands[seat.id].map(\.kind), melds: melds[seat.id],
+                    flowers: flowers[seat.id], fishing: british.fishing[seat], seatWind: seatWind(seat),
+                    prevailingWind: prevailingWind, originalCall: british.originalCall.contains(seat), goulash: british.goulash)
+            }
+            transfers = BritishScoring.transfers(values: values, winner: winner, dealer: dealer)
+            handValues = Dictionary(uniqueKeysWithValues: zip(Seat.allCases, values))
         } else if isVietnamese {
             let bonusDiscard = source != nil && (VietnameseScoring.flower(tile.kind) || tile.kind.suit == .khung)
             if bonusDiscard { lines.append(.init(.vietLiabilityBonus, 6)) }

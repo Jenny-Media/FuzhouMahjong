@@ -230,7 +230,8 @@ struct MatchView<Session: MatchSession>: View {
         }
         .onChange(of: session.table) { before, after in
             pendingChowFocus = nil
-            if after?.step != .exchangeTiles || before?.roundNumber != after?.roundNumber || before?.viewer != after?.viewer {
+            if after?.step != .exchangeTiles || before?.roundNumber != after?.roundNumber
+                || before?.viewer != after?.viewer || before?.goulashExchangePass != after?.goulashExchangePass {
                 exchangeSelection.removeAll()
             }
             guard let before, let after else {
@@ -1085,7 +1086,7 @@ struct MatchView<Session: MatchSession>: View {
             if table.players.first(where: { $0.seat == table.viewer })?.declaredReady == true {
                 let prefix = readyPrefix(table.ruleset)
                 Label(variantText("\(prefix).readyStatus"),
-                      systemImage: table.ruleset == .australianWA ? "fish.fill" : "checkmark.circle")
+                      systemImage: table.ruleset == .australianWA || table.ruleset == .britishClassical ? "fish.fill" : "checkmark.circle")
                     .font(.caption.weight(.semibold))
                     .accessibilityIdentifier("taiwan-ready-status")
             }
@@ -1207,6 +1208,7 @@ struct MatchView<Session: MatchSession>: View {
         case .changsha: "variant.cs"
         case .riichi, .sanma: "variant.riichi"
         case .australianWA: "variant.wa"
+        case .britishClassical: "variant.gb"
         default: "variant.tw"
         }
     }
@@ -1225,6 +1227,7 @@ struct MatchView<Session: MatchSession>: View {
         case .nanchang: variantText("variant.nc.upper")
         case .wuhan: variantText("variant.wh.laizi")
         case .ningbo: variantText("variant.nb.caishen")
+        case .britishClassical: variantText("variant.gb.wild")
         default: variantText("variant.wildcard")
         }
     }
@@ -1630,7 +1633,15 @@ struct MatchView<Session: MatchSession>: View {
     private func exchangeActions(_ table: TableState) -> some View {
         let move = Move.exchangeTiles(exchangeSelection.sorted())
         let ready = table.canSubmit(move)
-        return HStack(spacing: 8) {
+        let isGoulash = table.goulashExchangePass != nil
+        let declare = exchangeSelection.count == 1 ? exchangeSelection.first.map(Move.declareReady) : nil
+        let fishing = table.moves.contains(.pass) ? .pass : declare.flatMap { table.moves.contains($0) ? $0 : nil }
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            if table.moves.contains(.win), isGoulash {
+                moveButton(.win, label: title(.win, table: table), table: table)
+            }
             Text("\(exchangeSelection.count)/3")
                 .monospacedDigit()
                 .accessibilityIdentifier("exchange-selection-count")
@@ -1640,6 +1651,13 @@ struct MatchView<Session: MatchSession>: View {
             .buttonStyle(.plain)
             .disabled(!ready)
             .accessibilityIdentifier("confirm-tile-exchange")
+            if let fishing, isGoulash {
+                Button { send(fishing) } label: {
+                    tableControlLabel(variantText("variant.gb.standPat"))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("goulash-stand-pat")
+            }
         }
     }
 
@@ -1854,6 +1872,7 @@ struct MatchView<Session: MatchSession>: View {
         case .harbin: "harbin-declare-ready"
         case .riichi, .sanma: "riichi-declare-ready"
         case .australianWA: "australian-declare-fishing"
+        case .britishClassical: "british-declare-fishing"
         default: "taiwan-declare-ready"
         }
     }
@@ -1932,6 +1951,9 @@ struct MatchView<Session: MatchSession>: View {
         if table.moves.contains(.win), table.step == .opening { return localizedString("可以抢金，也可以过") }
         if table.step == .opening { return localizedString("等待牌友决定是否抢金") }
         if table.step == .exchangeTiles {
+            if let pass = table.goulashExchangePass {
+                return variantText(table.moves.isEmpty ? "variant.gb.waitExchange" : "variant.gb.exchange.\(pass)")
+            }
             return variantText(table.moves.isEmpty ? "variant.flow.waitExchange" : "variant.flow.chooseExchange")
         }
         if table.step == .chooseMissingSuit {

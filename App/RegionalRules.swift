@@ -48,6 +48,8 @@ struct RegionalRulesGuide: View {
             ("variant.xm", "https://m.tdqp8.com/Home/Info/10654.html")
         case .vietnameseClassical:
             ("variant.vn", "https://mahjongarchive.com/variant-vietnamese")
+        case .britishClassical:
+            ("variant.gb", "https://mahjongbritishrules.wordpress.com/the-game/playing-the-game/")
         case .ningbo:
             ("variant.nb", "https://m.tcy365.com/news/d9427.html")
         case .mcr:

@@ -6,8 +6,9 @@ enum SubstitutedHand {
     }
 
     private static let faces = RegionalHand.kinds
+    private static let pungs = faces.map { Template(kind: .triplet, faces: [$0, $0, $0]) }
     static let pairs = faces.map { Template(kind: .pair, faces: [$0, $0]) }
-    static let groups = faces.map { Template(kind: .triplet, faces: [$0, $0, $0]) }
+    static let groups = pungs
         + faces.compactMap { face in
             guard face.suit.isNumbered, face.rank <= 7 else { return nil }
             return Template(kind: .sequence, faces: (0...2).map { TileKind(face.suit, face.rank + $0) })
@@ -16,7 +17,7 @@ enum SubstitutedHand {
     /// Returning true from the visitor stops search after a matching interpretation.
     @discardableResult
     static func visit(_ tiles: [TileKind], sets: Int, pairs pairCount: Int = 1, wildcards: Set<TileKind>,
-                      canRepresent: @escaping (TileKind, TileKind) -> Bool,
+                      allowsSequences: Bool = true, canRepresent: @escaping (TileKind, TileKind) -> Bool,
                       _ visitor: ([RegionalHand.Group]) -> Bool) -> Bool {
         guard sets >= 0, pairCount >= 0, tiles.count == sets * 3 + pairCount * 2 else { return false }
         let distinct = Set(tiles).sorted()
@@ -24,7 +25,7 @@ enum SubstitutedHand {
             let represented = wildcards.contains(physical) ? faces.filter { canRepresent(physical, $0) } : [physical]
             return (physical, Set(represented))
         })
-        let search = Search(fills: fills, wildcards: wildcards)
+        let search = Search(fills: fills, wildcards: wildcards, allowedSets: allowsSequences ? groups : pungs)
         return search.visit(tiles.sorted(), sets: sets, pairs: pairCount, prior: [], visitor)
     }
 
@@ -66,6 +67,7 @@ enum SubstitutedHand {
     private struct Search {
         let fills: [TileKind: Set<TileKind>]
         let wildcards: Set<TileKind>
+        let allowedSets: [Template]
 
         func visit(_ tiles: [TileKind], sets: Int, pairs pairCount: Int, prior: [RegionalHand.Group],
                    _ visitor: ([RegionalHand.Group]) -> Bool) -> Bool {
@@ -73,7 +75,7 @@ enum SubstitutedHand {
                 return visitor(prior)
             }
             let possible = fills[anchor, default: []]
-            let templates = (sets > 0 ? groups : []) + (pairCount > 0 ? pairs : [])
+            let templates = (sets > 0 ? allowedSets : []) + (pairCount > 0 ? pairs : [])
             for template in templates {
                 for index in template.faces.indices where possible.contains(template.faces[index])
                     && template.faces.firstIndex(of: template.faces[index]) == index {
