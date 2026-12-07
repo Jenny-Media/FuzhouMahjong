@@ -1762,9 +1762,23 @@ struct MatchView<Session: MatchSession>: View {
                     moveButton(.win, label: title(.win, table: table), table: table)
                 }
             }
-            meldControl(melds, action: .pung, table: table)
-            meldControl(melds, action: .kong, table: table)
-            meldControl(melds, action: .chow, table: table)
+            if table.ruleset == .americanNMJL && table.step == .turn {
+                if !melds.isEmpty {
+                    Menu {
+                        ForEach(melds, id: \.self) { move in
+                            Button { send(move) } label: { Text(title(move, table: table)) }
+                        }
+                    } label: {
+                        tableControlLabel(variantText("variant.american.changeSet"))
+                    }
+                    .disabled(session.paused)
+                    .accessibilityIdentifier("american-change-set")
+                }
+            } else {
+                meldControl(melds, action: .pung, table: table)
+                meldControl(melds, action: .kong, table: table)
+                meldControl(melds, action: .chow, table: table)
+            }
             sanmaActions(table, selected: selected)
             malaysianActions(table, selected: selected)
             redeemActions(table)
@@ -2892,7 +2906,9 @@ extension TableState {
 
     func tiles(inMeld move: Move) -> [Tile] {
         guard let meld = move.meld else { return [] }
-        let rack = hand + [drawn].compactMap { $0 }
+        let revised = ruleset == .americanNMJL && step == .turn
+            ? players.first(where: { $0.seat == viewer })?.melds.last : nil
+        let rack = hand + [drawn].compactMap { $0 } + (revised?.tiles ?? [])
         let used = rack.filter { meld.ids.contains($0.id) }
         if meld.kind == .addedKong, let tile = used.first,
            let pung = players.first(where: { $0.seat == viewer })?.melds.first(where: {
@@ -2904,6 +2920,8 @@ extension TableState {
             (kongRevealTiles ?? []).filter { $0.id == id }
         } else if step == .claim {
             [offeredTile].compactMap { $0 }
+        } else if let revised, let called = discardTimeline?.last?.tile, revised.tiles.contains(called) {
+            [called]
         } else {
             []
         }

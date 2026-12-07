@@ -958,6 +958,35 @@
         }
       }
     },
+    "variant.american.changeSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整牌组"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整牌組"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar grupo"
+          }
+        }
+      }
+    },
     "variant.american.claimSet": {
       "extractionState": "manual",
       "localizations": {

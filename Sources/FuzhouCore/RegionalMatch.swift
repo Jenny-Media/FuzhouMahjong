@@ -655,7 +655,19 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             }
         }
         moves += harbinReadyMoves
-        if isAmerican { moves += americanRedemptions(in: tiles) }
+        if isAmerican {
+            moves += americanRedemptions(in: tiles)
+            if let (meld, called) = editableAmericanExposure(for: seat) {
+                let exposedTiles = meld.tiles.filter { $0.id != called.id }
+                let otherGroups = Array(americanOpenGroups(for: seat).dropLast())
+                let options = americanExposures(offered: called, rack: exposedTiles + tiles, known: otherGroups)
+                let currentJokers = meld.wildcardRepresentations?.count ?? 0
+                moves += options.filter { option in
+                    let jokers = if case .substitutedMeld(_, _, let replacements) = option { replacements.count } else { 0 }
+                    return ordinaryMeld(in: option)?.kind != meld.kind || jokers != currentJokers
+                }
+            }
+        }
         if let hongKongModern, hongKongModern.ting[seat] == nil && !hongKongModern.winBlocked.contains(seat) {
             moves += hongKongTingDiscards(in: discardable, by: seat)
         }
@@ -838,6 +850,21 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         }
         if choosesExchange, isBritish {
             applyBritishExchange(move, by: seat)
+            return true
+        }
+        if let (meld, called) = editableAmericanExposure(for: seat), let group = ordinaryMeld(in: move) {
+            let index = melds[seat.id].count - 1
+            let representations = if case .substitutedMeld(_, _, let replacements) = move {
+                Dictionary(uniqueKeysWithValues: replacements.map { ($0.id, $0.face) })
+            } else {
+                [Tile.ID: TileKind]()
+            }
+            hands[seat.id] += meld.tiles.filter { $0.id != called.id }
+            let tiles = take(group.ids, from: seat) + [called]
+            melds[seat.id][index] = Meld(kind: group.kind, tiles: tiles.sorted {
+                (representations[$0.id] ?? $0.kind, $0.id) < (representations[$1.id] ?? $1.kind, $1.id)
+            }, from: meld.from, wildcardRepresentations: representations.isEmpty ? nil : representations,
+                wildcardMeldID: called.id)
             return true
         }
         switch move {
@@ -1131,14 +1158,19 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         melds[seat.id].map { .init(tiles: $0.tiles, representations: $0.wildcardRepresentations ?? [:]) }
     }
 
-    private func americanExposures(for seat: Seat, offered: Tile) -> [Move] {
+    private func editableAmericanExposure(for seat: Seat) -> (Meld, Tile)? {
+        // A joker exchange fills the separate draw slot. A discard replaces the last entry in the timeline.
+        guard isAmerican, current == seat, drawn == nil, let discard = timeline.last,
+              let meld = melds[seat.id].last, meld.from == discard.seat, meld.tiles.contains(discard.tile) else { return nil }
+        return (meld, discard.tile)
+    }
+
+    private func americanExposures(offered: Tile, rack: [Tile], known: [ListedMahjongMatcher.OpenGroup]) -> [Move] {
         guard let handList else { return [] }
-        let rack = hands[seat.id]
         let flower = offered.kind.suit == .flower || offered.kind.suit == .season
         let face: ListedMahjongHand.Face = flower ? .anyFlower : .tile(offered.kind)
         let naturals = rack.filter { ListedMahjongMatcher.matches($0.kind, face: face) }
         let jokers = rack.filter { $0.kind == AmericanCharleston.joker }
-        let known = americanOpenGroups(for: seat)
         let groupKinds: [MeldKind] = [.pung, .openKong, .americanQuint, .americanSextet]
         var moves: [Move] = []
         for (index, kind) in groupKinds.enumerated() {
@@ -1700,7 +1732,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if isAmerican {
             guard tile.kind != AmericanCharleston.joker else { return [] }
             let win = scoredWin(seat, tile: tile, source: current) == nil ? [] : [Move.win]
-            return win + americanExposures(for: seat, offered: tile)
+            return win + americanExposures(offered: tile, rack: hands[seat.id], known: americanOpenGroups(for: seat))
         }
         if (!isNanchang && !isBritish && wildcardKinds?.contains(tile.kind) == true) || xiamen?.protectedSeat != nil || (isMCR && tile.kind.suit.isBonus)
             || (isWuhan && tile.kind == WuhanScoring.red) || (isNingbo && tile.kind.suit.isBonus) { return [] }
@@ -2019,6 +2051,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                     meld.wildcardMeldID = meld.tiles[0].id
                     vietnamese?.exposedJokers.insert(leading.seat)
                 }
+                if isAmerican { meld.wildcardMeldID = offer.tile.id }
                 if isXiamen { setXiamenFaces(&meld) }
                 melds[leading.seat.id].append(meld)
                 xiamen?.heavenlyReady.remove(leading.seat)

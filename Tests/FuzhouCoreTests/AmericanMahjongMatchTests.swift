@@ -177,6 +177,72 @@ final class AmericanMahjongMatchTests: XCTestCase {
         XCTAssertEqual(redeemed.players[Seat.south.id].melds.first?.tiles.map(\.kind), [two, two, two])
     }
 
+    func testCalledExposureCanChangeUntilDiscardOrJokerExchangeAfterRestore() throws {
+        let two = TileKind(.circles, 2)
+        let joker = AmericanCharleston.joker
+        let pung = try XCTUnwrap(sample().hands.first)
+        let kong = ListedMahjongHand(handID: "Original kong hand", points: 25, groups: [
+            .init(faces: Array(repeating: .tile(two), count: 4), canExpose: true, allowsJokers: true),
+            .init(faces: [.tile(.init(.dragon, 1)), .tile(.init(.dragon, 1))], canExpose: false, allowsJokers: false)
+        ] + pung.groups.dropFirst(2), requiresConcealed: false)
+        let list = ListedMahjongHandList(edition: .nationalMahJonggLeague, printing: "Original exposure fixture", hands: [pung, kong])
+        try list.validate()
+        let deck = try openingDeck([.south: [two, two, joker]], extra: two)
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: list)
+        finishFirstCharleston(in: &match, keeping: [.east: [two], .south: [two, joker]])
+        let called = try XCTUnwrap(match.table(for: .east).drawn)
+        XCTAssertTrue(match.apply(.discard(called.id), by: .east))
+        let claim = try XCTUnwrap(match.legalMoves(for: .south).first {
+            if case .substitutedMeld(.pung, _, _) = $0 { return true }
+            return false
+        })
+        XCTAssertTrue(match.apply(claim, by: .south))
+        for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(match.apply(.pass, by: seat))
+        }
+
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        let guestPayload = try JSONEncoder().encode(match.table(for: .south))
+        let before = try JSONDecoder().decode(TableState.self, from: guestPayload)
+        let exposure = try XCTUnwrap(before.players[Seat.south.id].melds.first)
+        XCTAssertEqual(exposure.id, called.id)
+        let upgrade = try XCTUnwrap(before.moves.first {
+            if case .substitutedMeld(.openKong, _, _) = $0 { return true }
+            return false
+        })
+        var redeemed = match
+        let natural = try XCTUnwrap(before.hand.first { $0.kind == two })
+        let exposedJoker = try XCTUnwrap(exposure.tiles.first { $0.kind == joker })
+        XCTAssertTrue(redeemed.apply(.redeemJoker(exposedJoker.id, using: natural.id), by: .south))
+        XCTAssertFalse(redeemed.apply(upgrade, by: .south))
+
+        var discarded = match
+        XCTAssertTrue(discarded.apply(.discard(natural.id), by: .south))
+        XCTAssertFalse(discarded.apply(upgrade, by: .south))
+
+        XCTAssertTrue(match.apply(upgrade, by: .south))
+        let updated = match.table(for: .south)
+        let updatedExposure = try XCTUnwrap(updated.players[Seat.south.id].melds.first)
+        XCTAssertEqual(updatedExposure.kind, .openKong)
+        XCTAssertEqual(updatedExposure.from, .east)
+        XCTAssertEqual(updatedExposure.id, called.id)
+        XCTAssertEqual(Set(updatedExposure.tiles), Set(exposure.tiles + [natural]))
+        XCTAssertEqual(updated.remaining, before.remaining)
+        XCTAssertNil(updated.drawn)
+        XCTAssertEqual(updated.hand.count, before.hand.count - 1)
+
+        let downgrade = try XCTUnwrap(updated.moves.first {
+            if case .meld(.pung, _) = $0 { return true }
+            return false
+        })
+        XCTAssertTrue(match.apply(downgrade, by: .south))
+        let naturalPung = match.table(for: .south)
+        XCTAssertEqual(naturalPung.players[Seat.south.id].melds.first?.tiles.map(\.kind), [two, two, two])
+        XCTAssertEqual(naturalPung.players[Seat.south.id].melds.first?.id, called.id)
+        XCTAssertTrue(naturalPung.players[Seat.south.id].melds.first?.tiles.contains(called) == true)
+        XCTAssertTrue(naturalPung.hand.contains(exposedJoker))
+    }
+
     func testNaturalExposureLeavesTheOtherPungAvailableForJokersAfterRestore() throws {
         let two = TileKind(.circles, 2)
         let three = TileKind(.bamboo, 3)
