@@ -25,14 +25,17 @@ enum SanmaScoring {
             result[payer.id] -= rounded
             result[winner.id] += rounded
         }
-        let full = base * (winner == dealer ? 6 : 4)
-        if let source {
-            let shared = liable == nil ? 0 : full / 2
-            pay(full - shared + honba * 200, by: source)
-            if let liable { pay(shared, by: liable) }
-        } else if let liable {
-            let amount = base * (winner == dealer ? 4 : 3)
-            pay(amount + honba * 200, by: liable)
+        let ronValue = base * (winner == dealer ? 6 : 4)
+        let honbaPoints = honba * 200
+        if let liable {
+            if let source, source != liable {
+                pay(ronValue / 2, by: source)
+                pay(ronValue / 2 + honbaPoints, by: liable)
+            } else {
+                pay(ronValue + honbaPoints, by: liable)
+            }
+        } else if let source {
+            pay(ronValue + honbaPoints, by: source)
         } else {
             for payer in seats where payer != winner {
                 pay(base * (payer == dealer || winner == dealer ? 2 : 1) + honba * 100, by: payer)

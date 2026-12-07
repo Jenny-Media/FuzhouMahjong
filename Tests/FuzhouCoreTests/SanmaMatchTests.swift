@@ -79,6 +79,54 @@ final class SanmaMatchTests: XCTestCase {
                                               dealer: .west, startingDealer: .east, repeats: true))
     }
 
+    func testYakumanResponsibilityUsesFullValueAndChargesHonbaToTheLiableSeat() {
+        XCTAssertEqual(SanmaScoring.transfers(base: 16_000, winner: .south, source: nil,
+                                               dealer: .east, honba: 1, pot: 1_000, liable: .west),
+                       [0, 65_200, -64_200, 0])
+        XCTAssertEqual(SanmaScoring.transfers(base: 16_000, winner: .south, source: .east,
+                                               dealer: .east, honba: 1, pot: 1_000, liable: .west),
+                       [-32_000, 65_200, -32_200, 0])
+        XCTAssertEqual(SanmaScoring.transfers(base: 8_000, winner: .east, source: .south,
+                                               dealer: .east, honba: 1, pot: 0, liable: .south),
+                       [48_200, -48_200, 0, 0])
+    }
+
+    func testBigThreeDragonsSelfDrawChargesOnlyThePlayerWhoFedTheLastDragon() throws {
+        let dragons = kinds(.dragon, [1, 2, 3])
+        let east = kinds(.dragon, [1, 1, 2, 2, 3, 3]) + kinds(.wind, [1, 1]) + kinds(.bamboo, [2, 3, 6, 8, 9])
+        let wallDraws = dragons + kinds(.characters, [1, 9]) + kinds(.bamboo, [4])
+        let (deck, opened, _) = try makeDeck(east: east, replacement: .init(.circles, 5), wallDraws: wallDraws)
+        var match = FuzhouMatch(deck: deck, ruleset: .sanma)
+        XCTAssertTrue(match.apply(.discard(opened.id), by: .east))
+        passClaims(&match)
+        for (dragon, extra) in zip(dragons, kinds(.bamboo, [6, 8, 9])) {
+            let drawn = try XCTUnwrap(match.table(for: .south).drawn)
+            XCTAssertEqual(drawn.kind, dragon)
+            XCTAssertTrue(match.apply(.discard(drawn.id), by: .south))
+            let pung = try XCTUnwrap(match.legalMoves(for: .east).first { move in
+                if case .meld(.pung, _) = move { return true }
+                return false
+            })
+            XCTAssertTrue(match.apply(pung, by: .east))
+            passClaims(&match)
+            let discard = try XCTUnwrap(match.table(for: .east).hand.first { $0.kind == extra })
+            XCTAssertTrue(match.apply(.discard(discard.id), by: .east))
+            passClaims(&match)
+        }
+        for seat in [Seat.south, .west] {
+            let drawn = try XCTUnwrap(match.table(for: seat).drawn)
+            XCTAssertTrue(match.apply(.discard(drawn.id), by: seat))
+            passClaims(&match)
+        }
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertTrue(match.apply(.win, by: .east))
+        let settlement = try XCTUnwrap(match.result?.regional)
+        XCTAssertTrue(settlement.wins.first?.lines.contains(.init(.bigDragons, 1)) == true)
+        XCTAssertEqual(settlement.transfers, [48_000, -48_000, 0, 0])
+        XCTAssertEqual(match.scores, [83_000, -13_000, 35_000, 0])
+        XCTAssertTrue(match.matchFinished)
+    }
+
     private func passClaims(_ match: inout FuzhouMatch) {
         for seat in SanmaScoring.seats where match.legalMoves(for: seat).contains(.pass) {
             XCTAssertTrue(match.apply(.pass, by: seat))
@@ -90,7 +138,7 @@ final class SanmaMatchTests: XCTestCase {
     }
 
     private func makeDeck(east: [TileKind], south: [TileKind]? = nil, west: [TileKind]? = nil,
-                          replacement: TileKind) throws -> ([Tile], Tile, Tile) {
+                          replacement: TileKind, wallDraws: [TileKind] = []) throws -> ([Tile], Tile, Tile) {
         var pool = SanmaScoring.tileSet
         func take(_ kind: TileKind) throws -> Tile {
             let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
@@ -102,11 +150,12 @@ final class SanmaMatchTests: XCTestCase {
         let north = try take(SanmaScoring.north)
         let replacement = try take(replacement)
         let dora = try take(.init(.characters, 9))
+        let wallDraws = try wallDraws.map(take)
         let reserve = [replacement] + Array(pool.prefix(3)) + [dora] + Array(pool[3..<12])
         pool.removeFirst(12)
         let dealt = east.indices.flatMap { index in
             [east[index], south?[index] ?? pool.removeFirst(), west?[index] ?? pool.removeFirst()]
         }
-        return (reserve + pool + [north] + dealt.reversed(), north, replacement)
+        return (reserve + pool + wallDraws.reversed() + [north] + dealt.reversed(), north, replacement)
     }
 }
