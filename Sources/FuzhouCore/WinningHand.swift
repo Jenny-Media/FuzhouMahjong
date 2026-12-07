@@ -1,7 +1,7 @@
 public enum WinningHand {
     public struct Group: Identifiable, Equatable, Sendable {
         public enum Kind: Equatable, Sendable {
-            case pair, sequence, triplet, meld(MeldKind)
+            case pair, sequence, triplet, special, meld(MeldKind)
         }
 
         public struct Member: Identifiable, Equatable, Sendable {
@@ -24,15 +24,20 @@ public enum WinningHand {
                 case .sequence: .sequence
                 case .triplet: .triplet
                 case .pair: .pair
+                case .special: .special
                 }
-                return Group(kind: kind, members: group.tiles.map { .init(tile: $0, represents: nil) })
+                return Group(kind: kind, members: group.tiles.map {
+                    .init(tile: $0, represents: group.wildcardRepresentations?[$0.id])
+                })
             }
             if let index = groups.firstIndex(where: { $0.members.contains { $0.id == win.winningTile.id } }) {
                 let completed = groups.remove(at: index)
                 groups.insert(completed, at: 0)
             }
             return groups + melds.map { meld in
-                Group(kind: .meld(meld.kind), members: meld.tiles.map { .init(tile: $0, represents: nil) })
+                Group(kind: .meld(meld.kind), members: meld.tiles.map {
+                    .init(tile: $0, represents: meld.wildcardRepresentations?[$0.id])
+                })
             }
         }
         let faceValueFlush = result.pureSuitUsesFaceValues == true

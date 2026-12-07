@@ -21,6 +21,37 @@ final class MatchTests: XCTestCase {
         XCTAssertFalse(TileKind(.wind, 2).matchesGold(TileKind(.flower, 1)))
     }
 
+    func testTileKindKeepsLegacyEncodingForEveryValidRank() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        for suit in Suit.allCases {
+            for rank in 1...suit.rankCount {
+                let fields = ["suit": suit.rawValue, "rank": rank]
+                let legacyData = try JSONSerialization.data(withJSONObject: fields)
+                let kind = try decoder.decode(TileKind.self, from: legacyData)
+                XCTAssertEqual(kind, TileKind(suit, rank))
+                let encoded = try JSONSerialization.jsonObject(with: encoder.encode(kind))
+                XCTAssertEqual(encoded as? [String: Int], fields)
+            }
+        }
+    }
+
+    func testTileKindRejectsDecodedRanksOutsideEachSuitRange() throws {
+        let decoder = JSONDecoder()
+        for suit in Suit.allCases {
+            for rank in [0, suit.rankCount + 1] {
+                let fields = ["suit": suit.rawValue, "rank": rank]
+                let data = try JSONSerialization.data(withJSONObject: fields)
+                XCTAssertThrowsError(try decoder.decode(TileKind.self, from: data)) { error in
+                    guard case DecodingError.dataCorrupted(let context) = error else {
+                        return XCTFail("Expected an invalid-rank error for \(suit) \(rank), got \(error)")
+                    }
+                    XCTAssertEqual(context.codingPath.map(\.stringValue), ["rank"])
+                }
+            }
+        }
+    }
+
     func testRobGoldDuringOpeningDoesNotCountFlippedTileAsHeldGold() throws {
         let indicator = try XCTUnwrap(completed.last)
         let waiting = Array(completed.dropLast())

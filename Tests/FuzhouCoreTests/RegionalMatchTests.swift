@@ -3,6 +3,17 @@ import XCTest
 @testable import FuzhouCore
 
 final class RegionalMatchTests: XCTestCase {
+    func testNewTableSelectionKeepsTheBundledCatalogAndFallsBackForDeferredRules() {
+        let bundled = FuzhouRuleset.builtIn + FuzhouRuleset.regionalRulesets
+        XCTAssertEqual(FuzhouRuleset.regionalRulesets.count + 1, 27)
+        XCTAssertEqual(bundled.map(\.newTableSelection), bundled)
+        XCTAssertEqual(FuzhouRuleset.legacy.newTableSelection, .pureSuit)
+        for ruleset in FuzhouRuleset.importedRulesets {
+            XCTAssertFalse(bundled.contains(ruleset))
+            XCTAssertEqual(ruleset.newTableSelection, .pureSuit)
+        }
+    }
+
     func testHongKongGuideHandSettlesBothWays() throws {
         let dots = dots([4, 4, 4, 5, 6, 7, 7, 8, 9])
         let hand = dots + [.init(.wind, 3), .init(.wind, 3)]

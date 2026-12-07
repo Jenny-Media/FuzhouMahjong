@@ -18,8 +18,8 @@ struct OpeningDeal: View {
     nonisolated static let tileInterval = 0.040
     nonisolated static let flightDuration = 0.26
     static let stackingDuration = 0.46
-    nonisolated static func dealerArrival(rackSize: Int) -> TimeInterval {
-        Double(rackSize * Seat.allCases.count) * tileInterval + flightDuration
+    nonisolated static func dealerArrival(rackSize: Int, seatCount: Int = 4) -> TimeInterval {
+        Double(rackSize * seatCount) * tileInterval + flightDuration
     }
 
     enum Stage: Equatable {
@@ -105,35 +105,35 @@ struct OpeningDeal: View {
             return visible
         }
 
-        func landed(for seat: Seat, dealer: Seat, at time: Date, rackSize: Int) -> Int {
+        func landed(for seat: Seat, at time: Date, table: TableState) -> Int {
+            let rackSize = table.ruleset.rackSize
             switch self {
             case .settled, .flowers, .revealGold: return rackSize
             case .deal(let start):
-                let age = time.timeIntervalSince(start) - Self.arrivalOffset(for: seat, dealer: dealer)
+                let position = table.wind(for: seat).id
+                let age = time.timeIntervalSince(start) - OpeningDeal.flightDuration - Double(position) * OpeningDeal.tileInterval
                 guard age >= 0 else { return 0 }
-                let circuit = OpeningDeal.tileInterval * Double(Seat.allCases.count)
+                let circuit = OpeningDeal.tileInterval * Double(table.seats.count)
                 return min(rackSize, Int(age / circuit) + 1)
             default: return 0
             }
         }
 
-        func dealerTileLanded(at time: Date, rackSize: Int) -> Bool {
+        func dealerTileLanded(at time: Date, rackSize: Int, seatCount: Int = 4) -> Bool {
             if case .deal(let start) = self {
-                return time.timeIntervalSince(start) >= OpeningDeal.dealerArrival(rackSize: rackSize)
+                return time.timeIntervalSince(start) >= OpeningDeal.dealerArrival(rackSize: rackSize, seatCount: seatCount)
             }
             return showsWall
         }
 
-        private static func arrivalOffset(for seat: Seat, dealer: Seat) -> TimeInterval {
-            let position = (seat.id - dealer.id + Seat.allCases.count) % Seat.allCases.count
-            return OpeningDeal.flightDuration + Double(position) * OpeningDeal.tileInterval
-        }
     }
 
-    let viewer: Seat
-    let dealer: Seat
-    let dealsDealerTile: Bool
-    let rackSize: Int
+    let table: TableState
+
+    private var viewer: Seat { table.viewer }
+    private var dealer: Seat { table.dealer }
+    private var dealsDealerTile: Bool { table.lastDraw?.isOpeningDeal == true }
+    private var rackSize: Int { table.ruleset.rackSize }
     let stage: Stage
     let anchors: [TableAnchors.Marker: CGRect]
     @Environment(\.tileMaterial) private var tileMaterial
@@ -186,13 +186,14 @@ struct OpeningDeal: View {
     private func drawFlights(in context: GraphicsContext, back: GraphicsContext.ResolvedImage,
                              elapsed: TimeInterval) {
         guard let source = anchors[.wall] else { return }
-        let tileCount = rackSize * Seat.allCases.count
+        let count = table.seats.count
+        let tileCount = rackSize * count
         for index in 0..<(tileCount + (dealsDealerTile ? 1 : 0)) {
             let age = elapsed - Double(index) * Self.tileInterval
             if age < 0 { break }
             guard age < Self.flightDuration else { continue }
-            let seat = dealer.advanced(index % Seat.allCases.count)
-            let slot = index / Seat.allCases.count
+            let seat = table.advanced(from: dealer, by: index % count)
+            let slot = index / count
             let destination: CGRect
             if index == tileCount {
                 guard let target = anchors[dealer == viewer ? .drawn : .player(dealer)] else { continue }

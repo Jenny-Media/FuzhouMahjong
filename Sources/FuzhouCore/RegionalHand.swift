@@ -3,22 +3,24 @@ struct RegionalHand {
     enum Form { case regular, sevenPairs, thirteenOrphans }
 
     struct Group {
-        enum Kind { case sequence, triplet, pair }
+        enum Kind { case sequence, triplet, pair, special }
         let kind: Kind
         let tiles: [TileKind]
+        var wildcardFaces: [Int: TileKind]? = nil
     }
 
     let form: Form
     var groups: [Group]
 
     static func shapes(_ tiles: [TileKind], sets: Int, exposed: Int,
-                       sevenPairs: Bool = false, thirteenOrphans: Bool = false) -> [Self] {
+                       sevenPairs: Bool = false, thirteenOrphans: Bool = false,
+                       allowsOverfullKindForStructure: Bool = false) -> [Self] {
         guard (0...sets).contains(exposed), tiles.count == 3 * (sets - exposed) + 2 else { return [] }
         var counts = Array(repeating: 0, count: kinds.count)
         for tile in tiles {
             guard let index = index(of: tile) else { return [] }
             counts[index] += 1
-            if counts[index] > 4 { return [] }
+            if counts[index] > 4 && !allowsOverfullKindForStructure { return [] }
         }
 
         var results: [Self] = []
@@ -42,26 +44,26 @@ struct RegionalHand {
         return results
     }
 
-    /// Nine Gates requires the designated thirteen tiles before a discard win.
-    static func isNineGates(_ tiles: [TileKind], winningTile: TileKind, selfDraw: Bool) -> Bool {
+    /// Some rulesets require the thirteen-tile Nine Gates wait before the winning tile arrives.
+    static func isNineGates(_ tiles: [TileKind], winningTile: TileKind, requiresNineSidedWait: Bool) -> Bool {
         guard tiles.count == 14, winningTile.suit.isNumbered,
               tiles.allSatisfy({ $0.suit == winningTile.suit }) else { return false }
         var ranks = Array(repeating: 0, count: 9)
         for tile in tiles { ranks[tile.rank - 1] += 1 }
         let base = [3, 1, 1, 1, 1, 1, 1, 1, 3]
-        if selfDraw { return zip(ranks, base).allSatisfy { $0.0 >= $0.1 } }
+        if !requiresNineSidedWait { return zip(ranks, base).allSatisfy { $0.0 >= $0.1 } }
         ranks[winningTile.rank - 1] -= 1
         return ranks == base
     }
 
-    private static let kinds: [TileKind] = (0...Suit.dragon.rawValue).flatMap { value -> [TileKind] in
+    static let kinds: [TileKind] = (0...Suit.dragon.rawValue).flatMap { value -> [TileKind] in
         guard let suit = Suit(rawValue: value) else { return [] }
         return (1...suit.rankCount).map { TileKind(suit, $0) }
     }
 
     private static let orphans = kinds.indices.filter { kinds[$0].isTerminalOrHonor }
 
-    private static func index(of tile: TileKind) -> Int? {
+    static func index(of tile: TileKind) -> Int? {
         switch tile.suit {
         case .characters, .circles, .bamboo:
             return tile.suit.rawValue * 9 + tile.rank - 1
@@ -69,7 +71,7 @@ struct RegionalHand {
             return 27 + tile.rank - 1
         case .dragon:
             return 31 + tile.rank - 1
-        case .flower, .season:
+        case .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung, .americanJoker:
             return nil
         }
     }

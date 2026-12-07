@@ -1,13 +1,14 @@
-/// The WMT Blood Battle reference sheet sets the base hand value before situational multipliers.
+/// Sichuan hand shapes shared by the WMT Blood Battle and Hi8 Blood Flow rule editions.
 enum SichuanScoring {
     struct Score {
         let shape: RegionalHand
         let lines: [RegionalScoreLine]
-        var points: Int { min(8, 1 << lines.reduce(0) { $0 + $1.value }) }
+        let maximumFan: Int
+        var points: Int { 1 << min(maximumFan, lines.reduce(0) { $0 + $1.value }) }
     }
 
     static func best(concealed: [TileKind], melds: [Meld], missing: Suit,
-                     opening: RegionalWinContext.Opening = .none) -> Score? {
+                     opening: RegionalWinContext.Opening = .none, bloodFlow: RegionalWinContext? = nil) -> Score? {
         let tiles = concealed + melds.flatMap { $0.tiles.map(\.kind) }
         guard tiles.allSatisfy({ $0.suit.isNumbered && $0.suit != missing }) else { return nil }
         let roots = Dictionary(grouping: tiles, by: { $0 }).values.count { $0.count == 4 }
@@ -16,9 +17,11 @@ enum SichuanScoring {
         return RegionalHand.shapes(concealed, sets: 4, exposed: melds.count, sevenPairs: true)
             .map { shape in
                 var lines: [RegionalScoreLine] = []
-                if opening == .dealerDeal { lines.append(.init(.heavenlyWin, 3)) }
-                if opening == .firstDiscard || opening == .firstCircuit {
-                    lines.append(.init(.earthlyWin, 3))
+                if bloodFlow == nil {
+                    if opening == .dealerDeal { lines.append(.init(.heavenlyWin, 3)) }
+                    if opening == .firstDiscard || opening == .firstCircuit {
+                        lines.append(.init(.earthlyWin, 3))
+                    }
                 }
                 if shape.form == .sevenPairs {
                     lines.append(.init(.sevenPairs, 2))
@@ -29,8 +32,20 @@ enum SichuanScoring {
                 }
                 if pure { lines.append(.init(.fullFlush, 2)) }
                 if roots > 0 { lines.append(.init(.roots, roots)) }
+                if let context = bloodFlow {
+                    let everyGroupHasATerminal = shape.groups.allSatisfy { $0.tiles.contains(where: \.isTerminal) }
+                        && melds.allSatisfy { $0.tiles.contains { $0.kind.isTerminal } }
+                    if shape.form == .regular && everyGroupHasATerminal {
+                        lines.append(.init(.terminalInEveryGroup, 2))
+                    }
+                    if context.robbedKong { lines.append(.init(.robbingKong, 1)) }
+                    else if context.kongChain > 0 {
+                        lines.append(.init(context.selfDraw ? .afterKong : .afterKongDiscard, 1))
+                    }
+                    if context.lastTile { lines.append(.init(context.selfDraw ? .lastDraw : .lastDiscard, 1)) }
+                }
                 if lines.isEmpty { lines.append(.init(.standardWin, 0)) }
-                return Score(shape: shape, lines: lines)
+                return Score(shape: shape, lines: lines, maximumFan: bloodFlow == nil ? 3 : 4)
             }
             .max { a, b in a.points < b.points }
     }

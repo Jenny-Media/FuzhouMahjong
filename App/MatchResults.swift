@@ -11,6 +11,7 @@ struct MatchResults: View {
     var advanceDetail: String? = nil
     var returnToTable: () -> Void
     var next: () -> Void
+    var cutHongKongDrag: (Seat) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var waitMessage: String {
@@ -25,8 +26,11 @@ struct MatchResults: View {
         ScrollView {
             VStack(spacing: 16) {
                 if let regional = result.regional {
+                    let winners = regional.wins.map(\.winner).reduce(into: [Seat]()) { list, seat in
+                        if !list.contains(seat) { list.append(seat) }
+                    }
                     let label = regional.wins.isEmpty ? localizedString("流局")
-                        : regional.wins.map { displayName($0.winner, viewer: table.viewer, names: names) }
+                        : winners.map { displayName($0, viewer: table.viewer, names: names) }
                             .formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
                     banner(label, value: localizedString("\(signed(result.delta(for: table.viewer))) 分"),
                            valueLabel: "你的积分变化", detail: table.ruleset.title)
@@ -48,7 +52,7 @@ struct MatchResults: View {
                     NavigationLink {
                         SettledHandsReview(table: table, result: result, names: names, hands: hands)
                     } label: {
-                        Label("查看四家手牌", systemImage: "rectangle.on.rectangle")
+                        Label("查看手牌", systemImage: "rectangle.on.rectangle")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(TeaButtonStyle(prominent: false))
@@ -64,15 +68,148 @@ struct MatchResults: View {
                                 Text(displayName(win.winner, viewer: table.viewer, names: names))
                                     .font(.subheadline.weight(.semibold))
                             }
-                            ForEach(Array(win.lines.enumerated()), id: \.offset) { _, line in
-                                scoreRow(variantText("pattern.\(line.pattern.rawValue)"),
-                                         amount: line.value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                            if let id = win.importedHandID {
+                                Text(id).font(.subheadline.weight(.semibold))
+                            }
+                            if let number = win.australianHandNumber {
+                                Text(australianHandLabel(number)).font(.subheadline.weight(.semibold))
+                            }
+                            ForEach(Array(win.lines.enumerated()), id: \.offset) { index, line in
+                                let value = line.value.formatted(.number.locale(GameLanguagePreference.shared.locale))
+                                let multiplier = line.pattern == .wuhanHardWin || table.ruleset == .nanchang
+                                    || (table.ruleset == .xiamen && index == win.lines.count - 1)
+                                let amount = line.pattern == .britishDoubles || line.pattern == .wrightDoubles ? "×\(1 << line.value)"
+                                    : multiplier ? "×\(value)" : value
+                                scoreRow(variantText("pattern.\(line.pattern.rawValue)"), amount: amount)
+                            }
+                            if table.ruleset == .zungJung {
+                                let adjustment = win.total - win.lines.reduce(0) { $0 + $1.value }
+                                if adjustment < 0 {
+                                    scoreRow(variantText("variant.zj.compoundLimit"),
+                                             amount: adjustment.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                        .accessibilityIdentifier("zung-jung-compound-limit")
+                                }
                             }
                             scoreRow(variantText(regionalScoreUnit),
                                      amount: win.total.formatted(.number.locale(GameLanguagePreference.shared.locale)),
                                      emphasized: true)
                                 .accessibilityIdentifier("regional-score-total")
                         }
+                    }
+                    if let handValues = regional.handValues {
+                        let title = table.ruleset == .australianWA ? "variant.wa.awards" : "variant.nts.handValues"
+                        scoreGroup(LocalizedStringKey(variantText(title))) {
+                            ForEach(table.seats) { seat in
+                                if let value = handValues[seat] {
+                                    scoreRow(displayName(seat, viewer: table.viewer, names: names),
+                                             amount: value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                }
+                            }
+                        }
+                    }
+                    if let birds = regional.changshaBirds {
+                        scoreGroup(LocalizedStringKey(variantText("variant.cs.birds"))) {
+                            ForEach(birds) { bird in
+                                let seat = ChangshaScoring.birdSeat(bird.kind, dealer: table.dealer)
+                                HStack {
+                                    TileFace(kind: bird.kind).frame(width: 24, height: 34)
+                                        .accessibilityLabel(bird.kind.spokenName)
+                                    Text(displayName(seat, viewer: table.viewer, names: names))
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
+                    }
+                    if let ura = regional.riichiUraIndicators {
+                        scoreGroup(LocalizedStringKey(variantText("variant.riichi.uraIndicator"))) {
+                            HStack(spacing: 4) {
+                                ForEach(ura) { tile in
+                                    TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
+                                        .frame(width: 24, height: 34)
+                                        .accessibilityLabel(table.discardDescription(tile))
+                                }
+                            }
+                        }
+                    }
+                    if let tenpai = regional.riichiTenpai {
+                        scoreGroup(LocalizedStringKey(variantText("variant.riichi.tenpaiResults"))) {
+                            ForEach(table.seats) { seat in
+                                scoreRow(displayName(seat, viewer: table.viewer, names: names),
+                                         amount: variantText(tenpai.contains(seat) ? "variant.riichi.tenpai" : "variant.riichi.noten"))
+                                if let tiles = table.revealedTenpaiHands?[seat] {
+                                    RevealedTenpaiTiles(tiles: tiles, table: table)
+                                }
+                            }
+                        }
+                    }
+                    if let uma = regional.riichiUma {
+                        scoreGroup(LocalizedStringKey(variantText("variant.riichi.placement"))) {
+                            let placedPlayers = table.players.sorted { first, second in
+                                (first.score, uma[first.seat, default: 0]) >
+                                    (second.score, uma[second.seat, default: 0])
+                            }
+                            ForEach(placedPlayers) { player in
+                                let starting = table.ruleset == .sanma ? 40_000 : 30_000
+                                let points = player.score - starting + (uma[player.seat] ?? 0)
+                                scoreRow(displayName(player.seat, viewer: table.viewer, names: names), amount: signed(points))
+                            }
+                            if let deposits = table.riichiDepositPoints, deposits > 0 {
+                                scoreRow(variantText("variant.riichi.deposit"), amount: signed(deposits))
+                            }
+                        }
+                    }
+                    if let abort = regional.sanmaAbortReason {
+                        Text(variantText("pattern.\(abort.rawValue)"))
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    if let points = regional.mcrTablePoints {
+                        scoreGroup(LocalizedStringKey(variantText("variant.mcr.tablePoints"))) {
+                            ForEach(table.seats) { seat in
+                                if let value = points[seat] {
+                                    scoreRow(displayName(seat, viewer: table.viewer, names: names),
+                                        amount: value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                }
+                            }
+                        }
+                    }
+                    if let nagashi = regional.sanmaNagashi {
+                        scoreGroup(LocalizedStringKey(variantText("variant.sanma.nagashi"))) {
+                            ForEach(nagashi) { seat in
+                                Text(displayName(seat, viewer: table.viewer, names: names))
+                            }
+                        }
+                    }
+                    if let horse = regional.guangdongHorse, let seat = regional.guangdongHorseSeat {
+                        scoreGroup(LocalizedStringKey(variantText("variant.gd.horse"))) {
+                            HStack(spacing: 10) {
+                                TileFace(kind: horse.kind).frame(width: 25, height: 35)
+                                scoreRow(variantText("variant.gd.horseSeat"),
+                                         amount: displayName(seat, viewer: table.viewer, names: names))
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("guangdong-horse-result")
+                        }
+                    }
+                    if let balances = table.hongKongModernBalances, !balances.isEmpty {
+                        scoreGroup(LocalizedStringKey(variantText("variant.hk16.balances"))) {
+                            ForEach(balances) { balance in
+                                let from = displayName(balance.debtor, viewer: table.viewer, names: names)
+                                let to = displayName(balance.creditor, viewer: table.viewer, names: names)
+                                scoreRow("\(from) → \(to)",
+                                         amount: balance.amount.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                if table.moves.contains(.cutHongKongDrag(creditor: balance.creditor)),
+                                   balance.debtor == table.viewer {
+                                    Button { cutHongKongDrag(balance.creditor) } label: {
+                                        Text(variantText("variant.hk16.cutDrag")).frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(TeaButtonStyle(prominent: false))
+                                    .disabled(paused)
+                                    .accessibilityHint(to)
+                                    .accessibilityIdentifier("hong-kong-cut-drag-\(balance.creditor.id)")
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("hong-kong-drag-balances")
                     }
                     if let adjustments = regional.adjustments {
                         scoreGroup("本局积分变化") {
@@ -96,7 +233,7 @@ struct MatchResults: View {
                 }
 
                 scoreGroup("本局积分变化") {
-                    ForEach(Seat.allCases) { seat in
+                    ForEach(table.seats) { seat in
                         let delta = result.delta(for: seat)
                         scoreRow(localizedString("\(table.wind(for: seat).localizedWindName) · \(displayName(seat, viewer: table.viewer, names: names))"),
                                  amount: signed(delta), color: delta == 0 ? TeaTheme.muted : delta > 0 ? TeaTheme.gain : TeaTheme.loss)
@@ -147,7 +284,25 @@ struct MatchResults: View {
     private var regionalScoreUnit: String {
         switch table.ruleset {
         case .sichuanBloodBattle: "variant.baseValue"
+        case .sichuanBloodFlow: "variant.flow.perPayer"
         case .taiwanese16: "variant.tai"
+        case .zungJung: "variant.zj.handValue"
+        case .shanghaiKnocking: "variant.flow.perPayer"
+        case .dutchNTS: "variant.nts.handValue"
+        case .hangzhou: "variant.hz.multiplier"
+        case .tianjin: "variant.flow.perPayer"
+        case .harbin: "variant.hz.multiplier"
+        case .changsha: "variant.baseValue"
+        case .riichi, .sanma: "variant.riichi.baseValue"
+        case .filipinoManila: "variant.flow.perPayer"
+        case .australianWA: "variant.wa.awards"
+        case .xiamen, .guangdongPushDown: "variant.flow.perPayer"
+        case .nanchang: "variant.nc.received"
+        case .wuhan: "variant.baseValue"
+        case .mcr: "variant.mcr.fan"
+        case .ningbo: "variant.tai"
+        case .vietnameseClassical: "variant.vn.phan"
+        case .britishClassical, .americanNMJL, .wrightPatterson: "variant.gb.handValue"
         default: "variant.faan"
         }
     }
@@ -270,6 +425,7 @@ private struct SettledHandsReview: View {
     }
 
     private var selectedWin: RoundResult? {
+        guard table.ruleset != .sichuanBloodFlow else { return nil }
         if let win = result.regional?.wins.first(where: { $0.winner == seat }) { return result.displaying(win) }
         return result.winner == seat ? result : nil
     }
@@ -278,7 +434,7 @@ private struct SettledHandsReview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Picker("座位", selection: $seat) {
-                    ForEach(Seat.allCases) { seat in
+                    ForEach(table.seats) { seat in
                         Text(table.wind(for: seat).localizedWindAbbreviation)
                             .accessibilityLabel("\(table.wind(for: seat).localizedWindName)风，\(displayName(seat, viewer: table.viewer, names: names))")
                             .tag(seat)
@@ -305,7 +461,7 @@ private struct SettledHandsReview: View {
                         if !player.melds.isEmpty {
                             Text("牌组").font(.subheadline.weight(.semibold))
                             ForEach(player.melds) { meld in
-                                MeldTiles(meld: meld, width: 36)
+                                MeldTiles(meld: meld, width: 36, redFiveIDs: Set(meld.tiles.filter(table.isRedFive).map(\.id)))
                             }
                         }
                         if let flowers = player.exposedFlowers, !flowers.isEmpty {
@@ -323,7 +479,7 @@ private struct SettledHandsReview: View {
         }
         .modifier(HingeSafeContent())
         .teaBackdrop()
-        .navigationTitle("四家手牌")
+        .navigationTitle("手牌回顾")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -332,11 +488,11 @@ private struct SettledHandsReview: View {
             ForEach(tiles) { tile in
                 let winning = tile.id == selectedWin?.winningTile?.id
                 let gold = table.isGold(tile)
-                TileFace(kind: tile.kind, gold: gold, selected: winning)
+                let spoken = table.discardDescription(tile)
+                TileFace(kind: tile.kind, gold: gold, selected: winning, isRedFive: table.isRedFive(tile))
                     .frame(width: 36, height: 36 / TileFace.artworkAspectRatio)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(winning ? localizedString("\(tile.kind.accessibilityName(isGold: gold))，胡牌")
-                                        : tile.kind.accessibilityName(isGold: gold))
+                    .accessibilityLabel(winning ? localizedString("\(spoken)，胡牌") : spoken)
             }
         }
         .accessibilityElement(children: .contain)
@@ -462,10 +618,12 @@ private struct WinningGroups: View {
             let compact = boardSize != nil
             let wideReveal = (boardSize?.width ?? 0) >= 300
             let labelWidth: CGFloat = typeSize.isAccessibilitySize && wideReveal ? 56 : 25
-            let minimum: CGFloat = wideReveal ? (typeSize.isAccessibilitySize ? 230 : 150) : 90
+            let longest = CGFloat(groups.map { $0.members.count }.max() ?? 4)
+            let minimum: CGFloat = max(wideReveal ? (typeSize.isAccessibilitySize ? 230 : 150) : 90,
+                                       longest > 4 ? 14 * longest + 41 : 0)
             let columns = boardSize.map { max(1, Int(($0.width + gap) / (minimum + gap))) } ?? 1
             let cardWidth = boardSize.map { ($0.width + gap) / CGFloat(columns) - gap } ?? 152
-            let largest = CGFloat(groups.map { $0.members.count }.max() ?? 4)
+            let largest = longest
             let roomForTiles = cardWidth - (compact ? labelWidth : 0) - 11 - 2 * (largest - 1)
             let heightLimit = boardSize.map { boardTileWidth(height: $0.height, groups: groups, columns: columns, gap: gap) }
             let maximumTileWidth: CGFloat = wideReveal ? 44 : compact ? 26 : 29
@@ -475,9 +633,9 @@ private struct WinningGroups: View {
                                  spacing: gap, alignment: .topLeading)]
 
             VStack(alignment: compact ? .center : .leading, spacing: 5) {
-                Text(groupCaption(groups))
-                    .font(compact ? .caption2 : .footnote)
-                    .foregroundStyle(muted)
+                if let caption = groupCaption(groups) {
+                    Text(caption).font(compact ? .caption2 : .footnote).foregroundStyle(muted)
+                }
                 LazyVGrid(columns: grid, alignment: .leading, spacing: gap) {
                     ForEach(groups) { group in
                         groupCard(group, tileWidth: tileWidth, labelWidth: labelWidth, compact: compact)
@@ -494,16 +652,26 @@ private struct WinningGroups: View {
                 }
             }
             ForEach(melds) { meld in
-                MeldTiles(meld: meld, width: 21)
+                MeldTiles(meld: meld, width: 21, redFiveIDs: Set(meld.tiles.filter(table.isRedFive).map(\.id)))
                     .accessibilityIdentifier("revealed-meld-\(meld.id)")
             }
         }
     }
 
-    private func groupCaption(_ groups: [WinningHand.Group]) -> String {
-        if groups.allSatisfy({ $0.kind == .pair }) { return variantText("variant.groups.sevenPairs") }
-        if groups.count == 5 { return variantText("variant.groups.four") }
-        return localizedString("五组牌和一对将牌")
+    private func groupCaption(_ groups: [WinningHand.Group]) -> String? {
+        if let win = result.regional?.wins.first(where: { $0.winner == winner }),
+           let number = win.australianHandNumber { return australianHandLabel(number) }
+        if groups.count == 7, groups.allSatisfy({ $0.kind == .pair }) {
+            return variantText("variant.groups.sevenPairs")
+        }
+        guard !groups.contains(where: { $0.kind == .special }), groups.count(where: { $0.kind == .pair }) == 1 else {
+            return nil
+        }
+        switch groups.count {
+        case 5: return variantText("variant.groups.four")
+        case 6: return localizedString("五组牌和一对将牌")
+        default: return nil
+        }
     }
 
     private func boardTileWidth(height: CGFloat, groups: [WinningHand.Group], columns: Int, gap: CGFloat) -> CGFloat {
@@ -560,10 +728,11 @@ private struct WinningGroups: View {
     private func revealedTile(_ tile: Tile, represents: TileKind?, width: CGFloat, compact: Bool) -> some View {
         let winning = tile.id == result.winningTile?.id
         let gold = table.isGold(tile)
-        let tileName = tile.kind.accessibilityName(isGold: gold)
+        let tileName = table.discardDescription(tile)
         let role = winning ? localizedString("用这张牌胡牌，\(tileName)") : tileName
         let spokenLabel = represents.map { localizedString("\(role)，当作\($0.spokenName)") } ?? role
-        return TileFace(kind: tile.kind, gold: gold, selected: winning)
+        return TileFace(kind: tile.kind, gold: gold, selected: winning, isRedFive: table.isRedFive(tile),
+                        representedFace: table.ruleset.isFuzhou ? nil : represents)
             .frame(width: width, height: width / TileFace.artworkAspectRatio)
             .overlay(alignment: .bottomTrailing) {
                 if winning {
@@ -585,7 +754,7 @@ private extension WinningHand.Group {
         switch kind {
         case .meld: "revealed-meld-\(id)"
         case .pair: "winning-pair"
-        case .sequence, .triplet: "winning-set-\(id)"
+        case .sequence, .triplet, .special: "winning-set-\(id)"
         }
     }
 }
@@ -597,13 +766,14 @@ private extension WinningHand.Group.Kind {
         case .pair: localizedString("将牌")
         case .sequence: localizedString("顺子")
         case .triplet: localizedString("刻子")
+        case .special: variantText("variant.wa.specialSet")
         case .meld(let kind): kind.label
         }
     }
 
     var compactLabel: String {
         switch self {
-        case .pair: label
+        case .pair, .special: label
         case .sequence: localizedString(.init("winningGroup.sequence.short", defaultValue: "顺子"))
         case .triplet: localizedString(.init("winningGroup.triplet.short", defaultValue: "刻子"))
         case .meld(let kind): kind.actionLabel
@@ -614,7 +784,17 @@ private extension WinningHand.Group.Kind {
 @MainActor
 extension RoundResult {
     var winTitle: String {
-        if isEightFlowersOnly { return variantText("pattern.eightFlowers") }
+        let lines = regional?.wins.first(where: { $0.winner == winner })?.lines ?? []
+        if let immediate = lines.first(where: {
+            $0.pattern == .manilaPopEye || $0.pattern == .malaysianOpeningFei || $0.pattern == .malaysianSevenRobs
+                || $0.pattern == .xiamenThreeGold || $0.pattern == .hkRobbingAFlower
+        }) {
+            return variantText("pattern.\(immediate.pattern.rawValue)")
+        }
+        if isEightFlowersOnly {
+            let seven = regional?.wins.first { $0.winner == winner }?.lines.contains { $0.pattern == .sevenFlowers } == true
+            return variantText(seven ? "pattern.sevenFlowers" : "pattern.eightFlowers")
+        }
         return patterns.contains(.threeGold) ? WinPattern.threeGold.localizedTitle : kind?.label ?? localizedString("胡")
     }
 }

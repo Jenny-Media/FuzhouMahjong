@@ -105,15 +105,16 @@ struct NearbyView: View {
                     VStack(spacing: 16) {
                         RulesetPicker(title: "新牌桌的玩法", selection: $ruleset, selectedCustomID: $customRulesetID)
                         VStack(alignment: .leading, spacing: 6) {
-                            Toggle("结算后公开四家手牌", isOn: $revealsSettledHands)
+                            Toggle("结算后公开手牌", isOn: $revealsSettledHands)
                                 .accessibilityIdentifier("room-reveal-hands-toggle")
-                            Text("开启后，每局结束时，同桌玩家都能查看四家的手牌。\(handReviewVersionRequirement)")
+                            Text("开启后，每局结束时，同桌玩家都能查看公开的手牌。\(handReviewVersionRequirement)")
                                 .font(.footnote).foregroundStyle(TeaTheme.muted)
                                 .accessibilityIdentifier("room-hand-review-setup-note")
                         }
                         .padding(12)
                         .teaPanel()
                         Button {
+                            let ruleset = ruleset.newTableSelection
                             let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
                             session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
                                            revealsSettledHands: revealsSettledHands)
@@ -492,10 +493,13 @@ struct NearbyView: View {
                 Label("玩法 · \(update.houseRules?.name ?? update.ruleset.title)", systemImage: "list.bullet.rectangle")
                     .font(.subheadline.weight(.semibold))
                     .accessibilityIdentifier("room-ruleset")
+                if let printing = update.handListPrinting {
+                    Text(printing).font(.footnote)
+                }
                 RulesetDetailsButton(ruleset: update.ruleset, houseRules: update.houseRules,
                                      resetsStreakOnPassingDraw: update.resetsStreakOnPassingDraw)
                     .id(session.roomSwitch?.id)
-                Label("结算后公开四家手牌 · \(handReviewStatus)",
+                Label("结算后公开手牌 · \(handReviewStatus)",
                       systemImage: "rectangle.on.rectangle")
                     .font(.subheadline)
                     .accessibilityIdentifier("room-reveal-hands-rule")

@@ -10,7 +10,32 @@ extension FuzhouRuleset {
         case .legacy: localizedString("旧版存档规则")
         case .hongKongClassical: variantText("variant.hk.title")
         case .sichuanBloodBattle: variantText("variant.sc.title")
+        case .sichuanBloodFlow: variantText("variant.flow.title")
         case .taiwanese16: variantText("variant.tw.title")
+        case .zungJung: variantText("variant.zj.title")
+        case .singapore: variantText("variant.sg.title")
+        case .shanghaiKnocking: variantText("variant.sh.title")
+        case .dutchNTS: variantText("variant.nts.title")
+        case .hangzhou: variantText("variant.hz.title")
+        case .tianjin: variantText("variant.tj.title")
+        case .harbin: variantText("variant.hb.title")
+        case .changsha: variantText("variant.cs.title")
+        case .riichi: variantText("variant.riichi.title")
+        case .sanma: variantText("variant.sanma.title")
+        case .filipinoManila: variantText("variant.manila.title")
+        case .australianWA: variantText("variant.wa.title")
+        case .malaysianKL: variantText("variant.kl.title")
+        case .xiamen: variantText("variant.xm.title")
+        case .guangdongPushDown: variantText("variant.gd.title")
+        case .nanchang: variantText("variant.nc.title")
+        case .wuhan: variantText("variant.wh.title")
+        case .mcr: variantText("variant.mcr.title")
+        case .ningbo: variantText("variant.nb.title")
+        case .vietnameseClassical: variantText("variant.vn.title")
+        case .britishClassical: variantText("variant.gb.title")
+        case .hongKongModern16: variantText("variant.hk16.title")
+        case .americanNMJL: variantText("variant.american.title")
+        case .wrightPatterson: variantText("variant.wright.title")
         }
     }
 
@@ -25,7 +50,32 @@ extension FuzhouRuleset {
         case .legacy: localizedString("早期单机牌局沿用的玩法")
         case .hongKongClassical: variantText("variant.hk.summary")
         case .sichuanBloodBattle: variantText("variant.sc.summary")
+        case .sichuanBloodFlow: variantText("variant.flow.summary")
         case .taiwanese16: variantText("variant.tw.summary")
+        case .zungJung: variantText("variant.zj.summary")
+        case .singapore: variantText("variant.sg.summary")
+        case .shanghaiKnocking: variantText("variant.sh.summary")
+        case .dutchNTS: variantText("variant.nts.summary")
+        case .hangzhou: variantText("variant.hz.summary")
+        case .tianjin: variantText("variant.tj.summary")
+        case .harbin: variantText("variant.hb.summary")
+        case .changsha: variantText("variant.cs.summary")
+        case .riichi: variantText("variant.riichi.summary")
+        case .sanma: variantText("variant.sanma.summary")
+        case .filipinoManila: variantText("variant.manila.summary")
+        case .australianWA: variantText("variant.wa.summary")
+        case .malaysianKL: variantText("variant.kl.summary")
+        case .xiamen: variantText("variant.xm.summary")
+        case .guangdongPushDown: variantText("variant.gd.summary")
+        case .nanchang: variantText("variant.nc.summary")
+        case .wuhan: variantText("variant.wh.summary")
+        case .mcr: variantText("variant.mcr.summary")
+        case .ningbo: variantText("variant.nb.summary")
+        case .vietnameseClassical: variantText("variant.vn.summary")
+        case .britishClassical: variantText("variant.gb.summary")
+        case .hongKongModern16: variantText("variant.hk16.summary")
+        case .americanNMJL: variantText("variant.american.summary")
+        case .wrightPatterson: variantText("variant.wright.summary")
         }
     }
 }
@@ -35,6 +85,7 @@ struct RuleGuide: View {
     let ruleset: FuzhouRuleset
     let houseRules: FuzhouHouseRules?
     let resetsStreakOnPassingDraw: Bool
+    let australianUsedHands: Set<Int>?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -48,11 +99,13 @@ struct RuleGuide: View {
     @AccessibilityFocusState private var lessonFocused: Bool
 
     init(startingAt lesson: RuleLesson = .turn, showsCloseButton: Bool = false,
-         ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil, resetsStreakOnPassingDraw: Bool = true) {
+         ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil, resetsStreakOnPassingDraw: Bool = true,
+         australianUsedHands: Set<Int>? = nil) {
         self.showsCloseButton = showsCloseButton
         self.ruleset = ruleset
         self.houseRules = houseRules
         self.resetsStreakOnPassingDraw = resetsStreakOnPassingDraw
+        self.australianUsedHands = australianUsedHands
         _lesson = State(initialValue: lesson)
     }
 
@@ -60,7 +113,8 @@ struct RuleGuide: View {
         if ruleset.isFuzhou {
             fuzhouGuide
         } else {
-            RulesetDetailsPage(ruleset: ruleset, houseRules: nil, showsCloseButton: showsCloseButton)
+            RulesetDetailsPage(ruleset: ruleset, houseRules: nil, showsCloseButton: showsCloseButton,
+                               australianUsedHands: australianUsedHands)
         }
     }
 

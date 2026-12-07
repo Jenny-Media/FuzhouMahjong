@@ -1,12 +1,98 @@
 # 同桌麻将·福州 for iPhone
 
-The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, and Taiwanese 16-tile in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
+The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, Hangzhou Mahjong, Tianjin Mahjong, Harbin Mahjong, Changsha Mahjong, Riichi Mahjong, Sanma, Filipino Mahjong (Manila), Australian Western Mahjong (WA), Malaysian Three-Player Mahjong, Xiamen Mahjong, Guangdong Push-Down Mahjong, Nanchang Mahjong, Wuhan Red Dragon and Laizi Mahjong, Mahjong Competition Rules, Ningbo Mahjong, Vietnamese Classical Mahjong, British Classical Mahjong, and Hong Kong Modern 16-Tile Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
 
 Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial choice. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
 
 - **Hong Kong Classical** uses the [HKMA Classical rules](https://www.hkmahjong.org/rules?lang=en) with 136 tiles, three faan to win, and a ten-faan cap.
 - **Sichuan Blood Battle** uses [World Mahjong Tour hand rules](https://worldmahjongtour.live/tournament-rules-sichuan-mahjong/). Choose a missing suit before the first discard. Seats that win stop playing, while the others continue until the hand ends.
+- **Sichuan Blood Flow** uses the [Hi8 rules](https://hi8.com/g/sichuanmajiang/guize). Pass three tiles of one suit before choosing a missing suit. Winning locks your wait, and you can win again before the wall runs out.
 - **Taiwanese 16-tile** uses the [Mahjong Masters tai table](https://mahjongmasters.com/zh/rules/) with a 1,000-point base, 200 points per tai, and dealer-continuation bonuses. Flowers are replaced automatically. The table leaves 16 tiles in the wall.
+- **Zung Jung** uses [Alan Kwan’s v3.3 rules and formal payments](https://www.zj-mahjong.info/zj33_rules_eng.html). Add compatible patterns to get the hand value. The winner collects three times that value, with discard liability affecting how the other players split the payment.
+- **Singapore Mahjong** uses the [SingaporeMahjong.com web defaults](https://singaporemahjong.com/rules/). Four animal tiles join the flowers and seasons. Bonus pairs and sets pay immediately, and a winning hand scores from one to five fan.
+- **Shanghai Knocking** follows [Hi8's default 敲麻 rules](https://hi8.com/g/shanghaimajiang). Dragons are replaced as flowers. Knock to lock your wait before a regular win. The rules page lists wind-only and wind-pung limits without specifying their tile arrangement. The app gives the wind-only limit for a complete count of wind tiles and the higher wind-pung limit for four wind sets and a pair.
+- **Dutch Tournament Mahjong** follows the [Dutch Mahjong Federation's four-player NTS rules](https://mahjongbond.org/spelregels/) and [July 2019 scorecard](https://mahjongbond.org/wp-content/uploads/2019/10/190707-NMB-Puntenkaart-NTS.pdf). Regular wins need two doubles. Non-winners also settle their hand values with one another, and East pays or receives double.
+- **Hangzhou Mahjong** uses [Bianfeng's 2020 tournament rules](https://wap.gameabc.com/rule/329/nMah2.html), with white dragons as wildcards and an eightfold multiplier on payments between dealer and non-dealers. The app sets the base stake to one point and ends the match after 16 hands.
+- **Tianjin Mahjong** uses the [Haiyong scoring reference](https://game.haiyong.site/tjmj/rules.html). Only self-draw wins are allowed. A regular win starts at one point, with separate kong payments. The app uses the unreplenished reserve behind the indicator and applies the [dealer continuation convention based on who declared a kong](https://zh.wikipedia.org/wiki/天津麻將#连庄).
+- **Harbin Mahjong** uses [JJ's 112-tile rules](https://www.jj.cn/news/320/20111024100300019327.shtml). Open a set before declaring ready. A player can chow off-turn when they immediately declare ready, and only ready players see the lucky tile. The app uses a base stake of one point and rotates the deal after every hand.
+- **Changsha Mahjong** uses [Hi8's two-bird rules](https://hi8.com/g/changshamajiang) for 108 tiles, optional opening bonus claims, and two-tile ready kongs. The app runs a match for 16 hands. If a ready kong exposes two tiles, each opponent can claim one, and multiple winners can use either tile. At most one non-winning call is accepted, with normal call priority.
+- **Riichi Mahjong** uses [World Riichi Rules 2025](https://www.worldriichi.org/wrc-rules), with an East–South match, 30,000 starting points, and a single winner in turn order. The app enforces legal calls and draws automatically and plays without a tournament clock.
+- **Sanma** uses [Tenhou's three-player ranked rules](https://tenhou.net/man/#RULE) in an East–South match. It uses 108 tiles, red fives, North extraction, and two-payer self-draw. The app plays the table rules offline.
+- **Filipino Mahjong (Manila)** follows the [Mahj Life Manila quick reference](https://mahjlife.com/wp-content/uploads/2023/09/MahjLife_FilipinoMahjongQuickReferenceManilla.pdf). This 16-hand table uses 25 points as the ordinary win base, scores the Manila sheet's bonuses in points and keeps the dealer on a draw. Only the three copies of the suited reveal are jokers. They stay concealed for building the winning hand, and drawing the third wins immediately. If a reveal lands on a bonus tile, continue around the wall to the next suited tile. Ordinary discard claims use natural tiles, and the table plays sagasa without a robbing call.
+- **Australian Western Mahjong (WA)** uses the [2025 Perth festival rules](https://www.mahjongwa.org.au/2025-rules) and the corresponding [hand and score sheets](https://www.mahjongwa.org.au/2025-gamesscoresheet). It plays an untimed 32-hand match, using the Half Limit sheet for the first 16 hands and the Limit sheet for the last 16. Fishing is public, each player earns their own points, and a winning form is crossed off for that player's match. In Half Limit hand 3, the wind pair shares one tile with the four winds to make a 14-tile hand.
+- **Malaysian Three-Player Mahjong** follows the published [Kuala Lumpur edition](https://jommahjong.com/rules/malaysian-three-player-mahjong) with 84 tiles, three seats, Fei substitutions and optional Fei offerings and reclamation. The match uses a 5-fan minimum, 10 paid fan at the cap, a one-point stake, and East, South and West rounds. Concealed sets keep at least one natural tile, and an offered Fei qualifies as a bonus replacement.
+- **Xiamen Mahjong** follows the [Kaiyun overview](https://m.tdqp8.com/Home/Info/10654.html) and uses the [published water-point schedule](https://www.newton.com.tw/wiki/%E5%BB%88%E9%96%80%E9%BA%BB%E5%B0%87/5229316). This table uses a 16-hand match, 16 unrevealed wall tiles at exhaustion, and three-gold wins from the original deal. The dealer's opening win has priority. A standing ready hand keeps its opening reward while discarding only its draws. On a double or triple youjin circuit, opponents can self-draw and may discard, with discard calls suspended. Ordinary discard wins charge all three opponents under the listed water schedule. This preset uses the gold reveal as an indicator and offers no separate opening indicator claim.
+- **Guangdong Push-Down Mahjong** uses the [JJ 2011 rules](https://www.jj.cn/news/320/20111025103000019369.shtml) with 136 tiles, self-draw and robbing a drawn added kong. This 16-hand table rotates the dealer after each hand and sets aside one horse. It normalizes the listed multipliers to 2 points per ordinary win share and 4 per big hand share, with claimed, added, and concealed kong payments of 3, 1, and 2 as applicable. The dealer mirrors the matched seat's signed payments. When the dealer is the other party to a mirrored payment, the matched seat becomes that party.
+- **Nanchang Mahjong** follows [Tongcheng's upper and lower Jing rules](https://m.tcy365.com/news/d26024.html) and the [published hand forms](https://m.tcy365.com/news/d25802.html). Upper Jing can substitute in a winning hand without a prior Jing discard. Exposed calls use printed faces. The two indicators stay out of play and count toward the 34-tile reserve. The lower pair settles on the deal and the upper pair settles at the end, including a draw. This table doubles when a player's Jing value exceeds five and uses clockwise priority for discard wins. It uses [Tongcheng's illustrated payments](https://m.tcy365.com/news/d26025.html) for the five-point supplement and the 14-point Jing kong.
+- **Wuhan Red Dragon and Laizi** uses the [Bianfeng 2017 gameplay overview](https://www.gameabc.com/news/201708/4249.html), with shared [kong and open-hand rules](https://www.gameabc.com/news/201707/4178.html) and the [four final draws](https://www.gameabc.com/news/201707/4181.html). Red dragon is the fixed kong tile. Green dragon remains a regular honor unless it is laizi. The open-hand multiplier applies once per player. This table uses the published small and big win bases and bao payments without a room-specific cap. It keeps Bianfeng's next-seat restriction when robbing an added kong.
+- **Mahjong Competition Rules** uses the [WMO 2006 rulebook](https://varbergmahjong.se/templates/wmo-mcr-en-2006.pdf), including the eight-fan minimum before flowers, 81 scoring entries, the 8-point settlement base, and 16 hands with [seat changes between rounds](https://maque.games/rule/mcr.pdf#page=135). The app prevents illegal calls through the move controls. Players tied on match points split the table points for their occupied places.
+- **Ningbo Mahjong** uses [Tongcheng's three-caishen play rules](https://m.tcy365.com/news/d11743.html) and its [more-than-four-tai and reciprocal bao description](https://m.tcy365.com/news/d9427.html). The hand types, flower awards, and payment multipliers follow the [Game Tea guide](https://www.gametea.com/ask/201804/6553.html). For offline scores this preset pays one base point per tai. The catalog reference mentions a separate hu schedule without publishing its values or formula. The dealer stays on a win or draw. The eight-flower award applies to a completed winning hand.
+- **Vietnamese Classical Mahjong** uses the [Mahjong Archive's 160-tile reference](https://mahjongarchive.com/variant-vietnamese). The eight khung have separate substitution and bonus roles. Flowers, banked jokers, and kongs take replacements from a shrinking 26-tile reserve. For an opening banking bonus, the app accepts a dealt khung banked on the player's first turn. The dealer rotates in the reverse order from play and stays after a win or draw.
+- **British Classical Mahjong** follows [Peter Gregory’s BMJA reference](https://mahjongbritishrules.wordpress.com/), including a 14-tile kong box, one chow per ordinary hand, fishing, and settlement between all players. A draw restarts with the same dealer under [Goulash rules](https://mahjongbritishrules.wordpress.com/the-game/variations-of-play/), with three exchanges and the four 2 Bamboo tiles as wildcards. A fishing player may sit out of the exchanges and keep the same waiting hand. The app uses the reference’s four-player rules.
+- **Hong Kong Modern 16-Tile Mahjong** uses the [HKMA July 2025 Chinese rules](https://docs.google.com/document/d/11WYyoWnJqe5eYpx-7DHE3OpvSRBwQd2NVcN9Ukcohyc/edit?usp=sharing). It has its own ting declarations, simultaneous wins, flower awards, and a La/Tik ledger. If the detailed text and quick scoring table give different values for the same pattern, the table supplies the point value and the text supplies the hand definition. The offline table plays four wind rounds without a tournament timer or referee penalties. Each outstanding balance is paid when the match ends.
+
+American Mahjong (NMJL) and Wright-Patterson Mah Jongg are deferred. The app offers 27 rulesets for new solo games and nearby tables.
+
+### Private American hand list
+
+The test engine and existing development saves retain support for private hand lists. Edition verification would require the complete 2026 NMJL card and the 2022 Wright-Patterson Green Book, including published corrections. Bundling either publisher's hand list would require a separate licensing decision. [NMJL card and rulebook](https://www.nationalmahjonggleague.org/store.aspx) · [Wright-Patterson books and corrections](https://wrightpattersonosc.org/mah-jongg.html)
+
+A practice JSON file needs an edition, a printing label, and at least one hand. Use `hands` for exact tile choices or `handTemplates` when one printed line permits multiple choices. The same file can use both. Computer players use the hand list when choosing tiles to pass, discard, or call. The game stores the definition with the saved match. Nearby guests receive only their own gameplay and the printing label. East can declare a self-picked win if the deal or a completed Charleston round leaves a winning hand. [Charleston rules](https://mahjlife.com/wiki/exercising-charleston-options-article-218/)
+
+Use `C` for characters, `D` for dots, and `B` for bamboo, each followed by the rank. The codes `E`, `S`, `W`, and `N` are winds. `RD`, `GD`, and `WD` are the red, green, and white dragons. `F` matches any flower. Mark single-tile groups and pairs with `allowsJokers: false` and `canExpose: false`. A hand that cannot use jokers has no jokerless bonus. Set `jokerlessBonus` to `false` if the printing excludes the bonus for another hand.
+
+This original sample exercises the format.
+
+```json
+{
+  "edition": "nationalMahJonggLeague",
+  "printing": "Private practice list",
+  "hands": [
+    {
+      "handID": "Practice hand A",
+      "points": 25,
+      "requiresConcealed": false,
+      "groups": [
+        {"faces": ["D2", "D2", "D2"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["B3", "B3", "B3"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["RD", "RD", "RD"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["C8", "C8", "C8"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["B9", "B9"], "canExpose": false, "allowsJokers": false}
+      ]
+    }
+  ]
+}
+```
+
+For a template, put variables such as `{suit}` and `{rank}` in the tile codes. Each list inside `variations` is a set of alternatives. Keep values that must change together in the same alternative, such as a suit and its matching dragon. Use separate lists for independent choices. The importer takes one alternative from each list and checks every resulting hand. Use concrete rows or additional templates when choices cannot be combined independently. The limit is 12,000 expanded hands per file.
+
+This original template produces four concrete hands with the same hand ID and point value. It can also be adapted for Wright-Patterson using that edition’s point table and tile rules.
+
+```json
+{
+  "edition": "nationalMahJonggLeague",
+  "printing": "Private template practice",
+  "handTemplates": [
+    {
+      "handID": "Practice template A",
+      "points": 25,
+      "requiresConcealed": false,
+      "groups": [
+        {"faces": ["{suit}{rank}", "{suit}{rank}", "{suit}{rank}"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["{dragon}", "{dragon}", "{dragon}"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["B3", "B3", "B3"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["B6", "B6", "B6"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["D9", "D9"], "canExpose": false, "allowsJokers": false}
+      ],
+      "variations": [
+        [{"suit": "C", "dragon": "RD"}, {"suit": "D", "dragon": "WD"}],
+        [{"rank": "2"}, {"rank": "5"}]
+      ]
+    }
+  ]
+}
+```
+
 
 The app implements table play with automatic move validation and scoring. The published references also describe in-person tournament procedures such as refereeing and ranking.
 
@@ -19,6 +105,52 @@ The app implements table play with automatic move validation and scoring. The pu
 - **••• → 玩法** opens replayable rule examples. On a table, **?** opens the relevant lesson, and tapping **本局金牌** explains gold. The guide includes static examples for Reduce Motion and descriptions for VoiceOver.
 - Nearby discovery resumes after returning to the app. An invitation search offers retry and cancellation after 15 seconds. Hosted computer turns keep running while the host visits other app screens.
 - Once a hand starts, a guest who temporarily disconnects keeps their seat. Seats in the waiting room are available to other guests until the first deal. After reopening the app, **返回上次牌桌** searches for the original host and restores the reserved seat and hand. Returning to the lobby preserves the seat. Leaving explicitly releases it when the host confirms. If automatic reconnection cannot reach the host, the guest can retry or tap **返回大厅**. The host can resume after the guest returns or let an AI take over a disconnected seat. An active nearby match lives in the host's process, so force quitting the host ends it.
+
+### Private Wright-Patterson hand list
+
+Use `"edition": "wrightPatterson"` for a Wright-Patterson practice file. Include a `wrightPattersonPoints` object taken from the printing in use. The app requires the four pung and four kong values in this order. Open simples, concealed simples, open majors, and concealed majors. It also reads the base awards, doubles, reserve size, and dealer rules shown below.
+
+A hand can list concrete `groups` with `allowsJokers` set to `false`. Use `replacementKong: true` on a declared four-tile kong that takes a replacement. Leave the flag off when all four tiles count toward the 14-tile rack. Alternatively, use `"shape": "regular"` for an unrestricted four-set hand or `"shape": "concealedPungs"` for four concealed pungs and a pair, with empty `groups`. Set `declaredLimit` if the printing assigns that hand a fixed award. The `points` field can be zero for Wright-Patterson. Computer players use the listed groups when choosing tiles to pass, discard, or call. The game scores each matching interpretation with the imported point table and uses the highest result.
+
+Set `wrightPattersonDoubles` to the printed hand's own doubles for exposed and concealed wins. For example, `{"exposed": 0, "concealed": 1}` gives one named-hand double on a concealed win. These doubles apply alongside the point table's doubles for tiles and flowers. Omit the field to use the standard concealed pung-hand double. Repeat the same doubles across every interpretation of the same hand ID.
+
+This original sample shows the file format.
+
+```json
+{
+  "edition": "wrightPatterson",
+  "printing": "Private practice list",
+  "wrightPattersonPoints": {
+    "pung": [2, 4, 4, 8],
+    "kong": [8, 16, 16, 32],
+    "out": 20,
+    "selfDraw": 2,
+    "dragonPair": 2,
+    "seatPair": 2,
+    "prevailingPair": 2,
+    "flower": 4,
+    "seatFlowerDoubles": 1,
+    "dragonDoubles": 1,
+    "seatWindDoubles": 1,
+    "prevailingWindDoubles": 1,
+    "reserve": 14,
+    "maximumOrdinaryHand": 500,
+    "keepsDealerOnWin": true,
+    "keepsDealerOnDraw": false,
+    "drawsPrevailingWind": false
+  },
+  "hands": [
+    {
+      "handID": "Original practice hand",
+      "points": 0,
+      "declaredLimit": 500,
+      "shape": "concealedPungs",
+      "requiresConcealed": true,
+      "groups": []
+    }
+  ]
+}
+```
 
 ## Free play and lifetime unlock
 

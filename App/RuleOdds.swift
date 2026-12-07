@@ -36,6 +36,7 @@ struct RulesetDetailsPage: View {
     let houseRules: FuzhouHouseRules?
     var resetsStreakOnPassingDraw: Bool? = true
     var showsCloseButton = false
+    var australianUsedHands: Set<Int>? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -48,7 +49,7 @@ struct RulesetDetailsPage: View {
                 if ruleset.isFuzhou {
                     RuleReference(ruleset: ruleset, houseRules: houseRules, resetsStreakOnPassingDraw: resetsStreakOnPassingDraw)
                 } else {
-                    RegionalRulesGuide(ruleset: ruleset)
+                    RegionalRulesGuide(ruleset: ruleset, australianUsedHands: australianUsedHands)
                 }
             }
             .padding(TeaTheme.gutter)
@@ -60,7 +61,10 @@ struct RulesetDetailsPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsCloseButton {
-                ToolbarItem(placement: .topBarLeading) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("完成") { dismiss() }
+                        .accessibilityIdentifier("close-ruleset-details")
+                }
             }
         }
         .modifier(HingeSafeContent())

@@ -8,6 +8,64 @@ public enum RegionalPattern: String, Codable, Sendable {
     case humanWin, noCallsSelfDraw, seatFlowers, flowerSet, taiwaneseReplacementWin
     case edgeWait, closedWait, pairWait, halfWait, allCalled, threeConcealedPungs, fiveConcealedPungs
     case heavenlyReady, earthlyReady, eightFlowers
+    case terminalInEveryGroup
+    case noTerminals, smallThreeWinds, bigThreeWinds, twoConcealedPungs, oneKong, twoKongs, threeKongs
+    case twoIdenticalSequences, twoIdenticalSequencesTwice, threeIdenticalSequences, fourIdenticalSequences
+    case threeSimilarSequences, smallThreeSimilarTriplets, threeSimilarTriplets, nineTileStraight
+    case threeConsecutiveTriplets, fourConsecutiveTriplets, mixedOutside, pureOutside, mixedTerminalsAndHonors
+    case pingWu, animals, animalSet, seasonSet, sevenFlowers, replacementWin
+    case shanghaiFlowers, shanghaiSingleWait, shanghaiDrawStreak, shanghaiOpeningDouble, shanghaiPurePungs, shanghaiWindPungs
+    case ntsBasePoints, ntsHandDoubles, ntsHiddenTreasure, ntsPlumBlossom, ntsMoonlitSea, ntsJadeHand
+    case ntsWindingSnake, ntsHonorTwins, ntsPureTwins, ntsVeryCleanTwins, ntsCleanTwins
+    case ntsPekingCourt, ntsWindSnake, ntsDragonSnake
+    case hangzhouWhiteWait, hangzhouFloat, hangzhouLuxuryPairs, hangzhouNaturalPairs
+    case tianjinCatchFive, tianjinFiveAndDragon, tianjinOwnDragon, tianjinNatural, tianjinWildcardWait
+    case harbinLuckyDraw, harbinDoubleLucky
+    case changshaAll258, changshaOpeningQuad, changshaOpeningNo258, changshaOpeningMissingSuit, changshaOpeningTwoPungs
+    case riichiReady, riichiDoubleReady, riichiIppatsu, riichiPinfu, riichiAllGreen
+    case riichiDora, riichiUraDora, riichiFu
+    case sanmaNorthDora, sanmaRedDora, sanmaNineTerminals, sanmaFourQuads
+    case waFishing, waKongs
+    case xiamenBase, xiamenWater, xiamenGoldWater, xiamenHeavenlyReady, xiamenThreeGold, xiamenYoujin
+    case malaysianClosedDiscard, malaysianMoonGrab, malaysianKongFlower, malaysianFourFei
+    case malaysianNoFlowers, malaysianOnesNines, malaysianNorth, malaysianFaceTiles, malaysianOfferedFei
+    case malaysianFaceSet, malaysianDotPairs, malaysianClosedPungs, malaysianOpeningFei, malaysianSevenRobs
+    case mcrShiftedPairs, mcrPureTerminalChows, mcrFourPureShiftedChows, mcrGreaterKnitted
+    case mcrAllEvenPungs, mcrUpperTiles, mcrMiddleTiles, mcrLowerTiles
+    case mcrThreeSuitTerminalChows, mcrPureShiftedChows, mcrAllFives, mcrLesserKnitted
+    case mcrKnittedStraight, mcrUpperFour, mcrLowerFour, mcrMixedStraight
+    case mcrReversibleTiles, mcrMixedShiftedPungs, mcrChickenHand, mcrTwoConcealedKongs
+    case mcrMixedShiftedChows, mcrAllTypes, mcrTwoDragonPungs, mcrTwoOpenKongs
+    case mcrLastCopy, mcrTileHog, mcrDoublePung, mcrConcealedKong
+    case mcrMixedDoubleChow, mcrShortStraight, mcrTwoTerminalChows, mcrTerminalPung
+    case mcrOpenKong, mcrOneVoidedSuit, mcrNoHonors, mcrFlowers
+    case vietNoFlowersNoLeaves, vietThrowingBonuses, vietJokerFree, vietNaturalMosquito, vietMosquito
+    case vietBankedJoker, vietJokerSet, vietLiabilityBonus, vietSingleWait
+    case britishBaseScore, britishDoubles, britishFlowerValue, britishPurity, britishBuriedTreasure
+    case britishImperialJade, britishHeadsAndTails, britishThreeScholars, britishWindsAndDragons
+    case britishFourBlessings, britishFourfoldPlenty, britishAllPairHonors, britishKnitting
+    case britishTripleKnitting, britishWrigglingSnake, britishTwofoldFortune
+    case hkOpenTing, hkClosedTing, hkFirstCallTing, hkRobbingAFlower, hkHonorSet, hkMatchingHonor
+    case hkImmediateWin, hkFourDiscards, hkSevenDiscards, hkTenDiscards, hkDoubleWin, hkTripleWin
+    case hkReplacementChain, hkFlowerDraw, hkTrueSingle, hkApparentSingle, hkTwoPairsWait, hk258Eyes
+    case hkGrandAllChows, hkFiveNaturalPungs, hkOrphanGates, hkSixteenIsolated, hkSixteenGates
+    case hkIsolatedTriples, hkIsolatedStraight, hkNoHonors, hkNoFlowers, hkNoHonorsOrFlowers
+    case hkMissingFive, hkMissingSuit, hkMixedCommonRank, hkPureCommonRank, hkChicken, hkDuck
+    case hkLiGu, hkEightPairWait, hkWindPairs, hkDragonPairs, hkSameRankPairs
+    case hkPairs3, hkPairs4, hkPairs5, hkPairs6, hkPairs7, hkPairs8
+    case hkBigFiveKinds, hkBigSevenKinds, hkSmallFiveKinds, hkSmallSevenKinds
+    case hkFourInTwo, hkFourInThree, hkFourInFour, hkEightUnkanned, hkTwelveUnkanned
+    case hkFourMatchingChows, hkFiveMatchingChows, hkPureSteps3, hkPureSteps4, hkPureSteps5
+    case hkMixedSteps3, hkMixedSteps4, hkMixedSteps5, hkLeapingChows, hkGoldenGate, hkTerminalPungs
+    case hkRun2, hkRun5, hkMinorRun3, hkMinorRun4, hkMinorRun5, hkMinorRun6
+    case hkMixedRun3, hkMixedRun4, hkMixedRun5, hkMixedMinorRun3, hkMixedMinorRun4, hkMixedMinorRun5, hkMixedMinorRun6
+    case hkDoubleSimilarChows, hkDoubleTerminalChows, hkDoubleTerminalPungs, hkDoubleSimilarPungs, hkDoubleConsecutivePungs
+    case americanCardValue, americanJokerless
+    case wrightBase, wrightDoubles, wrightNamedLimit
+    case ningboHard, ningboCaishenWait, ningboTwoPairsWait, ningboThreeCaishen
+    case wuhanAllJiang, wuhanHardWin
+    case nanchangThirteenBroken, nanchangSevenStars, nanchangJingWait, nanchangGerman, nanchangDoubleGerman
+    case manilaPopEye, manilaNoFlowers, manilaJokerWait, manilaBeforeFifth
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {
@@ -80,7 +138,7 @@ enum HongKongScoring {
             (.earthlyWin, context.opening == .firstDiscard && !context.selfDraw),
             (.consecutiveKongs, context.selfDraw && context.kongChain >= 2),
             (.nineGates, melds.isEmpty && RegionalHand.isNineGates(
-                concealed, winningTile: context.winningTile, selfDraw: context.selfDraw
+                concealed, winningTile: context.winningTile, requiresNineSidedWait: !context.selfDraw
             )),
         ]
         if let limit = limits.first(where: { $0.1 }) { return [.init(limit.0, 10)] }

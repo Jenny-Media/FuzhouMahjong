@@ -29,8 +29,33 @@ public struct RoomUpdate: Equatable, Codable, Sendable {
     public var resetsStreakOnPassingDraw: Bool? = nil
     public var revealsSettledHands: Bool? = nil
     public var moveReceipt: MoveReceipt? = nil
+    public var handListPrinting: String? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? table?.ruleset ?? .legacy }
+}
+
+/// Identifies the response window used by the host's move validation and the clients' pending controls.
+package struct TableResponseWindow: Equatable, Sendable {
+    package let round: Int
+    package let step: TableState.Step
+    package let current: Seat
+    package let tile: Tile?
+    private let kongRevealTiles: [Tile]?
+    private let goulashExchangePass: Int?
+    private let hongKongFlowerOffer: Tile?
+    private let americanCharlestonStage: Int?
+
+    package init?(_ table: TableState?) {
+        guard let table, table.isResponseWindow else { return nil }
+        round = table.roundNumber
+        step = table.step
+        current = table.current
+        tile = table.offeredTile
+        kongRevealTiles = table.kongRevealTiles
+        goulashExchangePass = table.goulashExchangePass
+        hongKongFlowerOffer = table.hongKongFlowerOffer
+        americanCharlestonStage = table.americanCharlestonStage
+    }
 }
 
 /// The host owns the wall and validates moves. A guest receives only their projected update.
@@ -44,6 +69,7 @@ public struct NearbyMatch: Sendable {
     private var match: FuzhouMatch?
     public let ruleset: FuzhouRuleset
     private let houseRules: FuzhouHouseRules?
+    private let handList: ListedMahjongHandList?
     public let revealsSettledHands: Bool
     private var settledPlayerNames: [Seat: String]?
     private var moveFloor = 0
@@ -53,14 +79,17 @@ public struct NearbyMatch: Sendable {
     public var started: Bool { match != nil }
     public var usesCustomRules: Bool { houseRules != nil }
     public var paused: Bool { started && reservations.contains { !$0.player.connected } }
-    public var canStart: Bool { !started && reservations.count >= 2 }
+    public var canStart: Bool {
+        !started && reservations.count >= 2 && (ruleset.handListEdition == nil || handList?.edition == ruleset.handListEdition)
+    }
     public var humanSeats: Set<Seat> { Set(reservations.map(\.player.seat)) }
 
     public init(hostName: String, ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
-                revealsSettledHands: Bool = false) {
+                revealsSettledHands: Bool = false, handList: ListedMahjongHandList? = nil) {
         self.houseRules = ruleset.isFuzhou ? houseRules : nil
         self.ruleset = self.houseRules?.baseRuleset ?? ruleset
         self.revealsSettledHands = revealsSettledHands
+        self.handList = handList
         reservations = [Reservation(key: UUID(), player: .init(seat: .east, name: hostName, connected: true))]
     }
 
@@ -71,7 +100,7 @@ public struct NearbyMatch: Sendable {
             bump()
             return reservations[index].player.seat
         }
-        guard !started, let seat = Seat.allCases.first(where: { !humanSeats.contains($0) }) else { return nil }
+        guard !started, let seat = ruleset.seats.first(where: { !humanSeats.contains($0) }) else { return nil }
         reservations.append(.init(key: key, player: .init(seat: seat, name: Self.normalizedName(name), connected: true)))
         bump()
         return seat
@@ -103,7 +132,7 @@ public struct NearbyMatch: Sendable {
 
     package mutating func start(using random: inout some RandomNumberGenerator) -> Bool {
         guard canStart else { return false }
-        match = FuzhouMatch(using: &random, ruleset: ruleset, houseRules: houseRules)
+        match = FuzhouMatch(using: &random, ruleset: ruleset, houseRules: houseRules, handList: handList)
         recordSettlementNames()
         bump()
         return true
@@ -114,7 +143,8 @@ public struct NearbyMatch: Sendable {
         table?.settledPlayerNames = settledPlayerNames
         return RoomUpdate(viewer: seat, players: players, revision: revision, table: table,
                           paused: paused, matchRuleset: ruleset, houseRules: houseRules,
-                          resetsStreakOnPassingDraw: started ? nil : true, revealsSettledHands: revealsSettledHands ? true : nil)
+                          resetsStreakOnPassingDraw: started ? nil : true, revealsSettledHands: revealsSettledHands ? true : nil,
+                          handListPrinting: handList?.printing)
     }
 
     @discardableResult
@@ -141,13 +171,11 @@ public struct NearbyMatch: Sendable {
     }
 
     private mutating func apply(_ move: Move, seat: Seat) -> Bool {
-        let before = match?.table(for: seat)
+        let before = TableResponseWindow(match?.table(for: seat))
         guard match?.apply(move, by: seat) == true else { return false }
-        let after = match?.table(for: seat)
-        let sameResponseWindow = before?.isResponseWindow == true &&
-            after?.step == before?.step && after?.offeredTile == before?.offeredTile
+        let after = TableResponseWindow(match?.table(for: seat))
         recordSettlementNames()
-        bump(preserveWindow: sameResponseWindow)
+        bump(preserveWindow: before != nil && before == after)
         return true
     }
 
