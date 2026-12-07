@@ -81,6 +81,8 @@ Use the same importer with `"edition": "wrightPatterson"`. Include a `wrightPatt
 
 A hand can list concrete `groups` with `allowsJokers` set to `false`. Use `replacementKong: true` on a declared four-tile kong that takes a replacement. Leave the flag off when all four tiles count toward the 14-tile rack. Alternatively, use `"shape": "regular"` for an unrestricted four-set hand or `"shape": "concealedPungs"` for four concealed pungs and a pair, with empty `groups`. Set `declaredLimit` if the printing assigns that hand a fixed award. The `points` field can be zero for Wright-Patterson. Computer players use the listed groups when choosing tiles to pass, discard, or call. The game scores each matching interpretation with the imported point table and uses the highest result.
 
+Set `wrightPattersonDoubles` to the printed hand's own doubles for exposed and concealed wins. For example, `{"exposed": 0, "concealed": 1}` gives one named-hand double on a concealed win. These doubles apply alongside the point table's doubles for tiles and flowers. Omit the field to use the standard concealed pung-hand double. Repeat the same doubles across every interpretation of the same hand ID.
+
 This original sample shows the file format.
 
 ```json

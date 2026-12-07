@@ -123,25 +123,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每家都算手牌分。普通牌按底分和翻倍计算，特定牌型还可能有定额。东家的收付翻倍。"
+            "value": "每家都算手牌分。按底分和翻倍计算，部分牌型另有翻倍规则或定额。东家的收付翻倍。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每家都算手牌分。普通牌按底分和翻倍計算，特定牌型還可能有定額。東家的收付翻倍。"
+            "value": "每家都算手牌分。按底分和翻倍計算，部分牌型另有翻倍規則或定額。東家的收付翻倍。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everyone scores their hand. Count base points and doubles. Some named hands have a set value. East pays and receives double."
+            "value": "Everyone scores their hand. Count base points and doubles. Some named hands have their own doubles or a set value. East pays and receives double."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas las personas puntúan su mano. Cuenta los puntos de base y las duplicaciones. Algunas manos tienen un valor fijo. El Este paga y cobra el doble."
+            "value": "Todas las personas puntúan su mano. Cuenta los puntos de base y las duplicaciones. Algunas manos tienen sus propias duplicaciones o un valor fijo. El Este paga y cobra el doble."
           }
         }
       }

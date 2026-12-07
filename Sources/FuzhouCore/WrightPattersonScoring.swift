@@ -1,3 +1,10 @@
+struct WrightPattersonHandDoubles: Codable, Equatable, Sendable {
+    let exposed: Int
+    let concealed: Int
+
+    var isValid: Bool { (0...8).contains(exposed) && (0...8).contains(concealed) }
+}
+
 /// Numerical values are supplied with the hand list for its particular printing.
 struct WrightPattersonPointTable: Codable, Equatable, Sendable {
     // The four values are open simples, concealed simples, open majors, and concealed majors.
@@ -29,7 +36,8 @@ struct WrightPattersonPointTable: Codable, Equatable, Sendable {
     }
 
     func handValue(sets: [WrightPattersonScoring.Set], flowers: [Tile], wind: Seat, prevailing: Seat,
-                   win: Bool, selfDraw: Bool, namedLimit: Int?) -> (base: Int, doubles: Int, total: Int) {
+                   win: Bool, selfDraw: Bool, namedLimit: Int?, handDoubles: Int? = nil)
+        -> (base: Int, doubles: Int, total: Int) {
         let own = TileKind(.wind, wind.id + 1)
         let round = TileKind(.wind, prevailing.id + 1)
         var base = (win ? out : 0) + (win && selfDraw ? self.selfDraw : 0) + flowers.count * flower
@@ -47,8 +55,10 @@ struct WrightPattersonPointTable: Codable, Equatable, Sendable {
                 if set.face == round { doubles += prevailingWindDoubles }
             }
         }
-        let allConcealedPungs = win && sets.count(where: { $0.count > 2 && $0.concealed }) == 4
-        if allConcealedPungs { doubles += 1 }
+        if win {
+            let allConcealedPungs = sets.count(where: { $0.count > 2 && $0.concealed }) == 4
+            doubles += handDoubles ?? (allConcealedPungs ? 1 : 0)
+        }
         let intrinsic = min(maximumOrdinaryHand, base * (1 << doubles))
         return (base, doubles, max(intrinsic, namedLimit ?? 0))
     }
@@ -76,6 +86,8 @@ enum WrightPattersonScoring {
                              points: WrightPattersonPointTable, tile: Tile, context: RegionalWinContext)
         -> (base: Int, doubles: Int, total: Int, winningGroup: Int?) {
         let exposed = sets(concealed: [], melds: melds)
+        let isConcealed = context.selfDraw && melds.allSatisfy { $0.kind == .concealedKong }
+        let handDoubles = match.hand.wrightPattersonDoubles.map { isConcealed ? $0.concealed : $0.exposed }
         func score(finishing index: Int?) -> (base: Int, doubles: Int, total: Int, winningGroup: Int?) {
             let rackSets = match.groups.enumerated().compactMap { groupIndex, group -> Set? in
                 guard let first = group.first, group.count >= 2,
@@ -84,7 +96,7 @@ enum WrightPattersonScoring {
             }
             let value = points.handValue(sets: rackSets + exposed, flowers: flowers, wind: context.seatWind,
                                          prevailing: context.prevailingWind, win: true, selfDraw: context.selfDraw,
-                                         namedLimit: match.hand.declaredLimit)
+                                         namedLimit: match.hand.declaredLimit, handDoubles: handDoubles)
             return (value.base, value.doubles, value.total, index)
         }
 

@@ -24,6 +24,59 @@ final class WrightPattersonMatchTests: XCTestCase {
         XCTAssertThrowsError(try ListedMahjongHandList.read(Data(handsWithJoker.utf8)))
     }
 
+    func testImportedNamedDoublesApplyToExposedAndConcealedWins() throws {
+        let sixDots = TileKind(.circles, 6)
+        let white = TileKind(.dragon, 3)
+        let eye = TileKind(.circles, 8)
+        let chows = [[1, 2, 3].map { TileKind(.characters, $0) }, [3, 4, 5].map { TileKind(.bamboo, $0) }]
+        let faces = chows + [[sixDots, sixDots, sixDots], [white, white, white], [eye, eye]]
+        let groups = faces.enumerated().map { index, tiles in
+            ListedMahjongHand.Group(faces: tiles.map(ListedMahjongHand.Face.tile), canExpose: index == 2, allowsJokers: false)
+        }
+        let hand = ListedMahjongHand(handID: "Original named doubles example", points: 0,
+                                     groups: groups, requiresConcealed: false)
+        let encoder = JSONEncoder()
+        var file = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(source())) as? [String: Any])
+        var row = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(hand)) as? [String: Any])
+        row["wrightPattersonDoubles"] = ["exposed": 1, "concealed": 2]
+        file["hands"] = [row]
+        let list = try ListedMahjongHandList.read(JSONSerialization.data(withJSONObject: file))
+        let points = try XCTUnwrap(list.wrightPattersonPoints)
+        XCTAssertEqual(try ListedMahjongHandList.read(encoder.encode(list)), list)
+
+        var inconsistent = row
+        inconsistent["wrightPattersonDoubles"] = ["exposed": 1, "concealed": 3]
+        file["hands"] = [row, inconsistent]
+        XCTAssertThrowsError(try ListedMahjongHandList.read(JSONSerialization.data(withJSONObject: file))) { error in
+            XCTAssertEqual(error as? ListedMahjongHandList.Invalid, .conflictingPoints(hand.handID))
+        }
+        row["wrightPattersonDoubles"] = ["exposed": -1, "concealed": 2]
+        file["hands"] = [row]
+        XCTAssertThrowsError(try ListedMahjongHandList.read(JSONSerialization.data(withJSONObject: file)))
+
+        let concealed = Array(faces.flatMap { $0 }.dropLast())
+        let deck = try openingDeck([.east: concealed], extra: eye)
+        var match = FuzhouMatch(deck: deck, ruleset: .wrightPatterson, handList: list)
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: encoder.encode(match))
+        XCTAssertTrue(match.apply(.win, by: .east))
+        let win = try XCTUnwrap(match.result?.regional?.wins.first)
+        XCTAssertEqual(win.lines, [.init(.wrightBase, 34), .init(.wrightDoubles, 3)])
+        XCTAssertEqual(win.total, 272)
+
+        let open = (0..<3).map { Tile(id: $0, kind: sixDots) }
+        let shown = Meld(kind: .pung, tiles: open, from: .south)
+        let rack = faces.flatMap { $0 }.filter { $0 != sixDots }.enumerated().map { Tile(id: $0.offset + 3, kind: $0.element) }
+        let winningTile = try XCTUnwrap(rack.last)
+        let matched = try XCTUnwrap(ListedMahjongMatcher.best(rack, open: [.init(tiles: open, representations: [:])],
+                                                              list: list, joker: nil))
+        let context = RegionalWinContext(winningTile: winningTile.kind, source: nil, seatWind: .east, prevailingWind: .east)
+        let value = WrightPattersonScoring.winningValue(matched, melds: [shown], flowers: [], points: points,
+                                                        tile: winningTile, context: context)
+        XCTAssertEqual(value.base, 32)
+        XCTAssertEqual(value.doubles, 2)
+        XCTAssertEqual(value.total, 128)
+    }
+
     func testSingleCharlestonAndReserveWithNoJokersSurviveSave() throws {
         let list = try source()
         let flowers = [TileKind(.flower, 1), TileKind(.season, 2)]

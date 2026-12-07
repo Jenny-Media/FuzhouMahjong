@@ -78,6 +78,7 @@ struct ListedMahjongHand: Codable, Equatable, Sendable {
     var jokerlessBonus: Bool? = nil
     var shape: Shape? = nil
     var declaredLimit: Int? = nil
+    var wrightPattersonDoubles: WrightPattersonHandDoubles? = nil
 
     var count: Int { groups.reduce(0) { $0 + $1.faces.count - ($1.replacementKong == true ? 1 : 0) } }
 
@@ -121,20 +122,23 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
         } else if wrightPattersonPoints != nil {
             throw Invalid.pointsTable
         }
-        var known: [String: (Int, Bool, Bool, Int?)] = [:]
+        var known: [String: (Int, Bool, Bool, Int?, WrightPattersonHandDoubles?)] = [:]
         for (handIndex, hand) in hands.enumerated() {
             guard !hand.handID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   hand.handID.count <= 80, (0...100_000).contains(hand.points),
                   edition == .wrightPatterson || (hand.points > 0 && hand.shape == nil && hand.declaredLimit == nil),
                   hand.declaredLimit.map({ (1...100_000).contains($0) }) ?? true,
+                  hand.wrightPattersonDoubles.map({ edition == .wrightPatterson && $0.isValid }) ?? true,
                   hand.shape != .concealedPungs || hand.requiresConcealed,
                   hand.shape == nil ? hand.count == 14 : hand.groups.isEmpty else {
                 throw Invalid.hand(handIndex)
             }
-            if let prior = known[hand.handID], prior != (hand.points, hand.requiresConcealed, hand.jokerlessBonus ?? true, hand.declaredLimit) {
+            let scoring = (hand.points, hand.requiresConcealed, hand.jokerlessBonus ?? true,
+                           hand.declaredLimit, hand.wrightPattersonDoubles)
+            if let prior = known[hand.handID], prior != scoring {
                 throw Invalid.conflictingPoints(hand.handID)
             }
-            known[hand.handID] = (hand.points, hand.requiresConcealed, hand.jokerlessBonus ?? true, hand.declaredLimit)
+            known[hand.handID] = scoring
             for (groupIndex, group) in hand.groups.enumerated() {
                 func tileExists(_ face: ListedMahjongHand.Face) -> Bool {
                     switch face {
