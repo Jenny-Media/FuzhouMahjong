@@ -3,6 +3,24 @@ import XCTest
 @testable import FuzhouCore
 
 final class BloodFlowMatchTests: XCTestCase {
+    func testOpeningDealerIsRandomInSoloAndNearbyMatches() throws {
+        var dealers = Set<Seat>()
+        for seed in 0..<32 {
+            var soloRandom = DealerRandom(state: UInt64(seed))
+            var nearbyRandom = DealerRandom(state: UInt64(seed))
+            let solo = FuzhouMatch(using: &soloRandom, ruleset: .sichuanBloodFlow)
+            var nearby = NearbyMatch(hostName: "Host", ruleset: .sichuanBloodFlow)
+            XCTAssertEqual(nearby.join(key: UUID(), name: "Guest"), .south)
+            XCTAssertTrue(nearby.start(using: &nearbyRandom))
+            let guest = try XCTUnwrap(nearby.update(for: .south).table)
+            XCTAssertEqual(guest.dealer, solo.dealer)
+            let dealt = Seat.allCases.map { solo.table(for: $0) }
+            XCTAssertEqual(dealt.map { rack($0).count }, Seat.allCases.map { $0 == solo.dealer ? 14 : 13 })
+            dealers.insert(solo.dealer)
+        }
+        XCTAssertEqual(dealers, Set(Seat.allCases))
+    }
+
     func testExchangeStaysPrivateAndKeepsOneExtraDealerTileAcrossRestore() throws {
         var match = FuzhouMatch(ruleset: .sichuanBloodFlow)
         let before = Seat.allCases.map { rack(match.table(for: $0)) }
@@ -106,5 +124,14 @@ final class BloodFlowMatchTests: XCTestCase {
 
     private func rack(_ table: TableState) -> [Tile] {
         table.hand + [table.drawn].compactMap { $0 }
+    }
+}
+
+private struct DealerRandom: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state = state &* 2_862_933_555_777_941_757 &+ 3_037_000_493
+        return state
     }
 }

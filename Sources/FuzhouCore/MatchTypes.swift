@@ -87,7 +87,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr, .ningbo, .vietnameseClassical, .britishClassical, .hongKongModern16: true
+        case .sichuanBloodFlow, .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr, .ningbo, .vietnameseClassical, .britishClassical, .hongKongModern16: true
         default: false
         }
     }

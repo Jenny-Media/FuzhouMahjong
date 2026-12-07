@@ -15513,25 +15513,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "四人用万、筒、条，共 108 张。每人选三张同花色的牌交给下家，再选一门定缺。庄家先出牌。"
+            "value": "四人用万、筒、条，共 108 张。每人选三张同花色的牌交给下家，再选一门定缺。首局随机定庄，由庄家先出牌。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "四人用萬、筒、條，共 108 張。每人選三張同花色的牌交給下家，再選一門定缺。莊家先出牌。"
+            "value": "四人用萬、筒、條，共 108 張。每人選三張同花色的牌交給下家，再選一門定缺。首局隨機定莊，由莊家先出牌。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Four players use 108 suited tiles. Pass three tiles of one suit to the next player, then choose a suit to clear. The dealer discards first."
+            "value": "Four players use 108 suited tiles. Pass three tiles of one suit to the next player, then choose a suit to clear. A randomly chosen dealer makes the first discard of the match."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Juegan cuatro personas con 108 fichas de los tres palos. Pasa tres fichas del mismo palo a quien juega después de ti y elige un palo para descartar primero. Quien reparte hace el primer descarte."
+            "value": "Juegan cuatro personas con 108 fichas de los tres palos. Pasa tres fichas del mismo palo a quien juega después de ti y elige un palo para descartar primero. Un sorteo decide quién reparte y hace el primer descarte de la partida."
           }
         }
       }
