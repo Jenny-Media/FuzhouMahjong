@@ -6719,6 +6719,412 @@
           }
         }
       }
+    },
+    "pattern.harbinDoubleLucky": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宝中宝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寶中寶"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucky tile completes the hand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ficha de suerte completa la mano"
+          }
+        }
+      }
+    },
+    "pattern.harbinLuckyDraw": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摸宝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摸寶"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucky draw"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo de la ficha de suerte"
+          }
+        }
+      }
+    },
+    "variant.hb.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人打十三张。用万、筒、条和四张红中，共 112 张。每局留一张宝牌，报听后才看得到。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人打十三張。用萬、筒、條和四張紅中，共 112 張。每局留一張寶牌，報聽後才看得到。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players start with 13 tiles. Use the three numbered suits and four red dragons, for 112 tiles. The lucky tile stays hidden until you declare ready."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro personas empiezan con 13 fichas. Se usan los tres palos numerados y cuatro dragones rojos, 112 fichas en total. Solo ves la ficha de suerte después de anunciar que estás a una ficha."
+          }
+        }
+      }
+    },
+    "variant.hb.declareReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報聽"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anunciar espera"
+          }
+        }
+      }
+    },
+    "variant.hb.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报听后等二万，补进一、三万中间算夹张。若二万又是宝牌，亲手摸到二万时还可算摸宝和宝中宝。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報聽後等二萬，補進一、三萬中間算夾張。如果二萬又是寶牌，親手摸到二萬時還可算摸寶和寶中寶。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After declaring ready, wait on the 2 of characters to join a 1 and a 3. If the 2 is also the lucky tile and you draw it yourself, all three doubling bonuses apply."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después del anuncio, espera el dos de caracteres para unir el uno con el tres. Si el dos es también la ficha de suerte y lo robas tú, se aplican las tres duplicaciones."
+          }
+        }
+      }
+    },
+    "variant.hb.luckyTile": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宝牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寶牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucky tile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ficha de suerte"
+          }
+        }
+      }
+    },
+    "variant.hb.readyChow": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吃牌报听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吃牌報聽"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chow and declare ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escalera con anuncio de espera"
+          }
+        }
+      }
+    },
+    "variant.hb.readyHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一张牌打出，让手牌只差一张即可胡牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇一張牌打出，讓手牌只差一張就可以胡牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a discard that leaves you one tile from winning."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un descarte que te deje a una ficha de ganar."
+          }
+        }
+      }
+    },
+    "variant.hb.readyRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择听牌的出牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇要打出的牌，再報聽"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what to discard to declare ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige el descarte para anunciar la espera"
+          }
+        }
+      }
+    },
+    "variant.hb.readyStatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已听牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已聽牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espera"
+          }
+        }
+      }
+    },
+    "variant.hb.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌须至少两门数牌，有顺子和幺九或红中，还要有刻子，红中作将时例外。夹张、摸宝、宝中宝各翻一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌至少要有兩門數牌、順子和么九或紅中，也要有刻子，紅中作將時例外。夾張、摸寶、寶中寶各翻一次。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A winning hand needs at least two numbered suits, a sequence, and at least one terminal or red dragon. It also needs a triplet unless the pair is red dragons. A closed wait, a lucky draw, and a naturally winning lucky draw each double the payment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mano ganadora necesita dos palos numerados, una escalera y al menos un terminal o un dragón rojo. También necesita un trío, salvo si la pareja es de dragones rojos. La espera intermedia, robar la ficha de suerte y que esta complete la mano duplican el pago."
+          }
+        }
+      }
+    },
+    "variant.hb.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先开口报听，摸宝可胡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先開口報聽，摸寶可胡"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declare ready with an open hand to see the lucky tile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la mano y anuncia que estás a una ficha para ver la ficha de suerte"
+          }
+        }
+      }
+    },
+    "variant.hb.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哈尔滨麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哈爾濱麻將"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harbin Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Harbin"
+          }
+        }
+      }
+    },
+    "variant.hb.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少明吃、碰、杠一次才可报听。普通吃只能拿上家的牌。若吃完能立即报听，三家的牌都能吃。报听以后才能胡。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少明吃、碰、槓一次才可報聽。普通吃只能拿上家的牌。如果吃完可以立刻報聽，三家的牌都能吃。報聽以後才能胡。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make an open call before you declare ready. You may chow from any seat if you declare ready immediately afterward. After declaring ready, you can call a win."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre al menos un grupo antes de anunciar que estás a una ficha. Puedes reclamar una escalera a cualquiera si haces el anuncio en ese mismo turno. Solo puedes ganar después de anunciarlo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

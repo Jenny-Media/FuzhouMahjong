@@ -20,6 +20,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case ntsPekingCourt, ntsWindSnake, ntsDragonSnake
     case hangzhouWhiteWait, hangzhouFloat, hangzhouLuxuryPairs, hangzhouNaturalPairs
     case tianjinCatchFive, tianjinFiveAndDragon, tianjinOwnDragon, tianjinNatural, tianjinWildcardWait
+    case harbinLuckyDraw, harbinDoubleLucky
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {

@@ -20,7 +20,7 @@ enum TableImpact: Equatable {
 
     init(meld: MeldKind) {
         switch meld {
-        case .chow, .pung: self = .meld
+        case .chow, .readyChow, .pung: self = .meld
         case .openKong, .concealedKong, .addedKong: self = .kong
         }
     }

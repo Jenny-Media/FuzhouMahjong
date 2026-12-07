@@ -1071,10 +1071,21 @@ struct MatchView<Session: MatchSession>: View {
                     .accessibilityIdentifier("missing-suit-status")
             }
             if table.players.first(where: { $0.seat == table.viewer })?.declaredReady == true {
-                let prefix = table.ruleset == .shanghaiKnocking ? "variant.sh" : "variant.tw"
+                let prefix = readyPrefix(table.ruleset)
                 Label(variantText("\(prefix).readyStatus"), systemImage: "checkmark.circle")
                     .font(.caption.weight(.semibold))
                     .accessibilityIdentifier("taiwan-ready-status")
+            }
+            if let luckyTile = table.luckyTile, table.result == nil {
+                HStack(spacing: 4) {
+                    TileFace(kind: luckyTile).frame(width: 17, height: 23)
+                        .accessibilityLabel(luckyTile.spokenName)
+                    Text(variantText("variant.hb.luckyTile"))
+                }
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(TeaTheme.brass)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("harbin-lucky-tile")
             }
             if let wildcards = table.wildcardKinds, !wildcards.isEmpty, table.result == nil {
                 VStack(alignment: .trailing, spacing: 1) {
@@ -1129,11 +1140,19 @@ struct MatchView<Session: MatchSession>: View {
 
     private func activeTile(_ table: TableState) -> Tile.ID? {
         let ids = table.moves.compactMap {
-            switch $0 { case .discard(let id), .replaceFlower(let id): id; default: nil }
+            switch $0 { case .discard(let id), .replaceFlower(let id), .declareReady(let id): id; default: nil }
         }
         if let selectedID, ids.contains(selectedID) { return selectedID }
         if let drawn = table.drawn, ids.contains(drawn.id) { return drawn.id }
         return ids.first
+    }
+
+    private func readyPrefix(_ ruleset: FuzhouRuleset) -> String {
+        switch ruleset {
+        case .shanghaiKnocking: "variant.sh"
+        case .harbin: "variant.hb"
+        default: "variant.tw"
+        }
     }
 
     private func wildcardName(for tile: Tile, at table: TableState) -> String? {
@@ -1353,7 +1372,8 @@ struct MatchView<Session: MatchSession>: View {
         })
         let canDiscard = canPlayOrdinaryTile && !canSwap && options.isEmpty && table.moves.contains(.discard(tile.id))
         let canSelect = canSelectExchange || canSwap || !options.isEmpty || canDiscard
-            || (canPlayOrdinaryTile && table.moves.contains(.replaceFlower(tile.id)))
+            || (canPlayOrdinaryTile && (table.moves.contains(.replaceFlower(tile.id))
+                || table.moves.contains(.declareReady(tile.id))))
         let swipeReady: (() -> Void)? = playsHaptics && (canDiscard || options.count == 1)
             ? { playHaptic(.selection) } : nil
         let meldAction: (label: String, preview: [RackDragPreview.Face]?, perform: () -> Void)? = if options.isEmpty {
@@ -1443,7 +1463,7 @@ struct MatchView<Session: MatchSession>: View {
     private func expandedChow(in table: TableState) -> MeldPreview? {
         guard active, !arranging, opening == nil, session.moveStatus == nil, table.step == .claim,
               let preview = meldPreview, preview.options.count > 1,
-              preview.options.allSatisfy({ $0.meld?.kind == .chow && table.moves.contains($0) }) else { return nil }
+              preview.options.allSatisfy({ $0.meld?.kind.isChow == true && table.moves.contains($0) }) else { return nil }
         return preview
     }
 
@@ -1528,7 +1548,7 @@ struct MatchView<Session: MatchSession>: View {
             meldControl(melds, action: .chow, table: table)
             if table.moves.contains(where: { if case .declareReady = $0 { true } else { false } }) {
                 let ready = selected.map(Move.declareReady).flatMap { table.moves.contains($0) ? $0 : nil }
-                let prefix = table.ruleset == .shanghaiKnocking ? "variant.sh" : "variant.tw"
+                let prefix = readyPrefix(table.ruleset)
                 Button {
                     if let ready { send(ready) }
                 } label: {
@@ -1538,7 +1558,7 @@ struct MatchView<Session: MatchSession>: View {
                 .disabled(ready == nil || session.paused)
                 .opacity(ready == nil || session.paused ? 0.5 : 1)
                 .accessibilityHint(variantText("\(prefix).readyHint"))
-                .accessibilityIdentifier(table.ruleset == .shanghaiKnocking ? "shanghai-knock" : "taiwan-declare-ready")
+                .accessibilityIdentifier(readyActionID(table.ruleset))
             }
             if canPass {
                 let label = table.ruleset == .singapore && table.step == .turn
@@ -1557,6 +1577,14 @@ struct MatchView<Session: MatchSession>: View {
                 .opacity(selected == nil || session.paused ? 0.5 : 1)
                 .accessibilityIdentifier("discard-action")
             }
+        }
+    }
+
+    private func readyActionID(_ ruleset: FuzhouRuleset) -> String {
+        switch ruleset {
+        case .shanghaiKnocking: "shanghai-knock"
+        case .harbin: "harbin-declare-ready"
+        default: "taiwan-declare-ready"
         }
     }
 
@@ -1660,6 +1688,10 @@ struct MatchView<Session: MatchSession>: View {
             return drawFlight.fromReserve ? localizedString("\(name)正在补牌") : localizedString("\(name)正在摸牌")
         }
         if table.current == table.viewer {
+            if table.ruleset == .harbin, !table.moves.isEmpty,
+               table.moves.allSatisfy({ if case .declareReady = $0 { true } else { false } }) {
+                return variantText("variant.hb.readyRequired")
+            }
             if table.players.first(where: { $0.seat == table.viewer })?.winBlocked == true {
                 return variantText(table.ruleset == .tianjin ? "variant.tj.winBlocked" : "variant.sh.missedWin")
             }
@@ -1678,7 +1710,7 @@ struct MatchView<Session: MatchSession>: View {
             let hasChowChoices = action == .chow && options.count > 1
             let label = hasChowChoices
                 ? localizedString(.init("table.chow.choices", defaultValue: "吃 · \(options.count) 种吃法"))
-                : action.label
+                : first.meld?.kind == .readyChow ? variantText("variant.hb.readyChow") : action.label
             let button = Button {
                 if moves.count == 1 { send(first) }
                 else {
@@ -1714,6 +1746,7 @@ struct MatchView<Session: MatchSession>: View {
         let count = CGFloat(preview.options.count)
         let cardWidth = (min(width, 540) - 20 - 6 * (count - 1)) / count
         let usesRows = preferRows || typeSize.isAccessibilitySize || cardWidth < 86
+            || preview.options.contains { $0.meld?.kind == .readyChow }
         let faceWidth: CGFloat = usesRows ? 34 : min(40, max(24, (cardWidth - 14) / 3))
         let layout = usesRows ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
         return ChowPanel(maximumHeight: maximumHeight) {
@@ -1768,7 +1801,12 @@ struct MatchView<Session: MatchSession>: View {
         return Button(action: action) {
             HStack(spacing: 6) {
                 if usesRows {
-                    Text(verbatim: ranks).font(.headline.monospacedDigit())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: ranks).font(.headline.monospacedDigit())
+                        if option.meld?.kind == .readyChow {
+                            Text(variantText("variant.hb.readyChow")).font(.caption)
+                        }
+                    }
                     Spacer(minLength: 0)
                 }
                 HStack(spacing: 2) {
@@ -1933,8 +1971,10 @@ struct MatchView<Session: MatchSession>: View {
         case .pass: return localizedString("过")
         case .meld(let kind, _):
             let tiles = table.tiles(inMeld: move)
-            if kind == .chow {
-                return localizedString("吃 \(tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale)))")
+            if kind.isChow {
+                let faces = tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+                if kind == .readyChow { return "\(variantText("variant.hb.readyChow")) · \(faces)" }
+                return localizedString("吃 \(faces)")
             } else {
                 return localizedString("\(kind.label) \(tiles.first?.kind.spokenName ?? "")")
             }
@@ -2378,7 +2418,7 @@ private enum MeldAction: String {
 extension MeldKind {
     fileprivate var action: MeldAction {
         switch self {
-        case .chow: .chow
+        case .chow, .readyChow: .chow
         case .pung: .pung
         case .openKong, .concealedKong, .addedKong: .kong
         }
@@ -2389,6 +2429,7 @@ extension MeldKind {
     var label: String {
         switch self {
         case .chow: localizedString("吃")
+        case .readyChow: variantText("variant.hb.readyChow")
         case .pung: localizedString("碰")
         case .openKong: localizedString("明杠")
         case .concealedKong: localizedString("暗杠")

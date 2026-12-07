@@ -46,6 +46,9 @@ final class TableFlowTests: XCTestCase {
             if ruleset == .hangzhou || ruleset == .tianjin {
                 XCTAssertTrue(element("regional-wildcard-indicator", in: app).exists)
             }
+            if ruleset == .harbin {
+                XCTAssertFalse(element("harbin-lucky-tile", in: app).exists)
+            }
 
             if ruleset == .sichuanBloodFlow {
                 try exerciseBloodFlowExchange(in: app)

@@ -29,6 +29,8 @@ struct RegionalRulesGuide: View {
             ("variant.hz", "https://wap.gameabc.com/rule/329/nMah2.html")
         case .tianjin:
             ("variant.tj", "https://game.haiyong.site/tjmj/rules.html")
+        case .harbin:
+            ("variant.hb", "https://www.jj.cn/news/320/20111024100300019327.shtml")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

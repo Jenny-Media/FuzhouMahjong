@@ -18,6 +18,7 @@ extension FuzhouRuleset {
         case .dutchNTS: variantText("variant.nts.title")
         case .hangzhou: variantText("variant.hz.title")
         case .tianjin: variantText("variant.tj.title")
+        case .harbin: variantText("variant.hb.title")
         }
     }
 
@@ -40,6 +41,7 @@ extension FuzhouRuleset {
         case .dutchNTS: variantText("variant.nts.summary")
         case .hangzhou: variantText("variant.hz.summary")
         case .tianjin: variantText("variant.tj.summary")
+        case .harbin: variantText("variant.hb.summary")
         }
     }
 }

@@ -19,10 +19,11 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case dutchNTS = "dutchNTS.2019"
     case hangzhou = "hangzhou.2020"
     case tianjin = "tianjin.v1"
+    case harbin = "harbin.jj"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
-        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin,
+        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -89,9 +90,11 @@ public struct FuzhouHouseRules: Codable, Hashable, Identifiable, Sendable {
 
 public enum MeldKind: String, Codable, CaseIterable, Sendable {
     case chow, pung, openKong, concealedKong, addedKong
+    case readyChow
 
-    var isKong: Bool { self != .chow && self != .pung }
-    var priority: Int { self == .chow ? 1 : 2 }
+    public var isChow: Bool { self == .chow || self == .readyChow }
+    var isKong: Bool { !isChow && self != .pung }
+    var priority: Int { self == .readyChow ? 3 : isChow ? 1 : 2 }
 }
 
 public struct Meld: Equatable, Codable, Identifiable, Sendable {
@@ -390,6 +393,7 @@ public struct TableState: Equatable, Codable, Sendable {
     public var isKongOffer: Bool? = nil
     public var wildcardKinds: [TileKind]? = nil
     public var whiteDragonFloatCount: Int? = nil
+    public var luckyTile: TileKind? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 
