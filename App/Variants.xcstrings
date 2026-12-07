@@ -7125,6 +7125,644 @@
           }
         }
       }
+    },
+    "pattern.changshaAll258": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将将胡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將將胡"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All 2s, 5s, and 8s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo doses, cincos y ochos"
+          }
+        }
+      }
+    },
+    "pattern.changshaOpeningMissingSuit": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺一色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺一色"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing a suit at the deal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta un palo de salida"
+          }
+        }
+      }
+    },
+    "pattern.changshaOpeningNo258": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "板板胡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "板板胡"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No 2s, 5s, or 8s at the deal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin doses, cincos ni ochos de salida"
+          }
+        }
+      }
+    },
+    "pattern.changshaOpeningQuad": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四喜"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四喜"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening quad"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro iguales de salida"
+          }
+        }
+      }
+    },
+    "pattern.changshaOpeningTwoPungs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六六顺"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六六順"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two opening pungs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos tríos de salida"
+          }
+        }
+      }
+    },
+    "transfer.openingBonus": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起手奖"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起手獎"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening bonus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premio de salida"
+          }
+        }
+      }
+    },
+    "variant.cs.birds": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本局鸟牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本局鳥牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bird tiles and seats"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pájaros y asientos"
+          }
+        }
+      }
+    },
+    "variant.cs.claimOpening": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "亮牌领分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "亮牌領分"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal and collect"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar y cobrar"
+          }
+        }
+      }
+    },
+    "variant.cs.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 108 张万、筒、条。庄家拿十四张，其他人拿十三张。起手符合四喜、板板胡、缺一色或六六顺，可以亮牌领分，再继续打。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 108 張萬、筒、條。莊家拿十四張，其他人拿十三張。起手符合四喜、板板胡、缺一色或六六順，可以亮牌領分，再繼續打。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players use the 108 numbered tiles. The dealer gets 14 and the others get 13. Reveal a qualifying opening hand to collect its bonuses and keep playing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro personas juegan con las 108 fichas numeradas. Este recibe 14 y el resto, 13. Si tu mano inicial cumple alguna condición de premio, puedes mostrarla, cobrar y seguir jugando."
+          }
+        }
+      }
+    },
+    "variant.cs.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闲家自摸清一色碰碰胡，每家先付 12 分，庄家多付 1 分。一只鸟落到胡家，三笔都翻倍。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閒家自摸清一色碰碰胡，每家先付 12 分，莊家多付 1 分。一隻鳥落到胡家，三筆都翻倍。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a non-dealer self-draws an all-pungs flush, each opponent owes 12 and the dealer owes 13. A bird that lands on the winner doubles all three payments."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si una persona que no es Este gana por robo propio con cuatro tríos del mismo palo, cada oponente paga 12 y Este paga 13. Si un pájaro cae en el asiento de quien gana, los tres pagos se duplican."
+          }
+        }
+      }
+    },
+    "variant.cs.kongReveal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开杠亮两张"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開槓亮兩張"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two tiles revealed after a kong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos fichas al abrir el cuarteto"
+          }
+        }
+      }
+    },
+    "variant.cs.opening": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可领取起手奖"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可領取起手獎"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening bonuses available"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay premios de salida"
+          }
+        }
+      }
+    },
+    "variant.cs.openingWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等牌友决定是否亮起手胡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等牌友決定是否亮起手胡"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for opening bonus decisions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando las decisiones sobre los premios de salida"
+          }
+        }
+      }
+    },
+    "variant.cs.readyBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开杠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開槓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fija"
+          }
+        }
+      }
+    },
+    "variant.cs.readyKong": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开杠 · 翻两张"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開槓 · 翻兩張"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready kong · reveal two"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuarteto en espera · voltea dos"
+          }
+        }
+      }
+    },
+    "variant.cs.readyStatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开杠后只能打出摸到的牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開槓後只能打出摸到的牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked after a ready kong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mano fija tras un cuarteto en espera"
+          }
+        }
+      }
+    },
+    "variant.cs.revealedOpening": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起手亮牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起手亮牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening bonus tiles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichas del premio de salida"
+          }
+        }
+      }
+    },
+    "variant.cs.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小胡用二、五或八作将，每份 1 分。大胡按牌型每项 6 分。庄家参与的一笔加 1；两只鸟按落座分别翻倍。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小胡用二、五或八作將，每份 1 分。大胡按牌型每項 6 分。莊家參與的一筆加 1；兩隻鳥依落座分別翻倍。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A small win needs a pair of 2s, 5s, or 8s and is worth one point. Each big-hand pattern is worth six. Add one to every payment involving the dealer. Two bird tiles can double individual payments."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La victoria pequeña necesita una pareja de doses, cincos u ochos y vale un punto. Cada patrón de mano grande vale seis. Se suma un punto a los pagos en los que participa Este. Las dos fichas pájaro pueden duplicar pagos concretos."
+          }
+        }
+      }
+    },
+    "variant.cs.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二五八作将，起手胡、开杠、扎鸟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二五八作將，起手胡、開槓、扎鳥"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2, 5 or 8 as the pair, with opening bonuses and birds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pareja de 2, 5 u 8, con premios de salida y pájaros"
+          }
+        }
+      }
+    },
+    "variant.cs.supplement": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补张 · 摸一张"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補張 · 摸一張"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supplement · draw one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reposición · roba una"
+          }
+        }
+      }
+    },
+    "variant.cs.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长沙麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長沙麻將"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changsha Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Changsha"
+          }
+        }
+      }
+    },
+    "variant.cs.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以吃上家、碰杠三家。普通杠补一张。听牌时可开杠，翻两张给各家选择；之后只能打出刚摸到的牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以吃上家、碰槓三家。普通槓補一張。聽牌時可以開槓，翻兩張給各家選擇；之後只能打出剛摸到的牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chow from the player before you and call pungs or kongs from any seat. A regular kong draws one tile. When ready, you can reveal two tiles instead. After that, you discard only the tile you just drew."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reclama escaleras a quien juega antes que tú, y tríos o cuartetos a cualquier oponente. Con un cuarteto normal robas una ficha. Si estás a una ficha de ganar, puedes voltear dos en su lugar. Después solo puedes descartar la ficha que acabas de robar."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

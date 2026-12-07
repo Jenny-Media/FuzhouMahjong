@@ -20,16 +20,17 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case hangzhou = "hangzhou.2020"
     case tianjin = "tianjin.v1"
     case harbin = "harbin.jj"
+    case changsha = "changsha.v1"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
-        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin,
+        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
     var tileSet: [Tile] { self == .singapore ? Tile.singaporeSet : Tile.fullSet }
-    var usesRandomDealer: Bool { self == .shanghaiKnocking || self == .hangzhou || self == .tianjin }
+    var usesRandomDealer: Bool { self == .shanghaiKnocking || self == .hangzhou || self == .tianjin || self == .changsha }
 
     public static let builtIn: [Self] = [.pureSuit, .oldThree]
 }
@@ -111,8 +112,17 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case chooseMissingSuit(Suit)
     case exchangeTiles([Int])
     case declareReady(Int)
+    case revealOpeningBonuses
+    case sealKong(MeldKind, [Int])
+    case claimKongReveal(Int, KongRevealClaim)
     case win
     case pass
+}
+
+public enum KongRevealClaim: Equatable, Codable, Hashable, Sendable {
+    case win
+    case meld(MeldKind, [Int])
+    case sealKong(MeldKind, [Int])
 }
 
 public enum DiscardClaimFeedback: Equatable, Codable, Sendable {
@@ -178,7 +188,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
 
 public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-        case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet
+        case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet, openingBonus
     }
     public let payer: Seat
     public let receiver: Seat
@@ -191,6 +201,7 @@ public struct RegionalSettlement: Codable, Equatable, Sendable {
     let transfers: [Int]
     public var adjustments: [RegionalScoreTransfer]? = nil
     public var handValues: [Seat: Int]? = nil
+    public var changshaBirds: [Tile]? = nil
 
     public func delta(for seat: Seat) -> Int { transfers[seat.id] }
 }
@@ -351,6 +362,7 @@ public struct TableState: Equatable, Codable, Sendable {
     }
     public enum Step: String, Codable, Sendable {
         case opening, turn, claim, finished, chooseMissingSuit, openingFlowerWin, exchangeTiles
+        case openingBonuses, kongReveal
     }
 
     public var viewer: Seat
@@ -394,11 +406,15 @@ public struct TableState: Equatable, Codable, Sendable {
     public var wildcardKinds: [TileKind]? = nil
     public var whiteDragonFloatCount: Int? = nil
     public var luckyTile: TileKind? = nil
+    public var openingBonuses: [RegionalPattern]? = nil
+    public var revealedOpeningTiles: [Seat: [Tile]]? = nil
+    public var kongRevealTiles: [Tile]? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 
     public var isResponseWindow: Bool {
         step == .opening || step == .claim || step == .chooseMissingSuit || step == .openingFlowerWin || step == .exchangeTiles
+            || step == .openingBonuses || step == .kongReveal
     }
 
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.

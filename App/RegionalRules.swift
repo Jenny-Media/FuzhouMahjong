@@ -31,6 +31,8 @@ struct RegionalRulesGuide: View {
             ("variant.tj", "https://game.haiyong.site/tjmj/rules.html")
         case .harbin:
             ("variant.hb", "https://www.jj.cn/news/320/20111024100300019327.shtml")
+        case .changsha:
+            ("variant.cs", "https://hi8.com/g/changshamajiang")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

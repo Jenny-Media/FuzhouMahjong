@@ -21,6 +21,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case hangzhouWhiteWait, hangzhouFloat, hangzhouLuxuryPairs, hangzhouNaturalPairs
     case tianjinCatchFive, tianjinFiveAndDragon, tianjinOwnDragon, tianjinNatural, tianjinWildcardWait
     case harbinLuckyDraw, harbinDoubleLucky
+    case changshaAll258, changshaOpeningQuad, changshaOpeningNo258, changshaOpeningMissingSuit, changshaOpeningTwoPungs
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {

@@ -87,6 +87,19 @@ struct MatchResults: View {
                             }
                         }
                     }
+                    if let birds = regional.changshaBirds {
+                        scoreGroup(LocalizedStringKey(variantText("variant.cs.birds"))) {
+                            ForEach(birds) { bird in
+                                let seat = ChangshaScoring.birdSeat(bird.kind, dealer: table.dealer)
+                                HStack {
+                                    TileFace(kind: bird.kind).frame(width: 24, height: 34)
+                                        .accessibilityLabel(bird.kind.spokenName)
+                                    Text(displayName(seat, viewer: table.viewer, names: names))
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
+                    }
                     if let adjustments = regional.adjustments {
                         scoreGroup("本局积分变化") {
                             ForEach(Array(adjustments.enumerated()), id: \.offset) { _, payment in
@@ -168,6 +181,7 @@ struct MatchResults: View {
         case .hangzhou: "variant.hz.multiplier"
         case .tianjin: "variant.flow.perPayer"
         case .harbin: "variant.hz.multiplier"
+        case .changsha: "variant.baseValue"
         default: "variant.faan"
         }
     }

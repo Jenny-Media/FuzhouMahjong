@@ -1151,6 +1151,7 @@ struct MatchView<Session: MatchSession>: View {
         switch ruleset {
         case .shanghaiKnocking: "variant.sh"
         case .harbin: "variant.hb"
+        case .changsha: "variant.cs"
         default: "variant.tw"
         }
     }
@@ -1354,7 +1355,7 @@ struct MatchView<Session: MatchSession>: View {
             return meldPreview.highlightedMoves.filter(table.moves.contains)
         }
         // On your own turn, the rack stays in discard mode until you open a meld preview.
-        return table.step == .claim ? table.moves.filter { $0.meld != nil } : []
+        return table.step == .claim || table.step == .kongReveal ? table.moves.filter { $0.meld != nil } : []
     }
 
     private func tileButton(_ tile: Tile, table: TableState, rackCellWidth: CGFloat? = nil,
@@ -1478,11 +1479,70 @@ struct MatchView<Session: MatchSession>: View {
                 exchangeActions(table)
             } else if table.step == .chooseMissingSuit {
                 missingSuitActions(table)
+            } else if table.step == .openingBonuses {
+                changshaOpeningActions(table)
+            } else if table.step == .kongReveal {
+                changshaKongRevealActions(table)
             } else {
                 availableActions(table)
             }
         }
         .disabled(!active || session.moveStatus != nil || pendingThrow != nil || localDrawInFlight(table))
+    }
+
+    private func changshaOpeningActions(_ table: TableState) -> some View {
+        VStack(spacing: 4) {
+            if let bonuses = table.openingBonuses {
+                Text(bonuses.map { variantText("pattern.\($0.rawValue)") }
+                    .formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale)))
+                    .font(.caption.weight(.semibold))
+                HStack(spacing: 4) {
+                    Button { send(.revealOpeningBonuses) } label: {
+                        tableControlLabel(variantText("variant.cs.claimOpening"), prominent: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("changsha-claim-opening")
+                    moveButton(.pass, label: localizedString("过"), table: table)
+                }
+            }
+        }
+    }
+
+    private func changshaKongRevealActions(_ table: TableState) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                ForEach(table.kongRevealTiles ?? []) { tile in
+                    let move = Move.claimKongReveal(tile.id, .win)
+                    if table.moves.contains(move) {
+                        Button { send(move) } label: {
+                            HStack(spacing: 4) {
+                                TileFace(kind: tile.kind).frame(width: 25, height: 35)
+                                Text(localizedString("胡")).font(.subheadline.weight(.semibold))
+                            }
+                            .padding(.horizontal, 6)
+                            .frame(minHeight: TeaTheme.hitTarget)
+                            .teaPanel(corner: 8, emphasized: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(title(move, table: table))
+                        .accessibilityIdentifier("changsha-win-reveal-\(tile.id)")
+                    } else {
+                        TileFace(kind: tile.kind).frame(width: 25, height: 35)
+                            .accessibilityLabel(tile.kind.spokenName)
+                    }
+                }
+            }
+            .accessibilityIdentifier("changsha-kong-reveal")
+            if table.moves.contains(.pass) {
+                let melds = table.moves.filter { $0.meld != nil }
+                HStack(spacing: 4) {
+                    meldControl(melds, action: .pung, table: table)
+                    meldControl(melds, action: .kong, table: table)
+                    meldControl(melds, action: .chow, table: table)
+                    moveButton(.pass, label: localizedString("过"), table: table)
+                }
+            }
+        }
     }
 
     private func exchangeActions(_ table: TableState) -> some View {
@@ -1637,6 +1697,10 @@ struct MatchView<Session: MatchSession>: View {
                 ?? localizedString("流局")
         }
         if session.paused { return localizedString("等待牌友重新连接") }
+        if table.step == .openingBonuses {
+            return variantText(table.openingBonuses == nil ? "variant.cs.openingWait" : "variant.cs.opening")
+        }
+        if table.step == .kongReveal { return variantText("variant.cs.kongReveal") }
         if let feedback = table.discardClaimFeedback { return feedback.message }
         if let moveStatus = session.moveStatus {
             switch moveStatus {
@@ -1710,7 +1774,8 @@ struct MatchView<Session: MatchSession>: View {
             let hasChowChoices = action == .chow && options.count > 1
             let label = hasChowChoices
                 ? localizedString(.init("table.chow.choices", defaultValue: "吃 · \(options.count) 种吃法"))
-                : first.meld?.kind == .readyChow ? variantText("variant.hb.readyChow") : action.label
+                : first.meld?.kind == .readyChow ? variantText("variant.hb.readyChow")
+                : options.allSatisfy(\.sealsKong) ? variantText("variant.cs.readyKong") : action.label
             let button = Button {
                 if moves.count == 1 { send(first) }
                 else {
@@ -1850,7 +1915,8 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private func meldConfirmation(_ preview: MeldPreview, table: TableState) -> some View {
-        let showsKinds = Set(preview.options.compactMap { $0.meld?.kind }).count > 1
+        let hasKongChoice = preview.options.contains(where: \.sealsKong)
+        let showsKinds = hasKongChoice || Set(preview.options.compactMap { $0.meld?.kind }).count > 1
         let groups = HStack(spacing: 4) {
             ForEach(Array(preview.options.enumerated()), id: \.element) { index, option in
                 let selected = option == preview.selected
@@ -1860,7 +1926,9 @@ struct MatchView<Session: MatchSession>: View {
                     VStack(spacing: 1) {
                         meldTilesPreview(option, table: table)
                         if showsKinds, let kind = option.meld?.kind {
-                            Text(kind.label).font(.caption2.weight(.semibold)).accessibilityHidden(true)
+                            Text(option.sealsKong ? variantText("variant.cs.readyKong")
+                                : hasKongChoice ? variantText("variant.cs.supplement") : kind.label)
+                                .font(.caption2.weight(.semibold)).accessibilityHidden(true)
                         }
                     }
                     .padding(.horizontal, 3)
@@ -1969,16 +2037,17 @@ struct MatchView<Session: MatchSession>: View {
                 : localizedString(.init("table.action.selfDraw", defaultValue: "自摸"))
             }
         case .pass: return localizedString("过")
-        case .meld(let kind, _):
+        case .claimKongReveal(let id, .win):
+            let face = table.kongRevealTiles?.first { $0.id == id }?.kind.spokenName ?? ""
+            return "\(localizedString("胡")) · \(face)"
+        default:
+            guard let kind = move.meld?.kind else { return "" }
             let tiles = table.tiles(inMeld: move)
-            if kind.isChow {
-                let faces = tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
-                if kind == .readyChow { return "\(variantText("variant.hb.readyChow")) · \(faces)" }
-                return localizedString("吃 \(faces)")
-            } else {
-                return localizedString("\(kind.label) \(tiles.first?.kind.spokenName ?? "")")
-            }
-        default: return ""
+            let faces = tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+            if move.sealsKong { return "\(variantText("variant.cs.readyKong")) · \(faces)" }
+            if kind == .readyChow { return "\(variantText("variant.hb.readyChow")) · \(faces)" }
+            if kind.isChow { return localizedString("吃 \(faces)") }
+            return localizedString("\(kind.label) \(tiles.first?.kind.spokenName ?? "")")
         }
     }
 
@@ -2440,8 +2509,21 @@ extension MeldKind {
 
 private extension Move {
     var meld: (kind: MeldKind, ids: [Tile.ID])? {
-        if case .meld(let kind, let ids) = self { return (kind, ids) }
-        return nil
+        switch self {
+        case .meld(let kind, let ids), .sealKong(let kind, let ids):
+            return (kind, ids)
+        case .claimKongReveal(_, .meld(let kind, let ids)), .claimKongReveal(_, .sealKong(let kind, let ids)):
+            return (kind, ids)
+        default:
+            return nil
+        }
+    }
+
+    var sealsKong: Bool {
+        switch self {
+        case .sealKong, .claimKongReveal(_, .sealKong): true
+        default: false
+        }
     }
 
     @MainActor var discardClaimLabel: String { meld?.kind.actionLabel ?? localizedString("胡") }
@@ -2458,7 +2540,13 @@ extension TableState {
            }) {
             return pung.tiles + used
         }
-        let offered = step == .claim ? [offeredTile].compactMap { $0 } : []
+        let offered: [Tile] = if case .claimKongReveal(let id, _) = move {
+            (kongRevealTiles ?? []).filter { $0.id == id }
+        } else if step == .claim {
+            [offeredTile].compactMap { $0 }
+        } else {
+            []
+        }
         return (used + offered).sorted { $0.kind < $1.kind }
     }
 }

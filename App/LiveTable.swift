@@ -188,7 +188,17 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                 }
                                 .accessibilityIdentifier("blood-flow-winning-tiles-\(seat.id)")
                             }
-                            if melds.isEmpty, player.flowerCount == 0, player.bloodFlowWinningTiles?.isEmpty != false {
+                            if let revealed = table.revealedOpeningTiles?[seat], !revealed.isEmpty {
+                                Text(variantText("variant.cs.revealedOpening")).font(.headline)
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
+                                    ForEach(revealed) { tile in
+                                        TileFace(kind: tile.kind).frame(width: 36, height: 50)
+                                            .accessibilityLabel(tile.kind.spokenName)
+                                    }
+                                }
+                            }
+                            if melds.isEmpty, player.flowerCount == 0, player.bloodFlowWinningTiles?.isEmpty != false,
+                               table.revealedOpeningTiles?[seat]?.isEmpty != false {
                                 Text("还没有亮出的牌")
                             }
                             ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
@@ -927,7 +937,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             return (variantText("suit.\(suit.rawValue)"), variantText("variant.sc.missing.\(suit.rawValue)"), "circle.slash")
         }
         if player.declaredReady == true {
-            let prefix = table.ruleset == .shanghaiKnocking ? "variant.sh" : "variant.tw"
+            let prefix = switch table.ruleset {
+            case .shanghaiKnocking: "variant.sh"
+            case .harbin: "variant.hb"
+            case .changsha: "variant.cs"
+            default: "variant.tw"
+            }
             return (variantText("\(prefix).readyBadge"), variantText("\(prefix).readyStatus"), "checkmark.circle")
         }
         return nil

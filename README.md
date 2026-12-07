@@ -1,6 +1,6 @@
 # 同桌麻将·福州 for iPhone
 
-The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, Hangzhou Mahjong, Tianjin Mahjong, and Harbin Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
+The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, Hangzhou Mahjong, Tianjin Mahjong, Harbin Mahjong, and Changsha Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
 
 Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial choice. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
 
@@ -15,6 +15,7 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 - **Hangzhou Mahjong** uses [Bianfeng's 2020 tournament rules](https://wap.gameabc.com/rule/329/nMah2.html), with white dragons as wildcards and an eightfold multiplier on payments between dealer and non-dealers. The app sets the base stake to one point and ends the match after 16 hands.
 - **Tianjin Mahjong** uses the [Haiyong scoring reference](https://game.haiyong.site/tjmj/rules.html). Only self-draw wins are allowed. A regular win starts at one point, with separate kong payments. The app uses the unreplenished reserve behind the indicator and applies the [dealer continuation convention based on who declared a kong](https://zh.wikipedia.org/wiki/天津麻將#连庄).
 - **Harbin Mahjong** uses [JJ's 112-tile rules](https://www.jj.cn/news/320/20111024100300019327.shtml). Open a set before declaring ready. A player can chow off-turn when they immediately declare ready, and only ready players see the lucky tile. The app uses a base stake of one point and rotates the deal after every hand.
+- **Changsha Mahjong** uses [Hi8's two-bird rules](https://hi8.com/g/changshamajiang) for 108 tiles, optional opening bonus claims, and two-tile ready kongs. The app runs a match for 16 hands. If a ready kong exposes two tiles, each opponent can claim one, and multiple winners can use either tile. At most one non-winning call is accepted, with normal call priority.
 
 The app implements table play with automatic move validation and scoring. The published references also describe in-person tournament procedures such as refereeing and ranking.
 

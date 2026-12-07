@@ -19,6 +19,7 @@ extension FuzhouRuleset {
         case .hangzhou: variantText("variant.hz.title")
         case .tianjin: variantText("variant.tj.title")
         case .harbin: variantText("variant.hb.title")
+        case .changsha: variantText("variant.cs.title")
         }
     }
 
@@ -42,6 +43,7 @@ extension FuzhouRuleset {
         case .hangzhou: variantText("variant.hz.summary")
         case .tianjin: variantText("variant.tj.summary")
         case .harbin: variantText("variant.hb.summary")
+        case .changsha: variantText("variant.cs.summary")
         }
     }
 }
