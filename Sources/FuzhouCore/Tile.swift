@@ -1,13 +1,14 @@
 public enum Suit: Int, CaseIterable, Codable, Sendable {
-    case characters, circles, bamboo, wind, dragon, flower, season, animal
+    case characters, circles, bamboo, wind, dragon, flower, season, animal, face, fei
 
-    public var isBonus: Bool { self == .flower || self == .season || self == .animal }
+    public var isBonus: Bool { self == .flower || self == .season || self == .animal || self == .face }
 
     var rankCount: Int {
         switch self {
         case .characters, .circles, .bamboo: 9
         case .dragon: 3
-        case .wind, .flower, .season, .animal: 4
+        case .wind, .flower, .season, .animal, .face: 4
+        case .fei: 1
         }
     }
 }
@@ -43,7 +44,7 @@ public struct Tile: Hashable, Identifiable, Codable, Sendable {
 
     public static let fullSet: [Tile] = {
         var result: [Tile] = []
-        for suit in Suit.allCases where suit != .animal {
+        for suit in Suit.allCases where suit.rawValue <= Suit.season.rawValue {
             for rank in 1...suit.rankCount {
                 for _ in 0..<(suit.isBonus ? 1 : 4) {
                     result.append(Tile(id: result.count, kind: TileKind(suit, rank)))

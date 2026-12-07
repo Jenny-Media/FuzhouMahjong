@@ -26,14 +26,18 @@ public enum WinningHand {
                 case .pair: .pair
                 case .special: .special
                 }
-                return Group(kind: kind, members: group.tiles.map { .init(tile: $0, represents: nil) })
+                return Group(kind: kind, members: group.tiles.map {
+                    .init(tile: $0, represents: group.wildcardRepresentations?[$0.id])
+                })
             }
             if let index = groups.firstIndex(where: { $0.members.contains { $0.id == win.winningTile.id } }) {
                 let completed = groups.remove(at: index)
                 groups.insert(completed, at: 0)
             }
             return groups + melds.map { meld in
-                Group(kind: .meld(meld.kind), members: meld.tiles.map { .init(tile: $0, represents: nil) })
+                Group(kind: .meld(meld.kind), members: meld.tiles.map {
+                    .init(tile: $0, represents: meld.wildcardRepresentations?[$0.id])
+                })
             }
         }
         let faceValueFlush = result.pureSuitUsesFaceValues == true

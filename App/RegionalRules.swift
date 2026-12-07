@@ -42,6 +42,8 @@ struct RegionalRulesGuide: View {
             ("variant.manila", "https://mahjlife.com/wp-content/uploads/2023/09/MahjLife_FilipinoMahjongQuickReferenceManilla.pdf")
         case .australianWA:
             ("variant.wa", "https://www.mahjongwa.org.au/2025-rules")
+        case .malaysianKL:
+            ("variant.kl", "https://jommahjong.com/rules/malaysian-three-player-mahjong")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

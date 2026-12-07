@@ -1075,7 +1075,8 @@ struct MeldTiles: View {
                         if showsRiichiQuad, meld.kind == .concealedKong, index == 0 || index == meld.tiles.count - 1 {
                             TileBack()
                         } else {
-                            TileFace(kind: tile.kind, isRedFive: redFiveIDs.contains(tile.id))
+                            TileFace(kind: tile.kind, isRedFive: redFiveIDs.contains(tile.id),
+                                     feiRepresents: meld.wildcardRepresentations?[tile.id])
                         }
                     }
                     .frame(width: width, height: width * 1.34)
@@ -1095,6 +1096,12 @@ struct MeldTiles: View {
 @MainActor
 private extension Meld {
     var spokenName: String {
-        localizedString("\(kind.label)，\(tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale)))")
+        let names = tiles.map { tile in
+            if let face = wildcardRepresentations?[tile.id] {
+                return localizedString("\(tile.kind.spokenName)，当作\(face.spokenName)")
+            }
+            return tile.kind.spokenName
+        }.formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+        return localizedString("\(kind.label)，\(names)")
     }
 }

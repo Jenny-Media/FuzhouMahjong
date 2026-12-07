@@ -71,6 +71,10 @@ final class TableFlowTests: XCTestCase {
                 let indicator = element("regional-wildcard-indicator", in: app)
                 XCTAssertTrue(indicator.exists || app.buttons["view-scorecard"].exists)
             }
+            if ruleset == .malaysianKL {
+                let indicator = element("regional-wildcard-indicator", in: app)
+                XCTAssertTrue(indicator.exists || app.buttons["view-scorecard"].exists)
+            }
             if ruleset == .australianWA {
                 XCTAssertTrue(element("australian-current-sheet", in: app).exists)
             }
@@ -80,7 +84,7 @@ final class TableFlowTests: XCTestCase {
             if ruleset.usesRiichiRules {
                 XCTAssertTrue(element("riichi-dora-indicators", in: app).exists)
             }
-            if ruleset == .sanma {
+            if ruleset == .sanma || ruleset == .malaysianKL {
                 XCTAssertFalse(element("seat-score-3", in: app).exists)
             }
 

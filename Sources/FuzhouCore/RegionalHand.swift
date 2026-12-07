@@ -6,6 +6,7 @@ struct RegionalHand {
         enum Kind { case sequence, triplet, pair, special }
         let kind: Kind
         let tiles: [TileKind]
+        var wildcardFaces: [Int: TileKind]? = nil
     }
 
     let form: Form
@@ -70,7 +71,7 @@ struct RegionalHand {
             return 27 + tile.rank - 1
         case .dragon:
             return 31 + tile.rank - 1
-        case .flower, .season, .animal:
+        case .flower, .season, .animal, .face, .fei:
             return nil
         }
     }

@@ -133,6 +133,7 @@ struct TileFace: View {
     var selected = false
     var showsGoldBadge = true
     var isRedFive = false
+    var feiRepresents: TileKind? = nil
 
     var body: some View {
         GeometryReader { geometry in
@@ -154,12 +155,29 @@ struct TileFace: View {
                         .accessibilityHidden(true)
                 }
             }
+            .overlay(alignment: .bottomTrailing) {
+                if let face = feiRepresents {
+                    let label = face.faceLabel(in: locale) ?? variantText("tile.kl.dragon.\(face.rank)")
+                    Text(verbatim: label)
+                        .font(.system(size: max(6, width * 0.25), weight: .bold, design: .rounded))
+                        .foregroundStyle(TeaTheme.color(0x143D4E))
+                        .padding(.horizontal, 2)
+                        .background(TeaTheme.porcelain, in: RoundedRectangle(cornerRadius: 2))
+                        .padding(width * 0.06)
+                        .accessibilityHidden(true)
+                }
+            }
             .shadow(color: .black.opacity(0.24), radius: selected ? 3 : 1, y: selected ? 3 : 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .accessibilityLabel(isRedFive
-            ? "\(kind.accessibilityName(isGold: gold)), \(variantText("variant.sanma.redFive"))"
-            : kind.accessibilityName(isGold: gold))
+        .accessibilityLabel(spokenLabel)
+    }
+
+    private var spokenLabel: String {
+        let name = kind.accessibilityName(isGold: gold)
+        if let face = feiRepresents { return localizedString("\(name)，当作\(face.spokenName)") }
+        if isRedFive { return "\(name), \(variantText("variant.sanma.redFive"))" }
+        return name
     }
 
     private func numbersAndSymbolsFace(width: CGFloat, height: CGFloat) -> some View {
@@ -298,6 +316,20 @@ struct TileFace: View {
                 if kind.suit == .animal {
                     animalMarking(width: width, lightInk: lightInk)
                         .accessibilityHidden(true)
+                } else if kind.suit == .fei {
+                    Image(systemName: "paperplane.fill")
+                        .font(.system(size: width * 0.55, weight: .semibold))
+                        .foregroundStyle(TeaTheme.color(lightInk ? 0xB7E2F4 : 0x175670))
+                        .accessibilityHidden(true)
+                } else if kind.suit == .face {
+                    VStack(spacing: width * 0.04) {
+                        Image(systemName: "face.smiling")
+                            .font(.system(size: width * 0.50, weight: .semibold))
+                        Text(verbatim: String(kind.rank))
+                            .font(.system(size: width * 0.20, weight: .bold, design: .rounded))
+                    }
+                    .foregroundStyle(TeaTheme.color(lightInk ? 0xF3C69D : 0x893B24))
+                    .accessibilityHidden(true)
                 } else if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: compact, lightInk: lightInk) {
                     Image(uiImage: markings)
                         .resizable()
@@ -355,7 +387,7 @@ enum TileMarkings {
 
     static func image(for kind: TileKind, style: TileFaceStyle, compact: Bool = false,
                       lightInk: Bool = false) -> UIImage? {
-        guard kind.suit != .animal else { return nil }
+        guard kind.suit != .animal, kind.suit != .face, kind.suit != .fei else { return nil }
         let atlas: (artwork: String, index: Int, columns: Int, rows: Int)
         if style == .numbersAndSymbols && compact && kind.suit == .wind {
             let name = lightInk ? "NumbersSymbolsLightInkCompactWinds" : "NumbersSymbolsCompactWinds"
@@ -396,7 +428,7 @@ extension TileKind {
         switch suit {
         case .characters, .circles, .bamboo: String(rank)
         case .wind: Seat(rawValue: rank - 1).map { localizedString($0.windAbbreviationResource, locale: locale) }
-        case .dragon, .flower, .season, .animal: nil
+        case .dragon, .flower, .season, .animal, .face, .fei: nil
         }
     }
 
@@ -409,7 +441,7 @@ extension TileKind {
         case .dragon: 31
         case .flower: 34
         case .season: 38
-        case .animal: 42
+        case .animal, .face, .fei: 42
         }
         return first + rank - 1
     }
@@ -449,6 +481,8 @@ extension TileKind {
         case (.season, 3): localizedString("秋")
         case (.season, _): localizedString("冬")
         case (.animal, _): variantText("tile.animal.\(rank)")
+        case (.face, _): variantText("tile.kl.face.\(rank)")
+        case (.fei, _): variantText("variant.kl.fei")
         }
     }
 

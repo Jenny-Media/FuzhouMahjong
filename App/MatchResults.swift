@@ -650,7 +650,8 @@ private struct WinningGroups: View {
         let tileName = tile.kind.accessibilityName(isGold: gold)
         let role = winning ? localizedString("用这张牌胡牌，\(tileName)") : tileName
         let spokenLabel = represents.map { localizedString("\(role)，当作\($0.spokenName)") } ?? role
-        return TileFace(kind: tile.kind, gold: gold, selected: winning)
+        return TileFace(kind: tile.kind, gold: gold, selected: winning,
+                        feiRepresents: tile.kind.suit == .fei ? represents : nil)
             .frame(width: width, height: width / TileFace.artworkAspectRatio)
             .overlay(alignment: .bottomTrailing) {
                 if winning {
@@ -702,8 +703,11 @@ private extension WinningHand.Group.Kind {
 @MainActor
 extension RoundResult {
     var winTitle: String {
-        if regional?.wins.first(where: { $0.winner == winner })?.lines.contains(where: { $0.pattern == .manilaPopEye }) == true {
-            return variantText("pattern.manilaPopEye")
+        let lines = regional?.wins.first(where: { $0.winner == winner })?.lines ?? []
+        if let immediate = lines.first(where: {
+            $0.pattern == .manilaPopEye || $0.pattern == .malaysianOpeningFei || $0.pattern == .malaysianSevenRobs
+        }) {
+            return variantText("pattern.\(immediate.pattern.rawValue)")
         }
         if isEightFlowersOnly {
             let seven = regional?.wins.first { $0.winner == winner }?.lines.contains { $0.pattern == .sevenFlowers } == true

@@ -25,10 +25,12 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case sanma = "sanma.tenhou"
     case filipinoManila = "filipino.manila2023"
     case australianWA = "australian.wa2025"
+    case malaysianKL = "malaysian.kl2026"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
-        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA,
+        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
+        .australianWA, .malaysianKL,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -37,10 +39,17 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
         switch self {
         case .singapore: Tile.singaporeSet
         case .sanma: SanmaScoring.tileSet
+        case .malaysianKL: MalaysianKLScoring.tileSet
         default: Tile.fullSet
         }
     }
-    public var seats: [Seat] { self == .sanma ? SanmaScoring.seats : Seat.allCases }
+    public var seats: [Seat] {
+        switch self {
+        case .sanma: SanmaScoring.seats
+        case .malaysianKL: MalaysianKLScoring.seats
+        default: Seat.allCases
+        }
+    }
     public var usesRiichiRules: Bool { self == .riichi || self == .sanma }
 
     public func advanced(from seat: Seat, by distance: Int) -> Seat {
@@ -55,7 +64,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL: true
         default: false
         }
     }
@@ -84,7 +93,7 @@ public struct FuzhouHouseRules: Codable, Hashable, Identifiable, Sendable {
             switch kind.suit {
             case .wind: includesWinds
             case .dragon: includesDragons
-            case .flower, .season, .animal: false
+            case .flower, .season, .animal, .face, .fei: false
             default: true
             }
         }
@@ -127,10 +136,12 @@ public enum MeldKind: String, Codable, CaseIterable, Sendable {
 }
 
 public struct Meld: Equatable, Codable, Identifiable, Sendable {
-    public var id: Int { tiles[0].id }
+    public var id: Int { wildcardMeldID ?? tiles[0].id }
     public var kind: MeldKind
     public var tiles: [Tile]
     public var from: Seat?
+    public var wildcardRepresentations: [Tile.ID: TileKind]? = nil
+    var wildcardMeldID: Tile.ID? = nil
 }
 
 public enum Move: Equatable, Codable, Hashable, Sendable {
@@ -143,6 +154,9 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case revealOpeningBonuses
     case revealTenpai
     case extractNorth(Int)
+    case offerFei(Int)
+    case raiseFei(Int)
+    case feiMeld(MeldKind, [Int], TileKind)
     case abortNineTerminals
     case sealKong(MeldKind, [Int])
     case claimKongReveal(Int, KongRevealClaim)
@@ -191,8 +205,9 @@ public struct RegionalTileGroup: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, Sendable { case sequence, triplet, pair, special }
     public let kind: Kind
     public let tiles: [Tile]
+    public var wildcardRepresentations: [Tile.ID: TileKind]? = nil
 
-    init(kind: RegionalHand.Group.Kind, tiles: [Tile]) {
+    init(kind: RegionalHand.Group.Kind, tiles: [Tile], wildcardRepresentations: [Tile.ID: TileKind]? = nil) {
         self.kind = switch kind {
         case .sequence: .sequence
         case .triplet: .triplet
@@ -200,6 +215,7 @@ public struct RegionalTileGroup: Codable, Equatable, Sendable {
         case .special: .special
         }
         self.tiles = tiles
+        self.wildcardRepresentations = wildcardRepresentations
     }
 }
 
@@ -215,7 +231,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
     public var australianHandNumber: Int? = nil
 
     var isEightFlowersOnly: Bool {
-        groups.isEmpty && lines.contains { $0.pattern == .eightFlowers || $0.pattern == .sevenFlowers }
+        groups.isEmpty && lines.contains { $0.pattern == .eightFlowers || $0.pattern == .sevenFlowers || $0.pattern == .malaysianSevenRobs }
     }
 }
 

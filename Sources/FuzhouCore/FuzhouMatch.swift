@@ -198,7 +198,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
                 sortHand(seat)
                 drawTurn(fromReserve: true)
             case .pass, .chooseMissingSuit, .declareReady, .exchangeTiles, .revealOpeningBonuses, .revealTenpai,
-                 .sealKong, .claimKongReveal, .extractNorth, .abortNineTerminals: return false
+                 .sealKong, .claimKongReveal, .extractNorth, .abortNineTerminals, .offerFei, .raiseFei, .feiMeld: return false
             }
         case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai:
             return false
