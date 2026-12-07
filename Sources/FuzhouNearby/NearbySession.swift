@@ -349,14 +349,15 @@ public final class NearbySession: MatchSession {
     }
 
     public func create(name: String, ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
-                       revealsSettledHands: Bool = false) {
+                       revealsSettledHands: Bool = false, handList: ListedMahjongHandList? = nil) {
         beginLobbyChoice()
         guard !isInRoom else { return }
+        guard ruleset.handListEdition == nil || handList?.edition == ruleset.handListEdition else { return }
         guard hostingAllowed() else { notice = .hostingLocked; return }
         cancelInviteSearch()
         let name = NearbyMatch.normalizedName(name)
         host = HostedRoom(name: name, match: NearbyMatch(hostName: name, ruleset: ruleset, houseRules: houseRules,
-                                                       revealsSettledHands: revealsSettledHands))
+                                                       revealsSettledHands: revealsSettledHands, handList: handList))
         notice = nil
         broadcast()
         openListener()
@@ -1099,7 +1100,7 @@ public final class NearbySession: MatchSession {
                 wire.send(guestKey)
                 _ = sendToHost(.join(seatKey, guestName, supportsHandReview: true,
                                      acceptsHandReview: seat(in: room.id)?.acceptsHandReview,
-                                     supportedRegionalRules: FuzhouRuleset.regionalRulesets.map(\.rawValue)))
+                                     supportedRegionalRules: (FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets).map(\.rawValue)))
             }
             wire.received = { [weak self] wire, frame in self?.guestReceived(frame, from: wire) }
             wire.ended = { [weak self] wire in self?.guestLost(wire) }

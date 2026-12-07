@@ -231,7 +231,8 @@ struct MatchView<Session: MatchSession>: View {
         .onChange(of: session.table) { before, after in
             pendingChowFocus = nil
             if after?.step != .exchangeTiles || before?.roundNumber != after?.roundNumber
-                || before?.viewer != after?.viewer || before?.goulashExchangePass != after?.goulashExchangePass {
+                || before?.viewer != after?.viewer || before?.goulashExchangePass != after?.goulashExchangePass
+                || before?.americanCharlestonStage != after?.americanCharlestonStage {
                 exchangeSelection.removeAll()
             }
             guard let before, let after else {
@@ -1546,7 +1547,11 @@ struct MatchView<Session: MatchSession>: View {
                 meldConfirmation(meldPreview, table: table)
             }
             if table.step == .exchangeTiles {
-                exchangeActions(table)
+                if table.americanCharlestonStage == 4 {
+                    americanCharlestonVote(table)
+                } else {
+                    exchangeActions(table)
+                }
             } else if table.step == .chooseMissingSuit {
                 missingSuitActions(table)
             } else if table.step == .openingBonuses {
@@ -1674,14 +1679,15 @@ struct MatchView<Session: MatchSession>: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            if table.moves.contains(.win), isGoulash {
+            if table.moves.contains(.win), isGoulash || table.americanCharlestonStage != nil {
                 moveButton(.win, label: title(.win, table: table), table: table)
             }
             Text("\(exchangeSelection.count)/3")
                 .monospacedDigit()
                 .accessibilityIdentifier("exchange-selection-count")
             Button { send(move) } label: {
-                tableControlLabel(variantText("variant.flow.exchange"), prominent: ready, primary: true)
+                let key = table.americanCharlestonStage == nil ? "variant.flow.exchange" : "variant.american.passTiles"
+                tableControlLabel(variantText(key), prominent: ready, primary: true)
             }
             .buttonStyle(.plain)
             .disabled(!ready)
@@ -1692,6 +1698,19 @@ struct MatchView<Session: MatchSession>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("goulash-stand-pat")
+            }
+        }
+    }
+
+    private func americanCharlestonVote(_ table: TableState) -> some View {
+        HStack(spacing: 4) {
+            if table.moves.contains(.americanContinueCharleston) {
+                Button { send(.americanContinueCharleston) } label: {
+                    tableControlLabel(variantText("variant.american.secondPass"), prominent: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("american-second-charleston")
+                moveButton(.pass, label: variantText("variant.american.stop"), table: table)
             }
         }
     }
@@ -1743,7 +1762,7 @@ struct MatchView<Session: MatchSession>: View {
             meldControl(melds, action: .chow, table: table)
             sanmaActions(table, selected: selected)
             malaysianActions(table, selected: selected)
-            vietnameseRedeemActions(table)
+            redeemActions(table)
             xiamenActions(table, selected: selected)
             if table.moves.contains(where: { if case .declareReady = $0 { true } else { false } }) {
                 let ready = selected.map(Move.declareReady).flatMap { table.moves.contains($0) ? $0 : nil }
@@ -1817,29 +1836,38 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     @ViewBuilder
-    private func vietnameseRedeemActions(_ table: TableState) -> some View {
-        if table.ruleset == .vietnameseClassical {
+    private func redeemActions(_ table: TableState) -> some View {
+        if table.ruleset == .vietnameseClassical || table.ruleset == .americanNMJL {
+            let american = table.ruleset == .americanNMJL
+            let label = variantText(american ? "variant.american.redeem" : "variant.vn.redeem")
+            let identifier = american ? "american-redeem-joker" : "vietnamese-redeem-joker"
             let choices = table.moves.filter { if case .redeemJoker = $0 { true } else { false } }
             if choices.count == 1, let choice = choices.first {
-                Button { send(choice) } label: { tableControlLabel(variantText("variant.vn.redeem")) }
+                Button { send(choice) } label: { tableControlLabel(label) }
                     .buttonStyle(.plain)
                     .disabled(session.paused)
-                    .accessibilityIdentifier("vietnamese-redeem-joker")
+                    .accessibilityIdentifier(identifier)
             } else if !choices.isEmpty {
                 Menu {
                     ForEach(choices, id: \.self) { move in
                         if case .redeemJoker(let jokerID, let naturalID) = move,
-                           let joker = table.players.first(where: { $0.seat == table.viewer })?.melds
-                            .lazy.flatMap(\.tiles).first(where: { $0.id == jokerID }),
+                           let owner = table.players.first(where: { player in
+                               player.melds.contains { $0.tiles.contains { $0.id == jokerID } }
+                           }),
+                           let joker = owner.melds.lazy.flatMap(\.tiles).first(where: { $0.id == jokerID }),
                            let natural = (table.hand + [table.drawn].compactMap { $0 }).first(where: { $0.id == naturalID }) {
-                            Button { send(move) } label: { Text("\(joker.kind.spokenName) → \(natural.kind.spokenName)") }
+                            let recipient = displayName(owner.seat, viewer: table.viewer, names: names)
+                            Button { send(move) } label: {
+                                if american { Text("\(recipient) · \(natural.kind.spokenName)") }
+                                else { Text("\(joker.kind.spokenName) → \(natural.kind.spokenName)") }
+                            }
                         }
                     }
                 } label: {
-                    tableControlLabel(variantText("variant.vn.redeem"))
+                    tableControlLabel(label)
                 }
                 .disabled(session.paused)
-                .accessibilityIdentifier("vietnamese-redeem-joker")
+                .accessibilityIdentifier(identifier)
             }
         }
     }
@@ -1990,6 +2018,9 @@ struct MatchView<Session: MatchSession>: View {
         if table.moves.contains(.win), table.step == .opening { return localizedString("可以抢金，也可以过") }
         if table.step == .opening { return localizedString("等待牌友决定是否抢金") }
         if table.step == .exchangeTiles {
+            if let stage = table.americanCharlestonStage {
+                return variantText(table.moves.isEmpty ? "variant.american.wait" : "variant.american.stage.\(stage)")
+            }
             if let pass = table.goulashExchangePass {
                 return variantText(table.moves.isEmpty ? "variant.gb.waitExchange" : "variant.gb.exchange.\(pass)")
             }
@@ -2058,7 +2089,8 @@ struct MatchView<Session: MatchSession>: View {
             let label = hasChowChoices
                 ? localizedString(.init("table.chow.choices", defaultValue: "吃 · \(options.count) 种吃法"))
                 : first.meld?.kind == .readyChow ? variantText("variant.hb.readyChow")
-                : options.allSatisfy(\.sealsKong) ? variantText("variant.cs.readyKong") : action.label
+                : options.allSatisfy(\.sealsKong) ? variantText("variant.cs.readyKong")
+                : table.ruleset == .americanNMJL ? variantText("variant.american.claimSet") : action.label
             let button = Button {
                 if moves.count == 1 { send(first) }
                 else {
@@ -2780,18 +2812,25 @@ extension MeldKind {
     fileprivate var action: MeldAction {
         switch self {
         case .chow, .readyChow: .chow
-        case .pung: .pung
+        case .pung, .americanQuint, .americanSextet: .pung
         case .openKong, .concealedKong, .addedKong: .kong
         }
     }
 
-    var actionLabel: String { action.label }
+    var actionLabel: String {
+        switch self {
+        case .americanQuint, .americanSextet: label
+        default: action.label
+        }
+    }
 
     var label: String {
         switch self {
         case .chow: localizedString("吃")
         case .readyChow: variantText("variant.hb.readyChow")
         case .pung: localizedString("碰")
+        case .americanQuint: variantText("variant.american.quint")
+        case .americanSextet: variantText("variant.american.sextet")
         case .openKong: localizedString("明杠")
         case .concealedKong: localizedString("暗杠")
         case .addedKong: localizedString("加杠")

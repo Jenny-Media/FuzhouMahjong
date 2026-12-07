@@ -29,6 +29,7 @@ public struct RoomUpdate: Equatable, Codable, Sendable {
     public var resetsStreakOnPassingDraw: Bool? = nil
     public var revealsSettledHands: Bool? = nil
     public var moveReceipt: MoveReceipt? = nil
+    public var handListPrinting: String? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? table?.ruleset ?? .legacy }
 }
@@ -44,6 +45,7 @@ public struct NearbyMatch: Sendable {
     private var match: FuzhouMatch?
     public let ruleset: FuzhouRuleset
     private let houseRules: FuzhouHouseRules?
+    private let handList: ListedMahjongHandList?
     public let revealsSettledHands: Bool
     private var settledPlayerNames: [Seat: String]?
     private var moveFloor = 0
@@ -53,14 +55,17 @@ public struct NearbyMatch: Sendable {
     public var started: Bool { match != nil }
     public var usesCustomRules: Bool { houseRules != nil }
     public var paused: Bool { started && reservations.contains { !$0.player.connected } }
-    public var canStart: Bool { !started && reservations.count >= 2 }
+    public var canStart: Bool {
+        !started && reservations.count >= 2 && (ruleset.handListEdition == nil || handList?.edition == ruleset.handListEdition)
+    }
     public var humanSeats: Set<Seat> { Set(reservations.map(\.player.seat)) }
 
     public init(hostName: String, ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
-                revealsSettledHands: Bool = false) {
+                revealsSettledHands: Bool = false, handList: ListedMahjongHandList? = nil) {
         self.houseRules = ruleset.isFuzhou ? houseRules : nil
         self.ruleset = self.houseRules?.baseRuleset ?? ruleset
         self.revealsSettledHands = revealsSettledHands
+        self.handList = handList
         reservations = [Reservation(key: UUID(), player: .init(seat: .east, name: hostName, connected: true))]
     }
 
@@ -103,7 +108,7 @@ public struct NearbyMatch: Sendable {
 
     package mutating func start(using random: inout some RandomNumberGenerator) -> Bool {
         guard canStart else { return false }
-        match = FuzhouMatch(using: &random, ruleset: ruleset, houseRules: houseRules)
+        match = FuzhouMatch(using: &random, ruleset: ruleset, houseRules: houseRules, handList: handList)
         recordSettlementNames()
         bump()
         return true
@@ -114,7 +119,8 @@ public struct NearbyMatch: Sendable {
         table?.settledPlayerNames = settledPlayerNames
         return RoomUpdate(viewer: seat, players: players, revision: revision, table: table,
                           paused: paused, matchRuleset: ruleset, houseRules: houseRules,
-                          resetsStreakOnPassingDraw: started ? nil : true, revealsSettledHands: revealsSettledHands ? true : nil)
+                          resetsStreakOnPassingDraw: started ? nil : true, revealsSettledHands: revealsSettledHands ? true : nil,
+                          handListPrinting: handList?.printing)
     }
 
     @discardableResult
@@ -146,6 +152,9 @@ public struct NearbyMatch: Sendable {
         let after = match?.table(for: seat)
         let sameResponseWindow = before?.isResponseWindow == true && after?.step == before?.step
             && after?.offeredTile == before?.offeredTile && after?.kongRevealTiles == before?.kongRevealTiles
+            && after?.goulashExchangePass == before?.goulashExchangePass
+            && after?.hongKongFlowerOffer == before?.hongKongFlowerOffer
+            && after?.americanCharlestonStage == before?.americanCharlestonStage
             && (before?.step != .drawTenpai || after?.current == before?.current)
         recordSettlementNames()
         bump(preserveWindow: sameResponseWindow)

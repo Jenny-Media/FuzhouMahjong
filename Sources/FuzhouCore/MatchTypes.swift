@@ -35,13 +35,20 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case vietnameseClassical = "vietnamese.classical160"
     case britishClassical = "british.bmja"
     case hongKongModern16 = "hongKongModern.hkma2025"
+    case americanNMJL = "american.nmjl"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
         .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr, .ningbo, .vietnameseClassical, .britishClassical, .hongKongModern16,
     ]
-    public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
+    public static let importedRulesets: [Self] = [.americanNMJL]
+
+    public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) && handListEdition == nil }
+
+    public var handListEdition: ListedMahjongHandList.Edition? {
+        self == .americanNMJL ? .nationalMahJonggLeague : nil
+    }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 || self == .filipinoManila || self == .xiamen || self == .hongKongModern16 ? 16 : 13 }
     var tileSet: [Tile] {
@@ -50,6 +57,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
         case .sanma: SanmaScoring.tileSet
         case .malaysianKL: MalaysianKLScoring.tileSet
         case .vietnameseClassical: VietnameseScoring.tileSet
+        case .americanNMJL: AmericanCharleston.tileSet
         default: Tile.fullSet
         }
     }
@@ -103,7 +111,7 @@ public struct FuzhouHouseRules: Codable, Hashable, Identifiable, Sendable {
             switch kind.suit {
             case .wind: includesWinds
             case .dragon: includesDragons
-            case .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung: false
+            case .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung, .americanJoker: false
             default: true
             }
         }
@@ -138,10 +146,10 @@ public struct FuzhouHouseRules: Codable, Hashable, Identifiable, Sendable {
 
 public enum MeldKind: String, Codable, CaseIterable, Sendable {
     case chow, pung, openKong, concealedKong, addedKong
-    case readyChow
+    case readyChow, americanQuint, americanSextet
 
     public var isChow: Bool { self == .chow || self == .readyChow }
-    var isKong: Bool { !isChow && self != .pung }
+    var isKong: Bool { self == .openKong || self == .concealedKong || self == .addedKong }
     var priority: Int { self == .readyChow ? 3 : isChow ? 1 : 2 }
 }
 
@@ -177,6 +185,7 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case redeemJoker(Tile.ID, using: Tile.ID)
     case abortNineTerminals
     case cutHongKongDrag(creditor: Seat)
+    case americanContinueCharleston
     case sealKong(MeldKind, [Int])
     case claimKongReveal(Int, KongRevealClaim)
     case win
@@ -248,6 +257,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
     public let lines: [RegionalScoreLine]
     public let total: Int
     public var australianHandNumber: Int? = nil
+    public var importedHandID: String? = nil
 
     var isEightFlowersOnly: Bool {
         groups.isEmpty && lines.contains { $0.pattern == .eightFlowers || $0.pattern == .sevenFlowers || $0.pattern == .malaysianSevenRobs || $0.pattern == .hkRobbingAFlower }
@@ -504,6 +514,8 @@ public struct TableState: Equatable, Codable, Sendable {
     public var hongKongModernBalances: [HongKongModernBalance]? = nil
     public var hongKongFlowerOffer: Tile? = nil
     public var hongKongFlowerPattern: RegionalPattern? = nil
+    public var americanCharlestonStage: Int? = nil
+    public var handListPrinting: String? = nil
 
     public var seats: [Seat] { seatingOrder ?? ruleset.seats }
 

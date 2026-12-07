@@ -330,6 +330,17 @@ struct TileFace: View {
                     }
                     .foregroundStyle(TeaTheme.color(lightInk ? 0xF3C69D : 0x893B24))
                     .accessibilityHidden(true)
+                } else if kind.suit == .americanJoker {
+                    VStack(spacing: width * 0.02) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: width * 0.48, weight: .semibold))
+                        if faceStyle != .numbersAndSymbols {
+                            Text("JOKER").font(.system(size: width * 0.19, weight: .heavy, design: .serif))
+                                .lineLimit(1).minimumScaleFactor(0.75)
+                        }
+                    }
+                    .foregroundStyle(TeaTheme.color(lightInk ? 0xDCC9FF : 0x4B327C))
+                    .accessibilityHidden(true)
                 } else if kind.isVietnameseMarking {
                     vietnameseMarking(width: width, lightInk: lightInk)
                         .accessibilityHidden(true)
@@ -422,7 +433,7 @@ enum TileMarkings {
 
     static func image(for kind: TileKind, style: TileFaceStyle, compact: Bool = false,
                       lightInk: Bool = false) -> UIImage? {
-        guard kind.suit != .animal, kind.suit != .face, kind.suit != .fei, !kind.isVietnameseMarking else { return nil }
+        guard kind.suit != .animal, kind.suit != .face, kind.suit != .fei, kind.suit != .americanJoker, !kind.isVietnameseMarking else { return nil }
         let atlas: (artwork: String, index: Int, columns: Int, rows: Int)
         if style == .numbersAndSymbols && compact && kind.suit == .wind {
             let name = lightInk ? "NumbersSymbolsLightInkCompactWinds" : "NumbersSymbolsCompactWinds"
@@ -465,7 +476,7 @@ extension TileKind {
         switch suit {
         case .characters, .circles, .bamboo: String(rank)
         case .wind: Seat(rawValue: rank - 1).map { localizedString($0.windAbbreviationResource, locale: locale) }
-        case .dragon, .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung: nil
+        case .dragon, .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung, .americanJoker: nil
         }
     }
 
@@ -478,7 +489,7 @@ extension TileKind {
         case .dragon: 31
         case .flower: 34
         case .season: 38
-        case .animal, .face, .fei, .emperorFlower, .empressFlower, .khung: 42
+        case .animal, .face, .fei, .emperorFlower, .empressFlower, .khung, .americanJoker: 42
         }
         return first + rank - 1
     }
@@ -521,6 +532,7 @@ extension TileKind {
         case (.face, _): variantText("tile.kl.face.\(rank)")
         case (.fei, _): variantText("variant.kl.fei")
         case (.khung, _): variantText("tile.vn.khung.\(rank)")
+        case (.americanJoker, _): variantText("tile.american.joker")
         case (.emperorFlower, _): "\(variantText("tile.vn.emperor")) \(rank)"
         case (.empressFlower, _): "\(variantText("tile.vn.empress")) \(rank)"
         }

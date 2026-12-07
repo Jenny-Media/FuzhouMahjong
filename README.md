@@ -30,6 +30,37 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 - **Vietnamese Classical Mahjong** uses the [Mahjong Archive's 160-tile reference](https://mahjongarchive.com/variant-vietnamese). The eight khung have separate substitution and bonus roles. Flowers, banked jokers, and kongs take replacements from a shrinking 26-tile reserve. For an opening banking bonus, the app accepts a dealt khung banked on the player's first turn. The dealer rotates in the reverse order from play and stays after a win or draw.
 - **British Classical Mahjong** follows [Peter Gregory’s BMJA reference](https://mahjongbritishrules.wordpress.com/), including a 14-tile kong box, one chow per ordinary hand, fishing, and settlement between all players. A draw restarts with the same dealer under [Goulash rules](https://mahjongbritishrules.wordpress.com/the-game/variations-of-play/), with three exchanges and the four 2 Bamboo tiles as wildcards. A fishing player may sit out of the exchanges and keep the same waiting hand. The app uses the reference’s four-player rules.
 - **Hong Kong Modern 16-Tile Mahjong** uses the [HKMA July 2025 Chinese rules](https://docs.google.com/document/d/11WYyoWnJqe5eYpx-7DHE3OpvSRBwQd2NVcN9Ukcohyc/edit?usp=sharing). It has its own ting declarations, simultaneous wins, flower awards, and a La/Tik ledger. If the detailed text and quick scoring table give different values for the same pattern, the table supplies the point value and the text supplies the hand definition. The offline table plays four wind rounds without a tournament timer or referee penalties. Each outstanding balance is paid when the match ends.
+- **American Mahjong (NMJL)** can start with a [private hand-list file](#private-american-hand-list). The app implements the Charleston and listed-hand scoring and uses the file selected by the host. The annual hand list is available from the [National Mah Jongg League](https://nationalmahjonggleague.org/store.aspx). The app includes no annual hand list.
+
+### Private American hand list
+
+Choose American Mahjong in solo or host setup, then choose **Import hand list** and select a JSON file. The file needs an edition, a printing label, and one row per concrete hand interpretation. Each distinct suit or rank interpretation can repeat the same hand ID and value. The game stores the selected printing with the saved match. Nearby guests receive only their own gameplay and the printing label.
+
+Use `C` for characters, `D` for dots, and `B` for bamboo, each followed by the rank. The codes `E`, `S`, `W`, and `N` are winds. `RD`, `GD`, and `WD` are the red, green, and white dragons. `F` matches any flower. Mark single-tile groups and pairs with `allowsJokers: false` and `canExpose: false`. Set `jokerlessBonus` to `false` for a hand whose rules exclude that bonus.
+
+This original sample exercises the format.
+
+```json
+{
+  "edition": "nationalMahJonggLeague",
+  "printing": "Private practice list",
+  "hands": [
+    {
+      "handID": "Practice hand A",
+      "points": 25,
+      "requiresConcealed": false,
+      "groups": [
+        {"faces": ["D2", "D2", "D2"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["B3", "B3", "B3"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["RD", "RD", "RD"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["C8", "C8", "C8"], "canExpose": true, "allowsJokers": true},
+        {"faces": ["B9", "B9"], "canExpose": false, "allowsJokers": false}
+      ]
+    }
+  ]
+}
+```
+
 
 The app implements table play with automatic move validation and scoring. The published references also describe in-person tournament procedures such as refereeing and ranking.
 

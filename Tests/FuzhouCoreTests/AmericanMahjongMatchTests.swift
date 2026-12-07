@@ -1,0 +1,211 @@
+import Foundation
+import XCTest
+@testable import FuzhouCore
+
+final class AmericanMahjongMatchTests: XCTestCase {
+    func testPrivateListValidationAndNaturalPairMatching() throws {
+        let list = try sample()
+        let joker = AmericanCharleston.joker
+        let pair = TileKind(.bamboo, 9)
+        let exact = list.hands[0].groups.flatMap(\.faces).compactMap { face -> TileKind? in
+            if case .tile(let kind) = face { return kind }
+            return nil
+        }
+        let complete = exact.enumerated().map { Tile(id: $0.offset, kind: $0.element) }
+        XCTAssertEqual(ListedMahjongMatcher.best(complete, open: [], list: list, joker: joker)?.hand.handID, "Practice hand A")
+        var broken = complete
+        let last = try XCTUnwrap(broken.indices.last)
+        XCTAssertEqual(broken[last].kind, pair)
+        broken[last] = Tile(id: last, kind: joker)
+        XCTAssertNil(ListedMahjongMatcher.best(broken, open: [], list: list, joker: joker))
+        broken = complete
+        broken[0] = Tile(id: 0, kind: joker)
+        XCTAssertNotNil(ListedMahjongMatcher.best(broken, open: [], list: list, joker: joker))
+
+        let raw = try JSONEncoder().encode(list)
+        XCTAssertEqual(try ListedMahjongHandList.read(raw), list)
+        let invalid = try XCTUnwrap(String(data: raw, encoding: .utf8)).replacingOccurrences(of: "B9", with: "B0")
+        XCTAssertThrowsError(try ListedMahjongHandList.read(Data(invalid.utf8)))
+    }
+
+    func testBlindPassForwardsTilesWithoutChangingRackCounts() {
+        let tiles = Array(Tile.fullSet.prefix(6))
+        let sent: [Seat: [Tile]] = [.east: Array(tiles.prefix(3)), .west: Array(tiles[3...4]), .north: [tiles[5]]]
+        let received = AmericanCharleston.exchanges(sent, stage: .firstLeft)
+        XCTAssertEqual(received[.south, default: []], [])
+        XCTAssertEqual(received[.east], [tiles[3], tiles[4], tiles[2]])
+        XCTAssertEqual(received[.west], [tiles[5], tiles[1]])
+        XCTAssertEqual(received[.north], [tiles[0]])
+        XCTAssertEqual(Set(received.values.flatMap { $0 }), Set(tiles))
+        let courtesy = AmericanCharleston.exchanges(sent, stage: .courtesy)
+        XCTAssertEqual(courtesy[.east], Array(tiles[3...4]))
+        XCTAssertEqual(courtesy[.west], Array(tiles.prefix(2)))
+        XCTAssertEqual(courtesy[.north], [])
+    }
+
+    func testActualCharlestonSaveAndEarlyStopKeepBothTeamsCourtesyPass() throws {
+        var match = FuzhouMatch(deck: makeDeck(), ruleset: .americanNMJL, handList: try sample())
+        XCTAssertEqual(AmericanCharleston.tileSet.count, 152)
+        XCTAssertEqual(match.table(for: .east).remaining, 99)
+        XCTAssertEqual(match.table(for: .south).handListPrinting, "Private test printing")
+        for stage in 1...3 {
+            for seat in Seat.allCases {
+                let table = match.table(for: seat)
+                XCTAssertEqual(table.americanCharlestonStage, stage)
+                let ids = Set((table.hand + [table.drawn].compactMap { $0 }).filter { $0.kind == AmericanCharleston.joker }.map(\.id))
+                let legal = table.moves.compactMap { move -> [Tile.ID]? in
+                    if case .exchangeTiles(let tiles) = move { return tiles }
+                    return nil
+                }
+                XCTAssertFalse(legal.contains { !Set($0).isDisjoint(with: ids) })
+                let pass = try XCTUnwrap(legal.first { $0.count == (stage == 3 ? 0 : 3) })
+                XCTAssertTrue(match.apply(.exchangeTiles(pass), by: seat))
+                if seat == .south {
+                    match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+                    XCTAssertFalse(match.legalMoves(for: .south).contains(.exchangeTiles(pass)))
+                }
+            }
+        }
+        XCTAssertTrue(match.apply(.americanContinueCharleston, by: .east))
+        XCTAssertTrue(match.apply(.pass, by: .west))
+        XCTAssertEqual(match.table(for: .east).americanCharlestonStage, 8)
+        XCTAssertFalse(match.apply(.americanContinueCharleston, by: .north))
+        for seat in Seat.allCases {
+            XCTAssertTrue(match.apply(.exchangeTiles([]), by: seat))
+        }
+        XCTAssertEqual(match.table(for: .east).step, .turn)
+        XCTAssertEqual(match.table(for: .east).players.map(\.rackCount), [14, 13, 13, 13])
+    }
+
+    func testExposedAmericanGroupDoesNotDrawAndAnOpponentCanRedeemItsJoker() throws {
+        let two = TileKind(.circles, 2)
+        let joker = AmericanCharleston.joker
+        let deck = try openingDeck([.south: [two, joker], .west: [two]], extra: two)
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: try sample())
+        for stage in 1...3 {
+            for seat in Seat.allCases {
+                let table = match.table(for: seat)
+                let keep = Set((table.hand + [table.drawn].compactMap { $0 }).filter {
+                    $0.kind == two || $0.kind == joker
+                }.map(\.id))
+                let pass = try XCTUnwrap(table.moves.first {
+                    guard case .exchangeTiles(let ids) = $0 else { return false }
+                    return ids.count == (stage == 3 ? 0 : 3) && keep.isDisjoint(with: ids)
+                })
+                XCTAssertTrue(match.apply(pass, by: seat))
+            }
+        }
+        XCTAssertTrue(match.apply(.pass, by: .east))
+        for seat in Seat.allCases { XCTAssertTrue(match.apply(.exchangeTiles([]), by: seat)) }
+        let before = match.table(for: .east).remaining
+        let discard = try XCTUnwrap(match.table(for: .east).drawn)
+        XCTAssertEqual(discard.kind, two)
+        XCTAssertTrue(match.apply(.discard(discard.id), by: .east))
+        let call = try XCTUnwrap(match.legalMoves(for: .south).first {
+            if case .substitutedMeld(.pung, _, _) = $0 { return true }
+            return false
+        })
+        XCTAssertTrue(match.apply(call, by: .south))
+        for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(match.apply(.pass, by: seat))
+        }
+        let table = match.table(for: .south)
+        XCTAssertNil(table.drawn)
+        XCTAssertEqual(table.remaining, before)
+        let meld = try XCTUnwrap(table.players[Seat.south.id].melds.first)
+        let claimedJoker = try XCTUnwrap(meld.tiles.first { $0.kind == joker })
+        XCTAssertEqual(meld.wildcardRepresentations, [claimedJoker.id: two])
+        let outgoing = try XCTUnwrap(table.hand.first { $0.kind != two })
+        XCTAssertTrue(match.apply(.discard(outgoing.id), by: .south))
+        for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(match.apply(.pass, by: seat))
+        }
+        let west = match.table(for: .west)
+        let natural = try XCTUnwrap(west.hand.first { $0.kind == two })
+        let redeem = Move.redeemJoker(claimedJoker.id, using: natural.id)
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertTrue(match.apply(redeem, by: .west))
+        let redeemed = match.table(for: .west)
+        XCTAssertEqual(redeemed.drawn, claimedJoker)
+        XCTAssertEqual(redeemed.remaining, west.remaining)
+        XCTAssertEqual(redeemed.players[Seat.south.id].melds.first?.tiles.map(\.kind), [two, two, two])
+    }
+
+    func testAListedOpeningWinEndsTheHandWithoutAnExchange() throws {
+        let list = try sample()
+        let shapes = list.hands[0].groups.flatMap(\.faces).compactMap { face -> TileKind? in
+            if case .tile(let kind) = face { return kind }
+            return nil
+        }
+        let extra = try XCTUnwrap(shapes.last)
+        let deck = try openingDeck([.east: Array(shapes.dropLast())], extra: extra)
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: list)
+        XCTAssertTrue(match.apply(.win, by: .east))
+        let win = try XCTUnwrap(match.result?.regional?.wins.first)
+        XCTAssertEqual(win.importedHandID, "Practice hand A")
+        XCTAssertEqual(win.total, 50)
+        XCTAssertEqual(match.table(for: .east).players.map(\.score), [300, -100, -100, -100])
+    }
+
+    func testAmericanPayoutUsesListedPointsAndTurnSource() {
+        XCTAssertEqual(AmericanMahjongSettlement.transfers(points: 25, winner: .south, source: .east, jokerlessBonus: false),
+                       [-50, 100, -25, -25])
+        XCTAssertEqual(AmericanMahjongSettlement.transfers(points: 25, winner: .south, source: nil, jokerlessBonus: true),
+                       [-100, 300, -100, -100])
+    }
+
+    func testPrivateListRoundTripAndNetworkProjectionDoNotExposeCatalog() throws {
+        let guest = UUID()
+        var room = NearbyMatch(hostName: "Host", ruleset: .americanNMJL)
+        XCTAssertEqual(room.join(key: guest, name: "Guest"), .south)
+        XCTAssertFalse(room.start())
+
+        room = NearbyMatch(hostName: "Host", ruleset: .americanNMJL, handList: try sample())
+        XCTAssertEqual(room.join(key: guest, name: "Guest"), .south)
+        XCTAssertEqual(room.update(for: .south).handListPrinting, "Private test printing")
+        XCTAssertTrue(room.start())
+        let before = try XCTUnwrap(room.update(for: .south).table)
+        room.disconnect(.south)
+        XCTAssertEqual(room.join(key: guest, name: "Guest"), .south)
+        let after = try XCTUnwrap(room.update(for: .south).table)
+        XCTAssertEqual(after, before)
+        let packet = String(decoding: try JSONEncoder().encode(room.update(for: .south)), as: UTF8.self)
+        XCTAssertFalse(packet.contains("Practice hand A"))
+    }
+
+    private func openingDeck(_ opening: [Seat: [TileKind]], extra: TileKind) throws -> [Tile] {
+        var pool = AmericanCharleston.tileSet
+        func take(_ face: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(pool.firstIndex { $0.kind == face })
+            return pool.remove(at: index)
+        }
+        let draw = try take(extra)
+        var racks = try Seat.allCases.map { try opening[$0, default: []].map(take) }
+        for seat in Seat.allCases {
+            while racks[seat.id].count < 13 {
+                let index = try XCTUnwrap(pool.firstIndex { $0.kind.suit == .wind || $0.kind.suit == .dragon
+                    || $0.kind.suit == .characters })
+                racks[seat.id].append(pool.remove(at: index))
+            }
+        }
+        let dealt = (0..<13).flatMap { index in racks.map { $0[index] } }
+        return pool + [draw] + dealt.reversed()
+    }
+
+    private func makeDeck() -> [Tile] { AmericanCharleston.tileSet }
+
+    private func sample() throws -> ListedMahjongHandList {
+        let raw = """
+        {"edition":"nationalMahJonggLeague","printing":"Private test printing","hands":[
+          {"handID":"Practice hand A","points":25,"requiresConcealed":false,"groups":[
+            {"faces":["D2","D2","D2"],"canExpose":true,"allowsJokers":true},
+            {"faces":["B3","B3","B3"],"canExpose":true,"allowsJokers":true},
+            {"faces":["RD","RD","RD"],"canExpose":true,"allowsJokers":true},
+            {"faces":["C8","C8","C8"],"canExpose":true,"allowsJokers":true},
+            {"faces":["B9","B9"],"canExpose":false,"allowsJokers":false}
+          ]}
+        ]}
+        """
+        return try ListedMahjongHandList.read(Data(raw.utf8))
+    }
+}

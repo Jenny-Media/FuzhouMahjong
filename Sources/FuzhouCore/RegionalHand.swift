@@ -71,7 +71,7 @@ struct RegionalHand {
             return 27 + tile.rank - 1
         case .dragon:
             return 31 + tile.rank - 1
-        case .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung:
+        case .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung, .americanJoker:
             return nil
         }
     }

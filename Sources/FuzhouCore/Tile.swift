@@ -1,6 +1,6 @@
 public enum Suit: Int, CaseIterable, Codable, Sendable {
     case characters, circles, bamboo, wind, dragon, flower, season, animal, face, fei
-    case emperorFlower, empressFlower, khung
+    case emperorFlower, empressFlower, khung, americanJoker
 
     public var isBonus: Bool { self == .flower || self == .season || self == .animal || self == .face || self == .emperorFlower || self == .empressFlower }
 
@@ -11,6 +11,7 @@ public enum Suit: Int, CaseIterable, Codable, Sendable {
         case .wind, .flower, .season, .animal, .face, .emperorFlower, .empressFlower: 4
         case .fei: 1
         case .khung: 8
+        case .americanJoker: 1
         }
     }
 }

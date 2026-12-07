@@ -62,6 +62,8 @@ struct RegionalRulesGuide: View {
             ("variant.nc", "https://m.tcy365.com/news/d25802.html")
         case .guangdongPushDown:
             ("variant.gd", "https://www.jj.cn/news/320/20111025103000019369.shtml")
+        case .americanNMJL:
+            ("variant.american", "https://nationalmahjonggleague.org/store.aspx")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

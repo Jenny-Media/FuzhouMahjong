@@ -160,7 +160,7 @@ enum XiamenScoring {
             guard let tile = meld.tiles.first else { return current }
             let honor = naturalFace(tile.kind, gold: gold).suit.isHonor ? 1 : 0
             let points = switch meld.kind {
-            case .chow, .readyChow: 0
+            case .chow, .readyChow, .americanQuint, .americanSextet: 0
             case .pung: honor
             case .openKong, .addedKong: 2 + honor
             case .concealedKong: 3 + honor

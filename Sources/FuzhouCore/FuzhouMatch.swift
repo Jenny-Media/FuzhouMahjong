@@ -51,19 +51,21 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
         regionalMatch?.matchFinished ?? (dealerTurns == Self.scheduledHands - 1 && result.map { !repeatsDealer(after: $0) } == true)
     }
 
-    public init(ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil) {
+    public init(ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
+                handList: ListedMahjongHandList? = nil) {
         var random = SystemRandomNumberGenerator()
-        self.init(using: &random, ruleset: ruleset, houseRules: houseRules)
+        self.init(using: &random, ruleset: ruleset, houseRules: houseRules, handList: handList)
     }
 
     public init<R: RandomNumberGenerator>(using random: inout R, ruleset: FuzhouRuleset = .pureSuit,
-                                          houseRules: FuzhouHouseRules? = nil) {
+                                          houseRules: FuzhouHouseRules? = nil,
+                                          handList: ListedMahjongHandList? = nil) {
         let dealer = ruleset.usesRandomDealer ? ruleset.seats.randomElement(using: &random) ?? .east : .east
         let openingDouble = ruleset == .shanghaiKnocking && Int.random(in: 1...6, using: &random) == 1
         let tianjinReserveCount = ruleset == .tianjin ? TianjinScoring.reserveCount(using: &random) : 0
         let tailRoll = Self.tailRoll(for: ruleset, using: &random)
         self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules,
-                  dealer: dealer, openingDouble: openingDouble, tianjinReserveCount: tianjinReserveCount, tailRoll: tailRoll)
+                  dealer: dealer, openingDouble: openingDouble, tianjinReserveCount: tianjinReserveCount, tailRoll: tailRoll, handList: handList)
     }
 
     static func tailRoll(for ruleset: FuzhouRuleset, using random: inout some RandomNumberGenerator) -> Int {
@@ -79,7 +81,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     }
 
     init(deck: [Tile], ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
-         dealer: Seat = .east, openingDouble: Bool = false, tianjinReserveCount: Int = 0, tailRoll: Int = 2) {
+         dealer: Seat = .east, openingDouble: Bool = false, tianjinReserveCount: Int = 0, tailRoll: Int = 2, handList: ListedMahjongHandList? = nil) {
         self.houseRules = ruleset.isFuzhou ? houseRules : nil
         let base = self.houseRules?.baseRuleset ?? ruleset
         matchRuleset = base == .legacy ? nil : base
@@ -87,7 +89,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
             deal(deck)
         } else {
             updateRegionalMatch(RegionalMatch(deck: deck, ruleset: base, dealer: dealer, openingDouble: openingDouble,
-                                              tianjinReserveCount: tianjinReserveCount, tailRoll: tailRoll))
+                                              tianjinReserveCount: tianjinReserveCount, tailRoll: tailRoll, handList: handList))
         }
     }
 
@@ -210,7 +212,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
                 sortHand(seat)
                 drawTurn(fromReserve: true)
             case .pass, .chooseMissingSuit, .declareReady, .exchangeTiles, .revealOpeningBonuses, .revealTenpai,
-                 .sealKong, .claimKongReveal, .extractNorth, .abortNineTerminals, .offerFei, .raiseFei, .feiMeld, .declareYoujin, .substitutedMeld, .redeemJoker, .cutHongKongDrag: return false
+                 .sealKong, .claimKongReveal, .extractNorth, .abortNineTerminals, .offerFei, .raiseFei, .feiMeld, .declareYoujin, .substitutedMeld, .redeemJoker, .cutHongKongDrag, .americanContinueCharleston: return false
             }
         case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai:
             return false

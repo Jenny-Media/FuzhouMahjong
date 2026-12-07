@@ -1,6 +1,818 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "variant.american.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "美式麻将（NMJL）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "美式麻將（NMJL）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "American Mahjong (NMJL)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong estadounidense (NMJL)"
+          }
+        }
+      }
+    },
+    "variant.american.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按国家麻将联盟的年度牌表打牌。开局先换牌，百搭只能替代指定牌组中的牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按國家麻將聯盟的年度牌表打牌。開局先換牌，百搭只能替代指定牌組中的牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play with your National Mah Jongg League hand list, Charleston exchanges, and jokers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega con tu lista de manos de la National Mah Jongg League, los intercambios Charleston y comodines."
+          }
+        }
+      }
+    },
+    "variant.american.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 152 张牌，其中有八张百搭。每人 13 张，东家多一张。花牌留在手里。选用已导入的年度牌表开局。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 152 張牌，其中有八張百搭。每人 13 張，東家多一張。花牌留在手裡。選用已匯入的年度牌表開局。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A 152-tile set includes eight jokers. Each player receives 13 tiles and East gets one extra. Keep flowers in your rack. Import your annual hand list before starting a game."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El juego de 152 fichas incluye ocho comodines. Cada persona recibe trece fichas y el Este recibe una más. Conserva las flores en tu atril. Importa tu lista anual de manos para empezar."
+          }
+        }
+      }
+    },
+    "variant.american.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先按右、对家、左的顺序换牌。四家都同意才换第二轮。对家也可另换最多三张。百搭不能用于单张或对子，换牌时也不能传出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先按右、對家、左的順序換牌。四家都同意才換第二輪。對家也可另換最多三張。百搭不能用於單張或對子，換牌時亦不能傳出。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass right, across, then left. A second Charleston needs everyone’s agreement. Opposite players may then exchange up to three tiles. Keep jokers out of passes, singles, and pairs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasa fichas a la derecha, al asiento de enfrente y a la izquierda. El segundo Charleston requiere el acuerdo de todos. Luego puedes intercambiar hasta tres fichas con quien está enfrente. Los comodines no se pasan ni se usan en fichas sueltas o parejas."
+          }
+        }
+      }
+    },
+    "variant.american.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有牌表列出的牌型可以胡。按该牌型的分数结算。自摸三家都付双倍，接炮时只有放炮者付双倍。符合牌表条件的无百搭手牌另可翻倍。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有牌表列出的牌型可以胡。按該牌型的分數結算。自摸三家都付雙倍，接炮時只有放炮者付雙倍。符合牌表條件的無百搭手牌另可翻倍。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win by matching a hand on the list and score its listed value. All opponents pay double for a self-draw. On a discard win, the discarder pays double. Eligible hands can also double for finishing without jokers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganas al completar una mano de la lista y cobras su valor. Si ganas al robar, todos pagan el doble. Si ganas con un descarte, paga el doble quien descartó. Las manos que cumplan los requisitos también duplican su valor si no usan comodines."
+          }
+        }
+      }
+    },
+    "variant.american.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果手牌值 25 分，你接炮胡牌，放炮者付 50 分，另外两家各付 25 分。若符合无百搭奖励，三家的付款再翻倍。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果手牌值 25 分，你接炮胡牌，放炮者付 50 分，另外兩家各付 25 分。若符合無百搭獎勵，三家的付款再翻倍。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a 25-point discard win, the discarder pays 50 and the other two pay 25 each. An eligible jokerless hand doubles those payments."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si ganas una mano de 25 puntos con un descarte, quien descartó paga 50 y los otros dos pagan 25 cada uno. Si la mano da derecho al premio por jugar sin comodines, esos pagos se duplican."
+          }
+        }
+      }
+    },
+    "variant.list.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先导入本桌使用的牌表文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先匯入本桌使用的牌表檔案。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a hand list file to start this table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa un archivo de manos para abrir esta mesa."
+          }
+        }
+      }
+    },
+    "variant.list.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入牌表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入牌表"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import hand list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar lista de manos"
+          }
+        }
+      }
+    },
+    "variant.list.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读入这份牌表。请检查文件格式和规则版本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀入這份牌表。請檢查檔案格式和規則版本。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not import this hand list. Check its format and edition."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo importar la lista de manos. Comprueba el formato y la edición."
+          }
+        }
+      }
+    },
+    "variant.american.passTiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "传牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass tiles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasar fichas"
+          }
+        }
+      }
+    },
+    "variant.american.secondPass": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续第二轮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續第二輪"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play second Charleston"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer el segundo Charleston"
+          }
+        }
+      }
+    },
+    "variant.american.stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过第二轮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過第二輪"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip second Charleston"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir el segundo Charleston"
+          }
+        }
+      }
+    },
+    "variant.american.wait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待其他玩家传牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待其他玩家傳牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the other players"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a los demás"
+          }
+        }
+      }
+    },
+    "variant.american.stage.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一轮 · 选三张向右传"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一輪 · 選三張向右傳"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Charleston · Pass three tiles to the right"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer Charleston · Pasa tres fichas a la derecha"
+          }
+        }
+      }
+    },
+    "variant.american.stage.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一轮 · 选三张传给对家"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一輪 · 選三張傳給對家"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Charleston · Pass three tiles across"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer Charleston · Pasa tres fichas al asiento de enfrente"
+          }
+        }
+      }
+    },
+    "variant.american.stage.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一轮 · 向左传。选不足三张时，不看牌直接转传补足。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一輪 · 向左傳。選不足三張時，不看牌直接轉傳補足。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Charleston · Pass left. Select fewer than three to forward the rest unseen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer Charleston · Pasa a la izquierda. Si eliges menos de tres fichas, reenvías las que falten sin mirarlas."
+          }
+        }
+      }
+    },
+    "variant.american.stage.4": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四家都同意才开始第二轮"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四家都同意才開始第二輪"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second Charleston requires everyone’s agreement"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El segundo Charleston requiere el acuerdo de todos"
+          }
+        }
+      }
+    },
+    "variant.american.stage.5": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二轮 · 选三张向左传"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二輪 · 選三張向左傳"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second Charleston · Pass three tiles to the left"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundo Charleston · Pasa tres fichas a la izquierda"
+          }
+        }
+      }
+    },
+    "variant.american.stage.6": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二轮 · 选三张传给对家"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二輪 · 選三張傳給對家"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second Charleston · Pass three tiles across"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundo Charleston · Pasa tres fichas al asiento de enfrente"
+          }
+        }
+      }
+    },
+    "variant.american.stage.7": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二轮 · 向右传。选不足三张时，不看牌直接转传补足。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二輪 · 向右傳。選不足三張時，不看牌直接轉傳補足。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second Charleston · Pass right. Select fewer than three to forward the rest unseen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundo Charleston · Pasa a la derecha. Si eliges menos de tres fichas, reenvías las que falten sin mirarlas."
+          }
+        }
+      }
+    },
+    "variant.american.stage.8": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选零到三张与对家交换，以双方数量较少的一方为准。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選零到三張與對家交換，以雙方數量較少的一方為準。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courtesy pass · Choose up to three. Your partner can choose fewer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intercambio de cortesía · Elige hasta tres fichas. Quien está enfrente puede elegir menos."
+          }
+        }
+      }
+    },
+    "variant.american.redeem": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换回百搭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換回百搭"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redeem joker"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canjear comodín"
+          }
+        }
+      }
+    },
+    "variant.american.claimSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要牌组"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要牌組"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claim set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reclamar grupo"
+          }
+        }
+      }
+    },
+    "variant.american.quint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五张同牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五張同牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quint"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupo de cinco"
+          }
+        }
+      }
+    },
+    "variant.american.sextet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六张同牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六張同牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sextet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupo de seis"
+          }
+        }
+      }
+    },
+    "pattern.americanCardValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌表分值"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌表分值"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listed hand value"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valor indicado en la lista"
+          }
+        }
+      }
+    },
+    "pattern.americanJokerless": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无百搭奖励"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無百搭獎勵"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jokerless bonus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premio sin comodines"
+          }
+        }
+      }
+    },
+    "tile.american.joker": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百搭牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百搭牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joker"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodín"
+          }
+        }
+      }
+    },
     "variant.hk16.title": {
       "extractionState": "manual",
       "localizations": {

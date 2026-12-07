@@ -34,6 +34,7 @@ extension FuzhouRuleset {
         case .vietnameseClassical: variantText("variant.vn.title")
         case .britishClassical: variantText("variant.gb.title")
         case .hongKongModern16: variantText("variant.hk16.title")
+        case .americanNMJL: variantText("variant.american.title")
         }
     }
 
@@ -72,6 +73,7 @@ extension FuzhouRuleset {
         case .vietnameseClassical: variantText("variant.vn.summary")
         case .britishClassical: variantText("variant.gb.summary")
         case .hongKongModern16: variantText("variant.hk16.summary")
+        case .americanNMJL: variantText("variant.american.summary")
         }
     }
 }

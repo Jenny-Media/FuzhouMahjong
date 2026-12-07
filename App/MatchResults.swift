@@ -68,6 +68,9 @@ struct MatchResults: View {
                                 Text(displayName(win.winner, viewer: table.viewer, names: names))
                                     .font(.subheadline.weight(.semibold))
                             }
+                            if let id = win.importedHandID {
+                                Text(id).font(.subheadline.weight(.semibold))
+                            }
                             if let number = win.australianHandNumber {
                                 Text(australianHandLabel(number)).font(.subheadline.weight(.semibold))
                             }
@@ -283,7 +286,7 @@ struct MatchResults: View {
         case .mcr: "variant.mcr.fan"
         case .ningbo: "variant.tai"
         case .vietnameseClassical: "variant.vn.phan"
-        case .britishClassical: "variant.gb.handValue"
+        case .britishClassical, .americanNMJL: "variant.gb.handValue"
         default: "variant.faan"
         }
     }

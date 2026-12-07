@@ -116,11 +116,13 @@ struct NearbyView: View {
                         Button {
                             let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
                             session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
-                                           revealsSettledHands: revealsSettledHands)
+                                           revealsSettledHands: revealsSettledHands,
+                                           handList: rulesetLibrary.handList(for: ruleset))
                             showsHostSetup = false
                         } label: { Text("确认创建").frame(maxWidth: .infinity) }
                         .buttonStyle(TeaButtonStyle())
                         .accessibilityIdentifier("confirm-host-create")
+                        .disabled(ruleset.handListEdition != nil && rulesetLibrary.handList(for: ruleset) == nil)
                     }
                     .padding(TeaTheme.gutter)
                     .frame(maxWidth: TeaTheme.contentWidth)
@@ -492,6 +494,9 @@ struct NearbyView: View {
                 Label("玩法 · \(update.houseRules?.name ?? update.ruleset.title)", systemImage: "list.bullet.rectangle")
                     .font(.subheadline.weight(.semibold))
                     .accessibilityIdentifier("room-ruleset")
+                if let printing = update.handListPrinting {
+                    Text(printing).font(.footnote)
+                }
                 RulesetDetailsButton(ruleset: update.ruleset, houseRules: update.houseRules,
                                      resetsStreakOnPassingDraw: update.resetsStreakOnPassingDraw)
                     .id(session.roomSwitch?.id)

@@ -60,6 +60,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case hkRun2, hkRun5, hkMinorRun3, hkMinorRun4, hkMinorRun5, hkMinorRun6
     case hkMixedRun3, hkMixedRun4, hkMixedRun5, hkMixedMinorRun3, hkMixedMinorRun4, hkMixedMinorRun5, hkMixedMinorRun6
     case hkDoubleSimilarChows, hkDoubleTerminalChows, hkDoubleTerminalPungs, hkDoubleSimilarPungs, hkDoubleConsecutivePungs
+    case americanCardValue, americanJokerless
     case ningboHard, ningboCaishenWait, ningboTwoPairsWait, ningboThreeCaishen
     case wuhanAllJiang, wuhanHardWin
     case nanchangThirteenBroken, nanchangSevenStars, nanchangJingWait, nanchangGerman, nanchangDoubleGerman

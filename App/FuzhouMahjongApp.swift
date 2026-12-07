@@ -303,7 +303,7 @@ private struct HomeView: View {
     private func prepareSoloGame(_ ruleset: FuzhouRuleset, _ customID: String) -> Bool {
         let savedPreset = rulesetLibrary.preset(for: customID)
         let houseRules = ruleset.isFuzhou ? savedPreset : nil
-        guard session.startNew(ruleset: ruleset, houseRules: houseRules) else { return false }
+        guard session.startNew(ruleset: ruleset, houseRules: houseRules, handList: rulesetLibrary.handList(for: ruleset)) else { return false }
         self.ruleset = ruleset
         customRulesetID = savedPreset?.id.uuidString ?? ""
         opensSoloAfterSetup = true
@@ -414,6 +414,7 @@ private struct SoloSetup: View {
                     }
                     .buttonStyle(TeaButtonStyle(verticalPadding: 16))
                     .accessibilityIdentifier("start-solo-setup")
+                    .disabled(ruleset.handListEdition != nil && library.handList(for: ruleset) == nil)
                 }
                 .padding(TeaTheme.gutter)
                 .frame(maxWidth: 500)

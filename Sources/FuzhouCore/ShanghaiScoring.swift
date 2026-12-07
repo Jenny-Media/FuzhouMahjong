@@ -59,7 +59,7 @@ enum ShanghaiScoring {
     private static func meldFlowers(_ meld: Meld) -> Int {
         let isWind = meld.tiles[0].kind.suit == .wind
         switch meld.kind {
-        case .chow, .readyChow: return 0
+        case .chow, .readyChow, .americanQuint, .americanSextet: return 0
         case .pung: return isWind ? 1 : 0
         case .openKong, .addedKong: return isWind ? 2 : 1
         case .concealedKong: return isWind ? 3 : 2
