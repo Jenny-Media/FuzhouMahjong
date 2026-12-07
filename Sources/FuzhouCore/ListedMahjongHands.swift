@@ -196,27 +196,35 @@ enum ListedMahjongMatcher {
     }
 
     static func progress(toward hand: ListedMahjongHand, with rack: [Tile], open: [OpenGroup], joker: TileKind) -> Progress? {
-        guard hand.shape == nil, !hand.requiresConcealed || open.isEmpty,
-              let remaining = remainingGroups(in: hand, after: open, joker: joker) else { return nil }
-        var naturals = rack.filter { $0.kind != joker }
-        var jokers = rack.filter { $0.kind == joker }
-        var kept: Set<Tile.ID> = []
-        var missing = 0
-        var missingNaturals = 0
-        for allowsJokers in [false, true] {
-            let faces = remaining.filter { $0.allowsJokers == allowsJokers }.flatMap(\.faces).sorted()
-            for face in faces {
-                if let index = naturals.firstIndex(where: { matches($0.kind, face: face) }) {
-                    kept.insert(naturals.remove(at: index).id)
-                } else if allowsJokers, let tile = jokers.popLast() {
-                    kept.insert(tile.id)
-                } else {
-                    missing += 1
-                    if !allowsJokers { missingNaturals += 1 }
+        guard hand.shape == nil, !hand.requiresConcealed || open.isEmpty else { return nil }
+        let rackNaturals = rack.filter { $0.kind != joker }
+        let rackJokers = rack.filter { $0.kind == joker }
+        var best: Progress?
+        assignExposures(in: hand, after: open, joker: joker) { remaining in
+            var naturals = rackNaturals
+            var jokers = rackJokers
+            var kept: Set<Tile.ID> = []
+            var missing = 0
+            var missingNaturals = 0
+            for allowsJokers in [false, true] {
+                let faces = remaining.filter { $0.allowsJokers == allowsJokers }.flatMap(\.faces).sorted()
+                for face in faces {
+                    if let index = naturals.firstIndex(where: { matches($0.kind, face: face) }) {
+                        kept.insert(naturals.remove(at: index).id)
+                    } else if allowsJokers, let tile = jokers.popLast() {
+                        kept.insert(tile.id)
+                    } else {
+                        missing += 1
+                        if !allowsJokers { missingNaturals += 1 }
+                    }
                 }
             }
+            if best.map({ (missing, missingNaturals) < ($0.missing, $0.missingNaturals) }) ?? true {
+                best = Progress(kept: kept, missing: missing, missingNaturals: missingNaturals)
+            }
+            return missing == 0
         }
-        return Progress(kept: kept, missing: missing, missingNaturals: missingNaturals)
+        return best
     }
 
     static func best(_ tiles: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?,
@@ -247,9 +255,12 @@ enum ListedMahjongMatcher {
                 for groups in naturalGroups(tiles, exposed: open, shape: shape) {
                     consider(groups, definitions: [])
                 }
-            } else if let remaining = remainingGroups(in: hand, after: open, joker: joker),
-                      let fit = fit(naturals: naturals, jokers: jokers, to: remaining) {
-                consider(fit, definitions: remaining)
+            } else {
+                assignExposures(in: hand, after: open, joker: joker) { remaining in
+                    guard let fit = fit(naturals: naturals, jokers: jokers, to: remaining) else { return false }
+                    consider(fit, definitions: remaining)
+                    return score == nil
+                }
             }
         }
         return best?.match
@@ -260,7 +271,7 @@ enum ListedMahjongMatcher {
         list.hands.contains { hand in
             if hand.requiresConcealed && open.contains(where: { !$0.isConcealed }) { return false }
             if hand.shape == .regular { return open.count <= 4 }
-            return remainingGroups(in: hand, after: open, joker: joker) != nil
+            return assignExposures(in: hand, after: open, joker: joker) { _ in true }
         }
     }
 
@@ -277,14 +288,17 @@ enum ListedMahjongMatcher {
         }
     }
 
-    private static func remainingGroups(in hand: ListedMahjongHand, after open: [OpenGroup], joker: TileKind?)
-        -> [ListedMahjongHand.Group]? {
-        func assign(_ pending: ArraySlice<OpenGroup>, into groups: [ListedMahjongHand.Group])
-            -> [ListedMahjongHand.Group]? {
-            guard let shown = pending.first else { return groups }
+    /// Stop once the caller accepts an assignment. A natural exposure may fit several rows in the same hand.
+    @discardableResult
+    private static func assignExposures(in hand: ListedMahjongHand, after open: [OpenGroup], joker: TileKind?,
+                                        accept: ([ListedMahjongHand.Group]) -> Bool) -> Bool {
+        func assign(_ pending: ArraySlice<OpenGroup>, into groups: [ListedMahjongHand.Group]) -> Bool {
+            guard let shown = pending.first else { return accept(groups) }
+            var tried: Set<ListedMahjongHand.Group> = []
             for index in groups.indices where groups[index].faces.count == shown.tiles.count
                 && (groups[index].canExpose || shown.isConcealed && groups[index].replacementKong == true) {
                 let group = groups[index]
+                guard tried.insert(group).inserted else { continue }
                 let faces = shown.tiles.compactMap { tile -> TileKind? in
                     if tile.kind == joker && group.allowsJokers { return shown.representations[tile.id] }
                     return tile.kind == joker ? nil : tile.kind
@@ -292,9 +306,9 @@ enum ListedMahjongMatcher {
                 guard faces.count == shown.tiles.count, matchNaturals(faces, needs: group.faces) else { continue }
                 var rest = groups
                 rest.remove(at: index)
-                if let matches = assign(pending.dropFirst(), into: rest) { return matches }
+                if assign(pending.dropFirst(), into: rest) { return true }
             }
-            return nil
+            return false
         }
         return assign(open[...], into: hand.groups)
     }
