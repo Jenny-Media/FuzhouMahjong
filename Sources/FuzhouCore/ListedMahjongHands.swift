@@ -176,6 +176,49 @@ enum ListedMahjongMatcher {
         let groupsToMatch: [ListedMahjongHand.Group]
     }
 
+    struct Progress {
+        let kept: Set<Tile.ID>
+        let missing: Int
+        let missingNaturals: Int
+    }
+
+    static func nearestHand(_ rack: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind)
+        -> (hand: ListedMahjongHand, progress: Progress)? {
+        var best: (hand: ListedMahjongHand, progress: Progress)?
+        for hand in list.hands {
+            guard let candidate = progress(toward: hand, with: rack, open: open, joker: joker) else { continue }
+            if let best,
+               (candidate.missing, candidate.missingNaturals, -hand.points)
+                >= (best.progress.missing, best.progress.missingNaturals, -best.hand.points) { continue }
+            best = (hand, candidate)
+        }
+        return best
+    }
+
+    static func progress(toward hand: ListedMahjongHand, with rack: [Tile], open: [OpenGroup], joker: TileKind) -> Progress? {
+        guard hand.shape == nil, !hand.requiresConcealed || open.isEmpty,
+              let remaining = remainingGroups(in: hand, after: open, joker: joker) else { return nil }
+        var naturals = rack.filter { $0.kind != joker }
+        var jokers = rack.filter { $0.kind == joker }
+        var kept: Set<Tile.ID> = []
+        var missing = 0
+        var missingNaturals = 0
+        for allowsJokers in [false, true] {
+            let faces = remaining.filter { $0.allowsJokers == allowsJokers }.flatMap(\.faces).sorted()
+            for face in faces {
+                if let index = naturals.firstIndex(where: { matches($0.kind, face: face) }) {
+                    kept.insert(naturals.remove(at: index).id)
+                } else if allowsJokers, let tile = jokers.popLast() {
+                    kept.insert(tile.id)
+                } else {
+                    missing += 1
+                    if !allowsJokers { missingNaturals += 1 }
+                }
+            }
+        }
+        return Progress(kept: kept, missing: missing, missingNaturals: missingNaturals)
+    }
+
     static func best(_ tiles: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?,
                      selfDraw: Bool = true, score: ((Match) -> Int)? = nil) -> Match? {
         // Wright-Patterson's declared kongs use a replacement tile. NMJL counts every physical tile.

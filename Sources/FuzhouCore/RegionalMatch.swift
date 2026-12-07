@@ -1449,6 +1449,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if let discard = forcedShanghaiDiscard { return (current, discard) }
         for seat in candidates where !humans.contains(seat) {
             let moves = legalMoves(for: seat)
+            if isAmerican, let move = americanComputerMove(moves, for: seat) { return (seat, move) }
             if moves.contains(.revealTenpai) { return (seat, .revealTenpai) }
             if moves.contains(.revealOpeningBonuses) { return (seat, .revealOpeningBonuses) }
             if changsha?.reveal != nil {
@@ -1511,9 +1512,6 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 return rack(for: seat).contains { $0.id == id && VietnameseScoring.flower($0.kind) }
             }) {
                 return (seat, replacement)
-            }
-            if isAmerican, let redemption = moves.first(where: { if case .redeemJoker = $0 { true } else { false } }) {
-                return (seat, redemption)
             }
             if isVietnamese, let redemption = moves.first(where: { if case .redeemJoker = $0 { true } else { false } }) {
                 return (seat, redemption)
@@ -1580,6 +1578,59 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             }
         }
         return nil
+    }
+
+    private func americanComputerMove(_ moves: [Move], for seat: Seat) -> Move? {
+        guard !moves.isEmpty, let handList else { return nil }
+        if moves.contains(.win) { return .win }
+        if let redemption = moves.first(where: { if case .redeemJoker = $0 { true } else { false } }) {
+            return redemption
+        }
+        let tiles = rack(for: seat)
+        let open = americanOpenGroups(for: seat)
+        let joker = AmericanCharleston.joker
+        guard let target = ListedMahjongMatcher.nearestHand(tiles, open: open, list: handList, joker: joker) else { return nil }
+        func preference(_ tile: Tile) -> (Int, Int, Int) {
+            (target.progress.kept.contains(tile.id) ? 1 : 0, utility(tile, in: tiles), tile.id)
+        }
+
+        if let state = americanCharleston {
+            let candidates = tiles.filter { $0.kind != joker }
+                .sorted { preference($0) < preference($1) }
+            let spare = candidates.count { !target.progress.kept.contains($0.id) }
+            if state.stage == .secondRoundDecision {
+                return spare >= 3 ? .americanContinueCharleston : .pass
+            }
+            let count = state.stage.minimum == 0 ? min(3, spare) : 3
+            let pass = Move.exchangeTiles(candidates.prefix(count).map(\.id).sorted())
+            return moves.contains(pass) ? pass : nil
+        }
+
+        if let offered = offer?.tile, moves.contains(.pass) {
+            var best = Move.pass
+            var fewestMissing = target.progress.missing
+            for move in moves {
+                guard let meld = ordinaryMeld(in: move) else { continue }
+                let ids = Set(meld.ids)
+                let faces: [Tile.ID: TileKind]
+                if case .substitutedMeld(_, _, let substitutions) = move {
+                    faces = Dictionary(uniqueKeysWithValues: substitutions.map { ($0.id, $0.face) })
+                } else {
+                    faces = [:]
+                }
+                let exposure = ListedMahjongMatcher.OpenGroup(
+                    tiles: tiles.filter { ids.contains($0.id) } + [offered], representations: faces)
+                guard let after = ListedMahjongMatcher.progress(toward: target.hand,
+                    with: tiles.filter { !ids.contains($0.id) }, open: open + [exposure], joker: joker),
+                    after.missing < fewestMissing else { continue }
+                best = move
+                fewestMissing = after.missing
+            }
+            return best
+        }
+
+        let discard = tiles.filter { moves.contains(.discard($0.id)) }.min { preference($0) < preference($1) }
+        return discard.map { .discard($0.id) }
     }
 
     private var forcedShanghaiDiscard: Move? {

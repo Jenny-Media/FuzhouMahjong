@@ -131,6 +131,45 @@ final class AmericanMahjongMatchTests: XCTestCase {
         XCTAssertEqual(redeemed.players[Seat.south.id].melds.first?.tiles.map(\.kind), [two, two, two])
     }
 
+    func testComputerKeepsATileNeededForAListedPair() throws {
+        let pair = TileKind(.bamboo, 9)
+        let extras = (1...6).flatMap { rank in Array(repeating: TileKind(.characters, rank), count: 2) }
+        let deck = try openingDeck([.east: [pair] + extras], extra: TileKind(.characters, 7))
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: try sample())
+        let otherSeats: Set<Seat> = [.south, .west, .north]
+        let needed = try XCTUnwrap(match.table(for: .east).hand.first { $0.kind == pair })
+        let initial = try XCTUnwrap(match.nextComputerMove(excluding: otherSeats))
+        guard case .exchangeTiles(let sent) = initial.1 else { return XCTFail("Expected a Charleston pass") }
+        XCTAssertEqual(initial.0, .east)
+        XCTAssertEqual(sent.count, 3)
+        XCTAssertFalse(sent.contains(needed.id))
+
+        finishFirstCharleston(in: &match, keeping: [.east: [pair]])
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        let play = try XCTUnwrap(match.nextComputerMove(excluding: otherSeats))
+        guard case .discard(let id) = play.1 else { return XCTFail("Expected a discard") }
+        XCTAssertEqual(play.0, .east)
+        XCTAssertNotEqual(id, needed.id)
+    }
+
+    func testComputerCallsANonHonorPungThatAdvancesItsListedHand() throws {
+        let two = TileKind(.circles, 2)
+        let three = TileKind(.bamboo, 3)
+        let nine = TileKind(.bamboo, 9)
+        let rack = [two, two, three, three, nine, nine]
+        let deck = try openingDeck([.south: rack], extra: two)
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: try sample())
+        finishFirstCharleston(in: &match, keeping: [.east: [two], .south: Set(rack)])
+
+        let draw = try XCTUnwrap(match.table(for: .east).drawn)
+        XCTAssertEqual(draw.kind, two)
+        XCTAssertTrue(match.apply(.discard(draw.id), by: .east))
+        let called = try XCTUnwrap(match.nextComputerMove(excluding: [.east, .west, .north]))
+        XCTAssertEqual(called.0, .south)
+        guard case .meld(.pung, _) = called.1 else { return XCTFail("Expected the computer to call the listed pung") }
+        XCTAssertTrue(match.apply(called.1, by: called.0))
+    }
+
     func testAListedOpeningWinEndsTheHandWithoutAnExchange() throws {
         let list = try sample()
         let shapes = list.hands[0].groups.flatMap(\.faces).compactMap { face -> TileKind? in
@@ -227,6 +266,20 @@ final class AmericanMahjongMatchTests: XCTestCase {
         XCTAssertEqual(after, before)
         let packet = String(decoding: try JSONEncoder().encode(room.update(for: .south)), as: UTF8.self)
         XCTAssertFalse(packet.contains("Practice hand A"))
+    }
+
+    private func finishFirstCharleston(in match: inout FuzhouMatch, keeping: [Seat: Set<TileKind>]) {
+        for stage in 1...3 {
+            for seat in Seat.allCases {
+                let table = match.table(for: seat)
+                let kept = keeping[seat, default: []]
+                let pass = table.hand.filter { !kept.contains($0.kind) && $0.kind != AmericanCharleston.joker }
+                    .prefix(stage == 3 ? 0 : 3).map(\.id).sorted()
+                XCTAssertTrue(match.apply(.exchangeTiles(pass), by: seat))
+            }
+        }
+        XCTAssertTrue(match.apply(.pass, by: .west))
+        for seat in Seat.allCases { XCTAssertTrue(match.apply(.exchangeTiles([]), by: seat)) }
     }
 
     private func openingDeck(_ opening: [Seat: [TileKind]], extra: TileKind) throws -> [Tile] {
