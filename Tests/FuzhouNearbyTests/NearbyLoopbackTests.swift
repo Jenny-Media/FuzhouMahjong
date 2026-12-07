@@ -8,14 +8,14 @@ final class NearbyLoopbackTests: XCTestCase {
     func testPrivateEditionsResumeTheSameCharlestonOverNearby() async throws {
         let american = try ListedMahjongHandList.read(Data("""
         {
-          "edition":"nationalMahJonggLeague","printing":"Original NMJL loopback sample","hands":[
+          "edition":"nationalMahJonggLeague","printing":"Original NMJL loopback sample","handTemplates":[
             {"handID":"Private NMJL sample hand","points":25,"requiresConcealed":false,"groups":[
-              {"faces":["D2","D2","D2"],"canExpose":true,"allowsJokers":true},
+              {"faces":["{suit}2","{suit}2","{suit}2"],"canExpose":true,"allowsJokers":true},
               {"faces":["D4","D4","D4"],"canExpose":true,"allowsJokers":true},
               {"faces":["B2","B2","B2"],"canExpose":true,"allowsJokers":true},
               {"faces":["B4","B4","B4"],"canExpose":true,"allowsJokers":true},
               {"faces":["C6","C6"],"canExpose":false,"allowsJokers":false}
-            ]}
+            ],"variations":[[{"suit":"D"},{"suit":"C"}]]}
           ]
         }
         """.utf8))

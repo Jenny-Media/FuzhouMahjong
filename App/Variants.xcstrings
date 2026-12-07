@@ -494,6 +494,35 @@
         }
       }
     },
+    "variant.list.invalidTemplate": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查第 %lld 个模板。每个变量都需要有值，替换后的牌面代码必须有效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請檢查第 %lld 個範本。每個變數都需要有值，替換後的牌面代碼必須有效。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check template %lld. Each variable needs a value, and the completed tile codes must be valid."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa la plantilla %lld. Cada variable debe tener un valor y los códigos de las fichas deben ser válidos."
+          }
+        }
+      }
+    },
     "variant.list.invalid": {
       "extractionState": "manual",
       "localizations": {

@@ -77,6 +77,36 @@ final class WrightPattersonMatchTests: XCTestCase {
         XCTAssertEqual(value.total, 128)
     }
 
+    func testCompactWrightPattersonTemplateAndConcreteHandsShareTheSamePointTable() throws {
+        let encoder = JSONEncoder()
+        var file = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(source())) as? [String: Any])
+        let templates = Data("""
+        [{"handID":"Original mixed chows template","points":0,"requiresConcealed":false,
+          "wrightPattersonDoubles":{"exposed":1,"concealed":2},
+          "groups":[
+            {"faces":["{a}1","{a}2","{a}3"],"canExpose":true,"allowsJokers":false},
+            {"faces":["{b}3","{b}4","{b}5"],"canExpose":true,"allowsJokers":false},
+            {"faces":["D6","D6","D6"],"canExpose":true,"allowsJokers":false},
+            {"faces":["WD","WD","WD"],"canExpose":true,"allowsJokers":false},
+            {"faces":["D8","D8"],"canExpose":false,"allowsJokers":false}
+          ],
+          "variations":[[{"a":"B","b":"C"},{"a":"C","b":"B"}]]}]
+        """.utf8)
+        file["handTemplates"] = try JSONSerialization.jsonObject(with: templates)
+        let list = try ListedMahjongHandList.read(JSONSerialization.data(withJSONObject: file))
+        XCTAssertEqual(list.hands.count, 3)
+
+        let faces = (1...3).map { TileKind(.characters, $0) } + (3...5).map { TileKind(.bamboo, $0) }
+            + Array(repeating: TileKind(.circles, 6), count: 3) + Array(repeating: TileKind(.dragon, 3), count: 3)
+        let pair = TileKind(.circles, 8)
+        let deck = try openingDeck([.east: faces + [pair]], extra: pair)
+        var match = FuzhouMatch(deck: deck, ruleset: .wrightPatterson, handList: list)
+        XCTAssertTrue(match.apply(.win, by: .east))
+        let win = try XCTUnwrap(match.result?.regional?.wins.first)
+        XCTAssertEqual(win.importedHandID, "Original mixed chows template")
+        XCTAssertEqual(win.total, 272)
+    }
+
     func testSingleCharlestonAndReserveWithNoJokersSurviveSave() throws {
         let list = try source()
         let flowers = [TileKind(.flower, 1), TileKind(.season, 2)]

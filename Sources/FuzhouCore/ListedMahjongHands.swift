@@ -10,6 +10,13 @@ struct ListedMahjongHand: Codable, Equatable, Sendable {
         init(from decoder: Decoder) throws {
             let box = try decoder.singleValueContainer()
             let code = try box.decode(String.self)
+            guard let face = Self(code: code) else {
+                throw DecodingError.dataCorruptedError(in: box, debugDescription: "Unknown tile code")
+            }
+            self = face
+        }
+
+        init?(code: String) {
             if code == "F" {
                 self = .anyFlower
                 return
@@ -27,7 +34,7 @@ struct ListedMahjongHand: Codable, Equatable, Sendable {
                 self = .tile(TileKind(suit, rank))
                 return
             }
-            throw DecodingError.dataCorruptedError(in: box, debugDescription: "Unknown tile code")
+            return nil
         }
 
         func encode(to encoder: Encoder) throws {
@@ -86,6 +93,8 @@ struct ListedMahjongHand: Codable, Equatable, Sendable {
 }
 
 public struct ListedMahjongHandList: Codable, Equatable, Sendable {
+    static let maximumHands = 12_000
+
     public enum Edition: String, Codable, Sendable {
         case nationalMahJonggLeague, wrightPatterson
     }
@@ -97,15 +106,16 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
 
     public static func read(_ data: Data) throws -> Self {
         guard data.count <= 4_000_000 else { throw Invalid.listSize }
-        let card = try JSONDecoder().decode(Self.self, from: data)
+        let card = try JSONDecoder().decode(ListedMahjongHandImport.self, from: data).expanded()
         try card.validate()
         return card
     }
 
-    enum Invalid: Error, Equatable {
+    public enum Invalid: Error, Equatable {
         case missingPrinting
         case listSize
         case pointsTable
+        case template(Int)
         case hand(Int)
         case group(hand: Int, group: Int)
         case conflictingPoints(String)
@@ -116,7 +126,7 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
         guard !printing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, printing.count <= 80 else {
             throw Invalid.missingPrinting
         }
-        guard (1...12_000).contains(hands.count) else { throw Invalid.listSize }
+        guard (1...Self.maximumHands).contains(hands.count) else { throw Invalid.listSize }
         if edition == .wrightPatterson {
             guard wrightPattersonPoints?.isValid == true else { throw Invalid.pointsTable }
         } else if wrightPattersonPoints != nil {

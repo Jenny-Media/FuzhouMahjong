@@ -156,6 +156,7 @@ struct RulesetPicker: View {
     @State private var showsVariants = false
     @State private var importsHandList = false
     @State private var handListError = false
+    @State private var invalidHandTemplate: Int?
 
     @State private var lastFuzhouRules = FuzhouRuleset.pureSuit
 
@@ -223,11 +224,21 @@ struct RulesetPicker: View {
             CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
         }
         .fileImporter(isPresented: $importsHandList, allowedContentTypes: [.json]) { result in
+            invalidHandTemplate = nil
             do { try library.importHandList(result.get(), for: selection) }
+            catch ListedMahjongHandList.Invalid.template(let index) {
+                invalidHandTemplate = index
+                handListError = true
+            }
             catch { handListError = true }
         }
         .alert(variantText("variant.list.invalid"), isPresented: $handListError) {
             Button("完成", role: .cancel) {}
+        } message: {
+            if let invalidHandTemplate {
+                Text(String(format: variantText("variant.list.invalidTemplate"),
+                            locale: GameLanguagePreference.shared.locale, invalidHandTemplate + 1))
+            }
         }
     }
 

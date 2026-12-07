@@ -3,6 +3,50 @@ import XCTest
 @testable import FuzhouCore
 
 final class AmericanMahjongMatchTests: XCTestCase {
+    func testCompactHandTemplateUsesLinkedSuitsDragonsAndRanks() throws {
+        let data = Data("""
+        {"edition":"nationalMahJonggLeague","printing":"Original template practice",
+         "handTemplates":[{"handID":"Original run template","points":25,"requiresConcealed":false,
+           "groups":[
+             {"faces":["{suit}{low}","{suit}{low}","{suit}{low}"],"canExpose":true,"allowsJokers":true},
+             {"faces":["{suit}{high}","{suit}{high}","{suit}{high}"],"canExpose":true,"allowsJokers":true},
+             {"faces":["{dragon}","{dragon}","{dragon}"],"canExpose":true,"allowsJokers":true},
+             {"faces":["B6","B6","B6"],"canExpose":true,"allowsJokers":true},
+             {"faces":["D9","D9"],"canExpose":false,"allowsJokers":false}
+           ],
+           "variations":[[{"suit":"D","dragon":"WD"},{"suit":"C","dragon":"RD"}],
+                         [{"low":"1","high":"2"},{"low":"3","high":"4"}]]
+         }]}
+        """.utf8)
+        let list = try ListedMahjongHandList.read(data)
+        XCTAssertEqual(list.hands.count, 4)
+        XCTAssertTrue(list.hands.allSatisfy { $0.handID == "Original run template" })
+        XCTAssertEqual(list, try ListedMahjongHandList.read(JSONEncoder().encode(list)))
+
+        let suited = [TileKind(.characters, 3), .init(.characters, 4), .init(.dragon, 1), .init(.bamboo, 6)]
+        let pair = TileKind(.circles, 9)
+        let deck = try openingDeck([.east: suited.flatMap { [$0, $0, $0] } + [pair]], extra: pair)
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: list)
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertTrue(match.apply(.win, by: .east))
+        XCTAssertEqual(match.result?.regional?.wins.first?.importedHandID, "Original run template")
+        XCTAssertEqual(match.scores, [300, -100, -100, -100])
+
+        let input = String(decoding: data, as: UTF8.self)
+        let invalidCode = input.replacingOccurrences(of: "\"high\":\"4\"", with: "\"high\":\"X\"")
+        XCTAssertThrowsError(try ListedMahjongHandList.read(Data(invalidCode.utf8))) { error in
+            XCTAssertEqual(error as? ListedMahjongHandList.Invalid, .template(0))
+        }
+        let suitOptions = Array(repeating: "{\"suit\":\"D\",\"dragon\":\"WD\"}", count: 110).joined(separator: ",")
+        let rankOptions = Array(repeating: "{\"low\":\"1\",\"high\":\"2\"}", count: 110).joined(separator: ",")
+        let tooMany = input
+            .replacingOccurrences(of: "{\"suit\":\"D\",\"dragon\":\"WD\"},{\"suit\":\"C\",\"dragon\":\"RD\"}", with: suitOptions)
+            .replacingOccurrences(of: "{\"low\":\"1\",\"high\":\"2\"},{\"low\":\"3\",\"high\":\"4\"}", with: rankOptions)
+        XCTAssertThrowsError(try ListedMahjongHandList.read(Data(tooMany.utf8))) { error in
+            XCTAssertEqual(error as? ListedMahjongHandList.Invalid, .listSize)
+        }
+    }
+
     func testPrivateListValidationAndNaturalPairMatching() throws {
         let list = try sample()
         let joker = AmericanCharleston.joker
