@@ -334,24 +334,6 @@ final class TableFlowTests: XCTestCase {
         capture("hong-kong-modern-drag-balance")
     }
 
-    func testAmericanSetupRequiresAHandListAndStartsCharleston() throws {
-        continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
-        let original = """
-        {"edition":"nationalMahJonggLeague","printing":"Private sample 1","hands":[
-          {"handID":"Practice hand A","points":25,"requiresConcealed":false,"groups":[
-            {"faces":["D2","D2","D2"],"canExpose":true,"allowsJokers":true},
-            {"faces":["B3","B3","B3"],"canExpose":true,"allowsJokers":true},
-            {"faces":["RD","RD","RD"],"canExpose":true,"allowsJokers":true},
-            {"faces":["C8","C8","C8"],"canExpose":true,"allowsJokers":true},
-            {"faces":["B9","B9"],"canExpose":false,"allowsJokers":false}
-          ]}
-        ]}
-        """
-        try exerciseImportedHandListSetup(original, ruleset: .americanNMJL, query: "American",
-                                          preferenceKey: "-table.american-hand-list.v1")
-    }
-
     func testAmericanDealerCanWinBeforeTheSecondCharleston() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -401,84 +383,28 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["view-scorecard"].waitForExistence(timeout: 7))
     }
 
-    func testWrightPattersonSetupRequiresItsOwnHandListAndPointTable() throws {
+    func testNewSoloSetupOmitsDeferredRulesAndResetsRememberedChoice() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
-        let original = """
-        {
-          "edition":"wrightPatterson",
-          "printing":"Private Wright-Patterson sample",
-          "wrightPattersonPoints":{
-            "pung":[2,4,4,8],"kong":[8,16,16,32],
-            "out":20,"selfDraw":2,"dragonPair":2,"seatPair":2,"prevailingPair":2,
-            "flower":4,"seatFlowerDoubles":1,"dragonDoubles":1,"seatWindDoubles":1,
-            "prevailingWindDoubles":1,"reserve":14,"maximumOrdinaryHand":500,
-            "keepsDealerOnWin":true,"keepsDealerOnDraw":false,"drawsPrevailingWind":false
-          },
-          "hands":[
-            {"handID":"Original practice hand","points":0,"declaredLimit":500,
-             "shape":"concealedPungs","requiresConcealed":true,"groups":[]}
-          ]
-        }
-        """
-        try exerciseImportedHandListSetup(original, ruleset: .wrightPatterson, query: "Wright",
-                                          preferenceKey: "-table.wright-patterson-hand-list.v1")
-    }
-
-    private func exerciseImportedHandListSetup(_ data: String, ruleset: FuzhouRuleset, query: String,
-                                               preferenceKey: String) throws {
-        let encoded = data.utf8.map { String(format: "%02x", $0) }.joined()
-        for file in ["<>", "<\(encoded)>"] {
+        for (ruleset, query) in [(FuzhouRuleset.americanNMJL, "American"), (.wrightPatterson, "Wright")] {
             let app = XCUIApplication()
             app.launchArguments = ["-app.language", "en", "-play-access.archive.v1", "",
-                 "-solo-match.v2", "", "-solo.ruleset", "pureSuit", "--ui-test-manual-opening",
-                 preferenceKey, file]
+                                   "-solo-match.v2", "", "-solo.ruleset", ruleset.rawValue]
             app.launchForTesting()
             let entry = app.buttons["practice-entry"]
             XCTAssertTrue(entry.waitForExistence(timeout: 6))
             entry.tap()
             let picker = element("variant-picker", in: app)
             XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertEqual(picker.value as? String, "Fuzhou Mahjong")
+            XCTAssertTrue(app.buttons["start-solo-setup"].isEnabled)
             picker.tap()
             let search = app.textFields["variant-search"]
             XCTAssertTrue(search.waitForExistence(timeout: 5))
             search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
             app.typeText(query)
-            let variant = element("choose-\(ruleset.rawValue)", in: app)
-            XCTAssertTrue(variant.waitForExistence(timeout: 5))
-            variant.tap()
-            let start = app.buttons["start-solo-setup"]
-            XCTAssertTrue(start.waitForExistence(timeout: 5))
-            XCTAssertTrue(element("import-mahjong-hand-list", in: app).exists)
-            if file == "<>" {
-                XCTAssertFalse(start.isEnabled)
-                capture("\(ruleset.rawValue)-import-required")
-            } else {
-                XCTAssertTrue(app.staticTexts["imported-hand-list-printing"].exists)
-                XCTAssertTrue(start.isEnabled)
-                start.tap()
-                let skip = app.buttons["skip-opening"]
-                XCTAssertTrue(skip.waitForExistence(timeout: 6))
-                skip.tap()
-                XCTAssertTrue(skip.waitForNonExistence(timeout: 6))
-                let pass = app.buttons["confirm-tile-exchange"]
-                XCTAssertTrue(pass.waitForExistence(timeout: 5))
-                XCTAssertFalse(pass.isEnabled)
-                let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tile-"))
-                var selection = Set<String>()
-                for count in 1...3 {
-                    let tile = try XCTUnwrap(tiles.allElementsBoundByIndex.first {
-                        $0.isEnabled && $0.isHittable && !selection.contains($0.identifier) && !$0.label.contains("Joker")
-                    })
-                    selection.insert(tile.identifier)
-                    tile.tap()
-                    XCTAssertEqual(app.staticTexts["exchange-selection-count"].label, "\(count)/3")
-                }
-                XCTAssertEqual(pass.label, "Pass tiles")
-                XCTAssertTrue(pass.isEnabled)
-                capture("\(ruleset.rawValue)-charleston-tiles-selected")
-                pass.tap()
-            }
+            XCTAssertTrue(app.staticTexts["No matching rulesets"].waitForExistence(timeout: 5))
+            XCTAssertFalse(element("choose-\(ruleset.rawValue)", in: app).exists)
             app.terminate()
         }
     }

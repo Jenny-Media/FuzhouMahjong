@@ -45,6 +45,9 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     ]
     public static let importedRulesets: [Self] = [.americanNMJL, .wrightPatterson]
 
+    /// A remembered setup choice can predate the current playable catalog.
+    public var newTableSelection: Self { self == .legacy || handListEdition != nil ? .pureSuit : self }
+
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) && handListEdition == nil }
 
     public var handListEdition: ListedMahjongHandList.Edition? {

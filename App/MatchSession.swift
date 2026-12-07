@@ -80,11 +80,9 @@ final class SoloMatch: MatchSession {
         if match != nil { return true }
         return startNew(ruleset: ruleset, houseRules: houseRules)
     }
-    @discardableResult func startNew(ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
-                                     handList: ListedMahjongHandList? = nil) -> Bool {
-        guard savedTableChoices.isEmpty, ruleset.handListEdition == nil || handList?.edition == ruleset.handListEdition
-        else { return false }
-        return begin(FuzhouMatch(ruleset: ruleset == .legacy ? .pureSuit : ruleset, houseRules: houseRules, handList: handList))
+    @discardableResult func startNew(ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil) -> Bool {
+        guard savedTableChoices.isEmpty else { return false }
+        return begin(FuzhouMatch(ruleset: ruleset.newTableSelection, houseRules: houseRules))
     }
     private func begin(_ updated: FuzhouMatch) -> Bool {
         guard let data = try? JSONEncoder().encode(updated),

@@ -2,7 +2,6 @@ import Foundation
 import FuzhouCore
 import Observation
 import SwiftUI
-import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -10,39 +9,13 @@ final class RulesetLibrary {
     static let maximumPresets = 5
     private static let key = "table.custom-rulesets.v1"
     private let defaults: UserDefaults
-    private static let handListKeys: [ListedMahjongHandList.Edition: String] = [
-        .nationalMahJonggLeague: "table.american-hand-list.v1",
-        .wrightPatterson: "table.wright-patterson-hand-list.v1",
-    ]
-    private var handLists: [ListedMahjongHandList.Edition: ListedMahjongHandList]
     private(set) var presets: [FuzhouHouseRules]
     var canAddPreset: Bool { presets.count < Self.maximumPresets }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        handLists = Self.handListKeys.compactMapValues {
-            defaults.data(forKey: $0).flatMap { try? ListedMahjongHandList.read($0) }
-        }
         presets = defaults.data(forKey: Self.key)
             .flatMap { try? JSONDecoder().decode([FuzhouHouseRules].self, from: $0) } ?? []
-    }
-
-    func handList(for ruleset: FuzhouRuleset) -> ListedMahjongHandList? {
-        ruleset.handListEdition.flatMap { handLists[$0] }.flatMap { list in
-            list.edition == ruleset.handListEdition ? list : nil
-        }
-    }
-
-    func importHandList(_ url: URL, for ruleset: FuzhouRuleset) throws {
-        let hasAccess = url.startAccessingSecurityScopedResource()
-        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
-        let data = try Data(contentsOf: url, options: .mappedIfSafe)
-        let list = try ListedMahjongHandList.read(data)
-        guard list.edition == ruleset.handListEdition, let key = Self.handListKeys[list.edition] else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        defaults.set(data, forKey: key)
-        handLists[list.edition] = list
     }
 
     func preset(for selection: String) -> FuzhouHouseRules? {
@@ -154,9 +127,6 @@ struct RulesetPicker: View {
     @Environment(RulesetLibrary.self) private var library
     @State private var showsLibrary = false
     @State private var showsVariants = false
-    @State private var importsHandList = false
-    @State private var handListError = false
-    @State private var invalidHandTemplate: Int?
 
     @State private var lastFuzhouRules = FuzhouRuleset.pureSuit
 
@@ -194,20 +164,6 @@ struct RulesetPicker: View {
 
             if selection.isFuzhou {
                 customRulesMenu(custom)
-            } else if selection.handListEdition != nil {
-                VStack(alignment: .leading, spacing: 6) {
-                    if let card = library.handList(for: selection) {
-                        Text(card.printing).font(.subheadline.weight(.semibold))
-                            .accessibilityIdentifier("imported-hand-list-printing")
-                    } else {
-                        Text(variantText("variant.list.required")).font(.footnote)
-                    }
-                    Button { importsHandList = true } label: {
-                        Label(variantText("variant.list.import"), systemImage: "square.and.arrow.down")
-                            .frame(minHeight: TeaTheme.hitTarget)
-                    }
-                    .accessibilityIdentifier("import-mahjong-hand-list")
-                }
             }
 
             RulesetDetailsButton(ruleset: selection, houseRules: custom, resetsStreakOnPassingDraw: true)
@@ -215,30 +171,13 @@ struct RulesetPicker: View {
         .padding(12)
         .teaPanel(corner: TeaTheme.controlCorner)
         .onAppear {
-            if selection == .legacy { selection = .pureSuit }
+            if selection != selection.newTableSelection { selection = selection.newTableSelection }
         }
         .fullScreenCover(isPresented: $showsVariants) {
             RulesetCatalog(selection: $selection, lastFuzhouRules: $lastFuzhouRules)
         }
         .fullScreenCover(isPresented: $showsLibrary) {
             CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
-        }
-        .fileImporter(isPresented: $importsHandList, allowedContentTypes: [.json]) { result in
-            invalidHandTemplate = nil
-            do { try library.importHandList(result.get(), for: selection) }
-            catch ListedMahjongHandList.Invalid.template(let index) {
-                invalidHandTemplate = index
-                handListError = true
-            }
-            catch { handListError = true }
-        }
-        .alert(variantText("variant.list.invalid"), isPresented: $handListError) {
-            Button("完成", role: .cancel) {}
-        } message: {
-            if let invalidHandTemplate {
-                Text(String(format: variantText("variant.list.invalidTemplate"),
-                            locale: GameLanguagePreference.shared.locale, invalidHandTemplate + 1))
-            }
         }
     }
 
@@ -286,7 +225,7 @@ private struct RulesetCatalog: View {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let fuzhou = variantText("variant.fuzhou")
         let includesFuzhou = query.isEmpty || fuzhou.localizedStandardContains(query)
-        let matches = (FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets).filter {
+        let matches = FuzhouRuleset.regionalRulesets.filter {
             query.isEmpty || $0.title.localizedStandardContains(query)
         }
 

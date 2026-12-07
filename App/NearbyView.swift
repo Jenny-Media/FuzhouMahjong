@@ -114,15 +114,14 @@ struct NearbyView: View {
                         .padding(12)
                         .teaPanel()
                         Button {
+                            let ruleset = ruleset.newTableSelection
                             let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
                             session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
-                                           revealsSettledHands: revealsSettledHands,
-                                           handList: rulesetLibrary.handList(for: ruleset))
+                                           revealsSettledHands: revealsSettledHands)
                             showsHostSetup = false
                         } label: { Text("确认创建").frame(maxWidth: .infinity) }
                         .buttonStyle(TeaButtonStyle())
                         .accessibilityIdentifier("confirm-host-create")
-                        .disabled(ruleset.handListEdition != nil && rulesetLibrary.handList(for: ruleset) == nil)
                     }
                     .padding(TeaTheme.gutter)
                     .frame(maxWidth: TeaTheme.contentWidth)

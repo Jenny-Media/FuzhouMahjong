@@ -118,7 +118,7 @@ private struct HomeView: View {
                 case .language:
                     LanguageChooser()
                 case .soloSetup:
-                    SoloSetup(ruleset: ruleset, customID: customRulesetID,
+                    SoloSetup(ruleset: ruleset.newTableSelection, customID: customRulesetID,
                               replacesUnfinishedGame: session.table?.matchFinished == false,
                               offersGesturePractice: !session.canResume,
                               start: prepareSoloGame)
@@ -141,7 +141,7 @@ private struct HomeView: View {
                 switch route {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby: NearbyView(session: nearby)
-                case .rules: RuleGuide(ruleset: ruleset, houseRules: selectedHouseRules)
+                case .rules: RuleGuide(ruleset: ruleset.newTableSelection, houseRules: selectedHouseRules)
                 }
             }
         }
@@ -181,7 +181,7 @@ private struct HomeView: View {
     }
 
     private var selectedHouseRules: FuzhouHouseRules? {
-        ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
+        ruleset.newTableSelection.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
     }
 
     private var home: some View {
@@ -301,9 +301,10 @@ private struct HomeView: View {
     }
 
     private func prepareSoloGame(_ ruleset: FuzhouRuleset, _ customID: String) -> Bool {
+        let ruleset = ruleset.newTableSelection
         let savedPreset = rulesetLibrary.preset(for: customID)
         let houseRules = ruleset.isFuzhou ? savedPreset : nil
-        guard session.startNew(ruleset: ruleset, houseRules: houseRules, handList: rulesetLibrary.handList(for: ruleset)) else { return false }
+        guard session.startNew(ruleset: ruleset, houseRules: houseRules) else { return false }
         self.ruleset = ruleset
         customRulesetID = savedPreset?.id.uuidString ?? ""
         opensSoloAfterSetup = true
@@ -414,7 +415,6 @@ private struct SoloSetup: View {
                     }
                     .buttonStyle(TeaButtonStyle(verticalPadding: 16))
                     .accessibilityIdentifier("start-solo-setup")
-                    .disabled(ruleset.handListEdition != nil && library.handList(for: ruleset) == nil)
                 }
                 .padding(TeaTheme.gutter)
                 .frame(maxWidth: 500)
