@@ -144,7 +144,11 @@ struct MatchResults: View {
                     }
                     if let uma = regional.riichiUma {
                         scoreGroup(LocalizedStringKey(variantText("variant.riichi.placement"))) {
-                            ForEach(table.players.sorted { $0.score > $1.score }) { player in
+                            let placedPlayers = table.players.sorted { first, second in
+                                (first.score, uma[first.seat, default: 0]) >
+                                    (second.score, uma[second.seat, default: 0])
+                            }
+                            ForEach(placedPlayers) { player in
                                 let starting = table.ruleset == .sanma ? 40_000 : 30_000
                                 let points = player.score - starting + (uma[player.seat] ?? 0)
                                 scoreRow(displayName(player.seat, viewer: table.viewer, names: names), amount: signed(points))
