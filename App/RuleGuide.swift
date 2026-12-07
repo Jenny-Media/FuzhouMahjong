@@ -30,6 +30,7 @@ extension FuzhouRuleset {
         case .nanchang: variantText("variant.nc.title")
         case .wuhan: variantText("variant.wh.title")
         case .mcr: variantText("variant.mcr.title")
+        case .ningbo: variantText("variant.nb.title")
         }
     }
 
@@ -64,6 +65,7 @@ extension FuzhouRuleset {
         case .nanchang: variantText("variant.nc.summary")
         case .wuhan: variantText("variant.wh.summary")
         case .mcr: variantText("variant.mcr.summary")
+        case .ningbo: variantText("variant.nb.summary")
         }
     }
 }

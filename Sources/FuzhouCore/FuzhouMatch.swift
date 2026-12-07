@@ -61,10 +61,17 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
         let dealer = ruleset.usesRandomDealer ? ruleset.seats.randomElement(using: &random) ?? .east : .east
         let openingDouble = ruleset == .shanghaiKnocking && Int.random(in: 1...6, using: &random) == 1
         let tianjinReserveCount = ruleset == .tianjin ? TianjinScoring.reserveCount(using: &random) : 0
-        let tailRoll = ruleset == .filipinoManila || ruleset == .xiamen || ruleset == .nanchang
-            ? Self.rollTwoDice(using: &random) : 2
+        let tailRoll = Self.tailRoll(for: ruleset, using: &random)
         self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules,
                   dealer: dealer, openingDouble: openingDouble, tianjinReserveCount: tianjinReserveCount, tailRoll: tailRoll)
+    }
+
+    static func tailRoll(for ruleset: FuzhouRuleset, using random: inout some RandomNumberGenerator) -> Int {
+        switch ruleset {
+        case .filipinoManila, .xiamen, .nanchang: rollTwoDice(using: &random)
+        case .ningbo: min(Int.random(in: 1...6, using: &random), Int.random(in: 1...6, using: &random))
+        default: 2
+        }
     }
 
     static func rollTwoDice(using random: inout some RandomNumberGenerator) -> Int {

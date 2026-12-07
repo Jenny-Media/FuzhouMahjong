@@ -39,6 +39,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case mcrLastCopy, mcrTileHog, mcrDoublePung, mcrConcealedKong
     case mcrMixedDoubleChow, mcrShortStraight, mcrTwoTerminalChows, mcrTerminalPung
     case mcrOpenKong, mcrOneVoidedSuit, mcrNoHonors, mcrFlowers
+    case ningboHard, ningboCaishenWait, ningboTwoPairsWait, ningboThreeCaishen
     case wuhanAllJiang, wuhanHardWin
     case nanchangThirteenBroken, nanchangSevenStars, nanchangJingWait, nanchangGerman, nanchangDoubleGerman
     case manilaPopEye, manilaNoFlowers, manilaJokerWait, manilaBeforeFifth

@@ -2176,6 +2176,354 @@
         }
       }
     },
+    "variant.nb.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宁波麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寧波麻將"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningbo Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Ningbo"
+          }
+        }
+      }
+    },
+    "variant.nb.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三张财神，向同一家拿牌三次就包牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三張財神，向同一家拿牌三次便包牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three caishen wildcards. Three calls from one opponent create a bao obligation."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres comodines caishen. Tres fichas reclamadas al mismo rival activan la regla bao."
+          }
+        }
+      }
+    },
+    "variant.nb.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 144 张牌。庄家 14 张，其他人 13 张。翻出一张财神指示牌，同种其余三张为百搭；翻到花牌时，同类的另外三张花为百搭。普通花牌要亮出补牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 144 張牌。莊家 14 張，其他人 13 張。翻出一張財神指示牌，同種其餘三張為百搭；翻到花牌時，同類的另外三張花為百搭。普通花牌要亮出補牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 144 tiles. Deal 14 to the dealer and 13 to each other player. The three tiles matching the caishen indicator go wild. If it is a flower, the other three flowers in that family go wild. Reveal and replace regular flowers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se juega con 144 fichas. La banca recibe 14 y las demás personas, 13. Las tres fichas iguales al indicador caishen son comodines. Si el indicador es una flor, los comodines son las otras tres flores de su familia. Las flores normales se muestran y se reponen."
+          }
+        }
+      }
+    },
+    "variant.nb.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "财神只能在胡牌时当百搭，不能用来吃、碰或杠。用财神单吊只能自摸。碰后先出牌，下一轮才可杠。吃牌后不能打出能用原来的两张手牌吃成顺子的牌，大吊除外。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "財神只能在胡牌時當百搭，不能用來吃、碰或槓。用財神單吊只能自摸。碰後先出牌，下一輪才可槓。吃牌後不能打出能用原來的兩張手牌吃成順子的牌，大吊除外。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use caishen as wildcards in the winning hand. Exposed calls use natural tiles. Pairing a lone caishen requires a self-draw. After a pung you must discard before you can kong. After a chow, save tiles that could have completed the same two-tile run unless you now have four exposed groups."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa el caishen como comodín al ganar. Las combinaciones expuestas se hacen con fichas naturales. Para emparejar un caishen solitario debes robar del muro. Después de un trío, descarta antes de declarar un cuarteto. Tras una escalera, guarda las fichas que habrían completado las mismas dos fichas, salvo que ya tengas cuatro grupos expuestos."
+          }
+        }
+      }
+    },
+    "variant.nb.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这套规则超过 4 台才可胡。每台按一分计算，点炮通常付两份，自摸三家各付一份。包牌、抢杠和明杠补牌自摸会改变付款。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這套規則超過 4 台才可胡。每台按一分計算，點炮通常付兩份，自摸三家各付一份。包牌、搶槓和明槓補牌自摸會改變付款。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This table requires more than four tai to win, with one base point per tai. A discarder normally pays twice the base. On a self-draw each opponent pays one share. Bao, robbing a kong, and winning on a kong claimed from a discard change the payment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para ganar, esta mesa exige más de cuatro tai. Cada tai vale un punto base. Quien descarta la ficha ganadora normalmente paga dos partes. Si ganas al robar, cada rival paga una. La regla bao, el robo de un cuarteto y la victoria al reponer un cuarteto reclamado cambian el pago."
+          }
+        }
+      }
+    },
+    "variant.nb.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一位对手的弃牌，你碰了两次又吃了一次，两人就包牌了。此后如果其中一人自摸，另一人付五份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一位對手的棄牌，你碰了兩次又吃了一次，兩人便包牌了。此後如果其中一人自摸，另一人付五份。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You pung twice and chow once from the same opponent. You now have a bao obligation. If either of you wins by self-draw, the other pays five shares."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reclamas dos tríos y una escalera del mismo rival. Ya se aplica la regla bao. Si uno de los dos gana al robar del muro, el otro paga cinco partes."
+          }
+        }
+      }
+    },
+    "variant.nb.caishen": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "财神"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "財神"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caishen wildcard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodín caishen"
+          }
+        }
+      }
+    },
+    "variant.nb.bao": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bao obligation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla bao"
+          }
+        }
+      }
+    },
+    "pattern.ningboHard": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬胡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬胡"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natural win"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Victoria sin sustituciones"
+          }
+        }
+      }
+    },
+    "pattern.ningboCaishenWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "财神单吊"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "財神單吊"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caishen pair wait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera de pareja con caishen"
+          }
+        }
+      }
+    },
+    "pattern.ningboTwoPairsWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对倒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對倒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-pair wait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera de dos parejas"
+          }
+        }
+      }
+    },
+    "pattern.ningboThreeCaishen": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三财神"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三財神"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three caishen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres caishen"
+          }
+        }
+      }
+    },
     "pattern.afterKong": {
       "extractionState": "manual",
       "localizations": {

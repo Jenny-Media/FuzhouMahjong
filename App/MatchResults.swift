@@ -258,6 +258,7 @@ struct MatchResults: View {
         case .nanchang: "variant.nc.received"
         case .wuhan: "variant.baseValue"
         case .mcr: "variant.mcr.fan"
+        case .ningbo: "variant.tai"
         default: "variant.faan"
         }
     }

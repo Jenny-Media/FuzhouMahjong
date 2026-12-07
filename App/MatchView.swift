@@ -1136,6 +1136,11 @@ struct MatchView<Session: MatchSession>: View {
                             Text(variantText("variant.nc.lower"))
                         }
                     }
+                    if let partners = table.ningboBaoPartners {
+                        let winds = partners.map { table.wind(for: $0).localizedWindName }
+                            .formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+                        Text("\(variantText("variant.nb.bao")) · \(winds)")
+                    }
                     if let floats = table.whiteDragonFloatCount {
                         Text("\(variantText("pattern.hangzhouFloat")) ×\(1 << floats)")
                     }
@@ -1219,6 +1224,7 @@ struct MatchView<Session: MatchSession>: View {
         case .xiamen: variantText("variant.xm.gold")
         case .nanchang: variantText("variant.nc.upper")
         case .wuhan: variantText("variant.wh.laizi")
+        case .ningbo: variantText("variant.nb.caishen")
         default: variantText("variant.wildcard")
         }
     }

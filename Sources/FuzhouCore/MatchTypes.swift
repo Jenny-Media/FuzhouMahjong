@@ -31,11 +31,12 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case nanchang = "nanchang.tongcheng"
     case wuhan = "wuhan.bianfeng2017"
     case mcr = "mcr.wmo2006"
+    case ningbo = "ningbo.tongcheng3"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr,
+        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr, .ningbo,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -69,7 +70,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr, .ningbo: true
         default: false
         }
     }
@@ -485,6 +486,7 @@ public struct TableState: Equatable, Codable, Sendable {
     public var nanchangLowerJing: [TileKind]? = nil
     public var wuhanSeaDraw: Bool? = nil
     var seatingOrder: [Seat]? = nil
+    public var ningboBaoPartners: [Seat]? = nil
 
     public var seats: [Seat] { seatingOrder ?? ruleset.seats }
 
