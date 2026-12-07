@@ -337,7 +337,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     }
 
     private func discardFace(_ discard: TableDiscard) -> some View {
-        TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile))
+        TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile),
+                 representedFace: table.xiamenFace(for: discard.tile))
             .frame(width: 38, height: 52)
             .rotationEffect(.degrees(table.riichiDeclarationDiscards?[discard.seat] == discard.id ? 90 : 0))
             .anchorPreference(key: TableAnchors.self, value: .bounds) { [.latestDiscard: $0] }
@@ -829,7 +830,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                 let discard = previous[index]
                                 let claimed = table.claim(of: discard) != nil
                                 let label = discardOwner(discard)
-                                TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile))
+                                TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile),
+                 representedFace: table.xiamenFace(for: discard.tile))
                                     .opacity(claimed ? 0.55 : 1)
                                     .accessibilityLabel(claimed ? localizedString("\(label)，已被别人拿走") : label)
                             } else {
@@ -970,6 +972,10 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         if let suit = player.missingSuit {
             return (variantText("suit.\(suit.rawValue)"), variantText("variant.sc.missing.\(suit.rawValue)"), "circle.slash")
         }
+        if let stage = player.xiamenYoujin {
+            let label = variantText("variant.xm.youjin.\(stage)")
+            return (label, label, "sparkle")
+        }
         if player.declaredReady == true {
             let prefix = switch table.ruleset {
             case .shanghaiKnocking: "variant.sh"
@@ -1076,7 +1082,7 @@ struct MeldTiles: View {
                             TileBack()
                         } else {
                             TileFace(kind: tile.kind, isRedFive: redFiveIDs.contains(tile.id),
-                                     feiRepresents: meld.wildcardRepresentations?[tile.id])
+                                     representedFace: meld.wildcardRepresentations?[tile.id])
                         }
                     }
                     .frame(width: width, height: width * 1.34)

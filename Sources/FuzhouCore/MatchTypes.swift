@@ -26,15 +26,16 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case filipinoManila = "filipino.manila2023"
     case australianWA = "australian.wa2025"
     case malaysianKL = "malaysian.kl2026"
+    case xiamen = "xiamen.kaiyun"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL,
+        .australianWA, .malaysianKL, .xiamen,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
-    public var rackSize: Int { isFuzhou || self == .taiwanese16 || self == .filipinoManila ? 16 : 13 }
+    public var rackSize: Int { isFuzhou || self == .taiwanese16 || self == .filipinoManila || self == .xiamen ? 16 : 13 }
     var tileSet: [Tile] {
         switch self {
         case .singapore: Tile.singaporeSet
@@ -64,7 +65,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen: true
         default: false
         }
     }
@@ -151,6 +152,7 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case chooseMissingSuit(Suit)
     case exchangeTiles([Int])
     case declareReady(Int)
+    case declareYoujin(Int)
     case revealOpeningBonuses
     case revealTenpai
     case extractNorth(Int)
@@ -238,7 +240,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
 public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
         case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet, openingBonus
-        case manilaFlowerMilestone
+        case manilaFlowerMilestone, xiamenWaterDifference
     }
     public let payer: Seat
     public let receiver: Seat
@@ -410,6 +412,7 @@ public struct TableState: Equatable, Codable, Sendable {
         public var missingSuit: Suit? = nil
         public var alreadyWon: Bool? = nil
         public var declaredReady: Bool? = nil
+        public var xiamenYoujin: Int? = nil
         public var bloodFlowWinningTiles: [Tile]? = nil
         public var winBlocked: Bool? = nil
 
@@ -470,6 +473,7 @@ public struct TableState: Equatable, Codable, Sendable {
     public var viewerIsFuriten: Bool? = nil
     public var exposedNorthTiles: [Seat: [Tile]]? = nil
     public var australianUsedHands: Set<Int>? = nil
+    public var xiamenWhiteFace: TileKind? = nil
 
     public var seats: [Seat] { ruleset.seats }
 

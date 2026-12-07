@@ -44,6 +44,8 @@ struct RegionalRulesGuide: View {
             ("variant.wa", "https://www.mahjongwa.org.au/2025-rules")
         case .malaysianKL:
             ("variant.kl", "https://jommahjong.com/rules/malaysian-three-player-mahjong")
+        case .xiamen:
+            ("variant.xm", "https://m.tdqp8.com/Home/Info/10654.html")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

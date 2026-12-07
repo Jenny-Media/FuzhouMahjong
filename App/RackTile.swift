@@ -9,6 +9,7 @@ struct RackTile: View {
     let isGold: Bool
     let isSelected: Bool
     var wildcardName: String? = nil
+    var representedFace: TileKind? = nil
     var isRedFive = false
     var isDrawn = false
     var drawLabel = localizedString("刚摸到")
@@ -116,7 +117,11 @@ struct RackTile: View {
         let face = Self.faceSize(for: rackCellWidth)
         let faceName = tile.kind.accessibilityName(isGold: isGold)
         let name = isRedFive ? "\(faceName), \(variantText("variant.sanma.redFive"))" : faceName
-        let tileLabel = wildcardName.map { "\(name), \($0)" } ?? name
+        let tileLabel = if let representedFace {
+            localizedString("\(name)，当作\(representedFace.spokenName)")
+        } else {
+            wildcardName.map { "\(name), \($0)" } ?? name
+        }
         let isMeldCandidate = meldAction != nil
         let isCandidate = isMeldCandidate || isRobGoldCandidate
         let offset = isDragging ? drag.offset : .zero
@@ -125,7 +130,8 @@ struct RackTile: View {
             && (meldFaces != nil || (!reduceMotion && (isMeldCandidate || (throwDiscard != nil && canDiscard))))
 
         return Button(action: select) {
-            TileFace(kind: tile.kind, gold: isGold, selected: isSelected || offset != .zero, isRedFive: isRedFive)
+            TileFace(kind: tile.kind, gold: isGold, selected: isSelected || offset != .zero,
+                     isRedFive: isRedFive, representedFace: representedFace)
                 .frame(width: face.width, height: face.height)
                 .overlay {
                     if isCandidate {

@@ -13,10 +13,6 @@ enum ManilaScoring {
 
     static func bonus(_ tile: Tile) -> Bool { !tile.kind.suit.isNumbered }
 
-    static func roll<R: RandomNumberGenerator>(using random: inout R) -> Int {
-        Int.random(in: 1...6, using: &random) + Int.random(in: 1...6, using: &random)
-    }
-
     static func best(concealed: [TileKind], melds: [Meld], flowers: Int,
                      joker: TileKind, beforeFifthDiscard: Bool) -> Score? {
         guard let winningTile = concealed.last else { return nil }

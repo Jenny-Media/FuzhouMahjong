@@ -70,9 +70,11 @@ struct MatchResults: View {
                             if let number = win.australianHandNumber {
                                 Text(australianHandLabel(number)).font(.subheadline.weight(.semibold))
                             }
-                            ForEach(Array(win.lines.enumerated()), id: \.offset) { _, line in
+                            ForEach(Array(win.lines.enumerated()), id: \.offset) { index, line in
+                                let value = line.value.formatted(.number.locale(GameLanguagePreference.shared.locale))
+                                let multiplier = table.ruleset == .xiamen && index == win.lines.count - 1
                                 scoreRow(variantText("pattern.\(line.pattern.rawValue)"),
-                                         amount: line.value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                         amount: multiplier ? "×\(value)" : value)
                             }
                             scoreRow(variantText(regionalScoreUnit),
                                      amount: win.total.formatted(.number.locale(GameLanguagePreference.shared.locale)),
@@ -230,6 +232,7 @@ struct MatchResults: View {
         case .riichi, .sanma: "variant.riichi.baseValue"
         case .filipinoManila: "variant.flow.perPayer"
         case .australianWA: "variant.wa.awards"
+        case .xiamen: "variant.flow.perPayer"
         default: "variant.faan"
         }
     }
@@ -651,7 +654,7 @@ private struct WinningGroups: View {
         let role = winning ? localizedString("用这张牌胡牌，\(tileName)") : tileName
         let spokenLabel = represents.map { localizedString("\(role)，当作\($0.spokenName)") } ?? role
         return TileFace(kind: tile.kind, gold: gold, selected: winning,
-                        feiRepresents: tile.kind.suit == .fei ? represents : nil)
+                        representedFace: table.ruleset.isFuzhou ? nil : represents)
             .frame(width: width, height: width / TileFace.artworkAspectRatio)
             .overlay(alignment: .bottomTrailing) {
                 if winning {
@@ -706,6 +709,7 @@ extension RoundResult {
         let lines = regional?.wins.first(where: { $0.winner == winner })?.lines ?? []
         if let immediate = lines.first(where: {
             $0.pattern == .manilaPopEye || $0.pattern == .malaysianOpeningFei || $0.pattern == .malaysianSevenRobs
+                || $0.pattern == .xiamenThreeGold
         }) {
             return variantText("pattern.\(immediate.pattern.rawValue)")
         }

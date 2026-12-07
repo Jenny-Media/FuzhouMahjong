@@ -3481,7 +3481,7 @@
         }
       }
     },
-    "tile.kl.dragon.1": {
+    "tile.representedDragon.1": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -3510,7 +3510,7 @@
         }
       }
     },
-    "tile.kl.dragon.2": {
+    "tile.representedDragon.2": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -3539,7 +3539,7 @@
         }
       }
     },
-    "tile.kl.dragon.3": {
+    "tile.representedDragon.3": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -3680,6 +3680,644 @@
           "stringUnit": {
             "state": "translated",
             "value": "人臉牌 4"
+          }
+        }
+      }
+    },
+    "variant.xm.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiamen Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Xiamen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "厦门麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "廈門麻將"
+          }
+        }
+      }
+    },
+    "variant.xm.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sixteen tiles, a gold wildcard, and a wait you can build up over three turns."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieciséis fichas, un comodín de oro y una espera que puede subir tres niveles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十六张手牌，翻金后可游金、双游、三游。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十六張手牌，翻金後可遊金、雙遊、三遊。"
+          }
+        }
+      }
+    },
+    "variant.xm.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You start with 16 tiles. The dealer has 17. Reveal and replace flowers, then turn up the gold indicator. If gold is 5 dots, each white dragon counts as a natural 5 dots."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empiezas con 16 fichas. Quien reparte tiene 17. Muestra y repón las flores y revela el indicador de oro. Si el oro es un 5 de círculos, cada dragón blanco cuenta como un 5 de círculos normal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闲家 16 张，庄家 17 张。先亮花补牌，再翻金。比如翻到五筒当金，白板就当普通五筒用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閒家 16 張，莊家 17 張。先亮花補牌，再翻金。比如翻到五筒當金，白板就當普通五筒用。"
+          }
+        }
+      }
+    },
+    "variant.xm.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five sets and a pair wins. With gold in hand, win by drawing. When your five sets are ready, keep one unpaired gold and declare Youjin as you discard. The next tile you draw can be its partner. If you can replace another gold, you can try for double or triple Youjin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganas con cinco grupos y una pareja. Si tienes oro en la mano, tienes que robar la ficha ganadora. Cuando tengas los cinco grupos, conserva un oro sin pareja y declara la espera youjin al descartar. Podrás emparejarlo con la siguiente ficha que robes. Si puedes sustituir otro oro, puedes intentar una espera doble o triple."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五组一对可胡。有金在手只能自摸。五组齐了，可打出一张并报游金，留下单张金与下次摸的牌作将。能换掉手中另一张金时，可接着尝试双游、三游。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五組一對可胡。有金在手只能自摸。五組齊了，可打一張並報遊金，留下單張金與下次摸的牌作將。能換掉手中另一張金時，可接著嘗試雙遊、三遊。"
+          }
+        }
+      }
+    },
+    "variant.xm.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water points come from flowers, pungs, kongs and gold. Add them to the base, then multiply for the win. Each opponent pays that amount. The other players also settle the differences in their water points."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las flores, los tríos, los cuartetos y el oro dan puntos de agua. Súmalos a la base y aplica el multiplicador de la victoria. Cada rival paga esa cantidad. Los demás también liquidan sus diferencias de puntos de agua."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花、刻、杠和金牌计水。底分加水，再按胡法乘倍数，三家各付一份。没胡的三家也互结水数差。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花、刻、槓和金牌計水。底分加水，再按胡法乘倍數，三家各付一份。沒胡的三家也互結水數差。"
+          }
+        }
+      }
+    },
+    "variant.xm.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you are not the dealer and your hand has 2 water points, a single Youjin win earns (8 + 2) × 4 = 40 points from each opponent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si no repartes y tu mano suma 2 puntos de agua, una victoria con youjin sencillo da (8 + 2) × 4 = 40 puntos de cada rival."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闲家一手有 2 水，单游胡牌时，其他三家各付（8 + 2）× 4 = 40 分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閒家一手有 2 水，單遊胡牌時，其他三家各付（8 + 2）× 4 = 40 分。"
+          }
+        }
+      }
+    },
+    "variant.xm.gold": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gold wildcard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodín de oro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金牌"
+          }
+        }
+      }
+    },
+    "variant.xm.whiteMirror": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White copies this face"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El blanco copia esta ficha"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白板代原牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白板代原牌"
+          }
+        }
+      }
+    },
+    "variant.xm.declareHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the tile to discard and keep one gold to pair with your next draw."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige qué ficha descartar y guarda un oro para emparejarlo con tu próxima ficha."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先选要打出的牌，留一张金等自摸配对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先選要打出的牌，留一張金等自摸配對。"
+          }
+        }
+      }
+    },
+    "variant.xm.declare.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call Youjin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declarar youjin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报游金"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報遊金"
+          }
+        }
+      }
+    },
+    "variant.xm.declare.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try double Youjin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intentar youjin doble"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报双游"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報雙遊"
+          }
+        }
+      }
+    },
+    "variant.xm.declare.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try triple Youjin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intentar youjin triple"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报三游"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報三遊"
+          }
+        }
+      }
+    },
+    "variant.xm.youjin.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Youjin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Youjin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游金"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊金"
+          }
+        }
+      }
+    },
+    "variant.xm.youjin.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double Youjin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Youjin doble"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双游"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙遊"
+          }
+        }
+      }
+    },
+    "variant.xm.youjin.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triple Youjin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Youjin triple"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三游"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三遊"
+          }
+        }
+      }
+    },
+    "pattern.xiamenBase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底分"
+          }
+        }
+      }
+    },
+    "pattern.xiamenWater": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water points"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos de agua"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水數"
+          }
+        }
+      }
+    },
+    "pattern.xiamenGoldWater": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gold tiles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichas de oro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金牌水"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金牌水"
+          }
+        }
+      }
+    },
+    "pattern.xiamenHeavenlyReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready from the deal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espera desde el reparto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天聽"
+          }
+        }
+      }
+    },
+    "pattern.xiamenThreeGold": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three golds in the deal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres oros en el reparto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起手三金倒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起手三金倒"
+          }
+        }
+      }
+    },
+    "pattern.xiamenYoujin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Youjin multiplier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiplicador de youjin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游金倍数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊金倍數"
+          }
+        }
+      }
+    },
+    "transfer.xiamenWaterDifference": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water difference"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diferencia de puntos de agua"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水数差"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水數差"
           }
         }
       }

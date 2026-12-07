@@ -133,7 +133,7 @@ struct TileFace: View {
     var selected = false
     var showsGoldBadge = true
     var isRedFive = false
-    var feiRepresents: TileKind? = nil
+    var representedFace: TileKind? = nil
 
     var body: some View {
         GeometryReader { geometry in
@@ -156,8 +156,8 @@ struct TileFace: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if let face = feiRepresents {
-                    let label = face.faceLabel(in: locale) ?? variantText("tile.kl.dragon.\(face.rank)")
+                if let face = representedFace {
+                    let label = face.faceLabel(in: locale) ?? variantText("tile.representedDragon.\(face.rank)")
                     Text(verbatim: label)
                         .font(.system(size: max(6, width * 0.25), weight: .bold, design: .rounded))
                         .foregroundStyle(TeaTheme.color(0x143D4E))
@@ -175,7 +175,7 @@ struct TileFace: View {
 
     private var spokenLabel: String {
         let name = kind.accessibilityName(isGold: gold)
-        if let face = feiRepresents { return localizedString("\(name)，当作\(face.spokenName)") }
+        if let face = representedFace { return localizedString("\(name)，当作\(face.spokenName)") }
         if isRedFive { return "\(name), \(variantText("variant.sanma.redFive"))" }
         return name
     }
