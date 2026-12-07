@@ -476,14 +476,16 @@ struct MatchView<Session: MatchSession>: View {
                 openingStage = .deal(start)
                 let clock = ContinuousClock()
                 let dealStart = clock.now
-                let circuit = OpeningDeal.tileInterval * Double(Seat.allCases.count)
+                let seatCount = session.table?.seats.count ?? Seat.allCases.count
+                let circuit = OpeningDeal.tileInterval * Double(seatCount)
                 for pass in 0..<rackSize {
                     let arrival = OpeningDeal.flightDuration + Double(pass) * circuit
                     try await clock.sleep(until: dealStart.advanced(by: .seconds(arrival)))
                     play(.deal)
                 }
                 if dealsDealerTile {
-                    try await clock.sleep(until: dealStart.advanced(by: .seconds(OpeningDeal.dealerArrival(rackSize: rackSize))))
+                    try await clock.sleep(until: dealStart.advanced(by: .seconds(
+                        OpeningDeal.dealerArrival(rackSize: rackSize, seatCount: seatCount))))
                     play(.deal)
                 } else {
                     try await Task.sleep(for: .milliseconds(280))
@@ -826,7 +828,7 @@ struct MatchView<Session: MatchSession>: View {
         ZStack(alignment: .topLeading) {
             if let dealStage {
                 OpeningDeal(viewer: table.viewer, dealer: table.dealer, dealsDealerTile: table.lastDraw?.isOpeningDeal == true,
-                            rackSize: table.ruleset.rackSize, stage: dealStage, anchors: anchors)
+                            rackSize: table.ruleset.rackSize, ruleset: table.ruleset, stage: dealStage, anchors: anchors)
             } else if let drawFlight, let seat = drawCue?.seat,
                       let source = anchors[drawFlight.fromReserve ? .reserve : .wall],
                       let destination = anchors[seat == table.viewer ? .drawn : .player(seat)] {
@@ -1170,7 +1172,7 @@ struct MatchView<Session: MatchSession>: View {
         case .shanghaiKnocking: "variant.sh"
         case .harbin: "variant.hb"
         case .changsha: "variant.cs"
-        case .riichi: "variant.riichi"
+        case .riichi, .sanma: "variant.riichi"
         default: "variant.tw"
         }
     }
@@ -1202,7 +1204,8 @@ struct MatchView<Session: MatchSession>: View {
         let columns = Array(repeating: GridItem(.fixed(cellWidth), spacing: 0), count: count)
         return HStack(alignment: .bottom, spacing: 0) {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: dealStage?.isDealing != true)) { time in
-                let landed = dealStage?.landed(for: table.viewer, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize) ?? tiles.count
+                let landed = dealStage?.landed(for: table.viewer, dealer: table.dealer, at: time.date,
+                                               rackSize: table.ruleset.rackSize, ruleset: table.ruleset) ?? tiles.count
                 LazyVGrid(columns: columns, spacing: 4) {
                     ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
                         Group {
@@ -1210,6 +1213,7 @@ struct MatchView<Session: MatchSession>: View {
                                 RackTile(tile: tile, isGold: showsGoldIndicator && table.isGold(tile),
                                          isSelected: tile.id == arrangementSelection,
                                          wildcardName: wildcardName(for: tile, at: table),
+                                         isRedFive: table.isRedFive(tile),
                                          canSelect: true, canDiscard: false, rackCellWidth: cellWidth, select: {
                                     selectForArrangement(tile.id, at: index)
                                 }, discard: {}, reposition: { point in
@@ -1255,7 +1259,8 @@ struct MatchView<Session: MatchSession>: View {
         let cellWidth = rackCellWidth ?? TeaTheme.hitTarget
         let cellHeight = max(TeaTheme.hitTarget, RackTile.faceSize(for: rackCellWidth).height)
         return TimelineView(.animation(minimumInterval: 1 / 30, paused: dealStage?.isDealing != true)) { time in
-            let dealerTileLanded = table.lastDraw?.isOpeningDeal == true && dealStage?.dealerTileLanded(at: time.date, rackSize: table.ruleset.rackSize) == true
+            let dealerTileLanded = table.lastDraw?.isOpeningDeal == true && dealStage?.dealerTileLanded(
+                at: time.date, rackSize: table.ruleset.rackSize, seatCount: table.seats.count) == true
             let visible = tile != nil && (opening == nil || dealerTileLanded) && !localDrawInFlight(table)
             drawnTileDock(tile, table: table, rackCellWidth: rackCellWidth, cellWidth: cellWidth, cellHeight: cellHeight,
                           visible: visible)
@@ -1415,6 +1420,7 @@ struct MatchView<Session: MatchSession>: View {
         }
         let button = RackTile(tile: tile, isGold: showsGoldIndicator && table.isGold(tile), isSelected: selected,
                               wildcardName: wildcardName(for: tile, at: table),
+                              isRedFive: table.isRedFive(tile),
                               isDrawn: isDrawn, drawLabel: drawLabel(table),
                               canSelect: canSelect, canDiscard: canDiscard, rackCellWidth: rackCellWidth, rackEdge: rackEdge, select: {
             if canSelectExchange {
@@ -1642,6 +1648,7 @@ struct MatchView<Session: MatchSession>: View {
             meldControl(melds, action: .pung, table: table)
             meldControl(melds, action: .kong, table: table)
             meldControl(melds, action: .chow, table: table)
+            sanmaActions(table, selected: selected)
             if table.moves.contains(where: { if case .declareReady = $0 { true } else { false } }) {
                 let ready = selected.map(Move.declareReady).flatMap { table.moves.contains($0) ? $0 : nil }
                 let prefix = readyPrefix(table.ruleset)
@@ -1676,11 +1683,33 @@ struct MatchView<Session: MatchSession>: View {
         }
     }
 
+    @ViewBuilder
+    private func sanmaActions(_ table: TableState, selected: Tile.ID?) -> some View {
+        if table.ruleset == .sanma {
+            let candidates = table.moves.filter { if case .extractNorth = $0 { true } else { false } }
+            let selectedNorth = selected.map(Move.extractNorth).flatMap { candidates.contains($0) ? $0 : nil }
+            if let north = selectedNorth ?? candidates.first {
+                Button { send(north) } label: {
+                    tableControlLabel(variantText("variant.sanma.extractNorth"))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("sanma-extract-north")
+            }
+            if table.moves.contains(.abortNineTerminals) {
+                Button { send(.abortNineTerminals) } label: {
+                    tableControlLabel(variantText("variant.sanma.abortNineTerminals"))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("sanma-abort-nine-terminals")
+            }
+        }
+    }
+
     private func readyActionID(_ ruleset: FuzhouRuleset) -> String {
         switch ruleset {
         case .shanghaiKnocking: "shanghai-knock"
         case .harbin: "harbin-declare-ready"
-        case .riichi: "riichi-declare-ready"
+        case .riichi, .sanma: "riichi-declare-ready"
         default: "taiwan-declare-ready"
         }
     }

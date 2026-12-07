@@ -9,6 +9,7 @@ struct RackTile: View {
     let isGold: Bool
     let isSelected: Bool
     var wildcardName: String? = nil
+    var isRedFive = false
     var isDrawn = false
     var drawLabel = localizedString("刚摸到")
     let canSelect: Bool
@@ -113,7 +114,8 @@ struct RackTile: View {
     var body: some View {
         let cellWidth = rackCellWidth ?? TeaTheme.hitTarget
         let face = Self.faceSize(for: rackCellWidth)
-        let name = tile.kind.accessibilityName(isGold: isGold)
+        let faceName = tile.kind.accessibilityName(isGold: isGold)
+        let name = isRedFive ? "\(faceName), \(variantText("variant.sanma.redFive"))" : faceName
         let tileLabel = wildcardName.map { "\(name), \($0)" } ?? name
         let isMeldCandidate = meldAction != nil
         let isCandidate = isMeldCandidate || isRobGoldCandidate
@@ -123,7 +125,7 @@ struct RackTile: View {
             && (meldFaces != nil || (!reduceMotion && (isMeldCandidate || (throwDiscard != nil && canDiscard))))
 
         return Button(action: select) {
-            TileFace(kind: tile.kind, gold: isGold, selected: isSelected || offset != .zero)
+            TileFace(kind: tile.kind, gold: isGold, selected: isSelected || offset != .zero, isRedFive: isRedFive)
                 .frame(width: face.width, height: face.height)
                 .overlay {
                     if isCandidate {

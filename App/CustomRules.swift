@@ -126,6 +126,7 @@ struct RulesetPicker: View {
     @Binding var selectedCustomID: String
     @Environment(RulesetLibrary.self) private var library
     @State private var showsLibrary = false
+    @State private var showsVariants = false
 
     @State private var lastFuzhouRules = FuzhouRuleset.pureSuit
 
@@ -138,25 +139,7 @@ struct RulesetPicker: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.footnote.weight(.semibold)).foregroundStyle(TeaTheme.muted)
                 .accessibilityHidden(true)
-            Menu {
-                Button {
-                    if !selection.isFuzhou { selection = lastFuzhouRules }
-                } label: {
-                    if selection.isFuzhou { Label(variantText("variant.fuzhou"), systemImage: "checkmark") }
-                    else { Text(variantText("variant.fuzhou")) }
-                }
-                .accessibilityIdentifier("choose-fuzhou-variant")
-                ForEach(FuzhouRuleset.regionalRulesets, id: \.self) { rules in
-                    Button {
-                        if selection.isFuzhou { lastFuzhouRules = selection }
-                        selection = rules
-                    } label: {
-                        if rules == selection { Label(rules.title, systemImage: "checkmark") }
-                        else { Text(rules.title) }
-                    }
-                    .accessibilityIdentifier("choose-\(rules.rawValue)")
-                }
-            } label: {
+            Button { showsVariants = true } label: {
                 HStack {
                     Text(selection.isFuzhou ? variantText("variant.fuzhou") : selection.title)
                         .fixedSize(horizontal: false, vertical: true)
@@ -167,6 +150,7 @@ struct RulesetPicker: View {
                 .frame(minHeight: TeaTheme.hitTarget)
                 .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(variantText("variant.picker"))
             .accessibilityValue(selection.isFuzhou ? variantText("variant.fuzhou") : selection.title)
             .accessibilityIdentifier("variant-picker")
@@ -188,6 +172,9 @@ struct RulesetPicker: View {
         .teaPanel(corner: TeaTheme.controlCorner)
         .onAppear {
             if selection == .legacy { selection = .pureSuit }
+        }
+        .fullScreenCover(isPresented: $showsVariants) {
+            RulesetCatalog(selection: $selection, lastFuzhouRules: $lastFuzhouRules)
         }
         .fullScreenCover(isPresented: $showsLibrary) {
             CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
@@ -225,6 +212,106 @@ struct RulesetPicker: View {
             }
             .accessibilityIdentifier("custom-rules-menu")
     }
+}
+
+private struct RulesetCatalog: View {
+    @Binding var selection: FuzhouRuleset
+    @Binding var lastFuzhouRules: FuzhouRuleset
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @FocusState private var searchFocused: Bool
+
+    var body: some View {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fuzhou = variantText("variant.fuzhou")
+        let includesFuzhou = query.isEmpty || fuzhou.localizedStandardContains(query)
+        let matches = FuzhouRuleset.regionalRulesets.filter {
+            query.isEmpty || $0.title.localizedStandardContains(query)
+        }
+
+        NavigationStack {
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                    TextField(variantText("variant.search"), text: $search)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .focused($searchFocused)
+                        .frame(minHeight: TeaTheme.hitTarget)
+                        .contentShape(Rectangle())
+                        .onTapGesture { searchFocused = true }
+                        .accessibilityIdentifier("variant-search")
+                    if !search.isEmpty {
+                        Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(variantText("variant.searchClear"))
+                    }
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: TeaTheme.hitTarget)
+                .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+                .padding([.horizontal, .bottom])
+                List {
+                    if includesFuzhou {
+                        choice(fuzhou, selected: selection.isFuzhou, id: "choose-fuzhou-variant") {
+                            if !selection.isFuzhou { selection = lastFuzhouRules }
+                        }
+                    }
+                    ForEach(matches, id: \.self) { rules in
+                        choice(rules.title, selected: selection == rules, id: "choose-\(rules.rawValue)") {
+                            if selection.isFuzhou { lastFuzhouRules = selection }
+                            selection = rules
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .scrollDismissesKeyboard(.interactively)
+                .accessibilityIdentifier("variant-catalog")
+                .overlay {
+                    if !includesFuzhou && matches.isEmpty {
+                        ContentUnavailableView {
+                            Label(variantText("variant.searchEmpty"), systemImage: "magnifyingglass")
+                        }
+                    }
+                }
+            }
+            .modifier(HingeSafeContent())
+            .navigationTitle(variantText("variant.picker"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func choice(_ title: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            dismiss()
+        } label: {
+            HStack {
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(TeaTheme.brass)
+                        .accessibilityHidden(true)
+                }
+            }
+            .foregroundStyle(.primary)
+            .frame(minHeight: TeaTheme.hitTarget)
+            .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+}
+
+#Preview("Mahjong ruleset catalog") {
+    RulesetCatalog(selection: .constant(.pureSuit), lastFuzhouRules: .constant(.pureSuit))
 }
 
 struct RulesetDetailsButton: View {

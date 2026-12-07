@@ -10,7 +10,12 @@ final class TableFlowTests: XCTestCase {
     func testRegionalRulesPickerStartsEachVariant() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
-        for ruleset in FuzhouRuleset.regionalRulesets {
+        let catalog = FuzhouRuleset.regionalRulesets
+        let selection = ProcessInfo.processInfo.environment["FUZHOU_QA_RULESETS"]
+        let requested = Set(selection?.split(separator: ",").map(String.init) ?? [])
+        let rulesets = requested.isEmpty ? catalog : catalog.filter { requested.contains($0.rawValue) }
+        if !requested.isEmpty { XCTAssertEqual(Set(rulesets.map(\.rawValue)), requested) }
+        for ruleset in rulesets {
             let app = XCUIApplication()
             app.launchArguments = [
                 "-app.language", "en", "-play-access.archive.v1", "",
@@ -23,7 +28,23 @@ final class TableFlowTests: XCTestCase {
             let variantPicker = element("variant-picker", in: app)
             XCTAssertTrue(variantPicker.waitForExistence(timeout: 5))
             variantPicker.tap()
+            let catalogView = element("variant-catalog", in: app)
+            XCTAssertTrue(catalogView.waitForExistence(timeout: 5))
             let choose = element("choose-\(ruleset.rawValue)", in: app)
+            if ruleset == .sanma {
+                let search = app.textFields["variant-search"]
+                XCTAssertTrue(search.waitForExistence(timeout: 5))
+                search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+                app.typeText("Sanma")
+                XCTAssertEqual(search.value as? String, "Sanma")
+                XCTAssertTrue(element("choose-fuzhou-variant", in: app).waitForNonExistence(timeout: 5))
+                capture("variant-search-sanma")
+            } else {
+                for _ in 0..<12 {
+                    if choose.isHittable { break }
+                    catalogView.swipeUp()
+                }
+            }
             XCTAssertTrue(choose.waitForExistence(timeout: 5), ruleset.rawValue)
             choose.tap()
 
@@ -49,8 +70,11 @@ final class TableFlowTests: XCTestCase {
             if ruleset == .harbin {
                 XCTAssertFalse(element("harbin-lucky-tile", in: app).exists)
             }
-            if ruleset == .riichi {
+            if ruleset.usesRiichiRules {
                 XCTAssertTrue(element("riichi-dora-indicators", in: app).exists)
+            }
+            if ruleset == .sanma {
+                XCTAssertFalse(element("seat-score-3", in: app).exists)
             }
 
             if ruleset == .sichuanBloodFlow {

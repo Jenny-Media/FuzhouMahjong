@@ -117,7 +117,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     if !typeSize.isAccessibilitySize {
                         if width < 450 {
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: gap) {
-                                ForEach(Seat.allCases) { seat in seatSummary(seat) }
+                                ForEach(table.seats) { seat in seatSummary(seat) }
                             }
                         } else {
                             seatSummaries
@@ -126,7 +126,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     WinningHandReveal(table: table, result: result, winner: winner,
                                       name: name(of: winner), width: width) {
                         if typeSize.isAccessibilitySize {
-                            ForEach(Seat.allCases) { seat in seatSummary(seat) }
+                            ForEach(table.seats) { seat in seatSummary(seat) }
                         }
                     }
                     if showsInlineResultActions { controls() }
@@ -197,12 +197,23 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     }
                                 }
                             }
+                            if let north = table.exposedNorthTiles?[seat], !north.isEmpty {
+                                Text(variantText("variant.sanma.northTiles")).font(.headline)
+                                HStack(spacing: 4) {
+                                    ForEach(north) { tile in
+                                        TileFace(kind: tile.kind).frame(width: 36, height: 50)
+                                            .accessibilityLabel(tile.kind.spokenName)
+                                    }
+                                }
+                                .accessibilityIdentifier("exposed-north-\(seat.id)")
+                            }
                             if melds.isEmpty, player.flowerCount == 0, player.bloodFlowWinningTiles?.isEmpty != false,
-                               table.revealedOpeningTiles?[seat]?.isEmpty != false {
+                               table.revealedOpeningTiles?[seat]?.isEmpty != false, table.exposedNorthTiles?[seat]?.isEmpty != false {
                                 Text("还没有亮出的牌")
                             }
                             ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
-                                MeldTiles(meld: meld, width: 40, showsRiichiQuad: table.ruleset == .riichi)
+                                MeldTiles(meld: meld, width: 40, showsRiichiQuad: table.ruleset.usesRiichiRules,
+                                          redFiveIDs: Set(meld?.tiles.filter(table.isRedFive).map(\.id) ?? []))
                                     .accessibilityIdentifier("inspected-meld-\(meld.map { String($0.id) } ?? "concealed-\(index)")")
                             }
                         }
@@ -224,7 +235,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private var seatSummaries: some View {
         HStack(spacing: gap) {
-            ForEach(Seat.allCases) { seat in seatSummary(seat) }
+            ForEach(table.seats) { seat in seatSummary(seat) }
         }
     }
 
@@ -297,7 +308,9 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     }
 
     private var compactSeats: some View {
-        ForEach(0..<4) { offset in seatSummary(table.viewer.advanced(offset)) }
+        ForEach(table.seats.indices, id: \.self) { offset in
+            seatSummary(table.ruleset.advanced(from: table.viewer, by: offset))
+        }
     }
 
     private func discardSummary(_ discard: TableDiscard) -> some View {
@@ -324,7 +337,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     }
 
     private func discardFace(_ discard: TableDiscard) -> some View {
-        TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
+        TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile))
             .frame(width: 38, height: 52)
             .rotationEffect(.degrees(table.riichiDeclarationDiscards?[discard.seat] == discard.id ? 90 : 0))
             .anchorPreference(key: TableAnchors.self, value: .bounds) { [.latestDiscard: $0] }
@@ -362,9 +375,10 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             wallSources
             TimelineView(.animation(minimumInterval: 1 / 30, paused: opening?.isDealing != true)) { time in
                 HStack(spacing: 4) {
-                    ForEach([3, 2, 1], id: \.self) { offset in
-                        let seat = table.viewer.advanced(offset)
-                        let dealt = opening?.landed(for: seat, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize) ?? 0
+                    ForEach(Array(table.seats.indices.dropFirst().reversed()), id: \.self) { offset in
+                        let seat = table.ruleset.advanced(from: table.viewer, by: offset)
+                        let dealt = opening?.landed(for: seat, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize,
+                                                    ruleset: table.ruleset) ?? 0
                         SeatBadge(seat: table.wind(for: seat), highlighted: pendingDraw == seat, board: board)
                             .dynamicTypeSize(...DynamicTypeSize.large)
                             .overlay(alignment: .bottom) {
@@ -389,8 +403,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: gap) {
                     if let latest = tableEvent { discardSummary(latest) }
-                    ForEach(0..<4) { offset in
-                        seatSummary(table.current.advanced(offset))
+                    ForEach(table.seats.indices, id: \.self) { offset in
+                        seatSummary(table.ruleset.advanced(from: table.current, by: offset))
                     }
                     wallSources
                 }
@@ -425,7 +439,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             Button { inspectedSeat = seat } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(table.wind(for: seat).localizedWindName) · \(name(of: seat))").font(.subheadline.weight(.semibold))
-                    Text([role, bloodFlowWins(for: player), table.dealer == seat ? localizedString("庄家") : nil,
+                    Text([role, bloodFlowWins(for: player), northCount(for: seat), table.dealer == seat ? localizedString("庄家") : nil,
                           localizedString("\(player.score)分")].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption.monospacedDigit()).foregroundStyle(board.ink)
                     if let declaration = publicDeclaration(for: player) {
@@ -475,15 +489,15 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         let sideHeight = min(liveFocusHeight, tabletSeating ? 142 : 118)
 
         return VStack(spacing: gap) {
-            seatCard(table.viewer.advanced(2), width: endWidth, height: endHeight)
+            boardSeat(at: 2, width: endWidth, height: endHeight)
             playingArea(width: width, height: middleHeight) { focusHeight in
                 HStack(alignment: .top, spacing: gap) {
                     // Keep the seats centered in the live area when the winning hand gains space.
-                    seatCard(table.viewer.advanced(3), width: sideWidth, height: sideHeight, vertical: true)
+                    boardSeat(at: 3, width: sideWidth, height: sideHeight, vertical: true)
                         .frame(height: liveFocusHeight)
                     discardFocus(width: middleWidth, height: focusHeight,
                                  stacked: !tabletSeating || focusHeight >= 150)
-                    seatCard(table.viewer.advanced(1), width: sideWidth, height: sideHeight, vertical: true)
+                    boardSeat(at: 1, width: sideWidth, height: sideHeight, vertical: true)
                         .frame(height: liveFocusHeight)
                 }
             }
@@ -513,12 +527,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             VStack(spacing: gap) {
                 Grid(horizontalSpacing: gap, verticalSpacing: gap) {
                     GridRow {
-                        seatCard(table.viewer.advanced(3), width: seatWidth, height: seatHeight)
-                        seatCard(table.viewer.advanced(2), width: seatWidth, height: seatHeight)
+                        boardSeat(at: 3, width: seatWidth, height: seatHeight)
+                        boardSeat(at: 2, width: seatWidth, height: seatHeight)
                     }
                     GridRow {
                         seatCard(table.viewer, width: seatWidth, height: seatHeight)
-                        seatCard(table.viewer.advanced(1), width: seatWidth, height: seatHeight)
+                        boardSeat(at: 1, width: seatWidth, height: seatHeight)
                     }
                 }
                 tableStrip(width: playersWidth)
@@ -526,6 +540,16 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             playingArea(width: centerWidth, height: height) { focusHeight in
                 discardFocus(width: centerWidth, height: focusHeight, stacked: false)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func boardSeat(at offset: Int, width: CGFloat, height: CGFloat, vertical: Bool = false) -> some View {
+        if table.seats.count == 3, offset == 2 {
+            Color.clear.frame(width: width, height: height).accessibilityHidden(true)
+        } else {
+            let position = table.seats.count == 3 && offset == 3 ? 2 : offset
+            seatCard(table.ruleset.advanced(from: table.viewer, by: position), width: width, height: height, vertical: vertical)
         }
     }
 
@@ -720,7 +744,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private func opponentRack(_ player: TableState.Player, counts: OpponentRackCounts) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: opening?.isDealing != true)) { time in
-            let landed = opening?.landed(for: player.seat, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize) ?? counts.landed
+            let landed = opening?.landed(for: player.seat, dealer: table.dealer, at: time.date,
+                                         rackSize: table.ruleset.rackSize, ruleset: table.ruleset) ?? counts.landed
             Canvas { context, size in
                 let back = context.resolve(Image(decorative: tileMaterial.backArtwork))
                 for index in 0..<min(table.ruleset.rackSize, landed) {
@@ -728,7 +753,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     OpeningDeal.drawBack(back, in: context, at: slot.center, width: slot.width)
                 }
                 let extraLanded = opening.map {
-                    player.seat == table.dealer && table.lastDraw?.isOpeningDeal == true && $0.dealerTileLanded(at: time.date, rackSize: table.ruleset.rackSize)
+                    player.seat == table.dealer && table.lastDraw?.isOpeningDeal == true
+                        && $0.dealerTileLanded(at: time.date, rackSize: table.ruleset.rackSize, seatCount: table.seats.count)
                 } ?? (counts.landed > table.ruleset.rackSize)
                 if extraLanded {
                     let extra = OpeningDeal.opponentDealerSlot(in: CGRect(origin: .zero, size: size), rackSize: table.ruleset.rackSize)
@@ -764,11 +790,11 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                         HStack(spacing: 1) {
                             ForEach(Array(meld.tiles.enumerated()), id: \.element.id) { offset, tile in
                                 Group {
-                                    if table.ruleset == .riichi, meld.kind == .concealedKong,
+                                    if table.ruleset.usesRiichiRules, meld.kind == .concealedKong,
                                        offset == 0 || offset == meld.tiles.count - 1 {
                                         TileBack()
                                     } else {
-                                        TileFace(kind: tile.kind)
+                                        TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
                                     }
                                 }
                                 .frame(width: tileWidth, height: tileWidth / TileFace.artworkAspectRatio)
@@ -803,7 +829,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                 let discard = previous[index]
                                 let claimed = table.claim(of: discard) != nil
                                 let label = discardOwner(discard)
-                                TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
+                                TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile))
                                     .opacity(claimed ? 0.55 : 1)
                                     .accessibilityLabel(claimed ? localizedString("\(label)，已被别人拿走") : label)
                             } else {
@@ -887,7 +913,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 let singleLine = !stacked && height < 38
                 let visibleTitle = if compact, let detail { localizedString("\(tileName) · \(detail)") } else { tileName }
                 layout {
-                    TileFace(kind: latest.tile.kind, gold: isGold, showsGoldBadge: false)
+                    TileFace(kind: latest.tile.kind, gold: isGold, showsGoldBadge: false, isRedFive: table.isRedFive(latest.tile))
                         .frame(width: tileWidth, height: tileWidth / TileFace.artworkAspectRatio)
                         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
                             if table.step == .claim, table.offeredTile?.id == latest.id {
@@ -949,12 +975,17 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             case .shanghaiKnocking: "variant.sh"
             case .harbin: "variant.hb"
             case .changsha: "variant.cs"
-            case .riichi: "variant.riichi"
+            case .riichi, .sanma: "variant.riichi"
             default: "variant.tw"
             }
             return (variantText("\(prefix).readyBadge"), variantText("\(prefix).readyStatus"), "checkmark.circle")
         }
         return nil
+    }
+
+    private func northCount(for seat: Seat) -> String? {
+        guard let north = table.exposedNorthTiles?[seat], !north.isEmpty else { return nil }
+        return "\(variantText("variant.sanma.northTiles")) ×\(north.count)"
     }
 
     private func bloodFlowWins(for player: TableState.Player) -> String? {
@@ -1031,6 +1062,7 @@ struct MeldTiles: View {
     var showsLabel = true
     var spacing: CGFloat = 2
     var showsRiichiQuad = false
+    var redFiveIDs: Set<Tile.ID> = []
 
     var body: some View {
         HStack(spacing: spacing) {
@@ -1041,7 +1073,7 @@ struct MeldTiles: View {
                         if showsRiichiQuad, meld.kind == .concealedKong, index == 0 || index == meld.tiles.count - 1 {
                             TileBack()
                         } else {
-                            TileFace(kind: tile.kind)
+                            TileFace(kind: tile.kind, isRedFive: redFiveIDs.contains(tile.id))
                         }
                     }
                     .frame(width: width, height: width * 1.34)

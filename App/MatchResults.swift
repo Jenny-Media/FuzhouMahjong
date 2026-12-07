@@ -79,7 +79,7 @@ struct MatchResults: View {
                     }
                     if let handValues = regional.handValues {
                         scoreGroup(LocalizedStringKey(variantText("variant.nts.handValues"))) {
-                            ForEach(Seat.allCases) { seat in
+                            ForEach(table.seats) { seat in
                                 if let value = handValues[seat] {
                                     scoreRow(displayName(seat, viewer: table.viewer, names: names),
                                              amount: value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
@@ -112,7 +112,7 @@ struct MatchResults: View {
                     }
                     if let tenpai = regional.riichiTenpai {
                         scoreGroup(LocalizedStringKey(variantText("variant.riichi.tenpaiResults"))) {
-                            ForEach(Seat.allCases) { seat in
+                            ForEach(table.seats) { seat in
                                 scoreRow(displayName(seat, viewer: table.viewer, names: names),
                                          amount: variantText(tenpai.contains(seat) ? "variant.riichi.tenpai" : "variant.riichi.noten"))
                             }
@@ -121,11 +121,23 @@ struct MatchResults: View {
                     if let uma = regional.riichiUma {
                         scoreGroup(LocalizedStringKey(variantText("variant.riichi.placement"))) {
                             ForEach(table.players.sorted { $0.score > $1.score }) { player in
-                                let points = player.score - 30_000 + (uma[player.seat] ?? 0)
+                                let starting = table.ruleset == .sanma ? 40_000 : 30_000
+                                let points = player.score - starting + (uma[player.seat] ?? 0)
                                 scoreRow(displayName(player.seat, viewer: table.viewer, names: names), amount: signed(points))
                             }
                             if let deposits = table.riichiDepositPoints, deposits > 0 {
                                 scoreRow(variantText("variant.riichi.deposit"), amount: signed(deposits))
+                            }
+                        }
+                    }
+                    if let abort = regional.sanmaAbortReason {
+                        Text(variantText("pattern.\(abort.rawValue)"))
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    if let nagashi = regional.sanmaNagashi {
+                        scoreGroup(LocalizedStringKey(variantText("variant.sanma.nagashi"))) {
+                            ForEach(nagashi) { seat in
+                                Text(displayName(seat, viewer: table.viewer, names: names))
                             }
                         }
                     }
@@ -151,7 +163,7 @@ struct MatchResults: View {
                 }
 
                 scoreGroup("本局积分变化") {
-                    ForEach(Seat.allCases) { seat in
+                    ForEach(table.seats) { seat in
                         let delta = result.delta(for: seat)
                         scoreRow(localizedString("\(table.wind(for: seat).localizedWindName) · \(displayName(seat, viewer: table.viewer, names: names))"),
                                  amount: signed(delta), color: delta == 0 ? TeaTheme.muted : delta > 0 ? TeaTheme.gain : TeaTheme.loss)
@@ -211,7 +223,7 @@ struct MatchResults: View {
         case .tianjin: "variant.flow.perPayer"
         case .harbin: "variant.hz.multiplier"
         case .changsha: "variant.baseValue"
-        case .riichi: "variant.riichi.baseValue"
+        case .riichi, .sanma: "variant.riichi.baseValue"
         default: "variant.faan"
         }
     }
@@ -343,7 +355,7 @@ private struct SettledHandsReview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Picker("座位", selection: $seat) {
-                    ForEach(Seat.allCases) { seat in
+                    ForEach(table.seats) { seat in
                         Text(table.wind(for: seat).localizedWindAbbreviation)
                             .accessibilityLabel("\(table.wind(for: seat).localizedWindName)风，\(displayName(seat, viewer: table.viewer, names: names))")
                             .tag(seat)

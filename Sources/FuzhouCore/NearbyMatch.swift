@@ -71,7 +71,7 @@ public struct NearbyMatch: Sendable {
             bump()
             return reservations[index].player.seat
         }
-        guard !started, let seat = Seat.allCases.first(where: { !humanSeats.contains($0) }) else { return nil }
+        guard !started, let seat = ruleset.seats.first(where: { !humanSeats.contains($0) }) else { return nil }
         reservations.append(.init(key: key, player: .init(seat: seat, name: Self.normalizedName(name), connected: true)))
         bump()
         return seat
@@ -144,8 +144,9 @@ public struct NearbyMatch: Sendable {
         let before = match?.table(for: seat)
         guard match?.apply(move, by: seat) == true else { return false }
         let after = match?.table(for: seat)
-        let sameResponseWindow = before?.isResponseWindow == true &&
-            after?.step == before?.step && after?.offeredTile == before?.offeredTile
+        let sameResponseWindow = before?.isResponseWindow == true && after?.step == before?.step
+            && after?.offeredTile == before?.offeredTile && after?.kongRevealTiles == before?.kongRevealTiles
+            && (before?.step != .drawTenpai || after?.current == before?.current)
         recordSettlementNames()
         bump(preserveWindow: sameResponseWindow)
         return true

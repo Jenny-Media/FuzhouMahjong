@@ -1,6 +1,6 @@
 # 同桌麻将·福州 for iPhone
 
-The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, Hangzhou Mahjong, Tianjin Mahjong, Harbin Mahjong, Changsha Mahjong, and Riichi Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
+The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, Hangzhou Mahjong, Tianjin Mahjong, Harbin Mahjong, Changsha Mahjong, Riichi Mahjong, and Sanma in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
 
 Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial choice. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
 
@@ -17,6 +17,7 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 - **Harbin Mahjong** uses [JJ's 112-tile rules](https://www.jj.cn/news/320/20111024100300019327.shtml). Open a set before declaring ready. A player can chow off-turn when they immediately declare ready, and only ready players see the lucky tile. The app uses a base stake of one point and rotates the deal after every hand.
 - **Changsha Mahjong** uses [Hi8's two-bird rules](https://hi8.com/g/changshamajiang) for 108 tiles, optional opening bonus claims, and two-tile ready kongs. The app runs a match for 16 hands. If a ready kong exposes two tiles, each opponent can claim one, and multiple winners can use either tile. At most one non-winning call is accepted, with normal call priority.
 - **Riichi Mahjong** uses [World Riichi Rules 2025](https://www.worldriichi.org/wrc-rules), with an East–South match, 30,000 starting points, and a single winner in turn order. The app enforces legal calls and draws automatically and plays without a tournament clock.
+- **Sanma** uses [Tenhou's three-player ranked rules](https://tenhou.net/man/#RULE) in an East–South match. It uses 108 tiles, red fives, North extraction, and two-payer self-draw. The app plays the table rules offline.
 
 The app implements table play with automatic move validation and scoring. The published references also describe in-person tournament procedures such as refereeing and ranking.
 

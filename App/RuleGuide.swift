@@ -21,6 +21,7 @@ extension FuzhouRuleset {
         case .harbin: variantText("variant.hb.title")
         case .changsha: variantText("variant.cs.title")
         case .riichi: variantText("variant.riichi.title")
+        case .sanma: variantText("variant.sanma.title")
         }
     }
 
@@ -46,6 +47,7 @@ extension FuzhouRuleset {
         case .harbin: variantText("variant.hb.summary")
         case .changsha: variantText("variant.cs.summary")
         case .riichi: variantText("variant.riichi.summary")
+        case .sanma: variantText("variant.sanma.summary")
         }
     }
 }

@@ -7,10 +7,12 @@ struct RiichiRound: Codable, Equatable, Sendable {
         var ippatsu = true
     }
 
-    let replacementTiles: [Tile]
+    var replacementTiles: [Tile]
     let doraIndicators: [Tile]
     let uraIndicators: [Tile]
     var completedQuads = 0
+    var replacementDraws: Int?
+    var visibleQuads: Int?
     var declarations: [Seat: Declaration] = [:]
     var pendingDeclaration: Declaration?
     var temporaryFuriten: Set<Seat> = []
@@ -27,8 +29,8 @@ struct RiichiRound: Codable, Equatable, Sendable {
         self.deposits = deposits
     }
 
-    var activeDora: [Tile] { Array(doraIndicators.prefix(completedQuads + 1)) }
-    var activeUra: [Tile] { Array(uraIndicators.prefix(completedQuads + 1)) }
+    var activeDora: [Tile] { Array(doraIndicators.prefix((visibleQuads ?? completedQuads) + 1)) }
+    var activeUra: [Tile] { Array(uraIndicators.prefix((visibleQuads ?? completedQuads) + 1)) }
 
     mutating func setMissedWin(for seat: Seat) {
         if declarations[seat] == nil { temporaryFuriten.insert(seat) }

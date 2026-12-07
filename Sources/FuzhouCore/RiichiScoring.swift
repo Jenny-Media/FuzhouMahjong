@@ -17,6 +17,9 @@ enum RiichiScoring {
         var finalDiscard = false
         var dora: [TileKind] = []
         var uraDora: [TileKind] = []
+        var isSanma = false
+        var northExtras = 0
+        var redFives = 0
     }
 
     struct Score {
@@ -35,8 +38,8 @@ enum RiichiScoring {
         let quad: Bool
     }
 
-    static func waits(in rack: [TileKind], melds: [Meld]) -> Set<TileKind> {
-        let known = rack + melds.flatMap { $0.tiles.map(\.kind) }
+    static func waits(in rack: [TileKind], melds: [Meld], isSanma: Bool = false) -> Set<TileKind> {
+        let known = isSanma ? rack : rack + melds.flatMap { $0.tiles.map(\.kind) }
         return Set(RegionalHand.kinds.filter { tile in
             known.count(where: { $0 == tile }) < 4 && !winningShapes(rack + [tile], melds: melds).isEmpty
         })
@@ -189,12 +192,16 @@ enum RiichiScoring {
         let fu = shape.form == .sevenPairs ? 25 : minipoints(marked, conditions: conditions, hidden: hidden,
                                                              pairValue: pair.map(isValue) == true, pinfu: pinfu, waitFu: waitFu)
         if !lines.isEmpty {
-            let dora = conditions.dora.reduce(0) { count, tile in count + all.count(where: { $0 == tile }) }
-            let ura = conditions.uraDora.reduce(0) { count, tile in count + all.count(where: { $0 == tile }) }
+            let markedTiles = all + Array(repeating: SanmaScoring.north, count: conditions.northExtras)
+            let dora = conditions.dora.reduce(0) { count, tile in count + markedTiles.count(where: { $0 == tile }) }
+            let ura = conditions.uraDora.reduce(0) { count, tile in count + markedTiles.count(where: { $0 == tile }) }
             if dora > 0 { lines.append(.init(.riichiDora, dora)) }
             if ura > 0 { lines.append(.init(.riichiUraDora, ura)) }
+            if conditions.northExtras > 0 { lines.append(.init(.sanmaNorthDora, conditions.northExtras)) }
+            if conditions.redFives > 0 { lines.append(.init(.sanmaRedDora, conditions.redFives)) }
         }
-        let handBase = lines.isEmpty ? 0 : base(han: lines.reduce(0) { $0 + $1.value }, fu: fu)
+        let handBase = lines.isEmpty ? 0 : base(han: lines.reduce(0) { $0 + $1.value }, fu: fu,
+                                               roundsUpToMangan: !conditions.isSanma)
         if conditions.opening == .man, hidden, handBase < 2_000 {
             return Score(shape: shape, winningGroup: winningGroup,
                          hanLines: [.init(.humanWin, 5)], fu: 0, base: 2_000)
@@ -211,7 +218,10 @@ enum RiichiScoring {
     private static func minipoints(_ groups: [SetGroup], conditions: Conditions, hidden: Bool,
                                    pairValue: Bool, pinfu: Bool, waitFu: Int) -> Int {
         if pinfu && conditions.selfDraw { return 20 }
-        var total = 20 + waitFu + (pairValue ? 2 : 0)
+        let pair = groups.first { $0.kind == .pair }?.tiles.first
+        let doubleWind = conditions.seatWind == conditions.roundWind && pair == TileKind(.wind, conditions.seatWind.id + 1)
+        let pairFu = pairValue ? (conditions.isSanma && doubleWind ? 4 : 2) : 0
+        var total = 20 + waitFu + pairFu
         if conditions.selfDraw { total += 2 }
         else if hidden { total += 10 }
         for group in groups where group.kind == .triplet {
@@ -220,7 +230,7 @@ enum RiichiScoring {
         return max(30, (total + 9) / 10 * 10)
     }
 
-    static func base(han: Int, fu: Int) -> Int {
+    static func base(han: Int, fu: Int, roundsUpToMangan: Bool = true) -> Int {
         switch han {
         case 13...: 8_000
         case 11...12: 6_000
@@ -229,8 +239,8 @@ enum RiichiScoring {
         case 5: 2_000
         default:
             switch fu << (han + 2) {
-            case 1_920...: 2_000
-            case let value: value
+            case 1_920 where roundsUpToMangan: 2_000
+            case let value: min(2_000, value)
             }
         }
     }

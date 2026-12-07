@@ -22,18 +22,38 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case harbin = "harbin.jj"
     case changsha = "changsha.v1"
     case riichi = "riichi.wrc2025"
+    case sanma = "sanma.tenhou"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
-        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi,
+        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
-    var tileSet: [Tile] { self == .singapore ? Tile.singaporeSet : Tile.fullSet }
+    var tileSet: [Tile] {
+        switch self {
+        case .singapore: Tile.singaporeSet
+        case .sanma: SanmaScoring.tileSet
+        default: Tile.fullSet
+        }
+    }
+    public var seats: [Seat] { self == .sanma ? SanmaScoring.seats : Seat.allCases }
+    public var usesRiichiRules: Bool { self == .riichi || self == .sanma }
+
+    public func advanced(from seat: Seat, by distance: Int) -> Seat {
+        let seats = seats
+        let index = seats.firstIndex(of: seat) ?? 0
+        return seats[(index + distance % seats.count + seats.count) % seats.count]
+    }
+
+    public func offset(of seat: Seat, from origin: Seat) -> Int {
+        let seats = seats
+        return (seat.id - origin.id + seats.count) % seats.count
+    }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma: true
         default: false
         }
     }
@@ -120,6 +140,8 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case declareReady(Int)
     case revealOpeningBonuses
     case revealTenpai
+    case extractNorth(Int)
+    case abortNineTerminals
     case sealKong(MeldKind, [Int])
     case claimKongReveal(Int, KongRevealClaim)
     case win
@@ -212,6 +234,8 @@ public struct RegionalSettlement: Codable, Equatable, Sendable {
     public var riichiUraIndicators: [Tile]? = nil
     public var riichiTenpai: Set<Seat>? = nil
     public var riichiUma: [Seat: Int]? = nil
+    public var sanmaNagashi: [Seat]? = nil
+    public var sanmaAbortReason: RegionalPattern? = nil
 
     public func delta(for seat: Seat) -> Int { transfers[seat.id] }
 }
@@ -423,6 +447,9 @@ public struct TableState: Equatable, Codable, Sendable {
     public var riichiDepositPoints: Int? = nil
     public var riichiDeclarationDiscards: [Seat: Tile.ID]? = nil
     public var viewerIsFuriten: Bool? = nil
+    public var exposedNorthTiles: [Seat: [Tile]]? = nil
+
+    public var seats: [Seat] { ruleset.seats }
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 
@@ -434,7 +461,7 @@ public struct TableState: Equatable, Codable, Sendable {
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.
     public func displayedMelds(for player: Player) -> [Meld?] {
         let revealsConcealedKongs = ruleset == .hongKongClassical || ruleset == .zungJung
-            || ruleset == .singapore || ruleset == .tianjin || ruleset == .riichi
+            || ruleset == .singapore || ruleset == .tianjin || ruleset.usesRiichiRules
         var melds: [Meld?] = player.melds.map { meld in
             !revealsConcealedKongs && step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
         }
@@ -497,13 +524,14 @@ public struct TableState: Equatable, Codable, Sendable {
     }
 
     public func isGold(_ tile: Tile) -> Bool { gold.map { tile.kind.matchesGold($0.kind) } ?? false }
+    public func isRedFive(_ tile: Tile) -> Bool { ruleset == .sanma && SanmaScoring.redFives.contains(tile.id) }
 
     // Gold discards cannot be claimed, so they remain in the player's pond for the hand.
     public var viewerMustSelfDraw: Bool {
         players.first(where: { $0.seat == viewer })?.discards.contains(where: isGold) == true
     }
 
-    public func wind(for seat: Seat) -> Seat { Seat.east.advanced(seat.id - dealer.id) }
+    public func wind(for seat: Seat) -> Seat { Seat(rawValue: ruleset.offset(of: seat, from: dealer)) ?? .east }
 
     public var isOpeningLayout: Bool {
         result == nil && players.allSatisfy { $0.discards.isEmpty && $0.meldCount == 0 }

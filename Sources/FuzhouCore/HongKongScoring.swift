@@ -24,6 +24,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case changshaAll258, changshaOpeningQuad, changshaOpeningNo258, changshaOpeningMissingSuit, changshaOpeningTwoPungs
     case riichiReady, riichiDoubleReady, riichiIppatsu, riichiPinfu, riichiAllGreen
     case riichiDora, riichiUraDora, riichiFu
+    case sanmaNorthDora, sanmaRedDora, sanmaNineTerminals, sanmaFourQuads
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {

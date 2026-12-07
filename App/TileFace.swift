@@ -132,6 +132,7 @@ struct TileFace: View {
     var gold = false
     var selected = false
     var showsGoldBadge = true
+    var isRedFive = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -144,10 +145,21 @@ struct TileFace: View {
                     classicFace(width: width, height: height)
                 }
             }
+            .overlay(alignment: .trailing) {
+                if isRedFive {
+                    Capsule()
+                        .fill(TeaTheme.loss)
+                        .frame(width: max(2, width * 0.10), height: max(7, height * 0.39))
+                        .padding(.trailing, width * 0.08)
+                        .accessibilityHidden(true)
+                }
+            }
             .shadow(color: .black.opacity(0.24), radius: selected ? 3 : 1, y: selected ? 3 : 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .accessibilityLabel(kind.accessibilityName(isGold: gold))
+        .accessibilityLabel(isRedFive
+            ? "\(kind.accessibilityName(isGold: gold)), \(variantText("variant.sanma.redFive"))"
+            : kind.accessibilityName(isGold: gold))
     }
 
     private func numbersAndSymbolsFace(width: CGFloat, height: CGFloat) -> some View {

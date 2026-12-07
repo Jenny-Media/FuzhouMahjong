@@ -35,6 +35,8 @@ struct RegionalRulesGuide: View {
             ("variant.cs", "https://hi8.com/g/changshamajiang")
         case .riichi:
             ("variant.riichi", "https://www.worldriichi.org/wrc-rules")
+        case .sanma:
+            ("variant.sanma", "https://tenhou.net/man/#RULE")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }
