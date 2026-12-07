@@ -215,6 +215,46 @@ final class WrightPattersonMatchTests: XCTestCase {
         }
     }
 
+    func testComputerKeepsATileNeededByAnImportedPairAfterRestore() throws {
+        let eye = TileKind(.bamboo, 9)
+        let extras = (1...6).flatMap { rank in Array(repeating: TileKind(.characters, rank), count: 2) }
+        let deck = try openingDeck([.east: [eye] + extras], extra: TileKind(.characters, 7))
+        var match = FuzhouMatch(deck: deck, ruleset: .wrightPatterson, handList: try computerHandList())
+        let otherSeats: Set<Seat> = [.south, .west, .north]
+        let needed = try XCTUnwrap(match.table(for: .east).hand.first { $0.kind == eye })
+        let initial = try XCTUnwrap(match.nextComputerMove(excluding: otherSeats))
+        guard case .exchangeTiles(let sent) = initial.1 else { return XCTFail("Expected a Charleston pass") }
+        XCTAssertEqual(initial.0, .east)
+        XCTAssertEqual(sent.count, 3)
+        XCTAssertFalse(sent.contains(needed.id))
+
+        finishCharleston(in: &match, keeping: [.east: [eye]])
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        let play = try XCTUnwrap(match.nextComputerMove(excluding: otherSeats))
+        guard case .discard(let id) = play.1 else { return XCTFail("Expected a discard") }
+        XCTAssertEqual(play.0, .east)
+        XCTAssertNotEqual(id, needed.id)
+    }
+
+    func testComputerCallsAChowThatAdvancesAnImportedHand() throws {
+        let chow = (2...4).map { TileKind(.circles, $0) }
+        let three = TileKind(.bamboo, 3)
+        let eye = TileKind(.bamboo, 9)
+        let red = TileKind(.dragon, 1)
+        let rack = [chow[0], chow[1], three, three, eye, eye, red]
+        let deck = try openingDeck([.south: rack], extra: chow[2])
+        var match = FuzhouMatch(deck: deck, ruleset: .wrightPatterson, handList: try computerHandList())
+        finishCharleston(in: &match, keeping: [.south: Set(rack)])
+
+        let draw = try XCTUnwrap(match.table(for: .east).drawn)
+        XCTAssertEqual(draw.kind, chow[2])
+        XCTAssertTrue(match.apply(.discard(draw.id), by: .east))
+        let chosen = try XCTUnwrap(match.nextComputerMove(excluding: [.east, .west, .north]))
+        XCTAssertEqual(chosen.0, .south)
+        guard case .meld(.chow, _) = chosen.1 else { return XCTFail("Expected the computer to call the listed chow") }
+        XCTAssertTrue(match.apply(chosen.1, by: chosen.0))
+    }
+
     func testNearbyRequiresSourceAndRetainsThePrinting() throws {
         let list = try source()
         let guest = UUID()
@@ -226,6 +266,29 @@ final class WrightPattersonMatchTests: XCTestCase {
         match.disconnect(.south)
         XCTAssertEqual(match.join(key: guest, name: "Guest"), .south)
         XCTAssertEqual(match.update(for: .south).table?.hand, before.table?.hand)
+    }
+
+    private func finishCharleston(in match: inout FuzhouMatch, keeping: [Seat: Set<TileKind>]) {
+        for stage in 1...3 {
+            for seat in Seat.allCases {
+                let allowed = match.table(for: seat).hand.filter { !keeping[seat, default: []].contains($0.kind) }
+                let pass = Move.exchangeTiles(allowed.prefix(stage == 3 ? 0 : 3).map(\.id).sorted())
+                XCTAssertTrue(match.apply(pass, by: seat))
+            }
+        }
+    }
+
+    private func computerHandList() throws -> ListedMahjongHandList {
+        let chow = (2...4).map { TileKind(.circles, $0) }
+        let pungs = [TileKind(.bamboo, 3), TileKind(.dragon, 1), TileKind(.characters, 8)]
+        let eye = TileKind(.bamboo, 9)
+        let groups = ([chow] + pungs.map { [$0, $0, $0] } + [[eye, eye]]).map { group in
+            ListedMahjongHand.Group(faces: group.map(ListedMahjongHand.Face.tile), canExpose: group.count == 3, allowsJokers: false)
+        }
+        let hand = ListedMahjongHand(handID: "Original computer practice", points: 0, groups: groups, requiresConcealed: false)
+        let list = ListedMahjongHandList(edition: .wrightPatterson, printing: "Original computer fixture",
+                                        hands: [hand], wrightPattersonPoints: try source().wrightPattersonPoints)
+        return try ListedMahjongHandList.read(JSONEncoder().encode(list))
     }
 
     private func openingDeck(_ opening: [Seat: [TileKind]], extra: TileKind, replacement: TileKind? = nil) throws -> [Tile] {

@@ -183,21 +183,21 @@ enum ListedMahjongMatcher {
         let missingNaturals: Int
     }
 
-    static func nearestHand(_ rack: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind)
+    static func nearestHand(_ rack: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?)
         -> (hand: ListedMahjongHand, progress: Progress)? {
         var best: (hand: ListedMahjongHand, progress: Progress)?
         for hand in list.hands {
             guard let candidate = progress(toward: hand, with: rack, open: open, joker: joker) else { continue }
             if let best,
-               (candidate.missing, candidate.missingNaturals, -hand.points)
-                >= (best.progress.missing, best.progress.missingNaturals, -best.hand.points) { continue }
+               (candidate.missing, candidate.missingNaturals, -(hand.declaredLimit ?? hand.points))
+                >= (best.progress.missing, best.progress.missingNaturals, -(best.hand.declaredLimit ?? best.hand.points)) { continue }
             best = (hand, candidate)
         }
         return best
     }
 
-    static func progress(toward hand: ListedMahjongHand, with rack: [Tile], open: [OpenGroup], joker: TileKind) -> Progress? {
-        guard hand.shape == nil, !hand.requiresConcealed || open.isEmpty else { return nil }
+    static func progress(toward hand: ListedMahjongHand, with rack: [Tile], open: [OpenGroup], joker: TileKind?) -> Progress? {
+        guard hand.shape == nil, !hand.requiresConcealed || open.allSatisfy(\.isConcealed) else { return nil }
         let rackNaturals = rack.filter { $0.kind != joker }
         let rackJokers = rack.filter { $0.kind == joker }
         var best: Progress?

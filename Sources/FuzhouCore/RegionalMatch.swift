@@ -1453,7 +1453,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if let discard = forcedShanghaiDiscard { return (current, discard) }
         for seat in candidates where !humans.contains(seat) {
             let moves = legalMoves(for: seat)
-            if isAmerican, let move = americanComputerMove(moves, for: seat) { return (seat, move) }
+            if isAmerican || isWrightPatterson, let move = listedHandComputerMove(moves, for: seat) { return (seat, move) }
             if moves.contains(.revealTenpai) { return (seat, .revealTenpai) }
             if moves.contains(.revealOpeningBonuses) { return (seat, .revealOpeningBonuses) }
             if changsha?.reveal != nil {
@@ -1584,15 +1584,15 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         return nil
     }
 
-    private func americanComputerMove(_ moves: [Move], for seat: Seat) -> Move? {
+    private func listedHandComputerMove(_ moves: [Move], for seat: Seat) -> Move? {
         guard !moves.isEmpty, let handList else { return nil }
         if moves.contains(.win) { return .win }
         if let redemption = moves.first(where: { if case .redeemJoker = $0 { true } else { false } }) {
             return redemption
         }
         let tiles = rack(for: seat)
-        let open = americanOpenGroups(for: seat)
-        let joker = AmericanCharleston.joker
+        let open = isAmerican ? americanOpenGroups(for: seat) : wrightPattersonOpenGroups(for: seat)
+        let joker = isAmerican ? AmericanCharleston.joker : nil
         guard let target = ListedMahjongMatcher.nearestHand(tiles, open: open, list: handList, joker: joker) else { return nil }
         func preference(_ tile: Tile) -> (Int, Int, Int) {
             (target.progress.kept.contains(tile.id) ? 1 : 0, utility(tile, in: tiles), tile.id)
@@ -1623,7 +1623,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                     faces = [:]
                 }
                 let exposure = ListedMahjongMatcher.OpenGroup(
-                    tiles: tiles.filter { ids.contains($0.id) } + [offered], representations: faces)
+                    tiles: tiles.filter { ids.contains($0.id) } + [offered], representations: faces,
+                    takesReplacement: isWrightPatterson && meld.kind.isKong)
                 guard let after = ListedMahjongMatcher.progress(toward: target.hand,
                     with: tiles.filter { !ids.contains($0.id) }, open: open + [exposure], joker: joker),
                     after.missing < fewestMissing else { continue }
@@ -1633,6 +1634,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             return best
         }
 
+        if isWrightPatterson, let kong = moves.first(where: { ordinaryMeld(in: $0)?.kind.isKong == true }) { return kong }
         let discard = tiles.filter { moves.contains(.discard($0.id)) }.min { preference($0) < preference($1) }
         return discard.map { .discard($0.id) }
     }
