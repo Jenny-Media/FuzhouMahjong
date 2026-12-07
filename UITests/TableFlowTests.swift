@@ -1,4 +1,4 @@
-import FuzhouCore
+@testable import FuzhouCore
 import StoreKitTest
 import UIKit
 import XCTest
@@ -273,6 +273,65 @@ final class TableFlowTests: XCTestCase {
         confirm.tap()
         XCTAssertTrue(app.staticTexts["0/3"].waitForExistence(timeout: 8)
             || confirm.waitForNonExistence(timeout: 3))
+    }
+
+    func testHongKongModernHeavenlyTingAndDragBalance() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let viewer = FuzhouMatch.player
+        let target = TileKind(.circles, 8)
+        let waiting = [1, 2, 3].map { TileKind(.characters, $0) }
+            + [4, 5, 6].map { TileKind(.circles, $0) }
+            + [7, 8, 9].map { TileKind(.bamboo, $0) }
+            + Array(repeating: TileKind(.dragon, 1), count: 3)
+            + Array(repeating: TileKind(.dragon, 2), count: 3) + [target]
+        var pool = Tile.fullSet
+        func take(_ kind: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
+            return pool.remove(at: index)
+        }
+        let discard = try take(target)
+        var racks = Array(repeating: [Tile](), count: 4)
+        racks[viewer.id] = try waiting.map(take)
+        for seat in Seat.allCases where seat != viewer {
+            for _ in 0..<16 {
+                let index = try XCTUnwrap(pool.firstIndex { !$0.kind.suit.isBonus })
+                racks[seat.id].append(pool.remove(at: index))
+            }
+        }
+        let dealt = stride(from: 0, to: 16, by: 4).flatMap { index in
+            racks.flatMap { $0[index..<(index + 4)] }
+        }
+        var saved = FuzhouMatch(deck: pool + [discard] + dealt.reversed(), ruleset: .hongKongModern16)
+        for seat in Seat.allCases where seat != viewer && saved.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(saved.apply(.pass, by: seat))
+        }
+        let app = try launchSavedMatch(saved, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let ready = app.buttons["hong-kong-modern-heavenly-ting"]
+        XCTAssertTrue(ready.waitForExistence(timeout: 6))
+        capture("hong-kong-modern-heavenly-ting")
+        ready.tap()
+        XCTAssertTrue(ready.waitForNonExistence(timeout: 6))
+
+        XCTAssertTrue(saved.apply(.revealOpeningBonuses, by: viewer))
+        XCTAssertTrue(saved.apply(.discard(discard.id), by: .east))
+        XCTAssertTrue(saved.apply(.win, by: viewer))
+        for seat in Seat.allCases where saved.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(saved.apply(.pass, by: seat))
+        }
+        XCTAssertNotNil(saved.result)
+        app.terminate()
+        let settled = try launchSavedMatch(saved, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let balance = element("hong-kong-drag-balances", in: settled)
+        let scorecard = settled.buttons["view-scorecard"]
+        if scorecard.waitForExistence(timeout: 2), scorecard.isHittable { scorecard.tap() }
+        XCTAssertTrue(settled.staticTexts["La/Tik balances"].waitForExistence(timeout: 5), settled.debugDescription)
+        for _ in 0..<5 where !balance.isHittable {
+            settled.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+                .press(forDuration: 0.05, thenDragTo: settled.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)))
+        }
+        XCTAssertTrue(settled.staticTexts["La/Tik balances"].isHittable)
+        capture("hong-kong-modern-drag-balance")
     }
 
     private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {

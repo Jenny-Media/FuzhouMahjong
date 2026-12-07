@@ -337,7 +337,8 @@ struct MatchView<Session: MatchSession>: View {
                                  canAdvance: session.canAdvance, paused: session.paused,
                                  advanceTitle: advanceTitle,
                                  advanceDetail: session.players.isEmpty ? access.soloAllowanceText : nil,
-                                 returnToTable: { showsScorecard = false }, next: nextHand)
+                                 returnToTable: { showsScorecard = false }, next: nextHand,
+                                 cutHongKongDrag: { send(.cutHongKongDrag(creditor: $0)) })
                 }
             }
             .teaBackdrop()
@@ -1209,6 +1210,7 @@ struct MatchView<Session: MatchSession>: View {
         case .riichi, .sanma: "variant.riichi"
         case .australianWA: "variant.wa"
         case .britishClassical: "variant.gb"
+        case .hongKongModern16: "variant.hk16"
         default: "variant.tw"
         }
     }
@@ -1548,7 +1550,13 @@ struct MatchView<Session: MatchSession>: View {
             } else if table.step == .chooseMissingSuit {
                 missingSuitActions(table)
             } else if table.step == .openingBonuses {
-                changshaOpeningActions(table)
+                if table.ruleset == .hongKongModern16 {
+                    hongKongOpeningTingActions(table)
+                } else {
+                    changshaOpeningActions(table)
+                }
+            } else if table.step == .openingFlowerWin, table.ruleset == .hongKongModern16 {
+                hongKongFlowerActions(table)
             } else if table.step == .kongReveal {
                 changshaKongRevealActions(table)
             } else if table.step == .drawTenpai {
@@ -1571,6 +1579,33 @@ struct MatchView<Session: MatchSession>: View {
             }
             if table.moves.contains(.pass) {
                 moveButton(.pass, label: variantText("variant.riichi.hideTenpai"), table: table)
+            }
+        }
+    }
+
+    private func hongKongOpeningTingActions(_ table: TableState) -> some View {
+        HStack(spacing: 4) {
+            if table.moves.contains(.revealOpeningBonuses) {
+                Button { send(.revealOpeningBonuses) } label: {
+                    tableControlLabel(variantText("variant.hk16.heavenlyTing"), prominent: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hong-kong-modern-heavenly-ting")
+                moveButton(.pass, label: localizedString("过"), table: table)
+            }
+        }
+    }
+
+    private func hongKongFlowerActions(_ table: TableState) -> some View {
+        HStack(spacing: 6) {
+            if let flower = table.hongKongFlowerOffer {
+                TileFace(kind: flower.kind)
+                    .frame(width: 27, height: 37)
+                    .accessibilityLabel(flower.kind.spokenName)
+            }
+            if table.moves.contains(.win) {
+                moveButton(.win, label: title(.win, table: table), table: table)
+                moveButton(.pass, label: variantText("variant.hk16.collectFlower"), table: table)
             }
         }
     }
@@ -1873,6 +1908,7 @@ struct MatchView<Session: MatchSession>: View {
         case .riichi, .sanma: "riichi-declare-ready"
         case .australianWA: "australian-declare-fishing"
         case .britishClassical: "british-declare-fishing"
+        case .hongKongModern16: "hong-kong-modern-declare-ting"
         default: "taiwan-declare-ready"
         }
     }
@@ -1927,6 +1963,9 @@ struct MatchView<Session: MatchSession>: View {
         }
         if session.paused { return localizedString("等待牌友重新连接") }
         if table.step == .openingBonuses {
+            if table.ruleset == .hongKongModern16 {
+                return variantText(table.moves.isEmpty ? "variant.hk16.waitOpening" : "variant.hk16.opening")
+            }
             return variantText(table.openingBonuses == nil ? "variant.cs.openingWait" : "variant.cs.opening")
         }
         if table.step == .kongReveal { return variantText("variant.cs.kongReveal") }
@@ -1960,6 +1999,9 @@ struct MatchView<Session: MatchSession>: View {
             return variantText(table.moves.isEmpty ? "variant.sc.waitChoose" : "variant.sc.choose")
         }
         if table.step == .openingFlowerWin {
+            if table.ruleset == .hongKongModern16 {
+                return variantText(table.moves.isEmpty ? "variant.hk16.waitFlower" : "variant.hk16.flowerDecision")
+            }
             return variantText(table.moves.contains(.win) ? "variant.tw.openingFlowers.claim" : "variant.tw.openingFlowers.wait")
         }
         if table.players.first(where: { $0.seat == table.viewer })?.alreadyWon == true {
@@ -1993,7 +2035,12 @@ struct MatchView<Session: MatchSession>: View {
                 return variantText("variant.hb.readyRequired")
             }
             if table.players.first(where: { $0.seat == table.viewer })?.winBlocked == true {
-                return variantText(table.ruleset == .tianjin ? "variant.tj.winBlocked" : "variant.sh.missedWin")
+                let key = switch table.ruleset {
+                case .tianjin: "variant.tj.winBlocked"
+                case .hongKongModern16: "variant.hk16.skippedWin"
+                default: "variant.sh.missedWin"
+                }
+                return variantText(key)
             }
             if table.players.first(where: { $0.seat == table.viewer })?.bloodFlowWinningTiles?.isEmpty == false {
                 return variantText("variant.flow.locked")
@@ -2272,7 +2319,7 @@ struct MatchView<Session: MatchSession>: View {
         case .win:
             return switch table.step {
             case .opening: localizedString(.init("table.action.robGold", defaultValue: "抢金"))
-            case .openingFlowerWin: variantText("pattern.eightFlowers")
+            case .openingFlowerWin: variantText("pattern.\((table.hongKongFlowerPattern ?? .eightFlowers).rawValue)")
             case .claim: localizedString("胡")
             default: table.canDeclareThreeGold ? WinPattern.threeGold.localizedTitle
                 : localizedString(.init("table.action.selfDraw", defaultValue: "自摸"))

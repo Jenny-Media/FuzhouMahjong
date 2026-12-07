@@ -11,6 +11,7 @@ struct MatchResults: View {
     var advanceDetail: String? = nil
     var returnToTable: () -> Void
     var next: () -> Void
+    var cutHongKongDrag: (Seat) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var waitMessage: String {
@@ -169,6 +170,27 @@ struct MatchResults: View {
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("guangdong-horse-result")
                         }
+                    }
+                    if let balances = table.hongKongModernBalances, !balances.isEmpty {
+                        scoreGroup(LocalizedStringKey(variantText("variant.hk16.balances"))) {
+                            ForEach(balances) { balance in
+                                let from = displayName(balance.debtor, viewer: table.viewer, names: names)
+                                let to = displayName(balance.creditor, viewer: table.viewer, names: names)
+                                scoreRow("\(from) → \(to)",
+                                         amount: balance.amount.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                if table.moves.contains(.cutHongKongDrag(creditor: balance.creditor)),
+                                   balance.debtor == table.viewer {
+                                    Button { cutHongKongDrag(balance.creditor) } label: {
+                                        Text(variantText("variant.hk16.cutDrag")).frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(TeaButtonStyle(prominent: false))
+                                    .disabled(paused)
+                                    .accessibilityHint(to)
+                                    .accessibilityIdentifier("hong-kong-cut-drag-\(balance.creditor.id)")
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("hong-kong-drag-balances")
                     }
                     if let adjustments = regional.adjustments {
                         scoreGroup("本局积分变化") {
@@ -738,7 +760,7 @@ extension RoundResult {
         let lines = regional?.wins.first(where: { $0.winner == winner })?.lines ?? []
         if let immediate = lines.first(where: {
             $0.pattern == .manilaPopEye || $0.pattern == .malaysianOpeningFei || $0.pattern == .malaysianSevenRobs
-                || $0.pattern == .xiamenThreeGold
+                || $0.pattern == .xiamenThreeGold || $0.pattern == .hkRobbingAFlower
         }) {
             return variantText("pattern.\(immediate.pattern.rawValue)")
         }

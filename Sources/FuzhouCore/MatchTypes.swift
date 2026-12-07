@@ -34,15 +34,16 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case ningbo = "ningbo.tongcheng3"
     case vietnameseClassical = "vietnamese.classical160"
     case britishClassical = "british.bmja"
+    case hongKongModern16 = "hongKongModern.hkma2025"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr, .ningbo, .vietnameseClassical, .britishClassical,
+        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr, .ningbo, .vietnameseClassical, .britishClassical, .hongKongModern16,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
-    public var rackSize: Int { isFuzhou || self == .taiwanese16 || self == .filipinoManila || self == .xiamen ? 16 : 13 }
+    public var rackSize: Int { isFuzhou || self == .taiwanese16 || self == .filipinoManila || self == .xiamen || self == .hongKongModern16 ? 16 : 13 }
     var tileSet: [Tile] {
         switch self {
         case .singapore: Tile.singaporeSet
@@ -73,7 +74,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr, .ningbo, .vietnameseClassical, .britishClassical: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr, .ningbo, .vietnameseClassical, .britishClassical, .hongKongModern16: true
         default: false
         }
     }
@@ -175,6 +176,7 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case substitutedMeld(MeldKind, [Int], [TileSubstitution])
     case redeemJoker(Tile.ID, using: Tile.ID)
     case abortNineTerminals
+    case cutHongKongDrag(creditor: Seat)
     case sealKong(MeldKind, [Int])
     case claimKongReveal(Int, KongRevealClaim)
     case win
@@ -248,7 +250,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
     public var australianHandNumber: Int? = nil
 
     var isEightFlowersOnly: Bool {
-        groups.isEmpty && lines.contains { $0.pattern == .eightFlowers || $0.pattern == .sevenFlowers || $0.pattern == .malaysianSevenRobs }
+        groups.isEmpty && lines.contains { $0.pattern == .eightFlowers || $0.pattern == .sevenFlowers || $0.pattern == .malaysianSevenRobs || $0.pattern == .hkRobbingAFlower }
     }
 }
 
@@ -257,6 +259,7 @@ public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
         case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet, openingBonus
         case manilaFlowerMilestone, xiamenWaterDifference, guangdongHorse
         case nanchangLowerJing, nanchangUpperJing, nanchangJingKong
+        case hkFlowerAward, hkCollectDrag, hkKickHalf, hkCutDrag
     }
     public let payer: Seat
     public let receiver: Seat
@@ -266,7 +269,7 @@ public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
 
 public struct RegionalSettlement: Codable, Equatable, Sendable {
     public let wins: [RegionalWin]
-    let transfers: [Int]
+    var transfers: [Int]
     public var adjustments: [RegionalScoreTransfer]? = nil
     public var handValues: [Seat: Int]? = nil
     public var changshaBirds: [Tile]? = nil
@@ -498,6 +501,9 @@ public struct TableState: Equatable, Codable, Sendable {
     var seatingOrder: [Seat]? = nil
     public var ningboBaoPartners: [Seat]? = nil
     public var goulashExchangePass: Int? = nil
+    public var hongKongModernBalances: [HongKongModernBalance]? = nil
+    public var hongKongFlowerOffer: Tile? = nil
+    public var hongKongFlowerPattern: RegionalPattern? = nil
 
     public var seats: [Seat] { seatingOrder ?? ruleset.seats }
 

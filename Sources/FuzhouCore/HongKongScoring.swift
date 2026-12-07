@@ -45,6 +45,21 @@ public enum RegionalPattern: String, Codable, Sendable {
     case britishImperialJade, britishHeadsAndTails, britishThreeScholars, britishWindsAndDragons
     case britishFourBlessings, britishFourfoldPlenty, britishAllPairHonors, britishKnitting
     case britishTripleKnitting, britishWrigglingSnake, britishTwofoldFortune
+    case hkOpenTing, hkClosedTing, hkFirstCallTing, hkRobbingAFlower, hkHonorSet, hkMatchingHonor
+    case hkImmediateWin, hkFourDiscards, hkSevenDiscards, hkTenDiscards, hkDoubleWin, hkTripleWin
+    case hkReplacementChain, hkFlowerDraw, hkTrueSingle, hkApparentSingle, hkTwoPairsWait, hk258Eyes
+    case hkGrandAllChows, hkFiveNaturalPungs, hkOrphanGates, hkSixteenIsolated, hkSixteenGates
+    case hkIsolatedTriples, hkIsolatedStraight, hkNoHonors, hkNoFlowers, hkNoHonorsOrFlowers
+    case hkMissingFive, hkMissingSuit, hkMixedCommonRank, hkPureCommonRank, hkChicken, hkDuck
+    case hkLiGu, hkEightPairWait, hkWindPairs, hkDragonPairs, hkSameRankPairs
+    case hkPairs3, hkPairs4, hkPairs5, hkPairs6, hkPairs7, hkPairs8
+    case hkBigFiveKinds, hkBigSevenKinds, hkSmallFiveKinds, hkSmallSevenKinds
+    case hkFourInTwo, hkFourInThree, hkFourInFour, hkEightUnkanned, hkTwelveUnkanned
+    case hkFourMatchingChows, hkFiveMatchingChows, hkPureSteps3, hkPureSteps4, hkPureSteps5
+    case hkMixedSteps3, hkMixedSteps4, hkMixedSteps5, hkLeapingChows, hkGoldenGate, hkTerminalPungs
+    case hkRun2, hkRun5, hkMinorRun3, hkMinorRun4, hkMinorRun5, hkMinorRun6
+    case hkMixedRun3, hkMixedRun4, hkMixedRun5, hkMixedMinorRun3, hkMixedMinorRun4, hkMixedMinorRun5, hkMixedMinorRun6
+    case hkDoubleSimilarChows, hkDoubleTerminalChows, hkDoubleTerminalPungs, hkDoubleSimilarPungs, hkDoubleConsecutivePungs
     case ningboHard, ningboCaishenWait, ningboTwoPairsWait, ningboThreeCaishen
     case wuhanAllJiang, wuhanHardWin
     case nanchangThirteenBroken, nanchangSevenStars, nanchangJingWait, nanchangGerman, nanchangDoubleGerman
