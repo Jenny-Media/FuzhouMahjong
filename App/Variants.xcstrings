@@ -5878,6 +5878,383 @@
           }
         }
       }
+    },
+    "pattern.hangzhouFloat": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "财飘"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "財飄"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildcard float"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodín descartado"
+          }
+        }
+      }
+    },
+    "pattern.hangzhouLuxuryPairs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "豪华七对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "豪華七對"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luxury seven pairs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siete parejas con cuartetos"
+          }
+        }
+      }
+    },
+    "pattern.hangzhouNaturalPairs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清七对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清七對"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seven pairs without wildcards"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siete parejas sin comodines"
+          }
+        }
+      }
+    },
+    "pattern.hangzhouWhiteWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "爆头"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "爆頭"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildcard wait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera con comodín"
+          }
+        }
+      }
+    },
+    "variant.hz.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人打十三张，无花牌。白板是财神，可在胡牌时当百搭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人打十三張，無花牌。白板是財神，胡牌時可以當百搭。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players start with 13 tiles each. There are no flowers. White dragons are wild when forming a winning hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro personas empiezan con 13 fichas cada una. Se juega sin flores. El dragón blanco sirve de comodín al completar una mano ganadora."
+          }
+        }
+      }
+    },
+    "variant.hz.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四组已经凑齐，手里只剩一张财神作将。下次摸什么牌都能配成一对，爆头计两倍。如果当时还能多打一张财神，再摸成爆头就计财飘。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四組已經湊齊，手裡只剩一張財神作將。下次摸什麼牌都能配成一對，爆頭算兩倍。如果當時還能多打一張財神，再摸成爆頭就算財飄。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With four sets and a white dragon, any draw can complete your pair for double. If you have an extra white dragon, discard it and keep the same wait. Winning on your next draw doubles it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con cuatro grupos y un dragón blanco, cualquier ficha que robes completa la pareja y duplica el valor. Si tienes otro dragón blanco, puedes descartarlo y seguir esperando. Si ganas al robar de nuevo, el valor vuelve a duplicarse."
+          }
+        }
+      }
+    },
+    "variant.hz.multiplier": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌倍率"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌倍率"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand multiplier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiplicador de la mano"
+          }
+        }
+      }
+    },
+    "variant.hz.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "庄闲之间按八倍结算。爆头、财飘、杠开和七对各有倍率，符合条件时相乘。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "莊閒之間按八倍結算。爆頭、財飄、槓開和七對各有倍率，符合條件時相乘。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payments involving the dealer are eight times the hand value. A wildcard wait, a wildcard float, a win after a kong, and seven pairs have their own multipliers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los pagos en los que participa Este valen ocho veces la mano. La espera con comodín, el descarte opcional del comodín, la victoria tras un cuarteto y las siete parejas tienen sus propios multiplicadores."
+          }
+        }
+      }
+    },
+    "variant.hz.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白板当财神，爆头、财飘加倍"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白板當財神，爆頭、財飄加倍"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White dragons are wild. Double up by waiting with one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dragones blancos son comodines. Si esperas con uno, la mano vale el doble."
+          }
+        }
+      }
+    },
+    "variant.hz.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "杭州麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "杭州麻將"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangzhou Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Hangzhou"
+          }
+        }
+      }
+    },
+    "variant.hz.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能吃上家的弃牌，三家都能碰、杠。财神不能用来吃、碰、杠，打出时也不能被拿走。本版只准庄家与闲家之间点炮。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能吃上家的棄牌，三家都能碰、槓。財神不能用來吃、碰、槓，打出時也不能被拿走。本版只准莊家與閒家之間放槍。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chow only from the player before you. Pung and kong can take tiles from any opponent. No one can claim a discarded wildcard. A discard win must involve the dealer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se puede reclamar una escalera a quien juega justo antes. Los tríos y cuartetos se pueden reclamar a cualquiera. Nadie puede reclamar un comodín descartado. En una victoria por descarte debe participar Este."
+          }
+        }
+      }
+    },
+    "variant.hz.wildcard": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "财神"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "財神"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildcard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodín"
+          }
+        }
+      }
+    },
+    "variant.wildcard": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百搭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百搭"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildcard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodín"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

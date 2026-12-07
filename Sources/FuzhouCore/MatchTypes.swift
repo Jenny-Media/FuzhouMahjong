@@ -17,14 +17,17 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case singapore = "singapore.v1"
     case shanghaiKnocking = "shanghaiKnocking.v1"
     case dutchNTS = "dutchNTS.2019"
+    case hangzhou = "hangzhou.2020"
 
     public static let regionalRulesets: [Self] = [
-        .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore, .shanghaiKnocking, .dutchNTS,
+        .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
+        .shanghaiKnocking, .dutchNTS, .hangzhou,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
     var tileSet: [Tile] { self == .singapore ? Tile.singaporeSet : Tile.fullSet }
+    var usesRandomDealer: Bool { self == .shanghaiKnocking || self == .hangzhou }
 
     public static let builtIn: [Self] = [.pureSuit, .oldThree]
 }
@@ -384,6 +387,8 @@ public struct TableState: Equatable, Codable, Sendable {
     /// Sichuan discard claim winners are public during the hand.
     public var regionalDiscardWinners: [Tile.ID: [Seat]]? = nil
     public var isKongOffer: Bool? = nil
+    public var wildcardKinds: [TileKind]? = nil
+    public var whiteDragonFloatCount: Int? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 

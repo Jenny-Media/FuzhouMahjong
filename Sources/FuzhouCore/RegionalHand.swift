@@ -61,7 +61,7 @@ struct RegionalHand {
 
     private static let orphans = kinds.indices.filter { kinds[$0].isTerminalOrHonor }
 
-    private static func index(of tile: TileKind) -> Int? {
+    static func index(of tile: TileKind) -> Int? {
         switch tile.suit {
         case .characters, .circles, .bamboo:
             return tile.suit.rawValue * 9 + tile.rank - 1

@@ -25,6 +25,8 @@ struct RegionalRulesGuide: View {
             ("variant.sh", "https://hi8.com/g/shanghaimajiang")
         case .dutchNTS:
             ("variant.nts", "https://mahjongbond.org/spelregels/")
+        case .hangzhou:
+            ("variant.hz", "https://wap.gameabc.com/rule/329/nMah2.html")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

@@ -43,6 +43,9 @@ final class TableFlowTests: XCTestCase {
             XCTAssertTrue(skip.waitForNonExistence(timeout: 6))
             XCTAssertTrue(element("table-rack", in: app).exists)
             XCTAssertFalse(element("gold-indicator", in: app).exists)
+            if ruleset == .hangzhou {
+                XCTAssertTrue(element("regional-wildcard-indicator", in: app).exists)
+            }
 
             if ruleset == .sichuanBloodFlow {
                 try exerciseBloodFlowExchange(in: app)

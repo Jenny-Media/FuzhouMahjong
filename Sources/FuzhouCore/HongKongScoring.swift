@@ -18,6 +18,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case ntsBasePoints, ntsHandDoubles, ntsHiddenTreasure, ntsPlumBlossom, ntsMoonlitSea, ntsJadeHand
     case ntsWindingSnake, ntsHonorTwins, ntsPureTwins, ntsVeryCleanTwins, ntsCleanTwins
     case ntsPekingCourt, ntsWindSnake, ntsDragonSnake
+    case hangzhouWhiteWait, hangzhouFloat, hangzhouLuxuryPairs, hangzhouNaturalPairs
 }
 
 public struct RegionalScoreLine: Codable, Equatable, Sendable {

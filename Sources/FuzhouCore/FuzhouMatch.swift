@@ -58,7 +58,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
 
     public init<R: RandomNumberGenerator>(using random: inout R, ruleset: FuzhouRuleset = .pureSuit,
                                           houseRules: FuzhouHouseRules? = nil) {
-        let dealer = ruleset == .shanghaiKnocking ? Seat.allCases.randomElement(using: &random) ?? .east : .east
+        let dealer = ruleset.usesRandomDealer ? Seat.allCases.randomElement(using: &random) ?? .east : .east
         let openingDouble = ruleset == .shanghaiKnocking && Int.random(in: 1...6, using: &random) == 1
         self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules,
                   dealer: dealer, openingDouble: openingDouble)

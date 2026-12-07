@@ -8,6 +8,7 @@ struct RackTile: View {
     let tile: Tile
     let isGold: Bool
     let isSelected: Bool
+    var wildcardName: String? = nil
     var isDrawn = false
     var drawLabel = localizedString("刚摸到")
     let canSelect: Bool
@@ -112,7 +113,8 @@ struct RackTile: View {
     var body: some View {
         let cellWidth = rackCellWidth ?? TeaTheme.hitTarget
         let face = Self.faceSize(for: rackCellWidth)
-        let tileLabel = tile.kind.accessibilityName(isGold: isGold)
+        let name = tile.kind.accessibilityName(isGold: isGold)
+        let tileLabel = wildcardName.map { "\(name), \($0)" } ?? name
         let isMeldCandidate = meldAction != nil
         let isCandidate = isMeldCandidate || isRobGoldCandidate
         let offset = isDragging ? drag.offset : .zero
@@ -128,6 +130,10 @@ struct RackTile: View {
                         let shape = RoundedRectangle(cornerRadius: face.width * 0.13)
                         shape.fill(TeaTheme.gain.opacity(isSelected ? 0 : 0.18)).blendMode(.multiply)
                             .overlay { shape.strokeBorder(isSelected ? TeaTheme.brass : TeaTheme.gain, lineWidth: 2) }
+                            .allowsHitTesting(false)
+                    } else if wildcardName != nil {
+                        RoundedRectangle(cornerRadius: face.width * 0.13)
+                            .strokeBorder(TeaTheme.brass, lineWidth: 2)
                             .allowsHitTesting(false)
                     }
                 }

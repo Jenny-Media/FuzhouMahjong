@@ -1059,6 +1059,24 @@ struct MatchView<Session: MatchSession>: View {
                     .font(.caption.weight(.semibold))
                     .accessibilityIdentifier("taiwan-ready-status")
             }
+            if let wildcards = table.wildcardKinds, !wildcards.isEmpty, table.result == nil {
+                VStack(alignment: .trailing, spacing: 1) {
+                    HStack(spacing: 4) {
+                        ForEach(wildcards, id: \.self) { kind in
+                            TileFace(kind: kind).frame(width: 17, height: 23)
+                                .accessibilityLabel(kind.spokenName)
+                        }
+                        Text(variantText(table.ruleset == .hangzhou ? "variant.hz.wildcard" : "variant.wildcard"))
+                    }
+                    if let floats = table.whiteDragonFloatCount {
+                        Text("\(variantText("pattern.hangzhouFloat")) ×\(1 << floats)")
+                    }
+                }
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(TeaTheme.brass)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("regional-wildcard-indicator")
+            }
             if showsGoldIndicator, let gold = table.gold {
                 Button { guideLesson = .gold } label: { goldIndicator(gold.kind) }
                     .buttonStyle(.plain)
@@ -1101,6 +1119,11 @@ struct MatchView<Session: MatchSession>: View {
         return ids.first
     }
 
+    private func wildcardName(for tile: Tile, at table: TableState) -> String? {
+        guard table.wildcardKinds?.contains(tile.kind) == true else { return nil }
+        return variantText(table.ruleset == .hangzhou ? "variant.hz.wildcard" : "variant.wildcard")
+    }
+
     private func rack(_ table: TableState, availableWidth: CGFloat, landscape: Bool,
                       maximumCellWidth: CGFloat = RackTile.standardRackCellWidth) -> some View {
         let tiles = orderedHand(table.hand)
@@ -1122,6 +1145,7 @@ struct MatchView<Session: MatchSession>: View {
                             if arranging {
                                 RackTile(tile: tile, isGold: showsGoldIndicator && table.isGold(tile),
                                          isSelected: tile.id == arrangementSelection,
+                                         wildcardName: wildcardName(for: tile, at: table),
                                          canSelect: true, canDiscard: false, rackCellWidth: cellWidth, select: {
                                     selectForArrangement(tile.id, at: index)
                                 }, discard: {}, reposition: { point in
@@ -1325,6 +1349,7 @@ struct MatchView<Session: MatchSession>: View {
             playable && tile.id == activeTile(table)
         }
         let button = RackTile(tile: tile, isGold: showsGoldIndicator && table.isGold(tile), isSelected: selected,
+                              wildcardName: wildcardName(for: tile, at: table),
                               isDrawn: isDrawn, drawLabel: drawLabel(table),
                               canSelect: canSelect, canDiscard: canDiscard, rackCellWidth: rackCellWidth, rackEdge: rackEdge, select: {
             if canSelectExchange {
