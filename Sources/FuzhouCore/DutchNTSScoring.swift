@@ -94,6 +94,7 @@ enum DutchNTSScoring {
                 case .pair: 5
                 case .triplet: 4
                 case .sequence: 3
+                case .special: 0
                 }
                 let lines: [RegionalScoreLine] = [.init(.ntsBasePoints, points)]
                     + (ordinary.doubles == 0 ? [] : [.init(.ntsHandDoubles, ordinary.doubles)]) + special
@@ -246,7 +247,7 @@ enum DutchNTSScoring {
             switch group.kind {
             case .pair:
                 points += 2 * valueHonors
-            case .sequence:
+            case .sequence, .special:
                 break
             case .triplet:
                 let openPung = tile.isTerminalOrHonor ? 4 : 2

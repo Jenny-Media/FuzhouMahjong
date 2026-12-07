@@ -23,6 +23,7 @@ extension FuzhouRuleset {
         case .riichi: variantText("variant.riichi.title")
         case .sanma: variantText("variant.sanma.title")
         case .filipinoManila: variantText("variant.manila.title")
+        case .australianWA: variantText("variant.wa.title")
         }
     }
 
@@ -50,6 +51,7 @@ extension FuzhouRuleset {
         case .riichi: variantText("variant.riichi.summary")
         case .sanma: variantText("variant.sanma.summary")
         case .filipinoManila: variantText("variant.manila.summary")
+        case .australianWA: variantText("variant.wa.summary")
         }
     }
 }
@@ -59,6 +61,7 @@ struct RuleGuide: View {
     let ruleset: FuzhouRuleset
     let houseRules: FuzhouHouseRules?
     let resetsStreakOnPassingDraw: Bool
+    let australianUsedHands: Set<Int>?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -72,11 +75,13 @@ struct RuleGuide: View {
     @AccessibilityFocusState private var lessonFocused: Bool
 
     init(startingAt lesson: RuleLesson = .turn, showsCloseButton: Bool = false,
-         ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil, resetsStreakOnPassingDraw: Bool = true) {
+         ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil, resetsStreakOnPassingDraw: Bool = true,
+         australianUsedHands: Set<Int>? = nil) {
         self.showsCloseButton = showsCloseButton
         self.ruleset = ruleset
         self.houseRules = houseRules
         self.resetsStreakOnPassingDraw = resetsStreakOnPassingDraw
+        self.australianUsedHands = australianUsedHands
         _lesson = State(initialValue: lesson)
     }
 
@@ -84,7 +89,8 @@ struct RuleGuide: View {
         if ruleset.isFuzhou {
             fuzhouGuide
         } else {
-            RulesetDetailsPage(ruleset: ruleset, houseRules: nil, showsCloseButton: showsCloseButton)
+            RulesetDetailsPage(ruleset: ruleset, houseRules: nil, showsCloseButton: showsCloseButton,
+                               australianUsedHands: australianUsedHands)
         }
     }
 

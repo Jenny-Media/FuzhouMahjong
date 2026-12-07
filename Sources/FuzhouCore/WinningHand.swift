@@ -1,7 +1,7 @@
 public enum WinningHand {
     public struct Group: Identifiable, Equatable, Sendable {
         public enum Kind: Equatable, Sendable {
-            case pair, sequence, triplet, meld(MeldKind)
+            case pair, sequence, triplet, special, meld(MeldKind)
         }
 
         public struct Member: Identifiable, Equatable, Sendable {
@@ -24,6 +24,7 @@ public enum WinningHand {
                 case .sequence: .sequence
                 case .triplet: .triplet
                 case .pair: .pair
+                case .special: .special
                 }
                 return Group(kind: kind, members: group.tiles.map { .init(tile: $0, represents: nil) })
             }

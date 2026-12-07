@@ -1161,6 +1161,1601 @@
         }
       }
     },
+    "variant.wa.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Australian Western Mahjong (WA)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong occidental de Australia (WA)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "澳洲西式麻将（西澳赛制）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "澳洲西式麻將（西澳賽制）"
+          }
+        }
+      }
+    },
+    "variant.wa.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Published Perth tournament hands with Fishing and individual scores."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manos del torneo de Perth, con declaración de espera y puntuación individual."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按珀斯赛制做牌，报听后各自计分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按珀斯賽制組牌，報聽後各自計分。"
+          }
+        }
+      }
+    },
+    "variant.wa.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with 13 tiles. East draws first and passes the deal after each hand. The first 16 hands use the Half Limit sheet. The last 16 use the Limit sheet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empiezas con 13 fichas. Este roba primero y el turno de repartir pasa después de cada mano. Las primeras 16 manos usan la lista de medio límite y las últimas 16, la de límite."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各家起手 13 张，东家先摸。每局结束后轮换东家。前 16 局使用半限牌型表，后 16 局使用全限牌型表。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各家起手 13 張，東家先摸。每局結束後輪換東家。前 16 局使用半限牌型表，後 16 局使用全限牌型表。"
+          }
+        }
+      }
+    },
+    "variant.wa.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you are one tile from an eligible hand, choose a discard and declare Fishing. The fish marker is visible to everyone. You must declare before you can win. A winning form is marked off for the rest of the match."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando te falte una ficha para una mano válida, elige qué descartar y declara que estás en espera. El pez se muestra a toda la mesa. Tienes que declarar la espera antes de ganar. Cada combinación ganadora se marca como usada para el resto de la partida."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只差一张就能凑成牌型表上的一手牌时，选一张弃牌并报听。鱼标记会显示给所有人。先报听才能胡，胡过的牌型在本场会勾销。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只差一張就能組成牌型表上的一手牌時，選一張棄牌並報聽。魚標記會顯示給所有人。先報聽才能胡，胡過的牌型在本場會勾銷。"
+          }
+        }
+      }
+    },
+    "variant.wa.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A win earns 6 points, plus 2 for a self-draw. Unused Fishing declarations that are still valid earn 3. Collect 1 point per flower of your seat and 4 per bouquet. Each kong adds 1 point to a winning or Fishing hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganar suma 6 puntos, más 2 si robaste la ficha ganadora. Una espera válida que sigue activa suma 3. Cada flor de tu asiento suma 1 punto y cada ramo completo, 4. Cada cuarteto suma 1 si ganas o sigues en espera."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌得 6 分，自摸再加 2 分。报听后到结束仍听牌且未胡，得 3 分。本位花每张 1 分，一套花 4 分。胡牌或仍在听牌时，每杠再加 1 分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌得 6 分，自摸再加 2 分。報聽後到結束仍聽牌且未胡，得 3 分。本位花每張 1 分，一套花 4 分。胡牌或仍在聽牌時，每槓再加 1 分。"
+          }
+        }
+      }
+    },
+    "variant.wa.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you draw the winning tile and have one kong and one flower of your seat, you earn 10 points. Other players keep any points they earn themselves."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si robas la ficha ganadora, tienes un cuarteto y una flor de tu asiento, ganas 10 puntos. El resto de la mesa conserva los puntos que haya conseguido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自摸时有一杠和一张本位花，你得 10 分。其他人各自保留该局所得的分数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自摸時有一槓和一張本位花，你得 10 分。其他人各自保留該局所得的分數。"
+          }
+        }
+      }
+    },
+    "variant.wa.half": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half Limit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medio límite"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "半限牌型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "半限牌型"
+          }
+        }
+      }
+    },
+    "variant.wa.limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límite"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全限牌型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全限牌型"
+          }
+        }
+      }
+    },
+    "variant.wa.sheets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2025 hand sheets and scores"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas de manos y puntuación de 2025"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2025 年牌型与计分表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2025 年牌型與計分表"
+          }
+        }
+      }
+    },
+    "variant.wa.used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already won with this hand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya ganaste con esta mano"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这手牌本场已胡过"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這手牌本場已胡過"
+          }
+        }
+      }
+    },
+    "variant.wa.awards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Points earned this hand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos obtenidos en esta mano"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本局得分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本局得分"
+          }
+        }
+      }
+    },
+    "variant.wa.specialSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special group"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupo especial"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特殊牌组"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "特殊牌組"
+          }
+        }
+      }
+    },
+    "variant.wa.declareReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call Fishing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declarar espera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報聽"
+          }
+        }
+      }
+    },
+    "variant.wa.readyHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the tile you want to discard, then show your fish marker."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige la ficha que quieres descartar y luego muestra tu marcador de pez."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先选要打出的牌，再亮出鱼标记。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先選要打出的牌，再亮出魚標記。"
+          }
+        }
+      }
+    },
+    "variant.wa.readyBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fishing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽牌"
+          }
+        }
+      }
+    },
+    "variant.wa.readyStatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fishing declared"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera declarada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已报听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已報聽"
+          }
+        }
+      }
+    },
+    "pattern.waFishing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fishing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报听得分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報聽得分"
+          }
+        }
+      }
+    },
+    "pattern.waKongs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kongs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuartetos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "杠牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "槓牌"
+          }
+        }
+      }
+    },
+    "variant.wa.form.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of each dragon, three mixed chows and an honor pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dragón de cada color, tres escaleras mixtas y una pareja de honores."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三种三元牌各一张，三组混色顺子，一对字牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三種三元牌各一張，三組混色順子，一對字牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All seven honors, one chow, a pung in a different suit and an extra honor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los siete honores, una escalera, un trío de otro palo y un honor más."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七种字牌各一张，一组顺子、另一门一组刻子，再加一张字牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七種字牌各一張，一組順子、另一門一組刻子，再加一張字牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All four winds, one repeated wind and three mixed chows."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cuatro vientos, un viento repetido y tres escaleras mixtas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四种风各一张，再配一张同风，加三组混色顺子。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四種風各一張，再配一張同風，加三組混色順子。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.4": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two chows, two pungs and a red dragon pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos escaleras, dos tríos y una pareja de dragones rojos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两组顺子、两组刻子、一对红中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兩組順子、兩組刻子、一對紅中。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.5": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four mixed chows, one white dragon and one green dragon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro escaleras mixtas, un dragón blanco y uno verde."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四组混色顺子、一张白板、一张发财。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四組混色順子、一張白板、一張發財。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.6": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One pung, one ordinary chow, one mixed chow, one knitted triple and one knitted pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trío, una escalera normal, una mixta, un grupo de tres fichas del mismo número en palos distintos y una pareja del mismo tipo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一组刻子、一组同色顺子、一组混色顺子、一组三色同数牌和一对异色同数牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一組刻子、一組同色順子、一組混色順子、一組三色同數牌和一對異色同數牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.7": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chow in each of two suits, a pair in the third and two pungs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una escalera en cada uno de dos palos, una pareja del tercer palo y dos tríos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两门各一组顺子，第三门一对，再加两组刻子。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兩門各一組順子，第三門一對，再加兩組刻子。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.8": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two pungs in one suit, two chows in another, a wind and a dragon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos tríos de un palo, dos escaleras de otro, un viento y un dragón."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一门两组刻子，另一门两组顺子，另加一风一箭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一門兩組刻子，另一門兩組順子，另加一風一箭。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.9": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five different honors and three pungs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinco honores distintos y tres tríos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五种不同字牌，加三组刻子。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五種不同字牌，加三組刻子。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.10": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All winds, a mixed 1–9 run with different suits at each step, and a duplicate of one tile in the run."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cuatro vientos, una serie del 1 al 9 con palos distintos entre fichas contiguas y una copia de una ficha de la serie."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四种风各一张，数牌从 1 排到 9，相邻异色，再重复其中一张。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四種風各一張，數牌從 1 排到 9，相鄰異色，再重複其中一張。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.11": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five same-number pairs across the same two suits and two pairs of unlike dragons."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinco parejas del mismo número entre los mismos dos palos y dos parejas de dragones de distinto color."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在同两门中配五对异色同数牌，再配两对不同的三元牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在同兩門中配五對異色同數牌，再配兩對不同的三元牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.12": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One chow in the first suit, two in the second, and a chow and pair in the third."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una escalera en un palo, dos en otro y una escalera y una pareja en el tercero."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一门一组顺子，第二门两组顺子，第三门一组顺子加一对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一門一組順子，第二門兩組順子，第三門一組順子加一對。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.13": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One chow per suit, a mixed chow and a suited pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una escalera por palo, una escalera mixta y una pareja de un palo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三门各一组顺子，再加一组混色顺子和一对数牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三門各一組順子，再加一組混色順子和一對數牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.14": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four pungs and any pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro tríos y cualquier pareja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四组刻子加任意一对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四組刻子加任意一對。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.15": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One chow per suit, one pung in a suit already used for a chow, and any pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una escalera por palo, un trío de uno de esos palos y cualquier pareja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三门各一组顺子，再取其中一门做一组刻子，加任意一对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三門各一組順子，再取其中一門做一組刻子，加任意一對。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.16": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four triples of matching numbers across all three suits, a wind and a dragon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro grupos de tres fichas del mismo número en los tres palos, un viento y un dragón."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四组各自三色同数牌，加一风一箭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四組各自三色同數牌，加一風一箭。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.17": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of each dragon, one pung in each suit and a wind pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dragón de cada color, un trío en cada palo y una pareja de vientos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三种三元牌各一张，三门各一组刻子，加一对风。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三種三元牌各一張，三門各一組刻子，加一對風。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.18": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of each dragon, chows in two suits, a pung in the third and two different dragons."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dragón de cada color, escaleras de dos palos, un trío del tercero y dos dragones distintos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三种三元牌各一张，两门各一组顺子，第三门一组刻子，再加两张不同三元牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三種三元牌各一張，兩門各一組順子，第三門一組刻子，再加兩張不同三元牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.19": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All four winds, an extra wind of your seat and one pung per suit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cuatro vientos, un viento adicional de tu asiento y un trío por palo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四种风各一张，再加一张本位风，三门各一组刻子。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四種風各一張，再加一張本位風，三門各一組刻子。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.20": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All four winds plus two pairs and two pungs in one suit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cuatro vientos, dos parejas y dos tríos de un mismo palo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四种风各一张，另用同一门做两对和两组刻子。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四種風各一張，另用同一門做兩對和兩組刻子。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.21": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two chows and a pung in one suit. Add a dragon pung and a wind pair, or a wind pung and a dragon pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos escaleras y un trío del mismo palo. Añade un trío de dragones y una pareja de vientos, o un trío de vientos y una pareja de dragones."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同门两组顺子和一组刻子，再加箭刻与风对，或风刻与箭对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同門兩組順子和一組刻子，再加箭刻與風對，或風刻與箭對。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.22": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One pung per suit, a South pung and any pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trío por palo, un trío de Sur y cualquier pareja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三门各一组刻子，再加南风刻子和任意一对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三門各一組刻子，再加南風刻子和任意一對。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.23": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One skip-one chow in each suit, another skip-one chow and an honor pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una escalera de números alternos por palo, otra escalera alterna y una pareja de honores."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三门各一组隔一顺，再加任意一组隔一顺和一对字牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三門各一組隔一順，再加任意一組隔一順和一對字牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.24": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One pung in one suit, two in another, a chow in the third and a pair of 1s or 9s."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trío de un palo, dos de otro, una escalera del tercero y una pareja de unos o nueves."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一门一组刻子，第二门两组刻子，第三门一组顺子，再加一对一或九。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一門一組刻子，第二門兩組刻子，第三門一組順子，再加一對一或九。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.25": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four pairs using 2–8 and three pairs of honors, 1s or 9s."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro parejas de fichas del 2 al 8 y tres parejas de honores, unos o nueves."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用二至八组成四对，再用字牌、一或九组成三对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用二至八組成四對，再用字牌、一或九組成三對。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.26": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One pung per suit, then a knitted triple and a knitted pair at adjacent ranks."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trío por palo, un grupo de tres fichas del mismo número en palos distintos y una pareja de ese tipo con el número contiguo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三门各一组刻子，再加一组三色同数牌和一对异色同数牌，两组数字相邻。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三門各一組刻子，再加一組三色同數牌和一對異色同數牌，兩組數字相鄰。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.27": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A 1–7 run in one suit and another 1–7 run in a second suit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una serie del 1 al 7 en un palo y otra del 1 al 7 en un segundo palo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在两门中各集一套 1 至 7 的连号。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在兩門中各集一套 1 至 7 的連號。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.28": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One pung per suit, one extra suited pung, a wind and a dragon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trío por palo, un trío adicional de un palo, un viento y un dragón."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三门各一组刻子，再加任意一组数牌刻子、一风一箭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三門各一組刻子，再加任意一組數牌刻子、一風一箭。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.29": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each dragon once, 1–3, 4–6 and 7–9 in separate suits, and a suited pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dragón de cada color, 1–3, 4–6 y 7–9 en palos distintos, y una pareja de un palo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三种三元牌各一张，三门分别做 123、456、789，再加一对数牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三種三元牌各一張，三門分別做 123、456、789，再加一對數牌。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.30": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pung, chow and skip-one chow in one suit, its matching dragon pung and your own wind pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un trío, una escalera y una escalera alterna del mismo palo, un trío del dragón que le corresponde y una pareja de tu viento."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一门一组刻子、一组顺子和一组隔一顺，再加对应箭刻和一对本位风。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一門一組刻子、一組順子和一組隔一順，再加對應箭刻和一對本位風。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.31": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same chow in all three suits, any pung and any pair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La misma escalera en los tres palos, cualquier trío y cualquier pareja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三门同数顺子各一组，加任意一组刻子和一对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三門同數順子各一組，加任意一組刻子和一對。"
+          }
+        }
+      }
+    },
+    "variant.wa.form.32": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A straight from 1 to 9, a pung and a pair, all in one suit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una escalera del 1 al 9, un trío y una pareja, todo del mismo palo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一门的 123、456、789，一组刻子和一对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同一門的 123、456、789，一組刻子和一對。"
+          }
+        }
+      }
+    },
+    "variant.wa.shapeKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A mixed chow uses consecutive ranks in three different suits. Knitted tiles have the same rank in different suits. A skip-one chow has a gap of one rank between each tile, such as 1–3–5."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una escalera mixta combina números consecutivos de tres palos distintos. Las fichas tejidas tienen el mismo número y palos distintos. Una escalera alterna se salta un número entre cada ficha, como 1–3–5."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混色顺子用三门不同花色的三个连续数字。异色同数牌是不同花色的相同数字。隔一顺每隔一个数字取一张，例如一、三、五。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混色順子用三門不同花色的三個連續數字。異色同數牌是不同花色的相同數字。隔一順每隔一個數字取一張，例如一、三、五。"
+          }
+        }
+      }
+    },
+    "variant.wa.exposureKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concealed forms use all tiles from your own rack except a concealed kong or the final winning tile. Exposed chows are allowed only for Limit hands 13–16. A skip-one chow stays concealed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las manos cerradas se completan con fichas de tu atril, con la excepción de un cuarteto cerrado o de la ficha ganadora. Puedes exponer escaleras solo en las manos de límite 13–16. Las escaleras alternas quedan ocultas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闭门牌型用自己手牌组成，暗杠和最后胡牌的弃牌除外。只有全限第 13 至 16 手可明吃。隔一顺保持暗组。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "門清牌型用自己手牌組成，暗槓和最後胡牌的棄牌除外。只有全限第 13 至 16 手可明吃。隔一順保持暗組。"
+          }
+        }
+      }
+    },
+    "variant.wa.closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concealed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闭门"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "門清"
+          }
+        }
+      }
+    },
+    "variant.wa.exposePungs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exposed pungs allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se permiten tríos expuestos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可亮刻子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可亮刻子"
+          }
+        }
+      }
+    },
+    "variant.wa.exposeChows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exposed pungs and chows allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se permiten tríos y escaleras expuestos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可亮刻子和顺子"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可亮刻子和順子"
+          }
+        }
+      }
+    },
     "variant.fuzhou": {
       "extractionState": "manual",
       "localizations": {

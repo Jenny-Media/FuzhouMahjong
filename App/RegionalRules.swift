@@ -8,6 +8,7 @@ func variantText(_ key: String) -> String {
 
 struct RegionalRulesGuide: View {
     let ruleset: FuzhouRuleset
+    var australianUsedHands: Set<Int>? = nil
 
     var body: some View {
         let (prefix, sourceURL) = switch ruleset {
@@ -39,6 +40,8 @@ struct RegionalRulesGuide: View {
             ("variant.sanma", "https://tenhou.net/man/#RULE")
         case .filipinoManila:
             ("variant.manila", "https://mahjlife.com/wp-content/uploads/2023/09/MahjLife_FilipinoMahjongQuickReferenceManilla.pdf")
+        case .australianWA:
+            ("variant.wa", "https://www.mahjongwa.org.au/2025-rules")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }
@@ -47,6 +50,13 @@ struct RegionalRulesGuide: View {
             guideCard("variant.play", "\(prefix).turn")
             guideCard("variant.scoring", "\(prefix).score")
             guideCard("variant.example", "\(prefix).example")
+            if ruleset == .australianWA {
+                AustralianHandSheets(used: australianUsedHands ?? [])
+                if let sheets = URL(string: "https://www.mahjongwa.org.au/2025-gamesscoresheet") {
+                    Link(variantText("variant.wa.sheets"), destination: sheets)
+                        .foregroundStyle(TeaTheme.brass)
+                }
+            }
             if let source = URL(string: sourceURL) {
                 Link(variantText("variant.reference"), destination: source)
                     .foregroundStyle(TeaTheme.brass)
@@ -67,5 +77,56 @@ struct RegionalRulesGuide: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .teaPanel()
+    }
+}
+
+@MainActor
+func australianHandLabel(_ number: Int) -> String {
+    let section = variantText(number <= 16 ? "variant.wa.half" : "variant.wa.limit")
+    let index = ((number - 1) % 16 + 1).formatted(.number.locale(GameLanguagePreference.shared.locale))
+    return "\(section) · \(index)"
+}
+
+private struct AustralianHandSheets: View {
+    let used: Set<Int>
+    private let closed: Set<Int> = [1, 3, 5, 6, 10, 11, 12, 13, 16, 23, 25, 27]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(variantText("variant.wa.shapeKey"))
+            Text(variantText("variant.wa.exposureKey"))
+            sheet("variant.wa.half", ranges: 1...16)
+            sheet("variant.wa.limit", ranges: 17...32)
+        }
+        .font(.footnote)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .teaPanel()
+        .accessibilityIdentifier("australian-hand-sheets")
+    }
+
+    private func sheet(_ title: String, ranges: ClosedRange<Int>) -> some View {
+        DisclosureGroup(variantText(title)) {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(ranges, id: \.self) { number in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(australianHandLabel(number)).font(.subheadline.weight(.semibold))
+                            if used.contains(number) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(TeaTheme.brass)
+                                    .accessibilityLabel(variantText("variant.wa.used"))
+                            }
+                        }
+                        Text(variantText("variant.wa.form.\(number)"))
+                        let exposure = closed.contains(number) ? "variant.wa.closed"
+                            : number >= 29 ? "variant.wa.exposeChows" : "variant.wa.exposePungs"
+                        Text(variantText(exposure)).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.vertical, 8)
+        }
     }
 }

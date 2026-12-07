@@ -3,7 +3,7 @@ struct RegionalHand {
     enum Form { case regular, sevenPairs, thirteenOrphans }
 
     struct Group {
-        enum Kind { case sequence, triplet, pair }
+        enum Kind { case sequence, triplet, pair, special }
         let kind: Kind
         let tiles: [TileKind]
     }

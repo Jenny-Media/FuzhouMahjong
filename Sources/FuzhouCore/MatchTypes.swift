@@ -24,10 +24,11 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case riichi = "riichi.wrc2025"
     case sanma = "sanma.tenhou"
     case filipinoManila = "filipino.manila2023"
+    case australianWA = "australian.wa2025"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
-        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
+        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -54,7 +55,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA: true
         default: false
         }
     }
@@ -187,7 +188,7 @@ public enum WinPattern: String, Codable, Identifiable, Sendable {
 }
 
 public struct RegionalTileGroup: Codable, Equatable, Sendable {
-    public enum Kind: String, Codable, Sendable { case sequence, triplet, pair }
+    public enum Kind: String, Codable, Sendable { case sequence, triplet, pair, special }
     public let kind: Kind
     public let tiles: [Tile]
 
@@ -196,6 +197,7 @@ public struct RegionalTileGroup: Codable, Equatable, Sendable {
         case .sequence: .sequence
         case .triplet: .triplet
         case .pair: .pair
+        case .special: .special
         }
         self.tiles = tiles
     }
@@ -210,6 +212,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
     public let groups: [RegionalTileGroup]
     public let lines: [RegionalScoreLine]
     public let total: Int
+    public var australianHandNumber: Int? = nil
 
     var isEightFlowersOnly: Bool {
         groups.isEmpty && lines.contains { $0.pattern == .eightFlowers || $0.pattern == .sevenFlowers }
@@ -450,6 +453,7 @@ public struct TableState: Equatable, Codable, Sendable {
     public var riichiDeclarationDiscards: [Seat: Tile.ID]? = nil
     public var viewerIsFuriten: Bool? = nil
     public var exposedNorthTiles: [Seat: [Tile]]? = nil
+    public var australianUsedHands: Set<Int>? = nil
 
     public var seats: [Seat] { ruleset.seats }
 

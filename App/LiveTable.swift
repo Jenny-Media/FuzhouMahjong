@@ -976,9 +976,11 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             case .harbin: "variant.hb"
             case .changsha: "variant.cs"
             case .riichi, .sanma: "variant.riichi"
+            case .australianWA: "variant.wa"
             default: "variant.tw"
             }
-            return (variantText("\(prefix).readyBadge"), variantText("\(prefix).readyStatus"), "checkmark.circle")
+            return (variantText("\(prefix).readyBadge"), variantText("\(prefix).readyStatus"),
+                    table.ruleset == .australianWA ? "fish.fill" : "checkmark.circle")
         }
         return nil
     }

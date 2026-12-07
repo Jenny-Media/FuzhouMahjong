@@ -148,7 +148,8 @@ struct MatchView<Session: MatchSession>: View {
             NavigationStack {
                 RuleGuide(startingAt: lesson, showsCloseButton: true,
                           ruleset: session.table?.ruleset ?? .legacy, houseRules: session.table?.houseRules,
-                          resetsStreakOnPassingDraw: session.table?.resetsStreakOnPassingDraw == true)
+                          resetsStreakOnPassingDraw: session.table?.resetsStreakOnPassingDraw == true,
+                          australianUsedHands: session.table?.australianUsedHands)
             }
         }
         .alert(restrictedDiscard?.title ?? "",
@@ -1072,9 +1073,15 @@ struct MatchView<Session: MatchSession>: View {
                     .font(.caption.weight(.semibold))
                     .accessibilityIdentifier("missing-suit-status")
             }
+            if table.ruleset == .australianWA, table.result == nil {
+                Text(variantText(table.roundNumber <= 16 ? "variant.wa.half" : "variant.wa.limit"))
+                    .font(.caption.weight(.semibold))
+                    .accessibilityIdentifier("australian-current-sheet")
+            }
             if table.players.first(where: { $0.seat == table.viewer })?.declaredReady == true {
                 let prefix = readyPrefix(table.ruleset)
-                Label(variantText("\(prefix).readyStatus"), systemImage: "checkmark.circle")
+                Label(variantText("\(prefix).readyStatus"),
+                      systemImage: table.ruleset == .australianWA ? "fish.fill" : "checkmark.circle")
                     .font(.caption.weight(.semibold))
                     .accessibilityIdentifier("taiwan-ready-status")
             }
@@ -1173,6 +1180,7 @@ struct MatchView<Session: MatchSession>: View {
         case .harbin: "variant.hb"
         case .changsha: "variant.cs"
         case .riichi, .sanma: "variant.riichi"
+        case .australianWA: "variant.wa"
         default: "variant.tw"
         }
     }
@@ -1710,6 +1718,7 @@ struct MatchView<Session: MatchSession>: View {
         case .shanghaiKnocking: "shanghai-knock"
         case .harbin: "harbin-declare-ready"
         case .riichi, .sanma: "riichi-declare-ready"
+        case .australianWA: "australian-declare-fishing"
         default: "taiwan-declare-ready"
         }
     }

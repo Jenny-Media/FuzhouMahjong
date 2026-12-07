@@ -25,6 +25,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case riichiReady, riichiDoubleReady, riichiIppatsu, riichiPinfu, riichiAllGreen
     case riichiDora, riichiUraDora, riichiFu
     case sanmaNorthDora, sanmaRedDora, sanmaNineTerminals, sanmaFourQuads
+    case waFishing, waKongs
     case manilaPopEye, manilaNoFlowers, manilaJokerWait, manilaBeforeFifth
 }
 

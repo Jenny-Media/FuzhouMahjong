@@ -67,6 +67,9 @@ struct MatchResults: View {
                                 Text(displayName(win.winner, viewer: table.viewer, names: names))
                                     .font(.subheadline.weight(.semibold))
                             }
+                            if let number = win.australianHandNumber {
+                                Text(australianHandLabel(number)).font(.subheadline.weight(.semibold))
+                            }
                             ForEach(Array(win.lines.enumerated()), id: \.offset) { _, line in
                                 scoreRow(variantText("pattern.\(line.pattern.rawValue)"),
                                          amount: line.value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
@@ -78,7 +81,8 @@ struct MatchResults: View {
                         }
                     }
                     if let handValues = regional.handValues {
-                        scoreGroup(LocalizedStringKey(variantText("variant.nts.handValues"))) {
+                        let title = table.ruleset == .australianWA ? "variant.wa.awards" : "variant.nts.handValues"
+                        scoreGroup(LocalizedStringKey(variantText(title))) {
                             ForEach(table.seats) { seat in
                                 if let value = handValues[seat] {
                                     scoreRow(displayName(seat, viewer: table.viewer, names: names),
@@ -225,6 +229,7 @@ struct MatchResults: View {
         case .changsha: "variant.baseValue"
         case .riichi, .sanma: "variant.riichi.baseValue"
         case .filipinoManila: "variant.flow.perPayer"
+        case .australianWA: "variant.wa.awards"
         default: "variant.faan"
         }
     }
@@ -540,10 +545,12 @@ private struct WinningGroups: View {
             let compact = boardSize != nil
             let wideReveal = (boardSize?.width ?? 0) >= 300
             let labelWidth: CGFloat = typeSize.isAccessibilitySize && wideReveal ? 56 : 25
-            let minimum: CGFloat = wideReveal ? (typeSize.isAccessibilitySize ? 230 : 150) : 90
+            let longest = CGFloat(groups.map { $0.members.count }.max() ?? 4)
+            let minimum: CGFloat = max(wideReveal ? (typeSize.isAccessibilitySize ? 230 : 150) : 90,
+                                       longest > 4 ? 14 * longest + 41 : 0)
             let columns = boardSize.map { max(1, Int(($0.width + gap) / (minimum + gap))) } ?? 1
             let cardWidth = boardSize.map { ($0.width + gap) / CGFloat(columns) - gap } ?? 152
-            let largest = CGFloat(groups.map { $0.members.count }.max() ?? 4)
+            let largest = longest
             let roomForTiles = cardWidth - (compact ? labelWidth : 0) - 11 - 2 * (largest - 1)
             let heightLimit = boardSize.map { boardTileWidth(height: $0.height, groups: groups, columns: columns, gap: gap) }
             let maximumTileWidth: CGFloat = wideReveal ? 44 : compact ? 26 : 29
@@ -579,6 +586,8 @@ private struct WinningGroups: View {
     }
 
     private func groupCaption(_ groups: [WinningHand.Group]) -> String {
+        if let win = result.regional?.wins.first(where: { $0.winner == winner }),
+           let number = win.australianHandNumber { return australianHandLabel(number) }
         if groups.allSatisfy({ $0.kind == .pair }) { return variantText("variant.groups.sevenPairs") }
         if groups.count == 5 { return variantText("variant.groups.four") }
         return localizedString("五组牌和一对将牌")
@@ -663,7 +672,7 @@ private extension WinningHand.Group {
         switch kind {
         case .meld: "revealed-meld-\(id)"
         case .pair: "winning-pair"
-        case .sequence, .triplet: "winning-set-\(id)"
+        case .sequence, .triplet, .special: "winning-set-\(id)"
         }
     }
 }
@@ -675,13 +684,14 @@ private extension WinningHand.Group.Kind {
         case .pair: localizedString("将牌")
         case .sequence: localizedString("顺子")
         case .triplet: localizedString("刻子")
+        case .special: variantText("variant.wa.specialSet")
         case .meld(let kind): kind.label
         }
     }
 
     var compactLabel: String {
         switch self {
-        case .pair: label
+        case .pair, .special: label
         case .sequence: localizedString(.init("winningGroup.sequence.short", defaultValue: "顺子"))
         case .triplet: localizedString(.init("winningGroup.triplet.short", defaultValue: "刻子"))
         case .meld(let kind): kind.actionLabel
