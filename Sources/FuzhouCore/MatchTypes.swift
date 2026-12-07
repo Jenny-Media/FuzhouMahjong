@@ -36,18 +36,23 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case britishClassical = "british.bmja"
     case hongKongModern16 = "hongKongModern.hkma2025"
     case americanNMJL = "american.nmjl"
+    case wrightPatterson = "wrightPatterson.greenBook"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
         .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr, .ningbo, .vietnameseClassical, .britishClassical, .hongKongModern16,
     ]
-    public static let importedRulesets: [Self] = [.americanNMJL]
+    public static let importedRulesets: [Self] = [.americanNMJL, .wrightPatterson]
 
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) && handListEdition == nil }
 
     public var handListEdition: ListedMahjongHandList.Edition? {
-        self == .americanNMJL ? .nationalMahJonggLeague : nil
+        switch self {
+        case .americanNMJL: .nationalMahJonggLeague
+        case .wrightPatterson: .wrightPatterson
+        default: nil
+        }
     }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 || self == .filipinoManila || self == .xiamen || self == .hongKongModern16 ? 16 : 13 }

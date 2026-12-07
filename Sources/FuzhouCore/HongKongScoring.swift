@@ -61,6 +61,7 @@ public enum RegionalPattern: String, Codable, Sendable {
     case hkMixedRun3, hkMixedRun4, hkMixedRun5, hkMixedMinorRun3, hkMixedMinorRun4, hkMixedMinorRun5, hkMixedMinorRun6
     case hkDoubleSimilarChows, hkDoubleTerminalChows, hkDoubleTerminalPungs, hkDoubleSimilarPungs, hkDoubleConsecutivePungs
     case americanCardValue, americanJokerless
+    case wrightBase, wrightDoubles, wrightNamedLimit
     case ningboHard, ningboCaishenWait, ningboTwoPairsWait, ningboThreeCaishen
     case wuhanAllJiang, wuhanHardWin
     case nanchangThirteenBroken, nanchangSevenStars, nanchangJingWait, nanchangGerman, nanchangDoubleGerman

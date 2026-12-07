@@ -64,17 +64,22 @@ struct ListedMahjongHand: Codable, Equatable, Sendable {
         let faces: [Face]
         let canExpose: Bool
         let allowsJokers: Bool
+        var replacementKong: Bool? = nil
 
         var isIdentical: Bool { Set(faces).count == 1 }
     }
 
     let handID: String
     let points: Int
+    enum Shape: String, Codable, Sendable { case regular, concealedPungs }
+
     let groups: [Group]
     let requiresConcealed: Bool
     var jokerlessBonus: Bool? = nil
+    var shape: Shape? = nil
+    var declaredLimit: Int? = nil
 
-    var count: Int { groups.reduce(0) { $0 + $1.faces.count } }
+    var count: Int { groups.reduce(0) { $0 + $1.faces.count - ($1.replacementKong == true ? 1 : 0) } }
 }
 
 public struct ListedMahjongHandList: Codable, Equatable, Sendable {
@@ -85,6 +90,7 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
     public let edition: Edition
     public let printing: String
     let hands: [ListedMahjongHand]
+    var wrightPattersonPoints: WrightPattersonPointTable? = nil
 
     public static func read(_ data: Data) throws -> Self {
         guard data.count <= 4_000_000 else { throw Invalid.listSize }
@@ -96,6 +102,7 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
     enum Invalid: Error, Equatable {
         case missingPrinting
         case listSize
+        case pointsTable
         case hand(Int)
         case group(hand: Int, group: Int)
         case conflictingPoints(String)
@@ -107,22 +114,30 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
             throw Invalid.missingPrinting
         }
         guard (1...12_000).contains(hands.count) else { throw Invalid.listSize }
-        var known: [String: (Int, Bool, Bool)] = [:]
+        if edition == .wrightPatterson {
+            guard wrightPattersonPoints?.isValid == true else { throw Invalid.pointsTable }
+        } else if wrightPattersonPoints != nil {
+            throw Invalid.pointsTable
+        }
+        var known: [String: (Int, Bool, Bool, Int?)] = [:]
         for (handIndex, hand) in hands.enumerated() {
             guard !hand.handID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  hand.handID.count <= 80, (1...100_000).contains(hand.points), hand.count == 14 else {
+                  hand.handID.count <= 80, (0...100_000).contains(hand.points),
+                  edition == .wrightPatterson || (hand.points > 0 && hand.shape == nil && hand.declaredLimit == nil),
+                  hand.declaredLimit.map({ (1...100_000).contains($0) }) ?? true,
+                  hand.shape != .concealedPungs || hand.requiresConcealed,
+                  hand.shape == nil ? hand.count == 14 : hand.groups.isEmpty else {
                 throw Invalid.hand(handIndex)
             }
-            if let prior = known[hand.handID], prior != (hand.points, hand.requiresConcealed, hand.jokerlessBonus ?? true) {
+            if let prior = known[hand.handID], prior != (hand.points, hand.requiresConcealed, hand.jokerlessBonus ?? true, hand.declaredLimit) {
                 throw Invalid.conflictingPoints(hand.handID)
             }
-            known[hand.handID] = (hand.points, hand.requiresConcealed, hand.jokerlessBonus ?? true)
+            known[hand.handID] = (hand.points, hand.requiresConcealed, hand.jokerlessBonus ?? true, hand.declaredLimit)
             for (groupIndex, group) in hand.groups.enumerated() {
                 func tileExists(_ face: ListedMahjongHand.Face) -> Bool {
                     switch face {
                     case .tile(let tile):
-                        let last = edition == .nationalMahJonggLeague ? Suit.dragon : Suit.season
-                        return tile.suit.rawValue <= last.rawValue && (1...tile.suit.rankCount).contains(tile.rank)
+                        return tile.suit.rawValue <= Suit.dragon.rawValue && (1...tile.suit.rankCount).contains(tile.rank)
                     case .anyFlower:
                         return edition == .nationalMahJonggLeague
                     }
@@ -130,6 +145,7 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
                 let eligibleCount = edition == .nationalMahJonggLeague ? 1...6 : 1...5
                 guard eligibleCount.contains(group.faces.count), group.faces.allSatisfy(tileExists),
                       !group.canExpose || !hand.requiresConcealed,
+                      group.replacementKong != true || edition == .wrightPatterson && group.faces.count == 4 && group.isIdentical,
                       !group.allowsJokers || edition == .nationalMahJonggLeague
                         && group.faces.count >= 3 && group.isIdentical else {
                     throw Invalid.group(hand: handIndex, group: groupIndex)
@@ -149,6 +165,7 @@ enum ListedMahjongMatcher {
     struct OpenGroup {
         let tiles: [Tile]
         let representations: [Tile.ID: TileKind]
+        var isConcealed: Bool = false
     }
 
     struct Match {
@@ -157,25 +174,56 @@ enum ListedMahjongMatcher {
         let groupsToMatch: [ListedMahjongHand.Group]
     }
 
-    static func best(_ tiles: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?) -> Match? {
-        guard tiles.count + open.reduce(0, { $0 + $1.tiles.count }) == 14 else { return nil }
+    static func best(_ tiles: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?,
+                     selfDraw: Bool = true) -> Match? {
+        // Wright-Patterson's declared kongs use a replacement tile. NMJL counts every physical tile.
+        let replacements = list.edition == .wrightPatterson ? open.count(where: { $0.tiles.count == 4 }) : 0
+        guard tiles.count + open.reduce(0, { $0 + $1.tiles.count }) - replacements == 14 else { return nil }
         let naturals = tiles.filter { $0.kind != joker }
         let jokers = tiles.filter { $0.kind == joker }
         var best: (value: Int, match: Match)?
         let jokerless = jokers.isEmpty && !open.contains { $0.tiles.contains { $0.kind == joker } }
         for hand in list.hands {
-            let value = hand.points * (jokerless && hand.jokerlessBonus != false ? 2 : 1)
-            guard best.map({ value > $0.value }) ?? true, !hand.requiresConcealed || open.isEmpty,
-                  let remaining = remainingGroups(in: hand, after: open, joker: joker),
-                  let fit = fit(naturals: naturals, jokers: jokers, to: remaining) else { continue }
-            best = (value, Match(hand: hand, groups: fit, groupsToMatch: remaining))
+            let value = if list.edition == .wrightPatterson { hand.declaredLimit ?? hand.points }
+                else { hand.points * (jokerless && hand.jokerlessBonus != false ? 2 : 1) }
+            guard best.map({ value > $0.value }) ?? true else { continue }
+            if hand.requiresConcealed {
+                guard !open.contains(where: { !$0.isConcealed }),
+                      list.edition != .wrightPatterson || selfDraw else { continue }
+            }
+            if let shape = hand.shape {
+                guard let sets = naturalGroups(tiles, exposed: open, shape: shape) else { continue }
+                best = (value, Match(hand: hand, groups: sets, groupsToMatch: []))
+            } else if let remaining = remainingGroups(in: hand, after: open, joker: joker),
+                      let fit = fit(naturals: naturals, jokers: jokers, to: remaining) {
+                best = (value, Match(hand: hand, groups: fit, groupsToMatch: remaining))
+            }
         }
         return best?.match
     }
 
     /// Checks the shape and number of exposures without revealing anything about a hidden rack.
     static func admitsOpenGroups(_ open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?) -> Bool {
-        list.hands.contains { !$0.requiresConcealed && remainingGroups(in: $0, after: open, joker: joker) != nil }
+        list.hands.contains { hand in
+            if hand.requiresConcealed && open.contains(where: { !$0.isConcealed }) { return false }
+            if hand.shape == .regular { return open.count <= 4 }
+            return remainingGroups(in: hand, after: open, joker: joker) != nil
+        }
+    }
+
+    private static func naturalGroups(_ rack: [Tile], exposed: [OpenGroup], shape: ListedMahjongHand.Shape) -> [[Tile]]? {
+        let all = RegionalHand.shapes(rack.map(\.kind), sets: 4, exposed: exposed.count)
+        let pattern = all.first { group in
+            if shape == .concealedPungs {
+                return exposed.isEmpty && group.groups.allSatisfy { $0.kind != .sequence }
+            }
+            return true
+        }
+        guard let pattern else { return nil }
+        var physical = Dictionary(grouping: rack, by: \.kind)
+        return pattern.groups.map { group in
+            group.tiles.compactMap { face in physical[face]?.popLast() }
+        }
     }
 
     private static func remainingGroups(in hand: ListedMahjongHand, after open: [OpenGroup], joker: TileKind?)
@@ -183,7 +231,8 @@ enum ListedMahjongMatcher {
         func assign(_ pending: ArraySlice<OpenGroup>, into groups: [ListedMahjongHand.Group])
             -> [ListedMahjongHand.Group]? {
             guard let shown = pending.first else { return groups }
-            for index in groups.indices where groups[index].canExpose && groups[index].faces.count == shown.tiles.count {
+            for index in groups.indices where groups[index].faces.count == shown.tiles.count
+                && (groups[index].canExpose || shown.isConcealed && groups[index].replacementKong == true) {
                 let group = groups[index]
                 let faces = shown.tiles.compactMap { tile -> TileKind? in
                     if tile.kind == joker && group.allowsJokers { return shown.representations[tile.id] }

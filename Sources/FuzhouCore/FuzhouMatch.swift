@@ -72,6 +72,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
         switch ruleset {
         case .filipinoManila, .xiamen, .nanchang: rollTwoDice(using: &random)
         case .ningbo: min(Int.random(in: 1...6, using: &random), Int.random(in: 1...6, using: &random))
+        case .wrightPatterson: Int.random(in: 1...4, using: &random)
         default: 2
         }
     }

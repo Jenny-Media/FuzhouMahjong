@@ -31,6 +31,7 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 - **British Classical Mahjong** follows [Peter Gregory’s BMJA reference](https://mahjongbritishrules.wordpress.com/), including a 14-tile kong box, one chow per ordinary hand, fishing, and settlement between all players. A draw restarts with the same dealer under [Goulash rules](https://mahjongbritishrules.wordpress.com/the-game/variations-of-play/), with three exchanges and the four 2 Bamboo tiles as wildcards. A fishing player may sit out of the exchanges and keep the same waiting hand. The app uses the reference’s four-player rules.
 - **Hong Kong Modern 16-Tile Mahjong** uses the [HKMA July 2025 Chinese rules](https://docs.google.com/document/d/11WYyoWnJqe5eYpx-7DHE3OpvSRBwQd2NVcN9Ukcohyc/edit?usp=sharing). It has its own ting declarations, simultaneous wins, flower awards, and a La/Tik ledger. If the detailed text and quick scoring table give different values for the same pattern, the table supplies the point value and the text supplies the hand definition. The offline table plays four wind rounds without a tournament timer or referee penalties. Each outstanding balance is paid when the match ends.
 - **American Mahjong (NMJL)** can start with a [private hand-list file](#private-american-hand-list). The app implements the Charleston and listed-hand scoring and uses the file selected by the host. The annual hand list is available from the [National Mah Jongg League](https://nationalmahjonggleague.org/store.aspx). The app includes no annual hand list.
+- **Wright-Patterson Mah Jongg** uses its own [private hand-list file](#private-wright-patterson-hand-list). It has one three-pass Charleston, a flower reserve, and settlement between all players. The [Spouses’ Club’s 2022 Green Book](https://wrightpattersonosc.org/mah-jongg.html) supplies the edition’s point table and complete hand definitions. The app includes no Green Book data.
 
 ### Private American hand list
 
@@ -73,6 +74,50 @@ The app implements table play with automatic move validation and scoring. The pu
 - **••• → 玩法** opens replayable rule examples. On a table, **?** opens the relevant lesson, and tapping **本局金牌** explains gold. The guide includes static examples for Reduce Motion and descriptions for VoiceOver.
 - Nearby discovery resumes after returning to the app. An invitation search offers retry and cancellation after 15 seconds. Hosted computer turns keep running while the host visits other app screens.
 - Once a hand starts, a guest who temporarily disconnects keeps their seat. Seats in the waiting room are available to other guests until the first deal. After reopening the app, **返回上次牌桌** searches for the original host and restores the reserved seat and hand. Returning to the lobby preserves the seat. Leaving explicitly releases it when the host confirms. If automatic reconnection cannot reach the host, the guest can retry or tap **返回大厅**. The host can resume after the guest returns or let an AI take over a disconnected seat. An active nearby match lives in the host's process, so force quitting the host ends it.
+
+### Private Wright-Patterson hand list
+
+Use the same importer with `"edition": "wrightPatterson"`. Include a `wrightPattersonPoints` object taken from the printing in use. The app requires the four pung and four kong values in this order. Open simples, concealed simples, open majors, and concealed majors. It also reads the base awards, doubles, reserve size, and dealer rules shown below.
+
+A hand can list concrete `groups` with `allowsJokers` set to `false`. Use `replacementKong: true` on a declared four-tile kong that takes a replacement. Alternatively, use `"shape": "regular"` for an unrestricted four-set hand or `"shape": "concealedPungs"` for four concealed pungs and a pair, with empty `groups`. Set `declaredLimit` if the printing assigns that hand a fixed award. The `points` field can be zero for Wright-Patterson. It helps choose when several definitions match and carry the same limit.
+
+This original sample shows the file format.
+
+```json
+{
+  "edition": "wrightPatterson",
+  "printing": "Private practice list",
+  "wrightPattersonPoints": {
+    "pung": [2, 4, 4, 8],
+    "kong": [8, 16, 16, 32],
+    "out": 20,
+    "selfDraw": 2,
+    "dragonPair": 2,
+    "seatPair": 2,
+    "prevailingPair": 2,
+    "flower": 4,
+    "seatFlowerDoubles": 1,
+    "dragonDoubles": 1,
+    "seatWindDoubles": 1,
+    "prevailingWindDoubles": 1,
+    "reserve": 14,
+    "maximumOrdinaryHand": 500,
+    "keepsDealerOnWin": true,
+    "keepsDealerOnDraw": false,
+    "drawsPrevailingWind": false
+  },
+  "hands": [
+    {
+      "handID": "Original practice hand",
+      "points": 0,
+      "declaredLimit": 500,
+      "shape": "concealedPungs",
+      "requiresConcealed": true,
+      "groups": []
+    }
+  ]
+}
+```
 
 ## Free play and lifetime unlock
 

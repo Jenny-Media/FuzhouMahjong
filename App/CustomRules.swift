@@ -10,21 +10,27 @@ final class RulesetLibrary {
     static let maximumPresets = 5
     private static let key = "table.custom-rulesets.v1"
     private let defaults: UserDefaults
-    private static let americanCardKey = "table.american-hand-list.v1"
-    private(set) var americanCard: ListedMahjongHandList?
+    private static let handListKeys: [ListedMahjongHandList.Edition: String] = [
+        .nationalMahJonggLeague: "table.american-hand-list.v1",
+        .wrightPatterson: "table.wright-patterson-hand-list.v1",
+    ]
+    private var handLists: [ListedMahjongHandList.Edition: ListedMahjongHandList]
     private(set) var presets: [FuzhouHouseRules]
     var canAddPreset: Bool { presets.count < Self.maximumPresets }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        americanCard = defaults.data(forKey: Self.americanCardKey)
-            .flatMap { try? ListedMahjongHandList.read($0) }
+        handLists = Self.handListKeys.compactMapValues {
+            defaults.data(forKey: $0).flatMap { try? ListedMahjongHandList.read($0) }
+        }
         presets = defaults.data(forKey: Self.key)
             .flatMap { try? JSONDecoder().decode([FuzhouHouseRules].self, from: $0) } ?? []
     }
 
     func handList(for ruleset: FuzhouRuleset) -> ListedMahjongHandList? {
-        ruleset == .americanNMJL ? americanCard : nil
+        ruleset.handListEdition.flatMap { handLists[$0] }.flatMap { list in
+            list.edition == ruleset.handListEdition ? list : nil
+        }
     }
 
     func importHandList(_ url: URL, for ruleset: FuzhouRuleset) throws {
@@ -32,11 +38,11 @@ final class RulesetLibrary {
         defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url, options: .mappedIfSafe)
         let list = try ListedMahjongHandList.read(data)
-        guard list.edition == ruleset.handListEdition, ruleset == .americanNMJL else {
+        guard list.edition == ruleset.handListEdition, let key = Self.handListKeys[list.edition] else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        defaults.set(data, forKey: Self.americanCardKey)
-        americanCard = list
+        defaults.set(data, forKey: key)
+        handLists[list.edition] = list
     }
 
     func preset(for selection: String) -> FuzhouHouseRules? {

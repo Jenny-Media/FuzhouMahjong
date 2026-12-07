@@ -78,7 +78,7 @@ struct MatchResults: View {
                                 let value = line.value.formatted(.number.locale(GameLanguagePreference.shared.locale))
                                 let multiplier = line.pattern == .wuhanHardWin || table.ruleset == .nanchang
                                     || (table.ruleset == .xiamen && index == win.lines.count - 1)
-                                let amount = line.pattern == .britishDoubles ? "×\(1 << line.value)"
+                                let amount = line.pattern == .britishDoubles || line.pattern == .wrightDoubles ? "×\(1 << line.value)"
                                     : multiplier ? "×\(value)" : value
                                 scoreRow(variantText("pattern.\(line.pattern.rawValue)"), amount: amount)
                             }
@@ -286,7 +286,7 @@ struct MatchResults: View {
         case .mcr: "variant.mcr.fan"
         case .ningbo: "variant.tai"
         case .vietnameseClassical: "variant.vn.phan"
-        case .britishClassical, .americanNMJL: "variant.gb.handValue"
+        case .britishClassical, .americanNMJL, .wrightPatterson: "variant.gb.handValue"
         default: "variant.faan"
         }
     }

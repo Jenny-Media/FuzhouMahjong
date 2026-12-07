@@ -348,12 +348,42 @@ final class TableFlowTests: XCTestCase {
           ]}
         ]}
         """
-        let encoded = original.utf8.map { String(format: "%02x", $0) }.joined()
+        try exerciseImportedHandListSetup(original, ruleset: .americanNMJL, query: "American",
+                                          preferenceKey: "-table.american-hand-list.v1")
+    }
+
+    func testWrightPattersonSetupRequiresItsOwnHandListAndPointTable() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let original = """
+        {
+          "edition":"wrightPatterson",
+          "printing":"Private Wright-Patterson sample",
+          "wrightPattersonPoints":{
+            "pung":[2,4,4,8],"kong":[8,16,16,32],
+            "out":20,"selfDraw":2,"dragonPair":2,"seatPair":2,"prevailingPair":2,
+            "flower":4,"seatFlowerDoubles":1,"dragonDoubles":1,"seatWindDoubles":1,
+            "prevailingWindDoubles":1,"reserve":14,"maximumOrdinaryHand":500,
+            "keepsDealerOnWin":true,"keepsDealerOnDraw":false,"drawsPrevailingWind":false
+          },
+          "hands":[
+            {"handID":"Original practice hand","points":0,"declaredLimit":500,
+             "shape":"concealedPungs","requiresConcealed":true,"groups":[]}
+          ]
+        }
+        """
+        try exerciseImportedHandListSetup(original, ruleset: .wrightPatterson, query: "Wright",
+                                          preferenceKey: "-table.wright-patterson-hand-list.v1")
+    }
+
+    private func exerciseImportedHandListSetup(_ data: String, ruleset: FuzhouRuleset, query: String,
+                                               preferenceKey: String) throws {
+        let encoded = data.utf8.map { String(format: "%02x", $0) }.joined()
         for file in ["<>", "<\(encoded)>"] {
             let app = XCUIApplication()
             app.launchArguments = ["-app.language", "en", "-play-access.archive.v1", "",
                  "-solo-match.v2", "", "-solo.ruleset", "pureSuit", "--ui-test-manual-opening",
-                 "-table.american-hand-list.v1", file]
+                 preferenceKey, file]
             app.launchForTesting()
             let entry = app.buttons["practice-entry"]
             XCTAssertTrue(entry.waitForExistence(timeout: 6))
@@ -364,8 +394,8 @@ final class TableFlowTests: XCTestCase {
             let search = app.textFields["variant-search"]
             XCTAssertTrue(search.waitForExistence(timeout: 5))
             search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
-            app.typeText("American")
-            let variant = element("choose-american.nmjl", in: app)
+            app.typeText(query)
+            let variant = element("choose-\(ruleset.rawValue)", in: app)
             XCTAssertTrue(variant.waitForExistence(timeout: 5))
             variant.tap()
             let start = app.buttons["start-solo-setup"]
@@ -373,7 +403,7 @@ final class TableFlowTests: XCTestCase {
             XCTAssertTrue(element("import-mahjong-hand-list", in: app).exists)
             if file == "<>" {
                 XCTAssertFalse(start.isEnabled)
-                capture("american-import-required")
+                capture("\(ruleset.rawValue)-import-required")
             } else {
                 XCTAssertTrue(app.staticTexts["imported-hand-list-printing"].exists)
                 XCTAssertTrue(start.isEnabled)
@@ -397,7 +427,7 @@ final class TableFlowTests: XCTestCase {
                 }
                 XCTAssertEqual(pass.label, "Pass tiles")
                 XCTAssertTrue(pass.isEnabled)
-                capture("american-charleston-tiles-selected")
+                capture("\(ruleset.rawValue)-charleston-tiles-selected")
                 pass.tap()
             }
             app.terminate()

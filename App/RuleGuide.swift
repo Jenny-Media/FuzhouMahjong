@@ -35,6 +35,7 @@ extension FuzhouRuleset {
         case .britishClassical: variantText("variant.gb.title")
         case .hongKongModern16: variantText("variant.hk16.title")
         case .americanNMJL: variantText("variant.american.title")
+        case .wrightPatterson: variantText("variant.wright.title")
         }
     }
 
@@ -74,6 +75,7 @@ extension FuzhouRuleset {
         case .britishClassical: variantText("variant.gb.summary")
         case .hongKongModern16: variantText("variant.hk16.summary")
         case .americanNMJL: variantText("variant.american.summary")
+        case .wrightPatterson: variantText("variant.wright.summary")
         }
     }
 }
