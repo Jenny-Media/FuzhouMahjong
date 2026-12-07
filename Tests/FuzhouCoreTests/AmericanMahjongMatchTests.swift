@@ -58,7 +58,7 @@ final class AmericanMahjongMatchTests: XCTestCase {
                     return nil
                 }
                 XCTAssertFalse(legal.contains { !Set($0).isDisjoint(with: ids) })
-                let pass = try XCTUnwrap(legal.first { $0.count == (stage == 3 ? 0 : 3) })
+                let pass = try XCTUnwrap(legal.first { $0.count == (stage == 3 && seat != .north ? 0 : 3) })
                 XCTAssertTrue(match.apply(.exchangeTiles(pass), by: seat))
                 if seat == .south {
                     match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
@@ -77,6 +77,52 @@ final class AmericanMahjongMatchTests: XCTestCase {
         XCTAssertEqual(match.table(for: .east).players.map(\.rackCount), [14, 13, 13, 13])
     }
 
+    func testEastCompletesBothBlindPassesWhenEveryoneNeedsAnUnseenTile() throws {
+        continueAfterFailure = false
+        var match = FuzhouMatch(deck: makeDeck(), ruleset: .americanNMJL, handList: try sample())
+        for stage in [1, 2, 3, 5, 6, 7] {
+            let blind = stage == 3 || stage == 7
+            let before = Seat.allCases.map { match.table(for: $0) }
+            for seat in Seat.allCases {
+                let table = match.table(for: seat)
+                XCTAssertEqual(table.americanCharlestonStage, stage)
+                let count = stage == 3 ? 0 : stage == 7 ? 2 : 3
+                let pass = try XCTUnwrap(table.moves.first {
+                    if case .exchangeTiles(let ids) = $0 { return ids.count == count }
+                    return false
+                })
+                XCTAssertTrue(match.apply(pass, by: seat))
+            }
+            guard blind else { continue }
+
+            match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+            XCTAssertEqual(match.table(for: .east).americanCharlestonStage, stage == 3 ? 9 : 10)
+            for seat in Seat.allCases {
+                let projected = match.table(for: seat)
+                XCTAssertEqual(projected.hand, before[seat.id].hand)
+                XCTAssertEqual(projected.drawn, before[seat.id].drawn)
+                if seat == .east {
+                    XCTAssertFalse(projected.moves.isEmpty)
+                    for move in projected.moves {
+                        guard case .exchangeTiles(let ids) = move else { return XCTFail("Expected the dealer's pass") }
+                        XCTAssertEqual(ids.count, 3)
+                    }
+                } else {
+                    XCTAssertTrue(projected.moves.isEmpty)
+                }
+            }
+            XCTAssertFalse(match.apply(.exchangeTiles([]), by: .east))
+            let (seat, pass) = try XCTUnwrap(match.nextComputerMove(excluding: []))
+            XCTAssertEqual(seat, .east)
+            XCTAssertTrue(match.apply(pass, by: seat))
+            XCTAssertEqual(match.table(for: .east).players.map(\.rackCount), [14, 13, 13, 13])
+            XCTAssertEqual(match.table(for: .east).americanCharlestonStage, stage == 3 ? 4 : 8)
+            if stage == 3 {
+                for voter in Seat.allCases { XCTAssertTrue(match.apply(.americanContinueCharleston, by: voter)) }
+            }
+        }
+    }
+
     func testExposedAmericanGroupDoesNotDrawAndAnOpponentCanRedeemItsJoker() throws {
         let two = TileKind(.circles, 2)
         let joker = AmericanCharleston.joker
@@ -90,7 +136,7 @@ final class AmericanMahjongMatchTests: XCTestCase {
                 }.map(\.id))
                 let pass = try XCTUnwrap(table.moves.first {
                     guard case .exchangeTiles(let ids) = $0 else { return false }
-                    return ids.count == (stage == 3 ? 0 : 3) && keep.isDisjoint(with: ids)
+                    return ids.count == (stage == 3 && seat != .north ? 0 : 3) && keep.isDisjoint(with: ids)
                 })
                 XCTAssertTrue(match.apply(pass, by: seat))
             }
@@ -329,7 +375,7 @@ final class AmericanMahjongMatchTests: XCTestCase {
                 let table = match.table(for: seat)
                 let kept = keeping[seat, default: []]
                 let pass = table.hand.filter { !kept.contains($0.kind) && $0.kind != AmericanCharleston.joker }
-                    .prefix(stage == 3 ? 0 : 3).map(\.id).sorted()
+                    .prefix(stage == 3 && seat != .north ? 0 : 3).map(\.id).sorted()
                 XCTAssertTrue(match.apply(.exchangeTiles(pass), by: seat))
             }
         }

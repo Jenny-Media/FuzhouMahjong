@@ -3,12 +3,13 @@ struct AmericanCharleston: Codable, Equatable, Sendable {
     enum Stage: Int, Codable, CaseIterable, Sendable {
         case firstRight = 1, firstAcross, firstLeft, secondRoundDecision
         case secondLeft, secondAcross, lastRight, courtesy
+        case firstLeftDealer, lastRightDealer
 
         var direction: Int? {
             switch self {
-            case .firstRight, .lastRight: 1
+            case .firstRight, .lastRight, .lastRightDealer: 1
             case .firstAcross, .secondAcross, .courtesy: 2
-            case .firstLeft, .secondLeft: -1
+            case .firstLeft, .secondLeft, .firstLeftDealer: -1
             case .secondRoundDecision: nil
             }
         }
@@ -20,7 +21,22 @@ struct AmericanCharleston: Codable, Equatable, Sendable {
             }
         }
 
-        var next: Self? { Self(rawValue: rawValue + 1) }
+        var dealerCompletion: Self? {
+            switch self {
+            case .firstLeft: .firstLeftDealer
+            case .lastRight: .lastRightDealer
+            default: nil
+            }
+        }
+
+        var next: Self? {
+            switch self {
+            case .firstLeftDealer: .secondRoundDecision
+            case .lastRightDealer: .courtesy
+            case .courtesy: nil
+            default: Self(rawValue: rawValue + 1)
+            }
+        }
     }
 
     var stage = Stage.firstRight

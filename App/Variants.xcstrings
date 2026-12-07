@@ -871,6 +871,64 @@
         }
       }
     },
+    "variant.american.stage.9": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大家都选了盲传。请庄家先选三张牌传给左边的人。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大家都選了盲傳。請莊家先選三張牌傳給左邊的人。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone chose a blind pass. As East, select three tiles to pass left."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos eligieron pasar a ciegas. Como Este, elige tres fichas para pasar a tu izquierda."
+          }
+        }
+      }
+    },
+    "variant.american.stage.10": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大家都选了盲传。请庄家先选三张牌传给右边的人。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大家都選了盲傳。請莊家先選三張牌傳給右邊的人。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone chose a blind pass. As East, select three tiles to pass right."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos eligieron pasar a ciegas. Como Este, elige tres fichas para pasar a tu derecha."
+          }
+        }
+      }
+    },
     "variant.american.redeem": {
       "extractionState": "manual",
       "localizations": {

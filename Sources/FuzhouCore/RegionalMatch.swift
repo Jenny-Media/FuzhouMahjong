@@ -1072,6 +1072,14 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             americanCharleston = state
             return
         }
+        if isAmerican, let completion = state.stage.dealerCompletion,
+           !state.selections.values.contains(where: { $0.count == 3 }) {
+            // No one supplied the last unseen tile. East completes the pass before receiving tiles.
+            state.selections.removeValue(forKey: dealer)
+            state.stage = completion
+            americanCharleston = state
+            return
+        }
         let opening = drawn
         gatherDraw()
         let sent = state.selections.mapValues { ids in
