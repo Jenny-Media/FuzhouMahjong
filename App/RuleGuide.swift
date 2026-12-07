@@ -14,6 +14,7 @@ extension FuzhouRuleset {
         case .taiwanese16: variantText("variant.tw.title")
         case .zungJung: variantText("variant.zj.title")
         case .singapore: variantText("variant.sg.title")
+        case .shanghaiKnocking: variantText("variant.sh.title")
         }
     }
 
@@ -32,6 +33,7 @@ extension FuzhouRuleset {
         case .taiwanese16: variantText("variant.tw.summary")
         case .zungJung: variantText("variant.zj.summary")
         case .singapore: variantText("variant.sg.summary")
+        case .shanghaiKnocking: variantText("variant.sh.summary")
         }
     }
 }

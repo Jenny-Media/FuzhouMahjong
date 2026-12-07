@@ -1,6 +1,6 @@
 # 同桌麻将·福州 for iPhone
 
-The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, and Singapore Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
+The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, and Shanghai Knocking in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
 
 Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial choice. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
 
@@ -10,6 +10,7 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 - **Taiwanese 16-tile** uses the [Mahjong Masters tai table](https://mahjongmasters.com/zh/rules/) with a 1,000-point base, 200 points per tai, and dealer-continuation bonuses. Flowers are replaced automatically. The table leaves 16 tiles in the wall.
 - **Zung Jung** uses [Alan Kwan’s v3.3 rules and formal payments](https://www.zj-mahjong.info/zj33_rules_eng.html). Add compatible patterns to get the hand value. The winner collects three times that value, with discard liability affecting how the other players split the payment.
 - **Singapore Mahjong** uses the [SingaporeMahjong.com web defaults](https://singaporemahjong.com/rules/). Four animal tiles join the flowers and seasons. Bonus pairs and sets pay immediately, and a winning hand scores from one to five fan.
+- **Shanghai Knocking** follows [Hi8's default 敲麻 rules](https://hi8.com/g/shanghaimajiang). Dragons are replaced as flowers. Knock to lock your wait before a regular win. The rules page lists wind-only and wind-pung limits without specifying their tile arrangement. The app gives the wind-only limit for a complete count of wind tiles and the higher wind-pung limit for four wind sets and a pair.
 
 The app implements table play with automatic move validation and scoring. The published references also describe in-person tournament procedures such as refereeing and ranking.
 

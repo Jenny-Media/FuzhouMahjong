@@ -58,17 +58,21 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
 
     public init<R: RandomNumberGenerator>(using random: inout R, ruleset: FuzhouRuleset = .pureSuit,
                                           houseRules: FuzhouHouseRules? = nil) {
-        self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules)
+        let dealer = ruleset == .shanghaiKnocking ? Seat.allCases.randomElement(using: &random) ?? .east : .east
+        let openingDouble = ruleset == .shanghaiKnocking && Int.random(in: 1...6, using: &random) == 1
+        self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules,
+                  dealer: dealer, openingDouble: openingDouble)
     }
 
-    init(deck: [Tile], ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil) {
+    init(deck: [Tile], ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
+         dealer: Seat = .east, openingDouble: Bool = false) {
         self.houseRules = ruleset.isFuzhou ? houseRules : nil
         let base = self.houseRules?.baseRuleset ?? ruleset
         matchRuleset = base == .legacy ? nil : base
         if base.isFuzhou {
             deal(deck)
         } else {
-            updateRegionalMatch(RegionalMatch(deck: deck, ruleset: base))
+            updateRegionalMatch(RegionalMatch(deck: deck, ruleset: base, dealer: dealer, openingDouble: openingDouble))
         }
     }
 

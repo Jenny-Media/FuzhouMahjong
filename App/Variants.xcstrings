@@ -4747,6 +4747,499 @@
           }
         }
       }
+    },
+    "variant.sh.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上海敲麻"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上海敲麻"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shanghai Knocking Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Shanghái · Qiao Ma"
+          }
+        }
+      }
+    },
+    "variant.sh.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "敲牌报听后锁定等张，中、发、白也作花牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "敲牌報聽後鎖定等張，中、發、白也作花牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knock when ready and keep your wait. Dragons are replaced as flowers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declara qiao al quedar a una ficha de ganar. Los dragones se reponen como flores."
+          }
+        }
+      }
+    },
+    "variant.sh.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 144 张牌。中、发、白和春夏秋冬、梅兰竹菊都亮出并补牌。庄家拿 14 张先打，其余各拿 13 张。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 144 張牌。中、發、白和春夏秋冬、梅蘭竹菊都要亮出補牌。莊家拿 14 張先打，其餘各拿 13 張。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players use 144 tiles. Reveal and replace dragons, flowers and seasons. The dealer starts with 14 tiles and discards first. Everyone else starts with 13."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juegan cuatro personas con 144 fichas. Muestra y repón los dragones, las flores y las estaciones. Quien reparte empieza con 14 fichas y hace el primer descarte. Los demás empiezan con 13."
+          }
+        }
+      }
+    },
+    "variant.sh.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用能让你听牌的弃牌来敲。敲后不能吃、碰或换听口，只能打出刚摸到的牌，或者开不改听口的合法杠。漏过可胡的牌，这局就锁胡。天胡、地胡和八花齐不用先敲。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用能讓你聽牌的捨牌來敲。敲後不能吃、碰或改等張，只能打出剛摸到的牌，或者開不改等張的合法槓。漏過可以胡的牌，這局便鎖胡。天胡、地胡和八花齊不用先敲。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knock with a discard that leaves a ready hand. Then keep your wait and discard each nonwinning draw unless a legal kong preserves the wait. Passing a win after knocking blocks further wins that hand. Heavenly, Earthly and Eight Flowers wins can occur before knocking."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declara qiao con un descarte que deje tu mano a una ficha de ganar. Conserva esa espera y descarta lo que robes, salvo que puedas ganar o declarar un cuarteto que la mantenga. Si dejas pasar una victoria tras declarar qiao, ya no podrás ganar esa mano. Las victorias celeste, terrestre y de Ocho Flores pueden ocurrir antes del qiao."
+          }
+        }
+      }
+    },
+    "variant.sh.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接炮至少要有一花，自摸不限。普通胡牌按底花和花数算分，每番翻倍，一份最多 20 分。勒子牌型另计。自摸通常由三家付分，接炮通常由放炮者付分；包三口和抢杠会改变付款。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接炮至少要有一花，自摸不限。普通胡牌按底花和花數計分，每番翻倍，一份最多 20 分。勒子牌型另計。自摸通常由三家付分，接炮通常由放炮者付分；包三口和搶槓會改變付款。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A discard win needs at least one counted hua. Self-draw has no flower minimum. Ordinary hands start at one plus the hua count, double for each fan, and cap at 20 per share. Lezi hands use fixed values. Three calls from the same player create a contract that can change who pays."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganar con un descarte exige al menos un hua. Al robar puedes ganar con cero. Una mano normal parte de uno más los hua y se duplica por cada fan, hasta 20 puntos por parte. Las jugadas lezi tienen valores fijos. Tres reclamaciones a una misma persona crean un acuerdo de pago que puede cambiar quién paga."
+          }
+        }
+      }
+    },
+    "variant.sh.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已敲牌，手里没有花分。别人打出你等的牌时不能胡，自己摸到这张牌就可以胡。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已經敲牌，手裏沒有花分。別家打出你等的牌時不能胡，自己摸到這張牌就可以胡。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You knocked and have zero hua. You can win by drawing the tile you need. A discard of the same tile cannot win your hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declaraste qiao y tienes cero hua. Puedes ganar si robas la ficha que esperas. Si otra persona la descarta, no puedes reclamarla para ganar."
+          }
+        }
+      }
+    },
+    "variant.sh.declareReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "敲"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "敲"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knock"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Declarar qiao"
+          }
+        }
+      }
+    },
+    "variant.sh.readyBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "敲"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "敲"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qiao"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qiao"
+          }
+        }
+      }
+    },
+    "variant.sh.readyStatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已敲"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已敲"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knocked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qiao declarado"
+          }
+        }
+      }
+    },
+    "variant.sh.readyHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选一张打出后能听牌的牌，再敲。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選一張打出後能聽牌的牌，再敲。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a discard that leaves you one tile from winning."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un descarte que te deje a una ficha de ganar."
+          }
+        }
+      }
+    },
+    "variant.sh.missedWin": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已漏胡，本局只能继续打牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已漏胡，這局只能繼續打牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You passed a win. Play out this hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejaste pasar una victoria. Sigue jugando esta mano."
+          }
+        }
+      }
+    },
+    "pattern.shanghaiFlowers": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底花和花数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底花和花數"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base and counted hua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base y recuento de hua"
+          }
+        }
+      }
+    },
+    "pattern.shanghaiSingleWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大吊车"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大吊車"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair wait after four calls"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera de pareja tras cuatro reclamaciones"
+          }
+        }
+      }
+    },
+    "pattern.shanghaiDrawStreak": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黄翻"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黃翻"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consecutive drawn hands"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manos empatadas consecutivas"
+          }
+        }
+      }
+    },
+    "pattern.shanghaiOpeningDouble": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开宝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開寶"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening doubles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dados iguales al inicio"
+          }
+        }
+      }
+    },
+    "pattern.shanghaiPurePungs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清碰"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清碰"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-suit pungs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tríos de un solo palo"
+          }
+        }
+      }
+    },
+    "pattern.shanghaiWindPungs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "风碰"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "風碰"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four wind pungs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro tríos de vientos"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

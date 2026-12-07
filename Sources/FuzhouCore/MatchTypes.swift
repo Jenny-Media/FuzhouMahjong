@@ -15,8 +15,11 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case sichuanBloodFlow = "sichuanBloodFlow.v1"
     case zungJung = "zungJung.v3.3"
     case singapore = "singapore.v1"
+    case shanghaiKnocking = "shanghaiKnocking.v1"
 
-    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore]
+    public static let regionalRulesets: [Self] = [
+        .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore, .shanghaiKnocking,
+    ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
@@ -333,6 +336,7 @@ public struct TableState: Equatable, Codable, Sendable {
         public var alreadyWon: Bool? = nil
         public var declaredReady: Bool? = nil
         public var bloodFlowWinningTiles: [Tile]? = nil
+        public var winBlocked: Bool? = nil
 
         public var meldCount: Int { melds.count + (concealedKongPositions?.count ?? 0) }
     }

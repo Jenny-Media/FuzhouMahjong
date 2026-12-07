@@ -153,6 +153,7 @@ struct MatchResults: View {
         case .sichuanBloodFlow: "variant.flow.perPayer"
         case .taiwanese16: "variant.tai"
         case .zungJung: "variant.zj.handValue"
+        case .shanghaiKnocking: "variant.flow.perPayer"
         default: "variant.faan"
         }
     }

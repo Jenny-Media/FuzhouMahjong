@@ -26,7 +26,7 @@ final class NearbyLoopbackTests: XCTestCase {
             XCTAssertEqual(guestView.ruleset, ruleset)
             XCTAssertEqual(guestView.hand.count, ruleset.rackSize)
             XCTAssertNil(guestView.gold)
-            XCTAssertNil(guestView.drawn)
+            XCTAssertEqual(guestView.drawn != nil, guestView.viewer == guestView.dealer)
             XCTAssertTrue(Set(guestView.hand.map(\.id)).isDisjoint(with: hostView.hand.map(\.id)))
             guest.setBackgrounded(true)
             try await until("host waits for a regional guest") { host.paused }

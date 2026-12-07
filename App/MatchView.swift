@@ -1054,7 +1054,8 @@ struct MatchView<Session: MatchSession>: View {
                     .accessibilityIdentifier("missing-suit-status")
             }
             if table.players.first(where: { $0.seat == table.viewer })?.declaredReady == true {
-                Label(variantText("variant.tw.readyStatus"), systemImage: "checkmark.circle")
+                let prefix = table.ruleset == .shanghaiKnocking ? "variant.sh" : "variant.tw"
+                Label(variantText("\(prefix).readyStatus"), systemImage: "checkmark.circle")
                     .font(.caption.weight(.semibold))
                     .accessibilityIdentifier("taiwan-ready-status")
             }
@@ -1477,16 +1478,17 @@ struct MatchView<Session: MatchSession>: View {
             meldControl(melds, action: .chow, table: table)
             if table.moves.contains(where: { if case .declareReady = $0 { true } else { false } }) {
                 let ready = selected.map(Move.declareReady).flatMap { table.moves.contains($0) ? $0 : nil }
+                let prefix = table.ruleset == .shanghaiKnocking ? "variant.sh" : "variant.tw"
                 Button {
                     if let ready { send(ready) }
                 } label: {
-                    tableControlLabel(variantText("variant.tw.declareReady"), prominent: ready != nil && !session.paused)
+                    tableControlLabel(variantText("\(prefix).declareReady"), prominent: ready != nil && !session.paused)
                 }
                 .buttonStyle(.plain)
                 .disabled(ready == nil || session.paused)
                 .opacity(ready == nil || session.paused ? 0.5 : 1)
-                .accessibilityHint(variantText("variant.tw.readyHint"))
-                .accessibilityIdentifier("taiwan-declare-ready")
+                .accessibilityHint(variantText("\(prefix).readyHint"))
+                .accessibilityIdentifier(table.ruleset == .shanghaiKnocking ? "shanghai-knock" : "taiwan-declare-ready")
             }
             if canPass {
                 let label = table.ruleset == .singapore && table.step == .turn
@@ -1608,6 +1610,9 @@ struct MatchView<Session: MatchSession>: View {
             return drawFlight.fromReserve ? localizedString("\(name)正在补牌") : localizedString("\(name)正在摸牌")
         }
         if table.current == table.viewer {
+            if table.players.first(where: { $0.seat == table.viewer })?.winBlocked == true {
+                return variantText("variant.sh.missedWin")
+            }
             if table.players.first(where: { $0.seat == table.viewer })?.bloodFlowWinningTiles?.isEmpty == false {
                 return variantText("variant.flow.locked")
             }

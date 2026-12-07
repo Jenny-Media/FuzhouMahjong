@@ -927,7 +927,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             return (variantText("suit.\(suit.rawValue)"), variantText("variant.sc.missing.\(suit.rawValue)"), "circle.slash")
         }
         if player.declaredReady == true {
-            return (variantText("variant.tw.readyBadge"), variantText("variant.tw.readyStatus"), "checkmark.circle")
+            let prefix = table.ruleset == .shanghaiKnocking ? "variant.sh" : "variant.tw"
+            return (variantText("\(prefix).readyBadge"), variantText("\(prefix).readyStatus"), "checkmark.circle")
         }
         return nil
     }

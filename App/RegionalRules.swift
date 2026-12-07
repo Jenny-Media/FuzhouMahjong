@@ -21,6 +21,8 @@ struct RegionalRulesGuide: View {
             ("variant.zj", "https://www.zj-mahjong.info/zj33_rules_eng.html")
         case .singapore:
             ("variant.sg", "https://singaporemahjong.com/rules/")
+        case .shanghaiKnocking:
+            ("variant.sh", "https://hi8.com/g/shanghaimajiang")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }
