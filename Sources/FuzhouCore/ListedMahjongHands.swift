@@ -80,6 +80,8 @@ struct ListedMahjongHand: Codable, Equatable, Sendable {
     var declaredLimit: Int? = nil
 
     var count: Int { groups.reduce(0) { $0 + $1.faces.count - ($1.replacementKong == true ? 1 : 0) } }
+
+    var earnsJokerlessBonus: Bool { jokerlessBonus != false && groups.contains(where: \.allowsJokers) }
 }
 
 public struct ListedMahjongHandList: Codable, Equatable, Sendable {
@@ -175,7 +177,7 @@ enum ListedMahjongMatcher {
     }
 
     static func best(_ tiles: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?,
-                     selfDraw: Bool = true) -> Match? {
+                     selfDraw: Bool = true, score: ((Match) -> Int)? = nil) -> Match? {
         // Wright-Patterson's declared kongs use a replacement tile. NMJL counts every physical tile.
         let replacements = list.edition == .wrightPatterson ? open.count(where: { $0.tiles.count == 4 }) : 0
         guard tiles.count + open.reduce(0, { $0 + $1.tiles.count }) - replacements == 14 else { return nil }
@@ -184,19 +186,27 @@ enum ListedMahjongMatcher {
         var best: (value: Int, match: Match)?
         let jokerless = jokers.isEmpty && !open.contains { $0.tiles.contains { $0.kind == joker } }
         for hand in list.hands {
-            let value = if list.edition == .wrightPatterson { hand.declaredLimit ?? hand.points }
-                else { hand.points * (jokerless && hand.jokerlessBonus != false ? 2 : 1) }
-            guard best.map({ value > $0.value }) ?? true else { continue }
+            let listedValue = if list.edition == .wrightPatterson { hand.declaredLimit ?? hand.points }
+                else { hand.points * (jokerless && hand.earnsJokerlessBonus ? 2 : 1) }
+            if score == nil, let best, best.value >= listedValue { continue }
             if hand.requiresConcealed {
                 guard !open.contains(where: { !$0.isConcealed }),
                       list.edition != .wrightPatterson || selfDraw else { continue }
             }
+
+            func consider(_ groups: [[Tile]], definitions: [ListedMahjongHand.Group]) {
+                let match = Match(hand: hand, groups: groups, groupsToMatch: definitions)
+                let value = score?(match) ?? listedValue
+                if best.map({ value > $0.value }) ?? true { best = (value, match) }
+            }
+
             if let shape = hand.shape {
-                guard let sets = naturalGroups(tiles, exposed: open, shape: shape) else { continue }
-                best = (value, Match(hand: hand, groups: sets, groupsToMatch: []))
+                for groups in naturalGroups(tiles, exposed: open, shape: shape) {
+                    consider(groups, definitions: [])
+                }
             } else if let remaining = remainingGroups(in: hand, after: open, joker: joker),
                       let fit = fit(naturals: naturals, jokers: jokers, to: remaining) {
-                best = (value, Match(hand: hand, groups: fit, groupsToMatch: remaining))
+                consider(fit, definitions: remaining)
             }
         }
         return best?.match
@@ -211,18 +221,16 @@ enum ListedMahjongMatcher {
         }
     }
 
-    private static func naturalGroups(_ rack: [Tile], exposed: [OpenGroup], shape: ListedMahjongHand.Shape) -> [[Tile]]? {
-        let all = RegionalHand.shapes(rack.map(\.kind), sets: 4, exposed: exposed.count)
-        let pattern = all.first { group in
-            if shape == .concealedPungs {
-                return exposed.isEmpty && group.groups.allSatisfy { $0.kind != .sequence }
+    private static func naturalGroups(_ rack: [Tile], exposed: [OpenGroup], shape: ListedMahjongHand.Shape) -> [[[Tile]]] {
+        let patterns = RegionalHand.shapes(rack.map(\.kind), sets: 4, exposed: exposed.count)
+        let byFace = Dictionary(grouping: rack, by: \.kind)
+        return patterns.compactMap { pattern in
+            if shape == .concealedPungs,
+               !exposed.isEmpty || pattern.groups.contains(where: { $0.kind == .sequence }) { return nil }
+            var physical = byFace
+            return pattern.groups.map { group in
+                group.tiles.compactMap { face in physical[face]?.popLast() }
             }
-            return true
-        }
-        guard let pattern else { return nil }
-        var physical = Dictionary(grouping: rack, by: \.kind)
-        return pattern.groups.map { group in
-            group.tiles.compactMap { face in physical[face]?.popLast() }
         }
     }
 

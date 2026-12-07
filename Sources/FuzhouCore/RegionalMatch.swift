@@ -3111,7 +3111,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 return RegionalHand.Group(kind: kind, tiles: tiles.map(\.kind),
                                           wildcardFaces: representations.isEmpty ? nil : representations)
             }
-            let jokerless = match.hand.jokerlessBonus != false
+            let jokerless = match.hand.earnsJokerlessBonus
                 && !(tiles + open.flatMap(\.tiles)).contains { $0.kind == AmericanCharleston.joker }
             var lines = [RegionalScoreLine(.americanCardValue, match.hand.points)]
             if jokerless { lines.append(.init(.americanJokerless, match.hand.points)) }
@@ -3123,8 +3123,16 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if isWrightPatterson, let handList, let points = handList.wrightPattersonPoints {
             if let kong, ordinaryMeld(in: kong)?.kind != .addedKong { return nil }
             let tiles = hands[seat.id] + [tile]
+            func score(_ match: ListedMahjongMatcher.Match) -> (base: Int, doubles: Int, total: Int) {
+                let sets = WrightPattersonScoring.sets(in: match, melds: melds[seat.id],
+                                                      winningTile: tile, selfDraw: context.selfDraw)
+                return points.handValue(sets: sets, flowers: flowers[seat.id], wind: context.seatWind,
+                                        prevailing: context.prevailingWind, win: true, selfDraw: context.selfDraw,
+                                        namedLimit: match.hand.declaredLimit)
+            }
             guard let match = ListedMahjongMatcher.best(tiles, open: wrightPattersonOpenGroups(for: seat),
-                                                       list: handList, joker: nil, selfDraw: source == nil) else { return nil }
+                                                       list: handList, joker: nil, selfDraw: context.selfDraw,
+                                                       score: { score($0).total }) else { return nil }
             let groups = match.groups.map { tiles in
                 let kinds = tiles.map(\.kind).sorted()
                 let kind: RegionalHand.Group.Kind = if kinds.count == 2, kinds[0] == kinds[1] { .pair }
@@ -3135,10 +3143,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                     else { .special }
                 return RegionalHand.Group(kind: kind, tiles: kinds)
             }
-            let sets = WrightPattersonScoring.sets(in: match, melds: melds[seat.id], winningTile: tile, selfDraw: source == nil)
-            let value = points.handValue(sets: sets, flowers: flowers[seat.id], wind: seatWind(seat),
-                                          prevailing: prevailingWind, win: true, selfDraw: source == nil,
-                                          namedLimit: match.hand.declaredLimit)
+            let value = score(match)
             let lines = value.total == match.hand.declaredLimit
                 ? [RegionalScoreLine(.wrightNamedLimit, value.total)]
                 : [.init(.wrightBase, value.base), .init(.wrightDoubles, value.doubles)]

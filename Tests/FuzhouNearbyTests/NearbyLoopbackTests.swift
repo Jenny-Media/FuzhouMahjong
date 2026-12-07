@@ -5,6 +5,83 @@ import Network
 
 final class NearbyLoopbackTests: XCTestCase {
     @MainActor
+    func testPrivateEditionsResumeTheSameCharlestonOverNearby() async throws {
+        let american = try ListedMahjongHandList.read(Data("""
+        {
+          "edition":"nationalMahJonggLeague","printing":"Original NMJL loopback sample","hands":[
+            {"handID":"Private NMJL sample hand","points":25,"requiresConcealed":false,"groups":[
+              {"faces":["D2","D2","D2"],"canExpose":true,"allowsJokers":true},
+              {"faces":["D4","D4","D4"],"canExpose":true,"allowsJokers":true},
+              {"faces":["B2","B2","B2"],"canExpose":true,"allowsJokers":true},
+              {"faces":["B4","B4","B4"],"canExpose":true,"allowsJokers":true},
+              {"faces":["C6","C6"],"canExpose":false,"allowsJokers":false}
+            ]}
+          ]
+        }
+        """.utf8))
+        let wrightPatterson = try ListedMahjongHandList.read(Data("""
+        {
+          "edition":"wrightPatterson","printing":"Original Wright-Patterson loopback sample",
+          "wrightPattersonPoints":{
+            "pung":[2,4,4,8],"kong":[8,16,16,32],
+            "out":20,"selfDraw":2,"dragonPair":2,"seatPair":2,"prevailingPair":2,
+            "flower":4,"seatFlowerDoubles":1,"dragonDoubles":1,"seatWindDoubles":1,
+            "prevailingWindDoubles":1,"reserve":14,"maximumOrdinaryHand":500,
+            "keepsDealerOnWin":true,"keepsDealerOnDraw":false,"drawsPrevailingWind":false
+          },
+          "hands":[
+            {"handID":"Private Wright-Patterson sample hand","points":0,"declaredLimit":500,
+             "shape":"concealedPungs","requiresConcealed":true,"groups":[]}
+          ]
+        }
+        """.utf8))
+
+        for (ruleset, list) in [(FuzhouRuleset.americanNMJL, american), (.wrightPatterson, wrightPatterson)] {
+            let host = NearbySession(loopback: true)
+            let guest = NearbySession(loopback: true)
+            defer { guest.leave(); host.leave() }
+            host.create(name: "Host", ruleset: ruleset, handList: list)
+            try await until("\(ruleset) listener ready") { host.loopbackRoom != nil }
+            let room = try XCTUnwrap(host.loopbackRoom)
+            XCTAssertEqual(room.advertisedRuleset, ruleset)
+            guest.join(room, name: "Guest")
+            try await until("\(ruleset) guest seated") { guest.connected }
+            XCTAssertEqual(guest.update?.handListPrinting, list.printing)
+
+            host.startMatch()
+            try await until("\(ruleset) first Charleston pass") { guest.table?.americanCharlestonStage == 1 }
+            let deal = try XCTUnwrap(guest.table)
+            XCTAssertEqual(deal.ruleset, ruleset)
+            XCTAssertEqual(deal.hand.count, 13)
+            let update = try XCTUnwrap(guest.update)
+            let payload = String(decoding: try JSONEncoder().encode(update), as: UTF8.self)
+            XCTAssertFalse(payload.contains("Private NMJL sample hand"))
+            XCTAssertFalse(payload.contains("Private Wright-Patterson sample hand"))
+            XCTAssertFalse(payload.contains("wrightPattersonPoints"))
+
+            let exchange = try XCTUnwrap(deal.moves.first)
+            XCTAssertTrue(guest.submit(exchange))
+            try await until("\(ruleset) guest committed the pass") { guest.table?.moves.isEmpty == true }
+            guest.setBackgrounded(true)
+            try await until("\(ruleset) host waits for guest") { host.paused }
+            guest.setBackgrounded(false)
+            try await until("\(ruleset) guest resumed the committed pass") {
+                guest.connected && !host.paused && guest.table?.moves.isEmpty == true
+            }
+            XCTAssertEqual(guest.table?.viewer, deal.viewer)
+            XCTAssertEqual(guest.table?.hand, deal.hand)
+            XCTAssertEqual(guest.table?.americanCharlestonStage, 1)
+
+            let hostExchange = try XCTUnwrap(host.table?.moves.first)
+            XCTAssertTrue(host.submit(hostExchange))
+            for _ in 0..<2 { host.advanceComputer() }
+            try await until("\(ruleset) second Charleston pass") { guest.table?.americanCharlestonStage == 2 }
+            XCTAssertEqual(guest.table?.hand.count, 13)
+            XCTAssertNotEqual(guest.table?.hand, deal.hand)
+        }
+    }
+
+    @MainActor
     func testRegionalRulesAreAdvertisedAndResumeOnTheSameSeat() async throws {
         for ruleset in FuzhouRuleset.regionalRulesets {
             let host = NearbySession(loopback: true)

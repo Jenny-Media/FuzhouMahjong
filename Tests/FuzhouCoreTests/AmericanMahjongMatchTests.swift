@@ -147,6 +147,23 @@ final class AmericanMahjongMatchTests: XCTestCase {
         XCTAssertEqual(match.table(for: .east).players.map(\.score), [300, -100, -100, -100])
     }
 
+    func testSinglesAndPairsDoNotReceiveTheJokerlessBonus() throws {
+        let faces = (1...7).map { TileKind(.bamboo, $0) }
+        let pairs = faces.map { ListedMahjongHand.Group(faces: [.tile($0), .tile($0)],
+                                                        canExpose: false, allowsJokers: false) }
+        let hand = ListedMahjongHand(handID: "Original pairs test", points: 25, groups: pairs, requiresConcealed: true)
+        let list = ListedMahjongHandList(edition: .nationalMahJonggLeague, printing: "Pairs fixture", hands: [hand])
+        let tiles = faces.flatMap { [$0, $0] }
+        let draw = try XCTUnwrap(tiles.last)
+        let deck = try openingDeck([.east: Array(tiles.dropLast())], extra: draw)
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: list)
+        XCTAssertTrue(match.apply(.win, by: .east))
+        let win = try XCTUnwrap(match.result?.regional?.wins.first)
+        XCTAssertEqual(win.total, 25)
+        XCTAssertFalse(win.lines.contains { $0.pattern == .americanJokerless })
+        XCTAssertEqual(match.table(for: .east).players.map(\.score), [150, -50, -50, -50])
+    }
+
     func testAmericanPayoutUsesListedPointsAndTurnSource() {
         XCTAssertEqual(AmericanMahjongSettlement.transfers(points: 25, winner: .south, source: .east, jokerlessBonus: false),
                        [-50, 100, -25, -25])

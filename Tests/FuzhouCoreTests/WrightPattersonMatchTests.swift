@@ -88,6 +88,31 @@ final class WrightPattersonMatchTests: XCTestCase {
         XCTAssertEqual(scores.reduce(0, +), 0)
     }
 
+    func testChoosesTheHigherScoringInterpretationOfTheSameRack() throws {
+        let chow = (1...3).map { TileKind(.characters, $0) }
+        let dot = TileKind(.circles, 5)
+        let eye = TileKind(.bamboo, 7)
+        func group(_ faces: [TileKind]) -> ListedMahjongHand.Group {
+            .init(faces: faces.map(ListedMahjongHand.Face.tile), canExpose: false, allowsJokers: false)
+        }
+        let shared = [group([dot, dot, dot]), group([eye, eye])]
+        let lower = ListedMahjongHand(handID: "Original chows test", points: 0,
+                                      groups: Array(repeating: group(chow), count: 3) + shared,
+                                      requiresConcealed: true, declaredLimit: 35)
+        let higher = ListedMahjongHand(handID: "Original pungs test", points: 0,
+                                       groups: chow.map { group([$0, $0, $0]) } + shared, requiresConcealed: true)
+        let points = try XCTUnwrap(source().wrightPattersonPoints)
+        let list = ListedMahjongHandList(edition: .wrightPatterson, printing: "Interpretation fixture",
+                                        hands: [lower, higher], wrightPattersonPoints: points)
+        let waiting = chow.flatMap { [$0, $0, $0] } + [dot, dot, dot, eye]
+        let deck = try openingDeck([.east: waiting], extra: eye)
+        var match = FuzhouMatch(deck: deck, ruleset: .wrightPatterson, handList: list)
+        XCTAssertTrue(match.apply(.win, by: .east))
+        let win = try XCTUnwrap(match.result?.regional?.wins.first)
+        XCTAssertEqual(win.importedHandID, higher.handID)
+        XCTAssertEqual(win.total, 84)
+    }
+
     func testNearbyRequiresSourceAndRetainsThePrinting() throws {
         let list = try source()
         let guest = UUID()

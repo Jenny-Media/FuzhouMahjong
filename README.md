@@ -37,7 +37,7 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 
 Choose American Mahjong in solo or host setup, then choose **Import hand list** and select a JSON file. The file needs an edition, a printing label, and one row per concrete hand interpretation. Each distinct suit or rank interpretation can repeat the same hand ID and value. The game stores the selected printing with the saved match. Nearby guests receive only their own gameplay and the printing label.
 
-Use `C` for characters, `D` for dots, and `B` for bamboo, each followed by the rank. The codes `E`, `S`, `W`, and `N` are winds. `RD`, `GD`, and `WD` are the red, green, and white dragons. `F` matches any flower. Mark single-tile groups and pairs with `allowsJokers: false` and `canExpose: false`. Set `jokerlessBonus` to `false` for a hand whose rules exclude that bonus.
+Use `C` for characters, `D` for dots, and `B` for bamboo, each followed by the rank. The codes `E`, `S`, `W`, and `N` are winds. `RD`, `GD`, and `WD` are the red, green, and white dragons. `F` matches any flower. Mark single-tile groups and pairs with `allowsJokers: false` and `canExpose: false`. A hand that cannot use jokers has no jokerless bonus. Set `jokerlessBonus` to `false` if the printing excludes the bonus for another hand.
 
 This original sample exercises the format.
 
@@ -79,7 +79,7 @@ The app implements table play with automatic move validation and scoring. The pu
 
 Use the same importer with `"edition": "wrightPatterson"`. Include a `wrightPattersonPoints` object taken from the printing in use. The app requires the four pung and four kong values in this order. Open simples, concealed simples, open majors, and concealed majors. It also reads the base awards, doubles, reserve size, and dealer rules shown below.
 
-A hand can list concrete `groups` with `allowsJokers` set to `false`. Use `replacementKong: true` on a declared four-tile kong that takes a replacement. Alternatively, use `"shape": "regular"` for an unrestricted four-set hand or `"shape": "concealedPungs"` for four concealed pungs and a pair, with empty `groups`. Set `declaredLimit` if the printing assigns that hand a fixed award. The `points` field can be zero for Wright-Patterson. It helps choose when several definitions match and carry the same limit.
+A hand can list concrete `groups` with `allowsJokers` set to `false`. Use `replacementKong: true` on a declared four-tile kong that takes a replacement. Alternatively, use `"shape": "regular"` for an unrestricted four-set hand or `"shape": "concealedPungs"` for four concealed pungs and a pair, with empty `groups`. Set `declaredLimit` if the printing assigns that hand a fixed award. The `points` field can be zero for Wright-Patterson. The game scores each matching interpretation with the imported point table and uses the highest result.
 
 This original sample shows the file format.
 
