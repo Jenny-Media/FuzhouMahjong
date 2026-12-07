@@ -6156,30 +6156,30 @@
         }
       }
     },
-    "四家手牌": {
+    "手牌回顾": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All Hands"
+            "value": "Hand Review"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas las manos"
+            "value": "Revisión de manos"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "四家手牌"
+            "value": "手牌回顾"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "四家手牌"
+            "value": "手牌回顧"
           }
         }
       }
@@ -7440,30 +7440,30 @@
         }
       }
     },
-    "开启后，每局结束时，同桌玩家都能查看四家的手牌。%@": {
+    "开启后，每局结束时，同桌玩家都能查看公开的手牌。%@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启后，每局结束时，同桌玩家都能查看四家的手牌。%@"
+            "value": "开启后，每局结束时，同桌玩家都能查看公开的手牌。%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟後，每局結束時，同桌玩家都能查看四家的手牌。%@"
+            "value": "開啟後，每局結束時，同桌玩家都能查看公開的手牌。%@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After each hand, everyone at the table can see all four hands. %@"
+            "value": "After each hand, everyone at the table can see the available hands. %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al terminar cada mano, todos pueden ver las fichas de los cuatro jugadores. %@"
+            "value": "Al terminar cada mano, todos pueden ver las fichas de las manos disponibles. %@"
           }
         }
       }
@@ -11328,30 +11328,30 @@
         }
       }
     },
-    "查看四家手牌": {
+    "查看手牌": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Review All Hands"
+            "value": "Review Hands"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ver todas las manos"
+            "value": "Revisar las manos"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查看四家手牌"
+            "value": "查看手牌"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "查看四家手牌"
+            "value": "查看手牌"
           }
         }
       }
@@ -15332,24 +15332,24 @@
         }
       }
     },
-    "结算后公开四家手牌": {
+    "结算后公开手牌": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "结算后公开四家手牌"
+            "value": "结算后公开手牌"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "結算後公開四家手牌"
+            "value": "結算後公開手牌"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show All Hands After Scoring"
+            "value": "Review Hands After Scoring"
           }
         },
         "es": {
@@ -15360,24 +15360,24 @@
         }
       }
     },
-    "结算后公开四家手牌 · %@": {
+    "结算后公开手牌 · %@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "结算后公开四家手牌 · %@"
+            "value": "结算后公开手牌 · %@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "結算後公開四家手牌 · %@"
+            "value": "結算後公開手牌 · %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show All Hands After Scoring · %@"
+            "value": "Review Hands After Scoring · %@"
           }
         },
         "es": {

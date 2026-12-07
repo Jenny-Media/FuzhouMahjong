@@ -6,6 +6,21 @@ func variantText(_ key: String) -> String {
     localizedString(LocalizedStringResource(String.LocalizationValue(key), table: "Variants"))
 }
 
+extension FuzhouRuleset {
+    var readyDeclarationPrefix: String {
+        switch self {
+        case .shanghaiKnocking: "variant.sh"
+        case .harbin: "variant.hb"
+        case .changsha: "variant.cs"
+        case .riichi, .sanma: "variant.riichi"
+        case .australianWA: "variant.wa"
+        case .britishClassical: "variant.gb"
+        case .hongKongModern16: "variant.hk16"
+        default: "variant.tw"
+        }
+    }
+}
+
 struct RegionalRulesGuide: View {
     let ruleset: FuzhouRuleset
     var australianUsedHands: Set<Int>? = nil

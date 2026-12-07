@@ -52,7 +52,7 @@ struct MatchResults: View {
                     NavigationLink {
                         SettledHandsReview(table: table, result: result, names: names, hands: hands)
                     } label: {
-                        Label("查看四家手牌", systemImage: "rectangle.on.rectangle")
+                        Label("查看手牌", systemImage: "rectangle.on.rectangle")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(TeaButtonStyle(prominent: false))
@@ -124,8 +124,9 @@ struct MatchResults: View {
                         scoreGroup(LocalizedStringKey(variantText("variant.riichi.uraIndicator"))) {
                             HStack(spacing: 4) {
                                 ForEach(ura) { tile in
-                                    TileFace(kind: tile.kind).frame(width: 24, height: 34)
-                                        .accessibilityLabel(tile.kind.spokenName)
+                                    TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
+                                        .frame(width: 24, height: 34)
+                                        .accessibilityLabel(table.discardDescription(tile))
                                 }
                             }
                         }
@@ -135,6 +136,9 @@ struct MatchResults: View {
                             ForEach(table.seats) { seat in
                                 scoreRow(displayName(seat, viewer: table.viewer, names: names),
                                          amount: variantText(tenpai.contains(seat) ? "variant.riichi.tenpai" : "variant.riichi.noten"))
+                                if let tiles = table.revealedTenpaiHands?[seat] {
+                                    RevealedTenpaiTiles(tiles: tiles, table: table)
+                                }
                             }
                         }
                     }
@@ -453,7 +457,7 @@ private struct SettledHandsReview: View {
                         if !player.melds.isEmpty {
                             Text("牌组").font(.subheadline.weight(.semibold))
                             ForEach(player.melds) { meld in
-                                MeldTiles(meld: meld, width: 36)
+                                MeldTiles(meld: meld, width: 36, redFiveIDs: Set(meld.tiles.filter(table.isRedFive).map(\.id)))
                             }
                         }
                         if let flowers = player.exposedFlowers, !flowers.isEmpty {
@@ -471,7 +475,7 @@ private struct SettledHandsReview: View {
         }
         .modifier(HingeSafeContent())
         .teaBackdrop()
-        .navigationTitle("四家手牌")
+        .navigationTitle("手牌回顾")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -480,11 +484,11 @@ private struct SettledHandsReview: View {
             ForEach(tiles) { tile in
                 let winning = tile.id == selectedWin?.winningTile?.id
                 let gold = table.isGold(tile)
-                TileFace(kind: tile.kind, gold: gold, selected: winning)
+                let spoken = table.discardDescription(tile)
+                TileFace(kind: tile.kind, gold: gold, selected: winning, isRedFive: table.isRedFive(tile))
                     .frame(width: 36, height: 36 / TileFace.artworkAspectRatio)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(winning ? localizedString("\(tile.kind.accessibilityName(isGold: gold))，胡牌")
-                                        : tile.kind.accessibilityName(isGold: gold))
+                    .accessibilityLabel(winning ? localizedString("\(spoken)，胡牌") : spoken)
             }
         }
         .accessibilityElement(children: .contain)
@@ -625,9 +629,9 @@ private struct WinningGroups: View {
                                  spacing: gap, alignment: .topLeading)]
 
             VStack(alignment: compact ? .center : .leading, spacing: 5) {
-                Text(groupCaption(groups))
-                    .font(compact ? .caption2 : .footnote)
-                    .foregroundStyle(muted)
+                if let caption = groupCaption(groups) {
+                    Text(caption).font(compact ? .caption2 : .footnote).foregroundStyle(muted)
+                }
                 LazyVGrid(columns: grid, alignment: .leading, spacing: gap) {
                     ForEach(groups) { group in
                         groupCard(group, tileWidth: tileWidth, labelWidth: labelWidth, compact: compact)
@@ -644,18 +648,26 @@ private struct WinningGroups: View {
                 }
             }
             ForEach(melds) { meld in
-                MeldTiles(meld: meld, width: 21)
+                MeldTiles(meld: meld, width: 21, redFiveIDs: Set(meld.tiles.filter(table.isRedFive).map(\.id)))
                     .accessibilityIdentifier("revealed-meld-\(meld.id)")
             }
         }
     }
 
-    private func groupCaption(_ groups: [WinningHand.Group]) -> String {
+    private func groupCaption(_ groups: [WinningHand.Group]) -> String? {
         if let win = result.regional?.wins.first(where: { $0.winner == winner }),
            let number = win.australianHandNumber { return australianHandLabel(number) }
-        if groups.allSatisfy({ $0.kind == .pair }) { return variantText("variant.groups.sevenPairs") }
-        if groups.count == 5 { return variantText("variant.groups.four") }
-        return localizedString("五组牌和一对将牌")
+        if groups.count == 7, groups.allSatisfy({ $0.kind == .pair }) {
+            return variantText("variant.groups.sevenPairs")
+        }
+        guard !groups.contains(where: { $0.kind == .special }), groups.count(where: { $0.kind == .pair }) == 1 else {
+            return nil
+        }
+        switch groups.count {
+        case 5: return variantText("variant.groups.four")
+        case 6: return localizedString("五组牌和一对将牌")
+        default: return nil
+        }
     }
 
     private func boardTileWidth(height: CGFloat, groups: [WinningHand.Group], columns: Int, gap: CGFloat) -> CGFloat {
@@ -712,10 +724,10 @@ private struct WinningGroups: View {
     private func revealedTile(_ tile: Tile, represents: TileKind?, width: CGFloat, compact: Bool) -> some View {
         let winning = tile.id == result.winningTile?.id
         let gold = table.isGold(tile)
-        let tileName = tile.kind.accessibilityName(isGold: gold)
+        let tileName = table.discardDescription(tile)
         let role = winning ? localizedString("用这张牌胡牌，\(tileName)") : tileName
         let spokenLabel = represents.map { localizedString("\(role)，当作\($0.spokenName)") } ?? role
-        return TileFace(kind: tile.kind, gold: gold, selected: winning,
+        return TileFace(kind: tile.kind, gold: gold, selected: winning, isRedFive: table.isRedFive(tile),
                         representedFace: table.ruleset.isFuzhou ? nil : represents)
             .frame(width: width, height: width / TileFace.artworkAspectRatio)
             .overlay(alignment: .bottomTrailing) {

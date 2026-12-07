@@ -68,6 +68,30 @@ final class HarbinMatchTests: XCTestCase {
         XCTAssertEqual(restored.result?.regional?.wins.first?.lines, [.init(.harbinLuckyDraw, 2)])
     }
 
+    func testChowClaimsTheDiscardWhenItRetiresTheLuckyTile() throws {
+        let bao = TileKind(.bamboo, 5)
+        let west = kinds(.characters, Array(1...9)) + kinds(.bamboo, [1, 2, 7, 8])
+        let (deck, draws) = try makeDeck(west: west, south: kinds(.bamboo, [4, 6]), bao: bao,
+                                        draws: [bao, bao, .init(.circles, 1), .init(.circles, 2), bao])
+        let indicator = deck[0]
+        var match = FuzhouMatch(deck: deck, ruleset: .harbin)
+        for seat in Seat.allCases {
+            XCTAssertTrue(match.apply(.discard(draws[seat.id].id), by: seat))
+            passClaims(&match)
+        }
+        let offered = draws[4]
+        XCTAssertTrue(match.apply(.discard(offered.id), by: .east))
+        let chow = try XCTUnwrap(match.legalMoves(for: .south).first {
+            if case .meld(.chow, _) = $0 { true } else { false }
+        })
+        XCTAssertTrue(match.apply(chow, by: .south))
+        passClaims(&match)
+        let after = match.table(for: .south)
+        XCTAssertTrue(after.players[Seat.east.id].discards.contains(indicator))
+        XCTAssertFalse(after.players[Seat.east.id].discards.contains(offered))
+        XCTAssertTrue(after.players[Seat.south.id].melds.flatMap(\.tiles).contains(offered))
+    }
+
     private func passClaims(_ match: inout FuzhouMatch) {
         for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
             XCTAssertTrue(match.apply(.pass, by: seat))
@@ -78,16 +102,20 @@ final class HarbinMatchTests: XCTestCase {
         ranks.map { TileKind(suit, $0) }
     }
 
-    private func makeDeck(west: [TileKind], bao: TileKind, draws: [TileKind]) throws -> ([Tile], [Tile]) {
+    private func makeDeck(west: [TileKind], south: [TileKind] = [], bao: TileKind, draws: [TileKind])
+        throws -> ([Tile], [Tile]) {
         var pool = Tile.fullSet.filter { $0.kind.suit.isNumbered || $0.kind == HarbinScoring.redDragon }
         func take(_ kind: TileKind) throws -> Tile {
             let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
             return pool.remove(at: index)
         }
         let westRack = try west.map(take)
+        let southRack = try south.map(take)
         let draws = try draws.map(take)
         let indicator = try take(bao)
-        let dealt = westRack.flatMap { tile in [pool.removeFirst(), pool.removeFirst(), tile, pool.removeFirst()] }
+        let dealt = westRack.enumerated().flatMap { index, tile in
+            [pool.removeFirst(), index < southRack.count ? southRack[index] : pool.removeFirst(), tile, pool.removeFirst()]
+        }
         return ([indicator] + pool + draws.reversed() + dealt.reversed(), draws)
     }
 }

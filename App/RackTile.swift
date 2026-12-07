@@ -115,8 +115,7 @@ struct RackTile: View {
     var body: some View {
         let cellWidth = rackCellWidth ?? TeaTheme.hitTarget
         let face = Self.faceSize(for: rackCellWidth)
-        let faceName = tile.kind.accessibilityName(isGold: isGold)
-        let name = isRedFive ? "\(faceName), \(variantText("variant.sanma.redFive"))" : faceName
+        let name = tile.kind.accessibilityName(isGold: isGold, isRedFive: isRedFive)
         let tileLabel = if let representedFace {
             localizedString("\(name)，当作\(representedFace.spokenName)")
         } else {

@@ -197,6 +197,10 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     }
                                 }
                             }
+                            if let revealed = table.revealedTenpaiHands?[seat] {
+                                Text(variantText("variant.riichi.tenpai")).font(.headline)
+                                RevealedTenpaiTiles(tiles: revealed, table: table)
+                            }
                             if let north = table.exposedNorthTiles?[seat], !north.isEmpty {
                                 Text(variantText("variant.sanma.northTiles")).font(.headline)
                                 HStack(spacing: 4) {
@@ -208,11 +212,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                 .accessibilityIdentifier("exposed-north-\(seat.id)")
                             }
                             if melds.isEmpty, player.flowerCount == 0, player.bloodFlowWinningTiles?.isEmpty != false,
-                               table.revealedOpeningTiles?[seat]?.isEmpty != false, table.exposedNorthTiles?[seat]?.isEmpty != false {
+                               table.revealedOpeningTiles?[seat]?.isEmpty != false, table.exposedNorthTiles?[seat]?.isEmpty != false,
+                               table.revealedTenpaiHands?[seat] == nil {
                                 Text("还没有亮出的牌")
                             }
                             ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
-                                MeldTiles(meld: meld, width: 40, showsRiichiQuad: table.ruleset.usesRiichiRules,
+                                MeldTiles(meld: meld, width: 40, concealedKongBacks: concealedKongBacks,
                                           redFiveIDs: Set(meld?.tiles.filter(table.isRedFive).map(\.id) ?? []))
                                     .accessibilityIdentifier("inspected-meld-\(meld.map { String($0.id) } ?? "concealed-\(index)")")
                             }
@@ -447,7 +452,9 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(board.ink)
                     }
-                    if table.result == nil, seat != table.viewer {
+                    if seat != table.viewer, let readyTiles = table.revealedTenpaiHands?[seat] {
+                        RevealedTenpaiTiles(tiles: readyTiles, table: table)
+                    } else if table.result == nil, seat != table.viewer {
                         Text(opening?.title ?? localizedString("手牌 \(table.concealedCount(for: player)) 张")).font(.caption)
                     }
                     if table.result == nil, player.flowerCount > 0 || player.meldCount > 0 {
@@ -641,6 +648,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 let hasFlowers = player.flowerCount > 0
                 let flowerHeight = hasFlowers ? min(tabletSeating ? 23 : 19, rackHeight * 0.44) : 0
                 let groupHeight = max(0, rackHeight - (hasFlowers ? flowerHeight + 2 : 0))
+                let readyTiles = seat == table.viewer ? nil : table.revealedTenpaiHands?[seat]
+                let readyTileWidth = readyTiles.map { tiles in
+                    min(18, meldWidth / CGFloat(max(1, tiles.count)),
+                        groupHeight * (melds.isEmpty ? 1 : 0.35) * TileFace.artworkAspectRatio)
+                } ?? 0
+                let showsReadyTileFaces = readyTileWidth >= TileFace.minimumLabelWidth
                 // Use spare header space for wind initials in short side cards and keep the rack size steady.
                 let windTileHeight = ceil(TileFace.minimumLabelWidth / TileFace.artworkAspectRatio)
                 let headerHeight = minimumVerticalSeatHeader + (tabletSeating ? 6 : 0) + declarationHeight
@@ -652,12 +665,16 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     VStack(alignment: .leading, spacing: 2) {
+                        // Narrow cards keep the Ready badge and open the full rack in the seat inspector.
+                        if showsReadyTileFaces, let readyTiles {
+                            RevealedTenpaiTiles(tiles: readyTiles, table: table, compactTileWidth: readyTileWidth)
+                        }
                         if melds.isEmpty {
-                            if seat != table.viewer, !won {
+                            if readyTiles == nil, seat != table.viewer, !won {
                                 opponentRack(player, counts: counts)
                             }
                         } else {
-                            let showsBacks = seat != table.viewer && !won && counts.total > 0
+                            let showsBacks = readyTiles == nil && seat != table.viewer && !won && counts.total > 0
                             let backsHeight = min(8, groupHeight * 0.35)
                             if showsBacks {
                                 smallRack(count: counts.landed, width: meldWidth)
@@ -666,8 +683,9 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     .accessibilityLabel("手牌 \(counts.total) 张")
                                     .accessibilityIdentifier("concealed-rack-\(seat.id)")
                             }
-                            meldSummary(melds, seat: seat, width: meldWidth,
-                                        height: groupHeight - (showsBacks ? backsHeight + 2 : 0))
+                            let rackSpace = showsBacks ? backsHeight + 2
+                                : showsReadyTileFaces ? readyTileWidth / TileFace.artworkAspectRatio + 2 : 0
+                            meldSummary(melds, seat: seat, width: meldWidth, height: max(0, groupHeight - rackSpace))
                                 .accessibilityElement(children: .contain)
                                 .accessibilityLabel("\(name)的牌组")
                                 .accessibilityIdentifier("seat-melds-\(seat.id)")
@@ -800,8 +818,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                         HStack(spacing: 1) {
                             ForEach(Array(meld.tiles.enumerated()), id: \.element.id) { offset, tile in
                                 Group {
-                                    if table.ruleset.usesRiichiRules, meld.kind == .concealedKong,
-                                       offset == 0 || offset == meld.tiles.count - 1 {
+                                    if meld.kind == .concealedKong, concealedKongBacks.contains(offset) {
                                         TileBack()
                                     } else {
                                         TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
@@ -813,7 +830,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                             }
                         }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(meld.spokenName)
+                        .accessibilityLabel(meld.spokenName(redFiveIDs: Set(meld.tiles.filter(table.isRedFive).map(\.id))))
                         .accessibilityIdentifier("table-meld-\(meld.id)")
                     } else {
                         MeldTiles(meld: nil, width: tileWidth, showsLabel: false, spacing: 1)
@@ -985,20 +1002,24 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             let label = variantText("variant.xm.youjin.\(stage)")
             return (label, label, "sparkle")
         }
+        if table.revealedTenpaiHands?[player.seat] != nil {
+            let label = variantText("variant.riichi.tenpai")
+            return (label, label, "eye")
+        }
         if player.declaredReady == true {
-            let prefix = switch table.ruleset {
-            case .shanghaiKnocking: "variant.sh"
-            case .harbin: "variant.hb"
-            case .changsha: "variant.cs"
-            case .riichi, .sanma: "variant.riichi"
-            case .australianWA: "variant.wa"
-            default: "variant.tw"
+            let prefix = table.ruleset.readyDeclarationPrefix
+            let spoken = variantText("\(prefix).readyStatus")
+            switch table.ruleset {
+            case .britishClassical: return (spoken, spoken, "fish.fill")
+            case .hongKongModern16, .harbin: return (spoken, spoken, "checkmark.circle")
+            case .australianWA: return (variantText("\(prefix).readyBadge"), spoken, "fish.fill")
+            default: return (variantText("\(prefix).readyBadge"), spoken, "checkmark.circle")
             }
-            return (variantText("\(prefix).readyBadge"), variantText("\(prefix).readyStatus"),
-                    table.ruleset == .australianWA ? "fish.fill" : "checkmark.circle")
         }
         return nil
     }
+
+    private var concealedKongBacks: Set<Int> { table.ruleset.concealedKongBacks ?? [] }
 
     private func northCount(for seat: Seat) -> String? {
         guard let north = table.exposedNorthTiles?[seat], !north.isEmpty else { return nil }
@@ -1033,7 +1054,7 @@ extension TableState {
     }
 
     @MainActor func discardDescription(_ tile: Tile) -> String {
-        tile.kind.accessibilityName(isGold: isGold(tile))
+        tile.kind.accessibilityName(isGold: isGold(tile), isRedFive: isRedFive(tile))
     }
 
     @MainActor func discardSummary(_ discard: TableDiscard, playerName: String) -> String {
@@ -1073,12 +1094,36 @@ func discardClaimSummary(playerName: String, action: String) -> String {
     localizedString(.init("discard.claim.summary", defaultValue: "\(playerName)\(action)"))
 }
 
+struct RevealedTenpaiTiles: View {
+    let tiles: [Tile]
+    let table: TableState
+    var compactTileWidth: CGFloat? = nil
+
+    var body: some View {
+        if let compactTileWidth {
+            HStack(spacing: 0) { faces(width: compactTileWidth) }
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 28), spacing: 3)], spacing: 3) {
+                faces(width: 28)
+            }
+        }
+    }
+
+    private func faces(width: CGFloat) -> some View {
+        ForEach(tiles) { tile in
+            TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
+                .frame(width: width, height: width / TileFace.artworkAspectRatio)
+                .accessibilityLabel(tile.kind.spokenName)
+        }
+    }
+}
+
 struct MeldTiles: View {
     let meld: Meld?
     let width: CGFloat
     var showsLabel = true
     var spacing: CGFloat = 2
-    var showsRiichiQuad = false
+    var concealedKongBacks: Set<Int> = []
     var redFiveIDs: Set<Tile.ID> = []
 
     var body: some View {
@@ -1087,7 +1132,7 @@ struct MeldTiles: View {
             if let meld {
                 ForEach(Array(meld.tiles.enumerated()), id: \.element.id) { index, tile in
                     Group {
-                        if showsRiichiQuad, meld.kind == .concealedKong, index == 0 || index == meld.tiles.count - 1 {
+                        if meld.kind == .concealedKong, concealedKongBacks.contains(index) {
                             TileBack()
                         } else {
                             TileFace(kind: tile.kind, isRedFive: redFiveIDs.contains(tile.id),
@@ -1104,18 +1149,19 @@ struct MeldTiles: View {
         }
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(meld?.spokenName ?? MeldKind.concealedKong.label)
+        .accessibilityLabel(meld?.spokenName(redFiveIDs: redFiveIDs) ?? MeldKind.concealedKong.label)
     }
 }
 
 @MainActor
 private extension Meld {
-    var spokenName: String {
+    func spokenName(redFiveIDs: Set<Tile.ID>) -> String {
         let names = tiles.map { tile in
+            let name = tile.kind.accessibilityName(isGold: false, isRedFive: redFiveIDs.contains(tile.id))
             if let face = wildcardRepresentations?[tile.id] {
-                return localizedString("\(tile.kind.spokenName)，当作\(face.spokenName)")
+                return localizedString("\(name)，当作\(face.spokenName)")
             }
-            return tile.kind.spokenName
+            return name
         }.formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
         return localizedString("\(kind.label)，\(names)")
     }

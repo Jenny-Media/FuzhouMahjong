@@ -105,9 +105,9 @@ struct NearbyView: View {
                     VStack(spacing: 16) {
                         RulesetPicker(title: "新牌桌的玩法", selection: $ruleset, selectedCustomID: $customRulesetID)
                         VStack(alignment: .leading, spacing: 6) {
-                            Toggle("结算后公开四家手牌", isOn: $revealsSettledHands)
+                            Toggle("结算后公开手牌", isOn: $revealsSettledHands)
                                 .accessibilityIdentifier("room-reveal-hands-toggle")
-                            Text("开启后，每局结束时，同桌玩家都能查看四家的手牌。\(handReviewVersionRequirement)")
+                            Text("开启后，每局结束时，同桌玩家都能查看公开的手牌。\(handReviewVersionRequirement)")
                                 .font(.footnote).foregroundStyle(TeaTheme.muted)
                                 .accessibilityIdentifier("room-hand-review-setup-note")
                         }
@@ -499,7 +499,7 @@ struct NearbyView: View {
                 RulesetDetailsButton(ruleset: update.ruleset, houseRules: update.houseRules,
                                      resetsStreakOnPassingDraw: update.resetsStreakOnPassingDraw)
                     .id(session.roomSwitch?.id)
-                Label("结算后公开四家手牌 · \(handReviewStatus)",
+                Label("结算后公开手牌 · \(handReviewStatus)",
                       systemImage: "rectangle.on.rectangle")
                     .font(.subheadline)
                     .accessibilityIdentifier("room-reveal-hands-rule")

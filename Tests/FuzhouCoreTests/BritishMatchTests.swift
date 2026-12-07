@@ -115,6 +115,16 @@ final class BritishMatchTests: XCTestCase {
         XCTAssertEqual(score.shape.groups[group].tiles.count { $0 == wild }, 2)
     }
 
+    func testGoulashPungKeepsRepresentedFaceWhenWildComesFirst() throws {
+        let wild = Tile(id: 1, kind: BritishScoring.wild)
+        let dragon = TileKind(.dragon, 1)
+        let pair = [2, 3].map { Tile(id: $0, kind: dragon) }
+        let pung = Meld(kind: .pung, tiles: [wild] + pair, from: .east,
+                        wildcardRepresentations: [wild.id: dragon])
+        XCTAssertEqual(pung.representedFirstFace, dragon)
+        XCTAssertNotEqual(pung.representedFirstFace, wild.kind)
+    }
+
     func testBritishSeatCanReconnectWithTheSameRackAndRules() throws {
         var room = NearbyMatch(hostName: "Host", ruleset: .britishClassical)
         let guest = UUID()

@@ -85,6 +85,24 @@ final class AustralianWAMatchTests: XCTestCase {
                        [.init(.seatFlowers, 1), .init(.flowerSet, 4)])
     }
 
+    func testConcealedKongFaceIsPublic() throws {
+        let face = TileKind(.circles, 5)
+        let east = kinds(.characters, Array(1...9)) + [face, face, face, .init(.wind, 4)]
+        let fixture = try deck(east: east, extra: face, southDraw: .init(.dragon, 1))
+        var match = FuzhouMatch(deck: fixture.deck, ruleset: .australianWA)
+        let ids = match.table(for: .east).hand.filter { $0.kind == face }.map(\.id) + [fixture.extra.id]
+        XCTAssertTrue(match.apply(.meld(.concealedKong, ids.sorted()), by: .east))
+        passClaims(&match)
+        let table = match.table(for: .south)
+        let opponent = table.players[Seat.east.id]
+        XCTAssertNil(opponent.concealedKongPositions)
+        XCTAssertEqual(table.ruleset.concealedKongBacks, [0, 3])
+        XCTAssertEqual(table.displayedMelds(for: opponent), opponent.melds.map(Optional.some))
+        let kong = try XCTUnwrap(opponent.melds.first)
+        XCTAssertEqual(kong.kind, .concealedKong)
+        XCTAssertEqual(kong.tiles.map(\.kind), Array(repeating: face, count: 4))
+    }
+
     func testNearbyGuestKeepsPerthSheetAfterReconnect() throws {
         var room = NearbyMatch(hostName: "Host", ruleset: .australianWA)
         let guest = UUID()

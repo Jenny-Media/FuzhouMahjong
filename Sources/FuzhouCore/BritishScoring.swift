@@ -270,15 +270,11 @@ enum BritishScoring {
         }
     }
 
-    static func setFace(_ meld: Meld) -> TileKind? {
-        meld.tiles.first.map { meld.wildcardRepresentations?[$0.id] ?? $0.kind }
-    }
-
     private static func exposed(_ melds: [Meld]) -> [ScoringGroup] {
         melds.compactMap { meld in
-            guard let first = meld.tiles.first else { return nil }
+            guard let face = meld.representedFirstFace else { return nil }
             return ScoringGroup(kind: meld.kind.isChow ? .sequence : .triplet,
-                face: meld.wildcardRepresentations?[first.id] ?? first.kind,
+                face: face,
                 open: meld.kind != .concealedKong, kong: meld.kind.isKong)
         }
     }

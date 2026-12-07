@@ -94,8 +94,12 @@ final class ChangshaScoringTests: XCTestCase {
         XCTAssertTrue(result.wins.allSatisfy { $0.lines == [.init(.afterKongDiscard, 6)] })
         XCTAssertEqual(result.changshaBirds, birds)
         XCTAssertEqual(match.scores, [-42, 14, 28, 0])
+        let table = match.table(for: .south)
+        XCTAssertEqual(table.discardTimeline?.suffix(2).map(\.id), reveals.map(\.id))
+        XCTAssertEqual(table.regionalDiscardWinners, [reveals[0].id: [.south], reveals[1].id: [.west]])
         match.nextRound()
         XCTAssertEqual(match.table(for: .south).dealer, .east)
+        XCTAssertNil(match.table(for: .south).regionalDiscardWinners)
     }
 
     private func makeDeck(east: [TileKind], south: [TileKind]? = nil, west: [TileKind]? = nil,

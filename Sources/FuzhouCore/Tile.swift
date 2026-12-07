@@ -20,10 +20,25 @@ public struct TileKind: Hashable, Comparable, Codable, Sendable {
     public let suit: Suit
     public let rank: Int
 
+    private enum CodingKeys: String, CodingKey {
+        case suit, rank
+    }
+
     public init(_ suit: Suit, _ rank: Int) {
         precondition((1...suit.rankCount).contains(rank))
         self.suit = suit
         self.rank = rank
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let suit = try values.decode(Suit.self, forKey: .suit)
+        let rank = try values.decode(Int.self, forKey: .rank)
+        guard (1...suit.rankCount).contains(rank) else {
+            throw DecodingError.dataCorruptedError(forKey: .rank, in: values,
+                debugDescription: "Tile rank is outside the range for its suit.")
+        }
+        self.init(suit, rank)
     }
 
     public var isFlower: Bool { suit.rawValue > Suit.bamboo.rawValue }

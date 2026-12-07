@@ -714,6 +714,11 @@ public final class NearbySession: MatchSession {
                 submissionTimeout?.cancel()
                 submissionTimeout = nil
             }
+            // A Goulash dealer can still take an opening win after responding to the exchange.
+            if submission.acknowledged, let table = update.table,
+               table.goulashExchangePass != nil, table.moves == [.win] {
+                clearSubmission()
+            }
         } else if receipt != nil || (update.revision > submission.revision && update.table?.canSubmit(submission.move) != true) {
             clearSubmission()
         }
@@ -873,15 +878,24 @@ public final class NearbySession: MatchSession {
         var available: [UUID: DiscoveredRoom] = [:]
         for result in results {
             guard case .bonjour(let txt) = result.metadata,
-                  txt["v"] == "1", let rawID = txt["id"], let id = UUID(uuidString: rawID),
-                  let name = txt["name"], let rawKey = txt["key"], let key = Data(base64Encoded: rawKey),
-                  key.count == 32, id != host?.id else { continue }
-            let ruleset = txt["rules"].flatMap(FuzhouRuleset.init(rawValue:))
-            available[id] = DiscoveredRoom(id: id, name: NearbyMatch.normalizedName(name),
-                                            endpoint: result.endpoint, publicKey: key, advertisedRuleset: ruleset,
-                                            advertisesCustomRules: ruleset?.isFuzhou == true && txt["custom"] == "1")
+                  let room = Self.discoveredRoom(from: txt, endpoint: result.endpoint),
+                  room.id != host?.id else { continue }
+            available[room.id] = room
         }
         discoveredRoomsChanged(available)
+    }
+
+    static func discoveredRoom(from txt: NWTXTRecord, endpoint: NWEndpoint) -> DiscoveredRoom? {
+        let rawRules = txt["rules"]
+        let ruleset = rawRules.flatMap(FuzhouRuleset.init(rawValue:))
+        guard txt["v"] == "1" || (txt["v"] == "2" && ruleset != nil),
+              rawRules == nil || ruleset != nil,
+              let rawID = txt["id"], let id = UUID(uuidString: rawID),
+              let name = txt["name"], let rawKey = txt["key"], let key = Data(base64Encoded: rawKey),
+              key.count == 32 else { return nil }
+        return DiscoveredRoom(id: id, name: NearbyMatch.normalizedName(name),
+                              endpoint: endpoint, publicKey: key, advertisedRuleset: ruleset,
+                              advertisesCustomRules: ruleset?.isFuzhou == true && txt["custom"] == "1")
     }
 
     func discoveredRoomsChanged(_ available: [UUID: DiscoveredRoom]) {
@@ -903,7 +917,13 @@ public final class NearbySession: MatchSession {
             label.append(character)
             remainingBytes -= bytes
         }
-        var fields = ["v": "1", "id": id.uuidString, "name": NearbyMatch.normalizedName(label),
+        // Original clients accept v1 even when they cannot decode the advertised rules.
+        // Have them skip rooms that would reject their join after they give up an existing seat.
+        let version = switch ruleset {
+        case nil, .legacy, .pureSuit, .oldThree, .hongKongClassical, .sichuanBloodBattle, .taiwanese16: "1"
+        default: "2"
+        }
+        var fields = ["v": version, "id": id.uuidString, "name": NearbyMatch.normalizedName(label),
                       "key": publicKey.base64EncodedString()]
         if let ruleset { fields["rules"] = ruleset.rawValue }
         if usesCustomRules, ruleset?.isFuzhou == true { fields["custom"] = "1" }

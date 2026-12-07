@@ -174,9 +174,8 @@ struct TileFace: View {
     }
 
     private var spokenLabel: String {
-        let name = kind.accessibilityName(isGold: gold)
+        let name = kind.accessibilityName(isGold: gold, isRedFive: isRedFive)
         if let face = representedFace { return localizedString("\(name)，当作\(face.spokenName)") }
-        if isRedFive { return "\(name), \(variantText("variant.sanma.redFive"))" }
         return name
     }
 
@@ -538,7 +537,8 @@ extension TileKind {
         }
     }
 
-    @MainActor func accessibilityName(isGold: Bool) -> String {
-        isGold ? localizedString("\(spokenName)，金牌") : spokenName
+    @MainActor func accessibilityName(isGold: Bool, isRedFive: Bool = false) -> String {
+        let name = isGold ? localizedString("\(spokenName)，金牌") : spokenName
+        return isRedFive ? "\(name), \(variantText("variant.sanma.redFive"))" : name
     }
 }

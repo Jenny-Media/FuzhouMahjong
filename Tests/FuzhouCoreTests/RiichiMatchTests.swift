@@ -56,7 +56,8 @@ final class RiichiMatchTests: XCTestCase {
     }
 
     func testExhaustiveDrawRequiresRiichiPlayerToRevealAndKeepsTheDeposit() throws {
-        let (deck, draws, _, _) = try makeDeck(east: readyRack(wait: northWind), draws: [eastWind])
+        let (deck, draws, _, _) = try makeDeck(east: readyRack(wait: northWind),
+                                              south: readyRack(wait: TileKind(.dragon, 1)), draws: [eastWind])
         let tinyWall = Array(deck.prefix(14)) + Array(deck.suffix(53))
         var match = FuzhouMatch(deck: tinyWall, ruleset: .riichi)
         XCTAssertEqual(match.table(for: .east).remaining, 0)
@@ -64,18 +65,32 @@ final class RiichiMatchTests: XCTestCase {
         passClaims(&match, beforeDraw: true)
         XCTAssertEqual(match.table(for: .east).step, .drawTenpai)
         XCTAssertEqual(match.table(for: .east).moves, [.revealTenpai])
+        XCTAssertNil(match.table(for: .south).revealedTenpaiHands)
+        let eastHand = match.table(for: .east).hand
         XCTAssertTrue(match.apply(.revealTenpai, by: .east))
+        let ongoing = match.table(for: .south)
+        XCTAssertEqual(ongoing.moves, [.revealTenpai, .pass])
+        XCTAssertEqual(ongoing.revealedTenpaiHands, [.east: eastHand])
+        XCTAssertNil(ongoing.settledHands)
+        let restored = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertEqual(restored.table(for: .south).revealedTenpaiHands, ongoing.revealedTenpaiHands)
+        let wire = try JSONDecoder().decode(TableState.self, from: JSONEncoder().encode(ongoing))
+        XCTAssertEqual(wire.revealedTenpaiHands, ongoing.revealedTenpaiHands)
         for seat in [Seat.south, .west, .north] where match.table(for: seat).step == .drawTenpai {
             if match.legalMoves(for: seat).contains(.pass) { XCTAssertTrue(match.apply(.pass, by: seat)) }
         }
         XCTAssertEqual(match.result?.regional?.riichiTenpai, [.east])
         XCTAssertEqual(match.scores, [32_000, 29_000, 29_000, 29_000])
+        let defaultTable = match.table(for: .west)
+        XCTAssertNil(defaultTable.settledHands)
+        XCTAssertEqual(defaultTable.revealedTenpaiHands, [.east: eastHand])
         let reviewed = match.table(for: .west, revealsSettledHands: true)
         XCTAssertEqual(reviewed.settledHands?.keys.sorted(by: { $0.id < $1.id }), [.east, .west])
         match.nextRound()
         XCTAssertEqual(match.table(for: .east).dealer, .east)
         XCTAssertEqual(match.table(for: .east).continuation, 1)
         XCTAssertEqual(match.table(for: .east).riichiDepositPoints, 1_000)
+        XCTAssertNil(match.table(for: .east).revealedTenpaiHands)
     }
 
     func testRonOnTheDeclarationDiscardVoidsTheRiichiDeposit() throws {

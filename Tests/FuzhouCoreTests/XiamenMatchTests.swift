@@ -95,6 +95,35 @@ final class XiamenMatchTests: XCTestCase {
         XCTAssertEqual(meld.wildcardRepresentations, [fixture.extra.id: five])
     }
 
+    func testWhiteDragonPungCanBecomeAnAddedKong() throws {
+        let additionalDraws = kinds(.circles, [3, 4, 6]) + [white]
+        let fixture = try makeDeck(opening: [.south: [white, white]], head: additionalDraws, extra: white)
+        var match = FuzhouMatch(deck: fixture.deck, ruleset: .xiamen)
+        XCTAssertTrue(match.apply(.discard(fixture.extra.id), by: .east))
+        let pung = try XCTUnwrap(match.legalMoves(for: .south).first {
+            if case .meld(.pung, _) = $0 { true } else { false }
+        })
+        XCTAssertTrue(match.apply(pung, by: .south))
+        passClaims(&match)
+        for seat in [Seat.south, .west, .north, .east] {
+            let table = match.table(for: seat)
+            let draw = table.drawn.map { Move.discard($0.id) }
+            let discard = try XCTUnwrap(draw.flatMap { table.moves.contains($0) ? $0 : nil } ?? table.moves.first {
+                if case .discard = $0 { true } else { false }
+            })
+            XCTAssertTrue(match.apply(discard, by: seat))
+            passClaims(&match)
+        }
+        let fourth = try XCTUnwrap(match.table(for: .south).drawn)
+        XCTAssertEqual(fourth.kind, white)
+        XCTAssertTrue(match.apply(.meld(.addedKong, [fourth.id]), by: .south))
+        passClaims(&match)
+        let kong = try XCTUnwrap(match.table(for: .south).players[Seat.south.id].melds.first)
+        XCTAssertEqual(kong.kind, .addedKong)
+        XCTAssertEqual(kong.wildcardRepresentations?.count, 4)
+        XCTAssertTrue(kong.wildcardRepresentations?.values.allSatisfy { $0 == gold } == true)
+    }
+
     func testSingletonHonorFollowsAnEarlierDiscard() throws {
         let north = TileKind(.wind, 4)
         let fixture = try makeDeck(opening: [.south: [north]], head: [.init(.circles, 5)], extra: north)
@@ -107,12 +136,20 @@ final class XiamenMatchTests: XCTestCase {
     }
 
     func testOpeningHeavenlyWinPreemptsAnotherPlayersThreeGold() throws {
-        let rack = kinds(.characters, [1, 2, 3, 4, 5, 6]) + kinds(.bamboo, [2, 3, 4, 6, 7, 8])
+        let rack = kinds(.characters, [1, 1, 1, 1, 2, 3]) + kinds(.bamboo, [2, 3, 4, 6, 7, 8])
             + kinds(.circles, [3, 4, 5]) + [TileKind(.wind, 4)]
         let fixture = try makeDeck(opening: [.east: rack, .south: [gold, gold, gold]], extra: .init(.wind, 4))
         var match = FuzhouMatch(deck: fixture.deck, ruleset: .xiamen)
         XCTAssertNil(match.result)
-        XCTAssertTrue(match.legalMoves(for: .east).contains(.win))
+        let first = match.table(for: .east)
+        XCTAssertTrue(first.moves.contains(.win))
+        XCTAssertTrue(first.moves.allSatisfy {
+            if case .discard = $0 { return true }
+            return $0 == .win
+        })
+        let one = TileKind(.characters, 1)
+        let kong = Move.meld(.concealedKong, first.hand.filter { $0.kind == one }.map(\.id).sorted())
+        XCTAssertFalse(match.apply(kong, by: .east))
         var passed = match
         XCTAssertTrue(match.apply(.win, by: .east))
         XCTAssertEqual(match.result?.winner, .east)

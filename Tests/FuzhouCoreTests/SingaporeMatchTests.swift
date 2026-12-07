@@ -5,7 +5,7 @@ import XCTest
 final class SingaporeMatchTests: XCTestCase {
     func testOpeningAnimalPairPaysImmediatelyAndSurvivesSave() throws {
         let pair = [TileKind(.animal, 1), TileKind(.animal, 2)]
-        let match = FuzhouMatch(deck: try deck(bonuses: [.south: pair]), ruleset: .singapore)
+        let match = FuzhouMatch(deck: try deck(opening: [.south: pair]).tiles, ruleset: .singapore)
         let board = match.table(for: .east)
         XCTAssertEqual(board.remaining, 78)
         XCTAssertEqual(board.players[Seat.south.id].exposedFlowers?.map(\.kind), pair)
@@ -24,7 +24,7 @@ final class SingaporeMatchTests: XCTestCase {
     func testSevenFlowersTakeTheEighthFromAnotherPlayer() throws {
         let south = (1...4).map { TileKind(.flower, $0) } + (1...3).map { TileKind(.season, $0) }
         let finalSeason = TileKind(.season, 4)
-        let match = FuzhouMatch(deck: try deck(bonuses: [.south: south, .west: [finalSeason]]),
+        let match = FuzhouMatch(deck: try deck(opening: [.south: south, .west: [finalSeason]]).tiles,
                                 ruleset: .singapore)
         let result = try XCTUnwrap(match.result)
         let settlement = try XCTUnwrap(result.regional)
@@ -95,23 +95,81 @@ final class SingaporeMatchTests: XCTestCase {
         XCTAssertEqual(match.scores, [-64, 64, 0, 0])
     }
 
-    private func deck(bonuses: [Seat: [TileKind]]) throws -> [Tile] {
-        var pool = FuzhouRuleset.singapore.tileSet
-        var racks = try Seat.allCases.map { seat in
-            try (bonuses[seat] ?? []).map { kind in
-                let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
-                return pool.remove(at: index)
-            }
+    func testPassedPongStaysUnavailableUntilThePlayerMoves() throws {
+        let five = TileKind(.circles, 5)
+        let fixture = try deck(opening: [.west: [five, five]], draws: [five, five])
+        var match = FuzhouMatch(deck: fixture.tiles, ruleset: .singapore)
+        XCTAssertTrue(match.apply(.discard(fixture.draws[0].id), by: .east))
+        XCTAssertTrue(match.legalMoves(for: .west).contains { isMeld($0, .pung) })
+        XCTAssertTrue(match.apply(.pass, by: .west))
+        passClaims(&match)
+        XCTAssertTrue(match.apply(.discard(fixture.draws[1].id), by: .south))
+        XCTAssertFalse(match.legalMoves(for: .west).contains { isMeld($0, .pung) })
+    }
+
+    func testMatchingLastDiscardCannotBePongedOrChowed() throws {
+        let five = TileKind(.circles, 5)
+        let fixture = try deck(opening: [.east: [.init(.circles, 4), five, five, .init(.circles, 6)]],
+                               draws: [five, .init(.dragon, 1), .init(.dragon, 2), five])
+        var match = FuzhouMatch(deck: fixture.tiles, ruleset: .singapore)
+        for seat in [Seat.east, .south, .west] {
+            XCTAssertTrue(match.apply(.discard(fixture.draws[seat.id].id), by: seat))
+            passClaims(&match)
         }
+        XCTAssertTrue(match.apply(.discard(fixture.draws[3].id), by: .north))
+        XCTAssertFalse(match.legalMoves(for: .east).contains { isMeld($0, .pung) || isMeld($0, .chow) })
+    }
+
+    func testChowClearsAnEarlierPassedPongRestriction() throws {
+        let five = TileKind(.circles, 5)
+        let fixture = try deck(opening: [.west: [five, five, .init(.bamboo, 3), .init(.bamboo, 5)]],
+                               draws: [five, .init(.bamboo, 4), five])
+        var match = FuzhouMatch(deck: fixture.tiles, ruleset: .singapore)
+        XCTAssertTrue(match.apply(.discard(fixture.draws[0].id), by: .east))
+        XCTAssertTrue(match.apply(.pass, by: .west))
+        passClaims(&match)
+        XCTAssertTrue(match.apply(.discard(fixture.draws[1].id), by: .south))
+        let chow = try XCTUnwrap(match.legalMoves(for: .west).first { isMeld($0, .chow) })
+        XCTAssertTrue(match.apply(chow, by: .west))
+        passClaims(&match)
+        let west = match.table(for: .west)
+        let discard = try XCTUnwrap(west.hand.first { $0.kind != five && west.moves.contains(.discard($0.id)) })
+        XCTAssertTrue(match.apply(.discard(discard.id), by: .west))
+        passClaims(&match)
+        XCTAssertTrue(match.apply(.discard(fixture.draws[2].id), by: .north))
+        XCTAssertTrue(match.legalMoves(for: .west).contains { isMeld($0, .pung) })
+    }
+
+    private func passClaims(_ match: inout FuzhouMatch) {
+        for seat in Seat.allCases where match.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(match.apply(.pass, by: seat))
+        }
+    }
+
+    private func isMeld(_ move: Move, _ expected: MeldKind) -> Bool {
+        if case .meld(let actual, _) = move { return actual == expected }
+        return false
+    }
+
+    private func deck(opening: [Seat: [TileKind]], draws: [TileKind] = []) throws -> (tiles: [Tile], draws: [Tile]) {
+        var pool = FuzhouRuleset.singapore.tileSet
+        func take(_ kind: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
+            return pool.remove(at: index)
+        }
+        var scheduled = try draws.map(take)
+        var racks = try Seat.allCases.map { try (opening[$0] ?? []).map(take) }
         for seat in Seat.allCases {
             while racks[seat.id].count < 13 {
                 let index = try XCTUnwrap(pool.firstIndex { !$0.kind.suit.isBonus })
                 racks[seat.id].append(pool.remove(at: index))
             }
         }
-        let dealerIndex = try XCTUnwrap(pool.firstIndex { !$0.kind.suit.isBonus })
-        let firstDraw = pool.remove(at: dealerIndex)
+        if scheduled.isEmpty {
+            let dealerIndex = try XCTUnwrap(pool.firstIndex { !$0.kind.suit.isBonus })
+            scheduled.append(pool.remove(at: dealerIndex))
+        }
         let deal = (0..<13).flatMap { index in racks.map { $0[index] } }
-        return pool + [firstDraw] + deal.reversed()
+        return (pool + scheduled.reversed() + deal.reversed(), scheduled)
     }
 }

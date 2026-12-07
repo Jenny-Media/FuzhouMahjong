@@ -78,6 +78,16 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     public var usesRiichiRules: Bool { self == .riichi || self == .sanma }
 
+    /// Backed positions in a public concealed kong. Nil keeps the entire kong private from opponents.
+    public var concealedKongBacks: Set<Int>? {
+        switch self {
+        case .riichi, .sanma, .australianWA: [0, 3]
+        case .vietnameseClassical: [1]
+        case .hongKongClassical, .zungJung, .singapore, .tianjin: []
+        default: nil
+        }
+    }
+
     public func advanced(from seat: Seat, by distance: Int) -> Seat {
         let seats = seats
         let index = seats.firstIndex(of: seat) ?? 0
@@ -168,6 +178,10 @@ public struct Meld: Equatable, Codable, Identifiable, Sendable {
     public var from: Seat?
     public var wildcardRepresentations: [Tile.ID: TileKind]? = nil
     var wildcardMeldID: Tile.ID? = nil
+
+    public var representedFirstFace: TileKind? {
+        tiles.first.map { wildcardRepresentations?[$0.id] ?? $0.kind }
+    }
 }
 
 public struct TileSubstitution: Equatable, Codable, Hashable, Sendable {
@@ -498,7 +512,7 @@ public struct TableState: Equatable, Codable, Sendable {
     public var openingIndicatorFlowerIDs: [Tile.ID]? = nil
     /// Absent on older tables that added to the streak on a draw, even when the deal passed.
     public var resetsStreakOnPassingDraw: Bool? = nil
-    /// Sichuan discard claim winners are public during the hand.
+    /// Public winners for each physical tile claimed from another seat.
     public var regionalDiscardWinners: [Tile.ID: [Seat]]? = nil
     public var isKongOffer: Bool? = nil
     public var wildcardKinds: [TileKind]? = nil
@@ -507,6 +521,8 @@ public struct TableState: Equatable, Codable, Sendable {
     public var openingBonuses: [RegionalPattern]? = nil
     public var revealedOpeningTiles: [Seat: [Tile]]? = nil
     public var kongRevealTiles: [Tile]? = nil
+    /// Ready racks explicitly turned face-up in a WRC Riichi exhaustive draw.
+    public var revealedTenpaiHands: [Seat: [Tile]]? = nil
     public var riichiDoraIndicators: [Tile]? = nil
     public var riichiDepositPoints: Int? = nil
     public var riichiDeclarationDiscards: [Seat: Tile.ID]? = nil
@@ -544,10 +560,9 @@ public struct TableState: Equatable, Codable, Sendable {
 
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.
     public func displayedMelds(for player: Player) -> [Meld?] {
-        let revealsConcealedKongs = ruleset == .hongKongClassical || ruleset == .zungJung
-            || ruleset == .singapore || ruleset == .tianjin || ruleset.usesRiichiRules
+        let hidesConcealedKongs = ruleset.concealedKongBacks == nil && step != .finished && player.seat != viewer
         var melds: [Meld?] = player.melds.map { meld in
-            !revealsConcealedKongs && step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
+            hidesConcealedKongs && meld.kind == .concealedKong ? nil : meld
         }
         for position in player.concealedKongPositions ?? [] where (0...melds.count).contains(position) {
             melds.insert(nil, at: position)

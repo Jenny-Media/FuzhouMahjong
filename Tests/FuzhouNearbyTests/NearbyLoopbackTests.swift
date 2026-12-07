@@ -93,6 +93,29 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testOnlyCompatibleRulesAdvertiseToOriginalClients() throws {
+        let key = Data(repeating: 1, count: 32)
+        let id = UUID()
+        let endpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
+        let original: [FuzhouRuleset?] = [nil, .legacy, .pureSuit, .oldThree, .hongKongClassical, .sichuanBloodBattle, .taiwanese16]
+        for rules in original {
+            let txt = NearbySession.roomTXTRecord(id: id, name: "Original", publicKey: key, ruleset: rules)
+            XCTAssertEqual(txt["v"], "1")
+            let room = try XCTUnwrap(NearbySession.discoveredRoom(from: txt, endpoint: endpoint))
+            XCTAssertEqual(room.id, id)
+            XCTAssertEqual(room.advertisedRuleset, rules)
+        }
+        for rules in FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets where !original.contains(rules) {
+            let txt = NearbySession.roomTXTRecord(id: id, name: "Expansion", publicKey: key, ruleset: rules)
+            XCTAssertEqual(txt["v"], "2", rules.rawValue)
+            XCTAssertEqual(NearbySession.discoveredRoom(from: txt, endpoint: endpoint)?.advertisedRuleset, rules)
+        }
+        let unknownRule = NWTXTRecord(["v": "2", "id": id.uuidString, "name": "Other",
+                                       "key": key.base64EncodedString(), "rules": "unknown.ruleset"])
+        XCTAssertNil(NearbySession.discoveredRoom(from: unknownRule, endpoint: endpoint))
+    }
+
+    @MainActor
     func testRegionalRulesAreAdvertisedAndResumeOnTheSameSeat() async throws {
         for ruleset in FuzhouRuleset.regionalRulesets {
             let host = NearbySession(loopback: true)

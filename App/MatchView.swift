@@ -1086,7 +1086,7 @@ struct MatchView<Session: MatchSession>: View {
                     .accessibilityIdentifier("xiamen-youjin-status")
             }
             if table.players.first(where: { $0.seat == table.viewer })?.declaredReady == true {
-                let prefix = readyPrefix(table.ruleset)
+                let prefix = table.ruleset.readyDeclarationPrefix
                 Label(variantText("\(prefix).readyStatus"),
                       systemImage: table.ruleset == .australianWA || table.ruleset == .britishClassical ? "fish.fill" : "checkmark.circle")
                     .font(.caption.weight(.semibold))
@@ -1108,8 +1108,9 @@ struct MatchView<Session: MatchSession>: View {
                     Label(variantText("variant.riichi.doraIndicator"), systemImage: "sparkle")
                     HStack(spacing: 2) {
                         ForEach(indicators) { tile in
-                            TileFace(kind: tile.kind).frame(width: 17, height: 23)
-                                .accessibilityLabel(tile.kind.spokenName)
+                            TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
+                                .frame(width: 17, height: 23)
+                                .accessibilityLabel(table.discardDescription(tile))
                         }
                     }
                     if let pot = table.riichiDepositPoints, pot > 0 {
@@ -1201,19 +1202,6 @@ struct MatchView<Session: MatchSession>: View {
         if let selectedID, ids.contains(selectedID) { return selectedID }
         if let drawn = table.drawn, ids.contains(drawn.id) { return drawn.id }
         return ids.first
-    }
-
-    private func readyPrefix(_ ruleset: FuzhouRuleset) -> String {
-        switch ruleset {
-        case .shanghaiKnocking: "variant.sh"
-        case .harbin: "variant.hb"
-        case .changsha: "variant.cs"
-        case .riichi, .sanma: "variant.riichi"
-        case .australianWA: "variant.wa"
-        case .britishClassical: "variant.gb"
-        case .hongKongModern16: "variant.hk16"
-        default: "variant.tw"
-        }
     }
 
     private func wildcardName(for tile: Tile, at table: TableState) -> String? {
@@ -1502,8 +1490,10 @@ struct MatchView<Session: MatchSession>: View {
         guard table.step == .claim, meldPreview?.selected == nil else {
             return moves.filter { $0.meld?.ids.contains(tile.id) == true }
         }
-        // Identical copies are visually interchangeable before a group is selected.
-        let matching = Set(table.hand.filter { $0.kind == tile.kind }.map(\.id)).union([tile.id])
+        // Copies with the same face and red-five status are interchangeable before selection.
+        let red = table.isRedFive(tile)
+        let matching = Set(table.hand.filter { $0.kind == tile.kind && table.isRedFive($0) == red }.map(\.id))
+            .union([tile.id])
         return moves.filter { $0.meld?.ids.contains(where: matching.contains) == true }
     }
 
@@ -1583,7 +1573,7 @@ struct MatchView<Session: MatchSession>: View {
                 .accessibilityIdentifier("riichi-reveal-tenpai")
             }
             if table.moves.contains(.pass) {
-                moveButton(.pass, label: variantText("variant.riichi.hideTenpai"), table: table)
+                moveButton(.pass, label: variantText("variant.riichi.hideTenpai"))
             }
         }
     }
@@ -1596,7 +1586,7 @@ struct MatchView<Session: MatchSession>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("hong-kong-modern-heavenly-ting")
-                moveButton(.pass, label: localizedString("过"), table: table)
+                moveButton(.pass, label: localizedString("过"))
             }
         }
     }
@@ -1609,8 +1599,8 @@ struct MatchView<Session: MatchSession>: View {
                     .accessibilityLabel(flower.kind.spokenName)
             }
             if table.moves.contains(.win) {
-                moveButton(.win, label: title(.win, table: table), table: table)
-                moveButton(.pass, label: variantText("variant.hk16.collectFlower"), table: table)
+                moveButton(.win, label: title(.win, table: table))
+                moveButton(.pass, label: variantText("variant.hk16.collectFlower"))
             }
         }
     }
@@ -1627,7 +1617,7 @@ struct MatchView<Session: MatchSession>: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("changsha-claim-opening")
-                    moveButton(.pass, label: localizedString("过"), table: table)
+                    moveButton(.pass, label: localizedString("过"))
                 }
             }
         }
@@ -1664,7 +1654,7 @@ struct MatchView<Session: MatchSession>: View {
                     meldControl(melds, action: .pung, table: table)
                     meldControl(melds, action: .kong, table: table)
                     meldControl(melds, action: .chow, table: table)
-                    moveButton(.pass, label: localizedString("过"), table: table)
+                    moveButton(.pass, label: localizedString("过"))
                 }
             }
         }
@@ -1680,7 +1670,7 @@ struct MatchView<Session: MatchSession>: View {
             ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
             if table.moves.contains(.win), isGoulash || table.americanCharlestonStage != nil {
-                moveButton(.win, label: title(.win, table: table), table: table)
+                moveButton(.win, label: title(.win, table: table))
             }
             Text("\(exchangeSelection.count)/3")
                 .monospacedDigit()
@@ -1707,7 +1697,7 @@ struct MatchView<Session: MatchSession>: View {
             ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 4))
         return layout {
             if table.moves.contains(.win) {
-                moveButton(.win, label: title(.win, table: table), table: table)
+                moveButton(.win, label: title(.win, table: table))
             }
             if table.moves.contains(.americanContinueCharleston) {
                 Button { send(.americanContinueCharleston) } label: {
@@ -1715,7 +1705,7 @@ struct MatchView<Session: MatchSession>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("american-second-charleston")
-                moveButton(.pass, label: variantText("variant.american.stop"), table: table)
+                moveButton(.pass, label: variantText("variant.american.stop"))
             }
         }
     }
@@ -1759,7 +1749,7 @@ struct MatchView<Session: MatchSession>: View {
                     .accessibilityHint("选择一张手牌换成金牌")
                     .accessibilityIdentifier("declare-win")
                 } else {
-                    moveButton(.win, label: title(.win, table: table), table: table)
+                    moveButton(.win, label: title(.win, table: table))
                 }
             }
             if table.ruleset == .americanNMJL && table.step == .turn {
@@ -1785,7 +1775,7 @@ struct MatchView<Session: MatchSession>: View {
             xiamenActions(table, selected: selected)
             if table.moves.contains(where: { if case .declareReady = $0 { true } else { false } }) {
                 let ready = selected.map(Move.declareReady).flatMap { table.moves.contains($0) ? $0 : nil }
-                let prefix = readyPrefix(table.ruleset)
+                let prefix = table.ruleset.readyDeclarationPrefix
                 Button {
                     if let ready { send(ready) }
                 } label: {
@@ -1806,7 +1796,7 @@ struct MatchView<Session: MatchSession>: View {
                 .accessibilityIdentifier("vietnamese-discard-bonus")
             }
             if canPass {
-                moveButton(.pass, label: title(.pass, table: table), table: table)
+                moveButton(.pass, label: title(.pass, table: table))
             } else {
                 Button {
                     if let selected { send(replacesFlower ? .replaceFlower(selected) : .discard(selected)) }
@@ -1920,7 +1910,7 @@ struct MatchView<Session: MatchSession>: View {
                            let meld = table.players.first(where: { $0.seat == table.viewer })?.melds
                             .first(where: { $0.wildcardRepresentations?[id] != nil }) {
                             Button { send(move) } label: {
-                                MeldTiles(meld: meld, width: 21)
+                                MeldTiles(meld: meld, width: 21, redFiveIDs: Set(meld.tiles.filter(table.isRedFive).map(\.id)))
                             }
                         }
                     }
@@ -2215,7 +2205,8 @@ struct MatchView<Session: MatchSession>: View {
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundStyle(TeaTheme.brass)
                                 .opacity(tile.id == offered?.id ? 1 : 0)
-                            TileFace(kind: tile.kind, gold: table.isGold(tile), representedFace: table.meldFace(for: tile, move: option))
+                            TileFace(kind: tile.kind, gold: table.isGold(tile), isRedFive: table.isRedFive(tile),
+                                     representedFace: table.meldFace(for: tile, move: option))
                                 .frame(width: faceWidth, height: faceWidth / TileFace.artworkAspectRatio)
                         }
                     }
@@ -2313,7 +2304,8 @@ struct MatchView<Session: MatchSession>: View {
     private func meldTilesPreview(_ move: Move, table: TableState) -> some View {
         HStack(spacing: 1) {
             ForEach(table.tiles(inMeld: move)) { tile in
-                TileFace(kind: tile.kind, gold: table.isGold(tile), representedFace: table.meldFace(for: tile, move: move))
+                TileFace(kind: tile.kind, gold: table.isGold(tile), isRedFive: table.isRedFive(tile),
+                         representedFace: table.meldFace(for: tile, move: move))
                     .frame(width: 16, height: 16 / TileFace.artworkAspectRatio)
                     .opacity(tile.id == table.offeredTile?.id ? 0.76 : 1)
                     .accessibilityHidden(true)
@@ -2321,12 +2313,12 @@ struct MatchView<Session: MatchSession>: View {
         }
     }
 
-    private func moveButton(_ move: Move, label: String, table: TableState) -> some View {
+    private func moveButton(_ move: Move, label: String) -> some View {
         Button { send(move) } label: {
             tableControlLabel(label, prominent: move == .win && !session.paused, winning: move == .win)
         }
             .buttonStyle(.plain)
-            .accessibilityLabel(title(move, table: table))
+            .accessibilityLabel(label)
             .accessibilityIdentifier(move == .win ? "declare-win" : "table-move-pass")
     }
 
@@ -2361,8 +2353,9 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private func meldTileName(_ tile: Tile, move: Move, table: TableState) -> String {
-        guard let replacement = table.meldFace(for: tile, move: move) else { return tile.kind.spokenName }
-        return localizedString("\(tile.kind.spokenName)，当作\(replacement.spokenName)")
+        let name = tile.kind.accessibilityName(isGold: false, isRedFive: table.isRedFive(tile))
+        guard let replacement = table.meldFace(for: tile, move: move) else { return name }
+        return localizedString("\(name)，当作\(replacement.spokenName)")
     }
 
     private func title(_ move: Move, table: TableState) -> String {
@@ -2389,8 +2382,11 @@ struct MatchView<Session: MatchSession>: View {
             if move.sealsKong { return "\(variantText("variant.cs.readyKong")) · \(faces)" }
             if kind == .readyChow { return "\(variantText("variant.hb.readyChow")) · \(faces)" }
             if kind.isChow { return localizedString("吃 \(faces)") }
-            if move.substitutesTiles { return localizedString("\(kind.label) \(faces)") }
-            return localizedString("\(kind.label) \(tiles.first?.kind.spokenName ?? "")")
+            if move.substitutesTiles || tiles.contains(where: table.isRedFive) {
+                return localizedString("\(kind.label) \(faces)")
+            }
+            let face = tiles.first.map { (table.meldFace(for: $0, move: move) ?? $0.kind).spokenName } ?? ""
+            return localizedString("\(kind.label) \(face)")
         }
     }
 
@@ -2692,7 +2688,7 @@ private struct TableOverview: View {
     private func recentTile(_ discard: TableDiscard) -> some View {
         let claim = table.claim(of: discard)
         return VStack(spacing: 3) {
-            TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
+            TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile))
                 .frame(width: 31, height: 42)
                 .opacity(claim == nil ? 1 : 0.65)
             VStack(spacing: 2) {
@@ -2751,7 +2747,9 @@ private struct TableHistory: View {
                             Text("花牌 \(player.flowerCount) · 积分 \(player.score)")
                                 .font(.subheadline.monospacedDigit()).foregroundStyle(TeaTheme.muted)
                             ForEach(Array(table.displayedMelds(for: player).enumerated()), id: \.offset) { index, meld in
-                                MeldTiles(meld: meld, width: 23)
+                                MeldTiles(meld: meld, width: 23,
+                                          concealedKongBacks: table.step == .finished ? [] : table.ruleset.concealedKongBacks ?? [],
+                                          redFiveIDs: Set(meld?.tiles.filter(table.isRedFive).map(\.id) ?? []))
                                     .accessibilityIdentifier("history-meld-\(player.seat.id)-\(index)")
                                 if let source = meld?.from {
                                     Text("来自\(name(source))的出牌").font(.caption).foregroundStyle(TeaTheme.muted)
@@ -2784,7 +2782,7 @@ private struct TableHistory: View {
     }
     private func discardRow(_ discard: TableDiscard) -> some View {
         HStack(spacing: 10) {
-            TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
+            TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile))
                 .frame(width: 28, height: 38).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(table.discardSummary(discard, playerName: name(discard.seat)))
@@ -2901,7 +2899,11 @@ extension TableState {
     }
 
     fileprivate func meldFace(for tile: Tile, move: Move) -> TileKind? {
-        move.representedFace(for: tile) ?? xiamenFace(for: tile)
+        if let face = move.representedFace(for: tile) ?? xiamenFace(for: tile) { return face }
+        guard move.meld?.kind == .addedKong else { return nil }
+        return players.first(where: { $0.seat == viewer })?.melds.lazy.compactMap {
+            $0.wildcardRepresentations?[tile.id]
+        }.first
     }
 
     func tiles(inMeld move: Move) -> [Tile] {
@@ -2910,11 +2912,13 @@ extension TableState {
             ? players.first(where: { $0.seat == viewer })?.melds.last : nil
         let rack = hand + [drawn].compactMap { $0 } + (revised?.tiles ?? [])
         let used = rack.filter { meld.ids.contains($0.id) }
-        if meld.kind == .addedKong, let tile = used.first,
-           let pung = players.first(where: { $0.seat == viewer })?.melds.first(where: {
-               $0.kind == .pung && $0.tiles.first?.kind == tile.kind
-           }) {
-            return pung.tiles + used
+        if meld.kind == .addedKong, let tile = used.first {
+            let face = meldFace(for: tile, move: move) ?? tile.kind
+            if let pung = players.first(where: { $0.seat == viewer })?.melds.first(where: {
+                $0.kind == .pung && $0.representedFirstFace == face
+            }) {
+                return pung.tiles + used
+            }
         }
         let offered: [Tile] = if case .claimKongReveal(let id, _) = move {
             (kongRevealTiles ?? []).filter { $0.id == id }

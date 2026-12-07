@@ -95,6 +95,47 @@ final class VietnameseMatchTests: XCTestCase {
         XCTAssertEqual(VietnameseScoring.payment(phan: 12, doubled: true), 128)
     }
 
+    func testDragonLiabilityOnlyAppliesToTheThirdDragonFeed() throws {
+        let red = TileKind(.dragon, 1)
+        let green = TileKind(.dragon, 2)
+        let white = TileKind(.dragon, 3)
+        let pair = TileKind(.bamboo, 6)
+        let spare = [TileKind(.bamboo, 2), TileKind(.bamboo, 3)]
+        for feedsThird in [false, true] {
+            let wait = feedsThird ? [white, white, pair, pair] : [white, white, white, pair]
+            let east = [red, red, green, green] + wait + [2, 3, 4].map { TileKind(.circles, $0) } + spare
+            let fixture = try scheduledDeck(opening: [.east: east], extra: .init(.bamboo, 1),
+                                            subsequent: [red, green, feedsThird ? white : pair])
+            var game = FuzhouMatch(deck: fixture.deck, ruleset: .vietnameseClassical)
+            XCTAssertTrue(game.apply(.discard(fixture.extra.id), by: .east))
+            passClaims(&game)
+            for (dragon, discard) in zip([red, green], spare) {
+                let draw = try XCTUnwrap(game.table(for: .south).drawn)
+                XCTAssertEqual(draw.kind, dragon)
+                XCTAssertTrue(game.apply(.discard(draw.id), by: .south))
+                let pung = try XCTUnwrap(game.legalMoves(for: .east).first {
+                    if case .meld(.pung, _) = $0 { return true }
+                    return false
+                })
+                XCTAssertTrue(game.apply(pung, by: .east))
+                passClaims(&game)
+                let cut = try XCTUnwrap(game.table(for: .east).hand.first { $0.kind == discard })
+                XCTAssertTrue(game.apply(.discard(cut.id), by: .east))
+                passClaims(&game)
+            }
+            let winningTile = try XCTUnwrap(game.table(for: .south).drawn)
+            XCTAssertEqual(winningTile.kind, feedsThird ? white : pair)
+            XCTAssertTrue(game.apply(.discard(winningTile.id), by: .south))
+            XCTAssertTrue(game.apply(.win, by: .east))
+            passClaims(&game)
+            let win = try XCTUnwrap(game.result?.regional?.wins.first)
+            XCTAssertTrue(win.lines.contains { $0.pattern == .bigDragons })
+            let transfers = VietnameseScoring.transfers(phan: win.total, winner: .east, source: .south,
+                                                         liable: feedsThird ? .south : nil)
+            XCTAssertEqual(game.scores, transfers.map { 300 + $0 })
+        }
+    }
+
     func testAnIdleWinnerPassesDealerInTheOppositeDirectionToPlay() throws {
         let north = TileKind(.wind, 4)
         let rack = [1, 2, 3].map { TileKind(.characters, $0) } + [4, 5, 6].map { TileKind(.circles, $0) }
@@ -108,6 +149,21 @@ final class VietnameseMatchTests: XCTestCase {
         match.nextRound()
         XCTAssertEqual(match.dealer, .north)
         XCTAssertEqual(match.table(for: .south).wind(for: .north), .east)
+    }
+
+    func testConcealedKongShowsThreeFacesToOpponents() throws {
+        let face = TileKind(.circles, 5)
+        let fixture = try scheduledDeck(opening: [.east: [face, face, face]], extra: face)
+        var match = FuzhouMatch(deck: fixture.deck, ruleset: .vietnameseClassical)
+        let tiles = match.table(for: .east).hand.filter { $0.kind == face }
+        let kong = Move.meld(.concealedKong, (tiles.map(\.id) + [fixture.extra.id]).sorted())
+        XCTAssertTrue(match.apply(kong, by: .east))
+        let table = match.table(for: .south)
+        let east = table.players[Seat.east.id]
+        XCTAssertNil(east.concealedKongPositions)
+        XCTAssertEqual(table.ruleset.concealedKongBacks, [1])
+        XCTAssertEqual(table.displayedMelds(for: east).first??.kind, .concealedKong)
+        XCTAssertEqual(table.displayedMelds(for: east).first??.tiles.map(\.kind), Array(repeating: face, count: 4))
     }
 
     func testNearbyReconnectKeepsTheSameRulesAndBank() throws {

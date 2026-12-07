@@ -127,6 +127,100 @@ final class SanmaMatchTests: XCTestCase {
         XCTAssertTrue(match.matchFinished)
     }
 
+    func testPongCanUseTwoOrdinaryFivesAndKeepTheRedAfterResume() throws {
+        let face = TileKind(.circles, 5)
+        let fives = SanmaScoring.tileSet.filter { $0.kind == face }
+        let offered = try XCTUnwrap(fives.last)
+        let held = Array(fives.dropLast())
+        let red = try XCTUnwrap(held.first { SanmaScoring.redFives.contains($0.id) })
+        let ordinary = held.filter { $0.id != red.id }.map(\.id)
+        var pool = SanmaScoring.tileSet.filter { $0.kind != face }
+        var racks = [[], held, []]
+        for seat in SanmaScoring.seats {
+            while racks[seat.id].count < 13 { racks[seat.id].append(pool.removeFirst()) }
+        }
+        let dealt = (0..<13).flatMap { index in racks.map { $0[index] } }
+        var match = FuzhouMatch(deck: pool + [offered] + dealt.reversed(), ruleset: .sanma)
+        XCTAssertTrue(match.apply(.discard(offered.id), by: .east))
+        let withoutRed = Move.meld(.pung, ordinary)
+        let withRed = Move.meld(.pung, [red.id, ordinary[0]])
+        XCTAssertTrue(match.legalMoves(for: .south).contains(withRed))
+        XCTAssertTrue(match.legalMoves(for: .south).contains(withoutRed))
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertTrue(match.apply(withoutRed, by: .south))
+        passClaims(&match)
+        let table = match.table(for: .south)
+        XCTAssertTrue(table.hand.contains(red))
+        XCTAssertFalse(table.players[Seat.south.id].melds.flatMap(\.tiles).contains(red))
+    }
+
+    func testOnlyForwardPongClearsTemporaryFuritenOnDiscardAfterResume() throws {
+        let five = TileKind(.circles, 5)
+        let six = TileKind(.circles, 6)
+        let seven = TileKind(.circles, 7)
+        let eastWind = TileKind(.wind, 1)
+        let south = kinds(.dragon, [1, 1, 1]) + kinds(.circles, [9, 9, 9, 2, 3, 4, 6, 7]) + [eastWind, eastWind]
+
+        for reverse in [false, true] {
+            let draws = reverse ? [five, six] : kinds(.bamboo, [1, 2]) + [five, eastWind, six]
+            let (deck, scheduled) = try scheduledDeck(south: south, west: reverse ? [five, five, eastWind] : [],
+                                                       draws: draws)
+            var match = FuzhouMatch(deck: deck, ruleset: .sanma)
+            if reverse {
+                XCTAssertTrue(match.apply(.discard(scheduled[0].id), by: .east))
+                XCTAssertTrue(match.legalMoves(for: .south).contains(.win))
+                XCTAssertTrue(match.apply(.pass, by: .south))
+                try pong(&match, seat: .west)
+                let wind = try XCTUnwrap(match.table(for: .west).hand.first { $0.kind == eastWind })
+                XCTAssertTrue(match.apply(.discard(wind.id), by: .west))
+            } else {
+                for seat in [Seat.east, .south] {
+                    XCTAssertTrue(match.apply(.discard(scheduled[seat.id].id), by: seat))
+                    passClaims(&match)
+                }
+                XCTAssertTrue(match.apply(.discard(scheduled[2].id), by: .west))
+                XCTAssertTrue(match.legalMoves(for: .south).contains(.win))
+                XCTAssertTrue(match.apply(.pass, by: .south))
+                passClaims(&match)
+                XCTAssertTrue(match.apply(.discard(scheduled[3].id), by: .east))
+            }
+            try pong(&match, seat: .south)
+            match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+            let pending = match.table(for: .south)
+            XCTAssertEqual(pending.viewerIsFuriten, true)
+            let throwSeven = try XCTUnwrap(pending.hand.first { $0.kind == seven })
+            XCTAssertTrue(match.apply(.discard(throwSeven.id), by: .south))
+            passClaims(&match)
+            XCTAssertEqual(match.table(for: .south).viewerIsFuriten, reverse ? true : nil)
+            XCTAssertTrue(match.apply(.discard(try XCTUnwrap(scheduled.last).id), by: .west))
+            XCTAssertEqual(match.legalMoves(for: .south).contains(.win), !reverse)
+        }
+    }
+
+    private func pong(_ match: inout FuzhouMatch, seat: Seat) throws {
+        let move = try XCTUnwrap(match.legalMoves(for: seat).first {
+            if case .meld(.pung, _) = $0 { return true }
+            return false
+        })
+        XCTAssertTrue(match.apply(move, by: seat))
+        passClaims(&match)
+    }
+
+    private func scheduledDeck(south: [TileKind], west: [TileKind], draws: [TileKind]) throws -> ([Tile], [Tile]) {
+        var pool = SanmaScoring.tileSet
+        func take(_ kind: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
+            return pool.remove(at: index)
+        }
+        let scheduled = try draws.map(take)
+        var racks = [[], try south.map(take), try west.map(take)]
+        for seat in SanmaScoring.seats {
+            while racks[seat.id].count < 13 { racks[seat.id].append(pool.removeFirst()) }
+        }
+        let dealt = (0..<13).flatMap { index in racks.map { $0[index] } }
+        return (pool + scheduled.reversed() + dealt.reversed(), scheduled)
+    }
+
     private func passClaims(_ match: inout FuzhouMatch) {
         for seat in SanmaScoring.seats where match.legalMoves(for: seat).contains(.pass) {
             XCTAssertTrue(match.apply(.pass, by: seat))

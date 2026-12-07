@@ -56,23 +56,28 @@ final class HongKongModernMatchTests: XCTestCase {
 
     func testSevenFlowersChoicePaysImmediatelyOrCarriesTheHandWin() throws {
         let bonuses = Tile.fullSet.filter { $0.kind.suit.isBonus }.map(\.kind)
-        let opening = try scheduledDeck(opening: [.east: Array(bonuses.prefix(7)), .south: [bonuses[7]]],
+        let opening = try scheduledDeck(opening: [.north: Array(bonuses.prefix(7)), .south: [bonuses[7]]],
                                          extra: TileKind(.circles, 8))
         let match = FuzhouMatch(deck: opening.deck, ruleset: .hongKongModern16)
-        let table = match.table(for: .east)
+        let table = match.table(for: .north)
         XCTAssertEqual(table.step, .openingFlowerWin)
         XCTAssertEqual(table.moves, [.win, .pass])
         XCTAssertEqual(table.hongKongFlowerPattern, .hkRobbingAFlower)
+        XCTAssertEqual(table.hongKongFlowerOffer?.kind, bonuses[7])
         var playedOn = match
-        XCTAssertTrue(playedOn.apply(.pass, by: .east))
-        XCTAssertEqual(playedOn.table(for: .east).players.map(\.score), [30, -30, 0, 0])
-        XCTAssertNotEqual(playedOn.table(for: .east).step, .openingFlowerWin)
+        XCTAssertTrue(playedOn.apply(.pass, by: .north))
+        XCTAssertEqual(playedOn.table(for: .north).players.map(\.score), [0, -30, 0, 30])
+        XCTAssertNotEqual(playedOn.table(for: .north).step, .openingFlowerWin)
         XCTAssertNil(playedOn.result)
-        var won = match
-        XCTAssertTrue(won.apply(.win, by: .east))
-        XCTAssertEqual(won.result?.regional?.wins.first?.lines, [.init(.hkRobbingAFlower, 30)])
-        XCTAssertEqual(won.table(for: .east).hongKongModernBalances?.first?.amount, 30)
-        XCTAssertEqual(won.table(for: .east).players.map(\.score), [0, 0, 0, 0])
+        var won = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertTrue(won.apply(.win, by: .north))
+        let win = try XCTUnwrap(won.result?.regional?.wins.first)
+        XCTAssertEqual(win.lines, [.init(.hkRobbingAFlower, 30)])
+        XCTAssertEqual(win.source, .south)
+        XCTAssertEqual(win.winningTile.kind, bonuses[7])
+        XCTAssertEqual(Set(win.winningHand.map(\.kind)), Set(bonuses))
+        XCTAssertEqual(won.table(for: .north).hongKongModernBalances?.first?.amount, 30)
+        XCTAssertEqual(won.table(for: .north).players.map(\.score), [0, 0, 0, 0])
     }
 
     func testLaTikRoundsUpForADragAndDownForAHalfPayment() throws {
