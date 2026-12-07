@@ -21,13 +21,26 @@ final class AmericanMahjongMatchTests: XCTestCase {
         let list = try ListedMahjongHandList.read(data)
         XCTAssertEqual(list.hands.count, 4)
         XCTAssertTrue(list.hands.allSatisfy { $0.handID == "Original run template" })
-        XCTAssertEqual(list, try ListedMahjongHandList.read(JSONEncoder().encode(list)))
+        let compact = try JSONEncoder().encode(list)
+        let savedDefinition = try XCTUnwrap(JSONSerialization.jsonObject(with: compact) as? [String: Any])
+        XCTAssertNotNil(savedDefinition["handTemplates"])
+        XCTAssertNil(savedDefinition["hands"])
+        XCTAssertEqual(list, try ListedMahjongHandList.read(compact))
+
+        let concrete = ListedMahjongHandList(edition: list.edition, printing: list.printing, hands: list.hands)
+        let legacy = try JSONEncoder().encode(concrete)
+        XCTAssertEqual(list, try JSONDecoder().decode(ListedMahjongHandList.self, from: legacy))
 
         let suited = [TileKind(.characters, 3), .init(.characters, 4), .init(.dragon, 1), .init(.bamboo, 6)]
         let pair = TileKind(.circles, 9)
         let deck = try openingDeck([.east: suited.flatMap { [$0, $0, $0] } + [pair]], extra: pair)
         var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: list)
-        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        let restored = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertEqual(match, restored)
+        let expandedMatch = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: concrete)
+        let legacyMatch = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(expandedMatch))
+        XCTAssertEqual(legacyMatch, restored)
+        match = restored
         XCTAssertTrue(match.apply(.win, by: .east))
         XCTAssertEqual(match.result?.regional?.wins.first?.importedHandID, "Original run template")
         XCTAssertEqual(match.scores, [300, -100, -100, -100])

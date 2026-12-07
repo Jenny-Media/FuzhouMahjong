@@ -1,4 +1,4 @@
-/// Expands authored files once at import. Saved tables keep using concrete hands.
+/// Expands authored rules when opening a file or a saved table.
 struct ListedMahjongHandImport: Decodable {
     private let edition: ListedMahjongHandList.Edition
     private let printing: String
@@ -9,17 +9,18 @@ struct ListedMahjongHandImport: Decodable {
     func expanded() throws -> ListedMahjongHandList {
         var concrete = hands ?? []
         let templates = handTemplates ?? []
+        let authored = templates.isEmpty ? nil : (literalCount: concrete.count, templates: templates)
         let limit = ListedMahjongHandList.maximumHands
         guard concrete.count + templates.count <= limit else { throw ListedMahjongHandList.Invalid.listSize }
         for (index, template) in templates.enumerated() {
             concrete += try template.expand(index: index, limit: limit - concrete.count)
         }
         return ListedMahjongHandList(edition: edition, printing: printing, hands: concrete,
-                                     wrightPattersonPoints: wrightPattersonPoints)
+                                     wrightPattersonPoints: wrightPattersonPoints, authored: authored)
     }
 
-    private struct Template: Decodable {
-        struct Group: Decodable {
+    struct Template: Codable {
+        struct Group: Codable {
             let faces: [String]
             let canExpose: Bool
             let allowsJokers: Bool

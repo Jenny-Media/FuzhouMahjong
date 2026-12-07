@@ -103,12 +103,46 @@ public struct ListedMahjongHandList: Codable, Equatable, Sendable {
     public let printing: String
     let hands: [ListedMahjongHand]
     var wrightPattersonPoints: WrightPattersonPointTable? = nil
+    private let authored: (literalCount: Int, templates: [ListedMahjongHandImport.Template])?
+
+    init(edition: Edition, printing: String, hands: [ListedMahjongHand],
+         wrightPattersonPoints: WrightPattersonPointTable? = nil,
+         authored: (literalCount: Int, templates: [ListedMahjongHandImport.Template])? = nil) {
+        self.edition = edition
+        self.printing = printing
+        self.hands = hands
+        self.wrightPattersonPoints = wrightPattersonPoints
+        self.authored = authored
+    }
+
+    private enum CodingKeys: String, CodingKey { case edition, printing, hands, wrightPattersonPoints, handTemplates }
+
+    public init(from decoder: Decoder) throws {
+        self = try ListedMahjongHandImport(from: decoder).expanded()
+        try validate()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(edition, forKey: .edition)
+        try values.encode(printing, forKey: .printing)
+        try values.encodeIfPresent(wrightPattersonPoints, forKey: .wrightPattersonPoints)
+        if let authored {
+            try values.encode(authored.templates, forKey: .handTemplates)
+            if authored.literalCount > 0 { try values.encode(Array(hands.prefix(authored.literalCount)), forKey: .hands) }
+        } else {
+            try values.encode(hands, forKey: .hands)
+        }
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.edition == rhs.edition && lhs.printing == rhs.printing && lhs.hands == rhs.hands
+            && lhs.wrightPattersonPoints == rhs.wrightPattersonPoints
+    }
 
     public static func read(_ data: Data) throws -> Self {
         guard data.count <= 4_000_000 else { throw Invalid.listSize }
-        let card = try JSONDecoder().decode(ListedMahjongHandImport.self, from: data).expanded()
-        try card.validate()
-        return card
+        return try JSONDecoder().decode(Self.self, from: data)
     }
 
     public enum Invalid: Error, Equatable {

@@ -95,6 +95,11 @@ final class WrightPattersonMatchTests: XCTestCase {
         file["handTemplates"] = try JSONSerialization.jsonObject(with: templates)
         let list = try ListedMahjongHandList.read(JSONSerialization.data(withJSONObject: file))
         XCTAssertEqual(list.hands.count, 3)
+        let compact = try encoder.encode(list)
+        let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: compact) as? [String: Any])
+        XCTAssertEqual((encoded["hands"] as? [Any])?.count, 1)
+        XCTAssertEqual((encoded["handTemplates"] as? [Any])?.count, 1)
+        XCTAssertEqual(list, try ListedMahjongHandList.read(compact))
 
         let faces = (1...3).map { TileKind(.characters, $0) } + (3...5).map { TileKind(.bamboo, $0) }
             + Array(repeating: TileKind(.circles, 6), count: 3) + Array(repeating: TileKind(.dragon, 3), count: 3)
