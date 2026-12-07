@@ -19,6 +19,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         let context: RegionalWinContext
         var winningGroup: Int? = nil
         var discardWinPriority: Int? = nil
+        var riichiYakuman: [RegionalPattern]? = nil
     }
 
     private struct Knocking: Codable, Equatable, Sendable {
@@ -61,6 +62,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private var tianjin: TianjinHand?
     private var harbin: HarbinHand?
     private var changsha: ChangshaRound?
+    private var riichi: RiichiRound?
     private var wins: [RegionalWin] = []
     private var changes = Array(repeating: 0, count: 4)
     private var adjustments: [RegionalScoreTransfer] = []
@@ -88,6 +90,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if isTaiwanese && score.contains(where: { $0 < 0 }) { return true }
         if isShanghai { return handNumber == 4 }
         if isHangzhou || isChangsha { return handNumber == 16 }
+        if isRiichi { return dealerTurns == 7 && !dealerRepeats }
         return dealerTurns == 15 && !dealerRepeats
     }
     private var dealerRepeats: Bool {
@@ -97,6 +100,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if isChangsha {
             return result.winner == nil || (wins.count > 1 ? wins.first?.source : result.winner) == dealer
         }
+        if isRiichi { return result.winner == dealer || (result.winner == nil && riichi?.tenpaiDecisions?[dealer] == true) }
         if isTianjin {
             return result.winner == dealer || (result.winner == nil
                 && (melds[dealer.id].contains { $0.kind.isKong }
@@ -119,6 +123,11 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private var isTianjin: Bool { ruleset == .tianjin }
     private var isHarbin: Bool { ruleset == .harbin }
     private var isChangsha: Bool { ruleset == .changsha }
+    private var isRiichi: Bool { ruleset == .riichi }
+    private var riichiTenpaiSeat: Seat? {
+        guard result == nil, let decisions = riichi?.tenpaiDecisions else { return nil }
+        return (0...3).map { dealer.advanced($0) }.first { decisions[$0] == nil }
+    }
     private var choosingOpeningBonuses: Bool { changsha.map { $0.openingResponses.count < Seat.allCases.count } == true }
     private var usesSeparateDeadWall: Bool { isDutchNTS || isTianjin }
     private var wildcardKinds: [TileKind]? {
@@ -137,7 +146,9 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         return max(0, wall.count - reserve)
     }
     private var canDrawKongReplacement: Bool {
-        usesSeparateDeadWall ? (deadWallTilesRemaining ?? 0) > 0 : remaining > 0 || isSingapore
+        if usesSeparateDeadWall { return (deadWallTilesRemaining ?? 0) > 0 }
+        if let riichi { return remaining > 0 && riichi.completedQuads < riichi.replacementTiles.count }
+        return remaining > 0 || isSingapore
     }
     private var setCount: Int { isTaiwanese ? 5 : 4 }
     private var choosesExchange: Bool { exchangeSelections != nil && result == nil }
@@ -163,6 +174,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         self.dealer = dealer
         if isShanghai { knocking = Knocking(openingDouble: openingDouble) }
         if ruleset == .taiwanese16 { score = Array(repeating: 30_000, count: 4) }
+        if isRiichi { score = Array(repeating: 30_000, count: 4) }
         deal(deck, tianjinReserveCount: tianjinReserveCount)
     }
 
@@ -180,6 +192,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if isTianjin, wall.indices.contains(tianjinReserveCount) {
             deadWallTilesRemaining = tianjinReserveCount
             tianjin = TianjinHand(indicator: wall.remove(at: tianjinReserveCount))
+        }
+        if isRiichi, wall.count >= 14 {
+            riichi = RiichiRound(deadWall: Array(wall.prefix(14)), deposits: riichi?.deposits ?? 0)
+            wall.removeFirst(14)
         }
         hands = Array(repeating: [], count: 4)
         melds = Array(repeating: [], count: 4)
@@ -211,6 +227,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         current = dealer
         drawn = nil
         if isTianjin, tianjin == nil { result = .draw; return }
+        if isRiichi, riichi == nil { result = .draw; return }
         guard remaining >= 4 * ruleset.rackSize + 1 else {
             result = .draw
             return
@@ -249,6 +266,15 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             let openingDouble = isShanghai && Int.random(in: 1...6) == 1
             self = Self(deck: ruleset.tileSet.shuffled(), ruleset: ruleset, dealer: newDealer, openingDouble: openingDouble,
                         tianjinReserveCount: reserveCount)
+        } else if isRiichi {
+            let repeats = dealerRepeats
+            if !repeats {
+                dealer = dealer.advanced(1)
+                dealerTurns += 1
+            }
+            continuation = result?.winner == nil || repeats ? continuation + 1 : 0
+            handNumber += 1
+            deal(ruleset.tileSet.shuffled(), tianjinReserveCount: 0)
         } else {
             if dealerRepeats {
                 continuation += 1
@@ -278,6 +304,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             else if openingFlowerClaimant != nil { .openingFlowerWin }
             else if choosingOpeningBonuses { .openingBonuses }
             else if changsha?.reveal != nil { .kongReveal }
+            else if riichiTenpaiSeat != nil { .drawTenpai }
             else if offer != nil { .claim }
             else { .turn }
         let settled = if revealsSettledHands, let result {
@@ -286,6 +313,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                     return (seat, win.winningHand)
                 }
                 return (seat, rack(for: seat))
+            }.filter { seat, _ in
+                !isRiichi || result.winner != nil || riichi?.tenpaiDecisions?[seat] == true || viewer == seat
             })
         } else {
             nil as [Seat: [Tile]]?
@@ -295,7 +324,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             viewer: viewer, hand: hands[viewer.id], drawn: current == viewer ? drawn : nil,
             gold: nil, remaining: remaining, dealer: dealer, continuation: continuation,
             roundNumber: handNumber, wind: prevailingWind, handNumber: dealerTurns % 4 + 1,
-            matchFinished: matchFinished, current: current, step: step, offeredTile: offer?.tile,
+            matchFinished: matchFinished, current: riichiTenpaiSeat ?? current, step: step, offeredTile: offer?.tile,
             moves: legalMoves(for: viewer), players: Seat.allCases.map { seat in
                 let kongPositions = (isSichuan || isTaiwanese || isShanghai || isDutchNTS || isHangzhou || isChangsha)
                     && seat != viewer && result == nil
@@ -308,7 +337,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                              missingSuit: !choosesMissingSuit || seat == viewer ? missingSuits[seat] : nil,
                              alreadyWon: activeSeats.contains(seat) ? nil : true,
                              declaredReady: readyDeclarations[seat] != nil || knocking?.ready.contains(seat) == true
-                                || harbin?.readyDiscards[seat] != nil || changsha?.readyKongs.contains(seat) == true ? true : nil,
+                                || harbin?.readyDiscards[seat] != nil || changsha?.readyKongs.contains(seat) == true
+                                || riichi?.declarations[seat] != nil ? true : nil,
                              bloodFlowWinningTiles: isBloodFlow ? wins.filter { $0.winner == seat }.map(\.winningTile) : nil,
                              winBlocked: seat == viewer && (knocking?.missedWin.contains(seat) == true
                                 || tianjin?.blockedWinners.contains(seat) == true) ? true : nil)
@@ -322,7 +352,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             openingBonuses: choosingOpeningBonuses && changsha?.openingResponses.contains(viewer) == false
                 ? ChangshaScoring.openingBonuses(rack(for: viewer)).map(\.pattern) : nil,
             revealedOpeningTiles: changsha?.revealedOpeningTiles.isEmpty == false ? changsha?.revealedOpeningTiles : nil,
-            kongRevealTiles: changsha?.reveal?.tiles
+            kongRevealTiles: changsha?.reveal?.tiles,
+            riichiDoraIndicators: riichi?.activeDora, riichiDepositPoints: riichi?.deposits,
+            riichiDeclarationDiscards: riichi?.declarations.compactMapValues(\.sidewaysDiscard),
+            viewerIsFuriten: isRiichi && isRiichiFuriten(viewer) ? true : nil
         )
     }
 
@@ -335,6 +368,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
 
     func legalMoves(for seat: Seat) -> [Move] {
         guard result == nil, activeSeats.contains(seat) else { return [] }
+        if let declarer = riichiTenpaiSeat {
+            guard seat == declarer else { return [] }
+            return riichi?.declarations[seat] != nil ? [.revealTenpai] : [.revealTenpai, .pass]
+        }
         if let reveal = changsha?.reveal { return reveal.moves(for: seat) }
         if choosingOpeningBonuses {
             return changsha?.openingResponses.contains(seat) == true ? [] : [.revealOpeningBonuses, .pass]
@@ -357,7 +394,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         let hasKnocked = knocking?.ready.contains(seat) == true
         let harbinReady = harbin?.readyDiscards[seat] != nil
         let changshaReady = changsha?.readyKongs.contains(seat) == true
-        let locksWait = isBloodFlowLocked(seat) || hasKnocked || harbinReady || changshaReady
+        let riichiReady = riichi?.declarations[seat] != nil
+        let locksWait = isBloodFlowLocked(seat) || hasKnocked || harbinReady || changshaReady || riichiReady
         let discardsLastDraw = isChangsha && remaining == 0 && drawn != nil
         let discardable = if readyDeclarations[seat] != nil || locksWait || discardsLastDraw { [drawn].compactMap { $0 } }
             else { unwanted.isEmpty ? tiles : unwanted }
@@ -372,6 +410,12 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             moves += discardable.filter { !blockedDiscards.contains($0.kind) }.compactMap { tile in
                 let remainder = tiles.filter { $0.id != tile.id }.map(\.kind)
                 return ShanghaiScoring.waits(in: remainder, melds: melds[seat.id]).isEmpty ? nil : .declareReady(tile.id)
+            }
+        }
+        if isRiichi, !riichiReady, mayDeclareRiichi(seat) {
+            moves += discardable.filter { !blockedDiscards.contains($0.kind) }.compactMap { tile in
+                let remainder = tiles.filter { $0.id != tile.id }.map(\.kind)
+                return RiichiScoring.waits(in: remainder, melds: melds[seat.id]).isEmpty ? nil : .declareReady(tile.id)
             }
         }
         moves += harbinReadyMoves
@@ -395,6 +439,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             moves += grouped.keys.sorted().compactMap { kind -> Move? in
                 guard let tiles = grouped[kind], tiles.count == 4 else { return nil }
                 if let waits, !preservesReadyWait(seat, by: .concealedKong, tiles: tiles, drawn: drawn, using: waits) { return nil }
+                if riichiReady, !allowsRiichiQuad(seat, tiles: tiles, drawn: drawn) { return nil }
                 if isBloodFlowLocked(seat), !preservesBloodFlowWait(seat, withKong: tiles, draw: drawn) { return nil }
                 return .meld(.concealedKong, tiles.map(\.id).sorted())
             }
@@ -422,6 +467,11 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     @discardableResult
     mutating func apply(_ move: Move, by seat: Seat) -> Bool {
         guard legalMoves(for: seat).contains(move) else { return false }
+        if riichiTenpaiSeat == seat {
+            riichi?.tenpaiDecisions?[seat] = move == .revealTenpai
+            advanceRiichiTenpai()
+            return true
+        }
         if choosingOpeningBonuses {
             applyOpeningBonus(move, seat: seat)
             return true
@@ -446,6 +496,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         }
         if let index = offer?.claims.firstIndex(where: { $0.seat == seat && $0.choice == nil }) {
             offer?.claims[index].choice = move
+            if isRiichi, riichi?.firstMeldClaim == nil, ordinaryMeld(in: move) != nil { riichi?.firstMeldClaim = seat }
             resolveOffer()
             return true
         }
@@ -458,6 +509,12 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         case .discard(let id):
             discard(id, by: seat)
         case .declareReady(let id):
+            if isRiichi {
+                let double = discards[seat.id].isEmpty && melds.allSatisfy(\.isEmpty)
+                riichi?.pendingDeclaration = .init(seat: seat, sidewaysDiscard: id, han: double ? 2 : 1)
+                discard(id, by: seat, declaringReady: true)
+                return true
+            }
             if isHarbin {
                 harbin?.readyDiscards[seat] = id
                 harbin?.mustDeclareReady = nil
@@ -604,6 +661,11 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         markSkippedTaiwaneseSelfDraw(for: seat)
         if !declaringReady { markSkippedShanghaiSelfDraw(for: seat) }
         if (isSichuan || isChangsha), remaining == 0, drawn?.id == id { lastWallDiscard = id }
+        if var declaration = riichi?.declarations[seat] {
+            if declaration.sidewaysDiscard == nil { declaration.sidewaysDiscard = id }
+            declaration.ippatsu = false
+            riichi?.declarations[seat] = declaration
+        }
         if isHangzhou {
             let tiles = rack(for: seat)
             if remaining > 0, tiles.first(where: { $0.id == id })?.kind == HangzhouScoring.wildcard,
@@ -658,6 +720,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if let discard = forcedShanghaiDiscard { return (current, discard) }
         for seat in candidates where !humans.contains(seat) {
             let moves = legalMoves(for: seat)
+            if moves.contains(.revealTenpai) { return (seat, .revealTenpai) }
             if moves.contains(.revealOpeningBonuses) { return (seat, .revealOpeningBonuses) }
             if changsha?.reveal != nil {
                 if let win = moves.first(where: { if case .claimKongReveal(_, .win) = $0 { true } else { false } }) {
@@ -689,7 +752,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             if let kong = moves.first(where: { if case .meld(let kind, _) = $0 { kind.isKong } else { false } }) {
                 return (seat, kong)
             }
-            if isShanghai || isHarbin, let ready = moves.first(where: { if case .declareReady = $0 { true } else { false } }) {
+            if isShanghai || isHarbin || isRiichi,
+               let ready = moves.first(where: { if case .declareReady = $0 { true } else { false } }) {
                 return (seat, ready)
             }
             if isHarbin, let chow = moves.first(where: {
@@ -725,6 +789,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
 
     private var candidates: [Seat] {
         if result != nil { return [] }
+        if let seat = riichiTenpaiSeat { return [seat] }
         if let reveal = changsha?.reveal { return reveal.respondingSeats }
         if choosingOpeningBonuses { return Seat.allCases.filter { changsha?.openingResponses.contains($0) == false } }
         if let exchangeSelections { return Seat.allCases.filter { exchangeSelections[$0] == nil } }
@@ -746,6 +811,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
 
     private mutating func openOffer(for tile: Tile, kong: Move? = nil) {
         feedback = [:]
+        riichi?.firstMeldClaim = nil
         let claims = (1...3).compactMap { offset -> Claim? in
             let seat = current.advanced(offset)
             guard activeSeats.contains(seat) else { return nil }
@@ -761,7 +827,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         var moves: [Move] = []
         if let win = scoredWin(seat, tile: tile, source: current, kong: kong) {
             let canClaimWin: Bool
-            if isBloodFlow || isZungJung || isShanghai || isDutchNTS || isHangzhou || isHarbin || isChangsha {
+            if isBloodFlow || isZungJung || isShanghai || isDutchNTS || isHangzhou || isHarbin || isChangsha || isRiichi {
                 canClaimWin = true
             } else if isSichuan {
                 let waivedPayout = declinedWins[seat.id].values.max() ?? 0
@@ -779,6 +845,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         guard kong == nil, remaining > 0, melds[seat.id].count < setCount, readyDeclarations[seat] == nil,
               harbin?.readyDiscards[seat] == nil,
               changsha?.readyKongs.contains(seat) != true,
+              riichi?.declarations[seat] == nil,
               !isBloodFlowLocked(seat), knocking?.ready.contains(seat) != true,
               tile.kind.suit != missingSuits[seat] else { return moves }
         let matches = hands[seat.id].filter { $0.kind == tile.kind }
@@ -839,17 +906,18 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             let choices = claim.choice.map { [$0] } ?? claim.moves
             let rank = isDutchNTS && choices.contains(.win)
                 ? scoredWin(claim.seat, tile: offer.tile, source: current, kong: offer.kong)?.discardWinPriority ?? 3
-                : choices.map(priority).max() ?? 0
+                : riichi?.firstMeldClaim == claim.seat ? 3 : choices.map(priority).max() ?? 0
             return (rank, -index, claim)
         }.max { ($0.0, $0.1) < ($1.0, $1.1) }?.2
         if let leading, leading.choice == nil { return }
 
         let source = current
+        if isRiichi { resolveRiichiDiscard(offer, chosen: leading?.choice, source: source) }
         for claim in offer.claims {
             if claim.moves.contains(.win), claim.choice != .win, knocking?.ready.contains(claim.seat) == true {
                 knocking?.missedWin.insert(claim.seat)
             }
-            if !isBloodFlow, !isZungJung, !isShanghai, !isDutchNTS, !isHangzhou, !isHarbin, !isChangsha,
+            if !isBloodFlow, !isZungJung, !isShanghai, !isDutchNTS, !isHangzhou, !isHarbin, !isChangsha, !isRiichi,
                claim.moves.contains(.win), claim.choice != .win,
                let pass = scoredWin(claim.seat, tile: offer.tile, source: source, kong: offer.kong) {
                 if isTaiwanese {
@@ -924,6 +992,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                                                   tiles: (taken + [offer.tile]).sorted { $0.kind < $1.kind },
                                                   from: source))
                 current = leading.seat
+                if isRiichi { riichiClaimedMeld(kind, tile: offer.tile, by: current, source: source) }
                 if kind == .readyChow { harbin?.mustDeclareReady = leading.seat }
                 updateHarbinLuckyTile()
                 kongChain = 0
@@ -939,7 +1008,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                     }
                     if seals { revealChangshaKong() }
                     else { draw(replacement: true) }
-                } else if ruleset == .hongKongClassical {
+                } else if ruleset == .hongKongClassical || isRiichi {
                     blockedDiscards = kind == .pung ? [offer.tile.kind] : chowDiscardRestriction(taken, suit: offer.tile.kind.suit)
                 } else if isShanghai && kind == .chow {
                     blockedDiscards = [offer.tile.kind]
@@ -965,7 +1034,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     }
 
     private func priority(_ move: Move) -> Int {
-        if move == .win { return isHarbin ? 4 : 3 }
+        if move == .win { return isHarbin || isRiichi ? 4 : 3 }
         if let meld = ordinaryMeld(in: move) { return meld.kind.priority }
         return 0
     }
@@ -1005,6 +1074,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             melds[current.id].append(Meld(kind: kind, tiles: tiles, from: nil))
         }
         replacementKongSource = nil
+        riichi?.cancelIppatsu()
         updateHarbinLuckyTile()
         if isSichuan {
             kongAdjustmentStart = adjustments.count
@@ -1045,6 +1115,82 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         case .sealKong(let kind, let ids): (kind, ids, true)
         default: nil
         }
+    }
+
+    private func mayDeclareRiichi(_ seat: Seat) -> Bool {
+        drawn != nil && melds[seat.id].allSatisfy { $0.kind == .concealedKong }
+    }
+
+    private func allowsRiichiQuad(_ seat: Seat, tiles: [Tile], drawn: Tile) -> Bool {
+        guard tiles.contains(drawn) else { return false }
+        let ids = Set(tiles.map(\.id))
+        let after = hands[seat.id].filter { !ids.contains($0.id) }.map(\.kind)
+        let afterMelds = melds[seat.id] + [Meld(kind: .concealedKong, tiles: tiles, from: nil)]
+        return RiichiScoring.allowsClosedQuad(drawn.kind, before: hands[seat.id].map(\.kind), after: after,
+                                             melds: melds[seat.id], afterMelds: afterMelds)
+    }
+
+    private func isRiichiFuriten(_ seat: Seat, waits: Set<TileKind>? = nil) -> Bool {
+        if riichi?.temporaryFuriten.contains(seat) == true || riichi?.persistentFuriten.contains(seat) == true { return true }
+        let waits = waits ?? RiichiScoring.waits(in: hands[seat.id].map(\.kind), melds: melds[seat.id])
+        return timeline.contains { $0.seat == seat && waits.contains($0.tile.kind) }
+    }
+
+    private mutating func resolveRiichiDiscard(_ offer: Offer, chosen: Move?, source: Seat) {
+        if ordinaryMeldIsConcealed(offer.kong) == false {
+            for seat in Seat.allCases where seat != source && offer.claims.first(where: { $0.seat == seat })?.choice != .win {
+                if RiichiScoring.completes(hands[seat.id].map(\.kind), with: offer.tile.kind, melds: melds[seat.id]) {
+                    riichi?.setMissedWin(for: seat)
+                }
+            }
+        }
+        if let pending = riichi?.pendingDeclaration {
+            if chosen != .win {
+                riichi?.declarations[pending.seat] = pending
+                changes[pending.seat.id] -= 1_000
+                riichi?.deposits += 1_000
+            }
+            riichi?.pendingDeclaration = nil
+        }
+        riichi?.firstMeldClaim = nil
+    }
+
+    private func ordinaryMeldIsConcealed(_ move: Move?) -> Bool {
+        guard let move else { return false }
+        return ordinaryMeld(in: move)?.kind == .concealedKong
+    }
+
+    private mutating func riichiClaimedMeld(_ kind: MeldKind, tile: Tile, by seat: Seat, source: Seat) {
+        if riichi?.declarations[source]?.sidewaysDiscard == tile.id { riichi?.declarations[source]?.sidewaysDiscard = nil }
+        riichi?.cancelIppatsu()
+        riichi?.temporaryFuriten.remove(seat)
+        let exposed = melds[seat.id]
+        if kind == .openKong, exposed.count(where: { $0.kind.isKong }) == 4 {
+            riichi?.responsibilities[seat, default: [:]][.fourKongs] = source
+        }
+        if kind == .pung || kind == .openKong {
+            if tile.kind.suit == .dragon, exposed.count(where: { $0.tiles.first?.kind.suit == .dragon }) == 3 {
+                riichi?.responsibilities[seat, default: [:]][.bigDragons] = source
+            } else if tile.kind.suit == .wind, exposed.count(where: { $0.tiles.first?.kind.suit == .wind }) == 4 {
+                riichi?.responsibilities[seat, default: [:]][.bigWinds] = source
+            }
+        }
+    }
+
+    private mutating func startRiichiTenpai() {
+        riichi?.tenpaiDecisions = [:]
+        advanceRiichiTenpai()
+    }
+
+    private mutating func advanceRiichiTenpai() {
+        while let seat = riichiTenpaiSeat {
+            let waits = RiichiScoring.waits(in: hands[seat.id].map(\.kind), melds: melds[seat.id])
+            if !waits.isEmpty { return }
+            riichi?.tenpaiDecisions?[seat] = false
+        }
+        let tenpai = Set(riichi?.tenpaiDecisions?.filter(\.value).keys.map { $0 } ?? [])
+        changes = zip(changes, RiichiScoring.notenTransfers(tenpai: tenpai)).map(+)
+        finishHand()
     }
 
     private mutating func applyOpeningBonus(_ move: Move, seat: Seat) {
@@ -1163,11 +1309,19 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         guard replacement && usesSeparateDeadWall ? canDrawKongReplacement && !wall.isEmpty : remaining > 0 else {
             if isBloodFlow { settleBloodFlowDraw() }
             else if isSichuan { settleSichuanDraw() }
+            else if isRiichi { startRiichiTenpai() }
             else if isSingapore || isTianjin || isChangsha { finishHand() }
             else { result = .draw }
             return
         }
-        var tile = replacement ? wall.removeFirst() : wall.removeLast()
+        var tile: Tile
+        if replacement, let riichi {
+            tile = riichi.replacementTiles[riichi.completedQuads]
+            self.riichi?.completedQuads += 1
+            _ = wall.removeFirst()
+        } else {
+            tile = replacement ? wall.removeFirst() : wall.removeLast()
+        }
         if replacement && usesSeparateDeadWall { deadWallTilesRemaining = (deadWallTilesRemaining ?? 0) - 1 }
         var flowersReplaced = 0
         if isTaiwanese || isSingapore || isShanghai {
@@ -1189,6 +1343,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         if replacement, flowersReplaced == 0 { kongChain += 1 }
         if !replacement { draws[current.id] += 1 }
         drawn = tile
+        riichi?.temporaryFuriten.remove(current)
         lastDrawWasKongReplacement = replacement ? true : nil
         if !isTaiwanese { declinedWins[current.id] = [:] }
         declinedPungs[current.id] = []
@@ -1442,6 +1597,33 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             guard let score = ChangshaScoring.best(concealed: concealed, melds: melds[seat.id], events: events) else { return nil }
             return ScoredHand(shape: score.shape, lines: score.lines, total: score.basePoints, context: context)
         }
+        if let riichi {
+            if ordinaryMeldIsConcealed(kong) { return nil }
+            if source != nil {
+                guard RiichiScoring.completes(hands[seat.id].map(\.kind), with: tile.kind, melds: melds[seat.id]),
+                      !isRiichiFuriten(seat) else { return nil }
+            }
+            let declaration = riichi.declarations[seat]
+            var conditions = RiichiScoring.Conditions(winningTile: tile.kind, selfDraw: source == nil,
+                                                        seatWind: context.seatWind, roundWind: prevailingWind)
+            conditions.readyHan = declaration?.han ?? 0
+            conditions.ippatsu = declaration?.ippatsu == true
+            conditions.dora = riichi.activeDora.map { RiichiScoring.dora(after: $0.kind) }
+            if declaration != nil { conditions.uraDora = riichi.activeUra.map { RiichiScoring.dora(after: $0.kind) } }
+            conditions.robbedQuad = kong != nil
+            conditions.afterQuad = source == nil && lastDrawWasKongReplacement == true
+            conditions.finalDraw = source == nil && remaining == 0 && !conditions.afterQuad
+            conditions.finalDiscard = source != nil && remaining == 0 && kong == nil
+            if noMelds {
+                if context.opening == .dealerDeal { conditions.opening = .heaven }
+                else if source == nil, seat != dealer, draws[seat.id] == 1 { conditions.opening = .earth }
+                else if source != nil, draws[seat.id] == 0 { conditions.opening = .man }
+            }
+            guard let score = RiichiScoring.best(concealed: concealed, melds: melds[seat.id], conditions: conditions) else { return nil }
+            let lines = score.hanLines + (score.fu == 0 ? [] : [.init(.riichiFu, score.fu)])
+            return ScoredHand(shape: score.shape, lines: lines, total: score.base, context: context,
+                              winningGroup: score.winningGroup, riichiYakuman: score.yakuman)
+        }
         let orphansOnly: Bool
         if case .meld(.concealedKong, _)? = kong { orphansOnly = true }
         else { orphansOnly = false }
@@ -1542,6 +1724,11 @@ struct RegionalMatch: Codable, Equatable, Sendable {
             }
             transfers = ChangshaScoring.transfers(base: win.total, winner: winner, source: source,
                                                  dealer: dealer, birds: changsha?.birds.map(\.kind) ?? [])
+        } else if let riichi {
+            let liabilities = win.riichiYakuman?.compactMap { riichi.responsibilities[winner]?[$0] } ?? []
+            transfers = RiichiScoring.transfers(base: win.total, winner: winner, source: source, dealer: dealer,
+                                                honba: continuation, pot: riichi.deposits, liabilities: liabilities)
+            self.riichi?.deposits = 0
         } else {
             transfers = HongKongScoring.transfers(faan: win.total, winner: winner, context: win.context,
                                                  liable: liableSeat(for: winner))
@@ -1655,12 +1842,22 @@ struct RegionalMatch: Codable, Equatable, Sendable {
 
     private mutating func finishHand(handValues: [Seat: Int]? = nil) {
         let winner = wins.first
+        let finalScores = zip(score, changes).map(+)
+        let tenpai = riichi?.tenpaiDecisions.map { Set($0.filter(\.value).keys) }
+        let ura = winner.flatMap { riichi?.declarations[$0.winner] } == nil ? nil : riichi?.activeUra
+        let uma: [Seat: Int]? = if isRiichi, dealerTurns == 7,
+                                    winner.map({ $0.winner != dealer }) ?? (tenpai?.contains(dealer) != true) {
+            Dictionary(uniqueKeysWithValues: zip(Seat.allCases, RiichiScoring.uma(for: finalScores)))
+        } else {
+            nil
+        }
         result = RoundResult(winner: winner?.winner, kind: winner?.kind, source: winner?.source,
                              winningTile: winner?.winningTile, winningHand: winner?.winningHand ?? [], lines: [],
                              regional: RegionalSettlement(wins: wins, transfers: changes,
                                                           adjustments: adjustments.isEmpty ? nil : adjustments,
                                                           handValues: handValues,
-                                                          changshaBirds: changsha?.birds.isEmpty == false ? changsha?.birds : nil))
-        score = zip(score, changes).map(+)
+                                                          changshaBirds: changsha?.birds.isEmpty == false ? changsha?.birds : nil,
+                                                          riichiUraIndicators: ura, riichiTenpai: tenpai, riichiUma: uma))
+        score = finalScores
     }
 }

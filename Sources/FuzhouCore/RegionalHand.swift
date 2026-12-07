@@ -12,13 +12,14 @@ struct RegionalHand {
     var groups: [Group]
 
     static func shapes(_ tiles: [TileKind], sets: Int, exposed: Int,
-                       sevenPairs: Bool = false, thirteenOrphans: Bool = false) -> [Self] {
+                       sevenPairs: Bool = false, thirteenOrphans: Bool = false,
+                       allowsOverfullKindForStructure: Bool = false) -> [Self] {
         guard (0...sets).contains(exposed), tiles.count == 3 * (sets - exposed) + 2 else { return [] }
         var counts = Array(repeating: 0, count: kinds.count)
         for tile in tiles {
             guard let index = index(of: tile) else { return [] }
             counts[index] += 1
-            if counts[index] > 4 { return [] }
+            if counts[index] > 4 && !allowsOverfullKindForStructure { return [] }
         }
 
         var results: [Self] = []

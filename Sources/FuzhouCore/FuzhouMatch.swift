@@ -136,7 +136,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     public func legalMoves(for seat: Seat) -> [Move] {
         if let regionalMatch { return regionalMatch.legalMoves(for: seat) }
         switch step {
-        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal:
+        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai:
             return []
         case .opening:
             guard responses.contains(.pending(seat)) else { return [] }
@@ -196,10 +196,10 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
                 flowers[seat.id].append(removeTiles([id], from: seat)[0])
                 sortHand(seat)
                 drawTurn(fromReserve: true)
-            case .pass, .chooseMissingSuit, .declareReady, .exchangeTiles, .revealOpeningBonuses,
+            case .pass, .chooseMissingSuit, .declareReady, .exchangeTiles, .revealOpeningBonuses, .revealTenpai,
                  .sealKong, .claimKongReveal: return false
             }
-        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal:
+        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai:
             return false
         }
         return true
@@ -220,7 +220,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     public func hasComputerMove(excluding humans: Set<Seat>) -> Bool {
         if let regionalMatch { return regionalMatch.hasComputerMove(excluding: humans) }
         return switch step {
-        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal: false
+        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai: false
         case .turn: !humans.contains(current) && !legalMoves(for: current).isEmpty
         case .claim, .opening:
             responses.contains {

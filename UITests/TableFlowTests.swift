@@ -49,6 +49,9 @@ final class TableFlowTests: XCTestCase {
             if ruleset == .harbin {
                 XCTAssertFalse(element("harbin-lucky-tile", in: app).exists)
             }
+            if ruleset == .riichi {
+                XCTAssertTrue(element("riichi-dora-indicators", in: app).exists)
+            }
 
             if ruleset == .sichuanBloodFlow {
                 try exerciseBloodFlowExchange(in: app)

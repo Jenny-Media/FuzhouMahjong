@@ -202,7 +202,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                 Text("还没有亮出的牌")
                             }
                             ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
-                                MeldTiles(meld: meld, width: 40)
+                                MeldTiles(meld: meld, width: 40, showsRiichiQuad: table.ruleset == .riichi)
                                     .accessibilityIdentifier("inspected-meld-\(meld.map { String($0.id) } ?? "concealed-\(index)")")
                             }
                         }
@@ -326,6 +326,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     private func discardFace(_ discard: TableDiscard) -> some View {
         TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
             .frame(width: 38, height: 52)
+            .rotationEffect(.degrees(table.riichiDeclarationDiscards?[discard.seat] == discard.id ? 90 : 0))
             .anchorPreference(key: TableAnchors.self, value: .bounds) { [.latestDiscard: $0] }
             .opacity(flyingDiscard == discard.id ? 0 : 1)
     }
@@ -761,11 +762,18 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
                     if let meld {
                         HStack(spacing: 1) {
-                            ForEach(meld.tiles) { tile in
-                                TileFace(kind: tile.kind)
-                                    .frame(width: tileWidth, height: tileWidth / TileFace.artworkAspectRatio)
-                                    .opacity(tile.id == flyingClaim ? 0 : 1)
-                                    .anchorPreference(key: TableAnchors.self, value: .bounds) { [.meldTile(tile.id): $0] }
+                            ForEach(Array(meld.tiles.enumerated()), id: \.element.id) { offset, tile in
+                                Group {
+                                    if table.ruleset == .riichi, meld.kind == .concealedKong,
+                                       offset == 0 || offset == meld.tiles.count - 1 {
+                                        TileBack()
+                                    } else {
+                                        TileFace(kind: tile.kind)
+                                    }
+                                }
+                                .frame(width: tileWidth, height: tileWidth / TileFace.artworkAspectRatio)
+                                .opacity(tile.id == flyingClaim ? 0 : 1)
+                                .anchorPreference(key: TableAnchors.self, value: .bounds) { [.meldTile(tile.id): $0] }
                             }
                         }
                         .accessibilityElement(children: .ignore)
@@ -941,6 +949,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             case .shanghaiKnocking: "variant.sh"
             case .harbin: "variant.hb"
             case .changsha: "variant.cs"
+            case .riichi: "variant.riichi"
             default: "variant.tw"
             }
             return (variantText("\(prefix).readyBadge"), variantText("\(prefix).readyStatus"), "checkmark.circle")
@@ -1021,13 +1030,21 @@ struct MeldTiles: View {
     let width: CGFloat
     var showsLabel = true
     var spacing: CGFloat = 2
+    var showsRiichiQuad = false
 
     var body: some View {
         HStack(spacing: spacing) {
             if showsLabel { Text(meld?.kind.label ?? MeldKind.concealedKong.label).font(.caption2).padding(.trailing, 1) }
             if let meld {
-                ForEach(meld.tiles) { tile in
-                    TileFace(kind: tile.kind).frame(width: width, height: width * 1.34)
+                ForEach(Array(meld.tiles.enumerated()), id: \.element.id) { index, tile in
+                    Group {
+                        if showsRiichiQuad, meld.kind == .concealedKong, index == 0 || index == meld.tiles.count - 1 {
+                            TileBack()
+                        } else {
+                            TileFace(kind: tile.kind)
+                        }
+                    }
+                    .frame(width: width, height: width * 1.34)
                 }
             } else {
                 ForEach(0..<4) { _ in

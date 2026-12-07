@@ -33,6 +33,8 @@ struct RegionalRulesGuide: View {
             ("variant.hb", "https://www.jj.cn/news/320/20111024100300019327.shtml")
         case .changsha:
             ("variant.cs", "https://hi8.com/g/changshamajiang")
+        case .riichi:
+            ("variant.riichi", "https://www.worldriichi.org/wrc-rules")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

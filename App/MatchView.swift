@@ -1087,6 +1087,24 @@ struct MatchView<Session: MatchSession>: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("harbin-lucky-tile")
             }
+            if let indicators = table.riichiDoraIndicators, !indicators.isEmpty, table.result == nil {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Label(variantText("variant.riichi.doraIndicator"), systemImage: "sparkle")
+                    HStack(spacing: 2) {
+                        ForEach(indicators) { tile in
+                            TileFace(kind: tile.kind).frame(width: 17, height: 23)
+                                .accessibilityLabel(tile.kind.spokenName)
+                        }
+                    }
+                    if let pot = table.riichiDepositPoints, pot > 0 {
+                        Text("\(variantText("variant.riichi.deposit")) \(pot.formatted(.number.locale(GameLanguagePreference.shared.locale)))")
+                    }
+                }
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(TeaTheme.brass)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("riichi-dora-indicators")
+            }
             if let wildcards = table.wildcardKinds, !wildcards.isEmpty, table.result == nil {
                 VStack(alignment: .trailing, spacing: 1) {
                     HStack(spacing: 4) {
@@ -1152,6 +1170,7 @@ struct MatchView<Session: MatchSession>: View {
         case .shanghaiKnocking: "variant.sh"
         case .harbin: "variant.hb"
         case .changsha: "variant.cs"
+        case .riichi: "variant.riichi"
         default: "variant.tw"
         }
     }
@@ -1483,11 +1502,28 @@ struct MatchView<Session: MatchSession>: View {
                 changshaOpeningActions(table)
             } else if table.step == .kongReveal {
                 changshaKongRevealActions(table)
+            } else if table.step == .drawTenpai {
+                riichiDrawActions(table)
             } else {
                 availableActions(table)
             }
         }
         .disabled(!active || session.moveStatus != nil || pendingThrow != nil || localDrawInFlight(table))
+    }
+
+    private func riichiDrawActions(_ table: TableState) -> some View {
+        HStack(spacing: 4) {
+            if table.moves.contains(.revealTenpai) {
+                Button { send(.revealTenpai) } label: {
+                    tableControlLabel(variantText("variant.riichi.revealTenpai"), prominent: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("riichi-reveal-tenpai")
+            }
+            if table.moves.contains(.pass) {
+                moveButton(.pass, label: variantText("variant.riichi.hideTenpai"), table: table)
+            }
+        }
     }
 
     private func changshaOpeningActions(_ table: TableState) -> some View {
@@ -1644,6 +1680,7 @@ struct MatchView<Session: MatchSession>: View {
         switch ruleset {
         case .shanghaiKnocking: "shanghai-knock"
         case .harbin: "harbin-declare-ready"
+        case .riichi: "riichi-declare-ready"
         default: "taiwan-declare-ready"
         }
     }
@@ -1701,6 +1738,9 @@ struct MatchView<Session: MatchSession>: View {
             return variantText(table.openingBonuses == nil ? "variant.cs.openingWait" : "variant.cs.opening")
         }
         if table.step == .kongReveal { return variantText("variant.cs.kongReveal") }
+        if table.step == .drawTenpai {
+            return variantText(table.current == table.viewer ? "variant.riichi.tenpaiPrompt" : "variant.riichi.tenpaiWaiting")
+        }
         if let feedback = table.discardClaimFeedback { return feedback.message }
         if let moveStatus = session.moveStatus {
             switch moveStatus {
@@ -1752,6 +1792,7 @@ struct MatchView<Session: MatchSession>: View {
             return drawFlight.fromReserve ? localizedString("\(name)正在补牌") : localizedString("\(name)正在摸牌")
         }
         if table.current == table.viewer {
+            if table.viewerIsFuriten == true { return variantText("variant.riichi.furiten") }
             if table.ruleset == .harbin, !table.moves.isEmpty,
                table.moves.allSatisfy({ if case .declareReady = $0 { true } else { false } }) {
                 return variantText("variant.hb.readyRequired")

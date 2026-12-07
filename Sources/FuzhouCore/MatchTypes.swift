@@ -21,16 +21,22 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case tianjin = "tianjin.v1"
     case harbin = "harbin.jj"
     case changsha = "changsha.v1"
+    case riichi = "riichi.wrc2025"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
-        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha,
+        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
     var tileSet: [Tile] { self == .singapore ? Tile.singaporeSet : Tile.fullSet }
-    var usesRandomDealer: Bool { self == .shanghaiKnocking || self == .hangzhou || self == .tianjin || self == .changsha }
+    var usesRandomDealer: Bool {
+        switch self {
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi: true
+        default: false
+        }
+    }
 
     public static let builtIn: [Self] = [.pureSuit, .oldThree]
 }
@@ -113,6 +119,7 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case exchangeTiles([Int])
     case declareReady(Int)
     case revealOpeningBonuses
+    case revealTenpai
     case sealKong(MeldKind, [Int])
     case claimKongReveal(Int, KongRevealClaim)
     case win
@@ -202,6 +209,9 @@ public struct RegionalSettlement: Codable, Equatable, Sendable {
     public var adjustments: [RegionalScoreTransfer]? = nil
     public var handValues: [Seat: Int]? = nil
     public var changshaBirds: [Tile]? = nil
+    public var riichiUraIndicators: [Tile]? = nil
+    public var riichiTenpai: Set<Seat>? = nil
+    public var riichiUma: [Seat: Int]? = nil
 
     public func delta(for seat: Seat) -> Int { transfers[seat.id] }
 }
@@ -362,7 +372,7 @@ public struct TableState: Equatable, Codable, Sendable {
     }
     public enum Step: String, Codable, Sendable {
         case opening, turn, claim, finished, chooseMissingSuit, openingFlowerWin, exchangeTiles
-        case openingBonuses, kongReveal
+        case openingBonuses, kongReveal, drawTenpai
     }
 
     public var viewer: Seat
@@ -409,18 +419,22 @@ public struct TableState: Equatable, Codable, Sendable {
     public var openingBonuses: [RegionalPattern]? = nil
     public var revealedOpeningTiles: [Seat: [Tile]]? = nil
     public var kongRevealTiles: [Tile]? = nil
+    public var riichiDoraIndicators: [Tile]? = nil
+    public var riichiDepositPoints: Int? = nil
+    public var riichiDeclarationDiscards: [Seat: Tile.ID]? = nil
+    public var viewerIsFuriten: Bool? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 
     public var isResponseWindow: Bool {
         step == .opening || step == .claim || step == .chooseMissingSuit || step == .openingFlowerWin || step == .exchangeTiles
-            || step == .openingBonuses || step == .kongReveal
+            || step == .openingBonuses || step == .kongReveal || step == .drawTenpai
     }
 
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.
     public func displayedMelds(for player: Player) -> [Meld?] {
         let revealsConcealedKongs = ruleset == .hongKongClassical || ruleset == .zungJung
-            || ruleset == .singapore || ruleset == .tianjin
+            || ruleset == .singapore || ruleset == .tianjin || ruleset == .riichi
         var melds: [Meld?] = player.melds.map { meld in
             !revealsConcealedKongs && step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
         }

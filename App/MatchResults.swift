@@ -100,6 +100,35 @@ struct MatchResults: View {
                             }
                         }
                     }
+                    if let ura = regional.riichiUraIndicators {
+                        scoreGroup(LocalizedStringKey(variantText("variant.riichi.uraIndicator"))) {
+                            HStack(spacing: 4) {
+                                ForEach(ura) { tile in
+                                    TileFace(kind: tile.kind).frame(width: 24, height: 34)
+                                        .accessibilityLabel(tile.kind.spokenName)
+                                }
+                            }
+                        }
+                    }
+                    if let tenpai = regional.riichiTenpai {
+                        scoreGroup(LocalizedStringKey(variantText("variant.riichi.tenpaiResults"))) {
+                            ForEach(Seat.allCases) { seat in
+                                scoreRow(displayName(seat, viewer: table.viewer, names: names),
+                                         amount: variantText(tenpai.contains(seat) ? "variant.riichi.tenpai" : "variant.riichi.noten"))
+                            }
+                        }
+                    }
+                    if let uma = regional.riichiUma {
+                        scoreGroup(LocalizedStringKey(variantText("variant.riichi.placement"))) {
+                            ForEach(table.players.sorted { $0.score > $1.score }) { player in
+                                let points = player.score - 30_000 + (uma[player.seat] ?? 0)
+                                scoreRow(displayName(player.seat, viewer: table.viewer, names: names), amount: signed(points))
+                            }
+                            if let deposits = table.riichiDepositPoints, deposits > 0 {
+                                scoreRow(variantText("variant.riichi.deposit"), amount: signed(deposits))
+                            }
+                        }
+                    }
                     if let adjustments = regional.adjustments {
                         scoreGroup("本局积分变化") {
                             ForEach(Array(adjustments.enumerated()), id: \.offset) { _, payment in
@@ -182,6 +211,7 @@ struct MatchResults: View {
         case .tianjin: "variant.flow.perPayer"
         case .harbin: "variant.hz.multiplier"
         case .changsha: "variant.baseValue"
+        case .riichi: "variant.riichi.baseValue"
         default: "variant.faan"
         }
     }
