@@ -283,7 +283,10 @@ struct TileFace: View {
             .saturation(tileMaterial == .porcelain ? 0.28 : 1)
             .brightness(tileMaterial == .porcelain ? 0.05 : 0)
             .overlay {
-                if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: compact, lightInk: lightInk) {
+                if kind.suit == .animal {
+                    animalMarking(width: width, lightInk: lightInk)
+                        .accessibilityHidden(true)
+                } else if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: compact, lightInk: lightInk) {
                     Image(uiImage: markings)
                         .resizable()
                         .aspectRatio(Self.artworkAspectRatio, contentMode: .fit)
@@ -291,6 +294,35 @@ struct TileFace: View {
                         .accessibilityHidden(true)
                 }
             }
+    }
+
+    @ViewBuilder
+    private func animalMarking(width: CGFloat, lightInk: Bool) -> some View {
+        if kind.rank == 4 {
+            Canvas { context, size in
+                let ink = lightInk ? Color.orange : Color(red: 0.58, green: 0.20, blue: 0.12)
+                let step = size.height / 8
+                let center = size.width / 2
+                var legs = Path()
+                for row in 1...6 {
+                    let y = CGFloat(row) * step
+                    legs.move(to: CGPoint(x: size.width * 0.08, y: y + step * 0.6))
+                    legs.addLine(to: CGPoint(x: center, y: y))
+                    legs.addLine(to: CGPoint(x: size.width * 0.92, y: y + step * 0.6))
+                }
+                context.stroke(legs, with: .color(ink), style: .init(lineWidth: max(0.5, width * 0.032), lineCap: .round))
+                let body = CGRect(x: center - step / 2, y: step / 3, width: step, height: 7 * step)
+                context.fill(Path(roundedRect: body, cornerRadius: step / 2), with: .color(ink))
+            }
+            .frame(width: width * 0.51, height: width * 0.67)
+        } else {
+            let mark = switch kind.rank {
+            case 1: "🐈"
+            case 2: "🐁"
+            default: "🐓"
+            }
+            Text(verbatim: mark).font(.system(size: width * 0.58))
+        }
     }
 }
 
@@ -311,6 +343,7 @@ enum TileMarkings {
 
     static func image(for kind: TileKind, style: TileFaceStyle, compact: Bool = false,
                       lightInk: Bool = false) -> UIImage? {
+        guard kind.suit != .animal else { return nil }
         let atlas: (artwork: String, index: Int, columns: Int, rows: Int)
         if style == .numbersAndSymbols && compact && kind.suit == .wind {
             let name = lightInk ? "NumbersSymbolsLightInkCompactWinds" : "NumbersSymbolsCompactWinds"
@@ -351,7 +384,7 @@ extension TileKind {
         switch suit {
         case .characters, .circles, .bamboo: String(rank)
         case .wind: Seat(rawValue: rank - 1).map { localizedString($0.windAbbreviationResource, locale: locale) }
-        case .dragon, .flower, .season: nil
+        case .dragon, .flower, .season, .animal: nil
         }
     }
 
@@ -364,6 +397,7 @@ extension TileKind {
         case .dragon: 31
         case .flower: 34
         case .season: 38
+        case .animal: 42
         }
         return first + rank - 1
     }
@@ -402,6 +436,7 @@ extension TileKind {
         case (.season, 2): localizedString("夏")
         case (.season, 3): localizedString("秋")
         case (.season, _): localizedString("冬")
+        case (.animal, _): variantText("tile.animal.\(rank)")
         }
     }
 

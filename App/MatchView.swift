@@ -1489,7 +1489,9 @@ struct MatchView<Session: MatchSession>: View {
                 .accessibilityIdentifier("taiwan-declare-ready")
             }
             if canPass {
-                moveButton(.pass, label: localizedString("过"), table: table)
+                let label = table.ruleset == .singapore && table.step == .turn
+                    ? variantText("variant.sg.finish") : localizedString("过")
+                moveButton(.pass, label: label, table: table)
             } else {
                 Button {
                     if let selected { send(replacesFlower ? .replaceFlower(selected) : .discard(selected)) }

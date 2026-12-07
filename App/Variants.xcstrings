@@ -4167,6 +4167,586 @@
           }
         }
       }
+    },
+    "variant.sg.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新加坡麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新加坡麻將"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Singapore Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Singapur"
+          }
+        }
+      }
+    },
+    "variant.sg.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入猫、鼠、鸡、蜈蚣四张动物牌。一番起胡，五番封顶。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入貓、鼠、雞、蜈蚣四張動物牌。一番起胡，五番封頂。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play with four animal tiles. One fan to win, with a five-fan cap."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega con cuatro fichas de animales. Se necesita un fan para ganar y se cuentan hasta cinco."
+          }
+        }
+      }
+    },
+    "variant.sg.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 148 张牌。每人拿 13 张。遇到花牌、季节牌或动物牌就亮出，并从牌墙另一端补一张。庄家先摸一张再打。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人用 148 張牌。每人拿 13 張。摸到花牌、季節牌或動物牌就亮出，再從牌牆另一端補一張。莊家先摸一張再打。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players start with 13 tiles each from a 148-tile set. Reveal flowers, seasons and animals and replace them from the other end of the wall. The dealer draws first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada persona recibe 13 fichas de un juego de 148. Muestra las flores, las estaciones y los animales y repón cada ficha desde el otro extremo del muro. Quien reparte roba primero."
+          }
+        }
+      }
+    },
+    "variant.sg.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用四组一对或十三幺胡牌。八花可直接胡。最后一张可用来自摸或杠牌，之后无需再打牌。牌墙保留 15 张。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用四組一對或十三么胡牌。八花可以直接胡。最後一張可以自摸或槓牌，之後不用再打牌。牌牆留 15 張。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win with four sets and a pair or thirteen orphans. Collecting all eight flowers and seasons also wins the hand. The final draw can complete a win or kong. End the hand without a discard and leave 15 tiles in the wall."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gana con cuatro grupos y una pareja o con trece huérfanos. Reunir las ocho flores y estaciones también da la victoria. La última ficha robada puede completar una mano o un cuarteto. La mano termina sin descarte y quedan 15 fichas en el muro."
+          }
+        }
+      }
+    },
+    "variant.sg.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "采用网页版默认规则。一番起胡，五番封顶。动物、正花和番牌可以加番。成对动物、正花对和整套奖励当场结算。自摸三家各付双倍，接炮一般只由放炮者付双倍，另外两家各付一份。特定情况下由一家包付。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採用網頁版預設規則。一番起胡，五番封頂。動物、正花和番牌可以加番。成對動物、正花對和整套獎勵即時結算。自摸三家各付雙倍；食銃一般由銃家付雙倍，另外兩家各付一份。特定情況由一家包付。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This preset uses the published web defaults. You need one fan and can score up to five. Animals, matching flowers and value honors can add fan. Bonus pairs and complete bonus sets pay immediately. On a self-draw everyone pays double. On an ordinary discard win the discarder pays double and the other opponents pay one share each. Special pay-all rules can apply."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta modalidad usa las reglas predeterminadas de la versión web. Hace falta un fan y el máximo es de cinco. Los animales, las flores del asiento y los honores con valor pueden sumar fan. Las parejas y los juegos completos de fichas de bonificación se pagan al momento. Si ganas al robar, todos pagan el doble. Si ganas con un descarte normal, quien descartó paga el doble y los demás, una parte cada uno. En ciertos casos una persona paga por todas."
+          }
+        }
+      }
+    },
+    "variant.sg.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三番接炮胡，每份 8 分。放炮者付 16 分，另外两家各付 8 分，共收 32 分。若没有包付规则适用，这就是这一手的胡牌分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三番食銃，每份 8 分。銃家付 16 分，另外兩家各付 8 分，共收 32 分。如果沒有包付，這就是這手牌的胡牌分。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A three-fan discard win is worth eight points per share. With no pay-all rule in effect, the discarder pays 16 and the other two opponents pay eight each."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tres fan, cada parte vale ocho puntos. Si ganas con un descarte y no hay pago por todos, quien descartó paga 16 y los otros dos rivales pagan ocho cada uno."
+          }
+        }
+      }
+    },
+    "variant.sg.finish": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束本局"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束本局"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End hand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar mano"
+          }
+        }
+      }
+    },
+    "pattern.pingWu": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平胡（无花无动物）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平胡（無花無動物）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping Wu (no bonus tiles)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ping Wu (sin fichas de bonificación)"
+          }
+        }
+      }
+    },
+    "pattern.animals": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动物牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動物牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animal tiles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichas de animales"
+          }
+        }
+      }
+    },
+    "pattern.animalSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动物齐套"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動物齊套"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete animal set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juego completo de animales"
+          }
+        }
+      }
+    },
+    "pattern.seasonSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四季齐套"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四季齊套"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete season set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juego completo de estaciones"
+          }
+        }
+      }
+    },
+    "pattern.sevenFlowers": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七花抢一"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七花搶一"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seven flowers claim the eighth"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siete flores reclaman la octava"
+          }
+        }
+      }
+    },
+    "pattern.replacementWin": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补牌自摸"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補牌自摸"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win on a replacement draw"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Victoria con una ficha de reposición"
+          }
+        }
+      }
+    },
+    "transfer.bonusPair": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成对奖励"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成對獎勵"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonus pair payment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pago por pareja de bonificación"
+          }
+        }
+      }
+    },
+    "transfer.bonusSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "齐套奖励"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "齊套獎勵"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete bonus set payment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pago por juego completo de bonificación"
+          }
+        }
+      }
+    },
+    "tile.animal.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "猫"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gato"
+          }
+        }
+      }
+    },
+    "tile.animal.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ratón"
+          }
+        }
+      }
+    },
+    "tile.animal.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公鸡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公雞"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rooster"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallo"
+          }
+        }
+      }
+    },
+    "tile.animal.4": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜈蚣"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜈蚣"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centipede"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciempiés"
+          }
+        }
+      }
+    },
+    "variant.sg.bonusTiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "奖励牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獎勵牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonus tiles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichas de bonificación"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

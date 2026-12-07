@@ -13,6 +13,7 @@ extension FuzhouRuleset {
         case .sichuanBloodFlow: variantText("variant.flow.title")
         case .taiwanese16: variantText("variant.tw.title")
         case .zungJung: variantText("variant.zj.title")
+        case .singapore: variantText("variant.sg.title")
         }
     }
 
@@ -30,6 +31,7 @@ extension FuzhouRuleset {
         case .sichuanBloodFlow: variantText("variant.flow.summary")
         case .taiwanese16: variantText("variant.tw.summary")
         case .zungJung: variantText("variant.zj.summary")
+        case .singapore: variantText("variant.sg.summary")
         }
     }
 }

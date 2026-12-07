@@ -620,7 +620,10 @@ private extension WinningHand.Group.Kind {
 @MainActor
 extension RoundResult {
     var winTitle: String {
-        if isEightFlowersOnly { return variantText("pattern.eightFlowers") }
+        if isEightFlowersOnly {
+            let seven = regional?.wins.first { $0.winner == winner }?.lines.contains { $0.pattern == .sevenFlowers } == true
+            return variantText(seven ? "pattern.sevenFlowers" : "pattern.eightFlowers")
+        }
         return patterns.contains(.threeGold) ? WinPattern.threeGold.localizedTitle : kind?.label ?? localizedString("胡")
     }
 }

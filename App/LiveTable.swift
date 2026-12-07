@@ -164,7 +164,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     .accessibilityIdentifier("inspected-rack-count")
                             }
                             if player.flowerCount > 0 {
-                                Text("花牌 \(player.flowerCount) 张").font(.headline)
+                                Text(bonusCountLabel(player)).font(.headline)
                                 if let flowers = player.exposedFlowers, !flowers.isEmpty {
                                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
                                         ForEach(flowers) { tile in
@@ -661,7 +661,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     private func flowerStrip(_ player: TableState.Player, width: CGFloat, height: CGFloat) -> some View {
         let layout = FlowerStripLayout(player, highlighted: highlightedFlowers, width: width, height: height)
         let owner = name(of: player.seat)
-        let flowerCount = localizedString("花牌 \(player.flowerCount) 张")
+        let flowerCount = bonusCountLabel(player)
         let shown = layout.tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
         return HStack(spacing: layout.spacing) {
             Text("花").frame(width: layout.labelWidth)
@@ -687,6 +687,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([owner, flowerCount, shown].filter { !$0.isEmpty }.joined(separator: "\n"))
         .accessibilityIdentifier("seat-flowers-\(player.seat.id)")
+    }
+
+    private func bonusCountLabel(_ player: TableState.Player) -> String {
+        if table.ruleset != .singapore { return localizedString("花牌 \(player.flowerCount) 张") }
+        let count = player.flowerCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
+        return "\(variantText("variant.sg.bonusTiles")) · \(count)"
     }
 
     private func smallRack(count: Int, width: CGFloat) -> some View {

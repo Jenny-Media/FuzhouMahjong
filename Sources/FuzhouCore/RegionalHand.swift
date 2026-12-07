@@ -54,7 +54,7 @@ struct RegionalHand {
         return ranks == base
     }
 
-    private static let kinds: [TileKind] = (0...Suit.dragon.rawValue).flatMap { value -> [TileKind] in
+    static let kinds: [TileKind] = (0...Suit.dragon.rawValue).flatMap { value -> [TileKind] in
         guard let suit = Suit(rawValue: value) else { return [] }
         return (1...suit.rankCount).map { TileKind(suit, $0) }
     }
@@ -69,7 +69,7 @@ struct RegionalHand {
             return 27 + tile.rank - 1
         case .dragon:
             return 31 + tile.rank - 1
-        case .flower, .season:
+        case .flower, .season, .animal:
             return nil
         }
     }

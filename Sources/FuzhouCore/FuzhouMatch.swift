@@ -58,7 +58,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
 
     public init<R: RandomNumberGenerator>(using random: inout R, ruleset: FuzhouRuleset = .pureSuit,
                                           houseRules: FuzhouHouseRules? = nil) {
-        self.init(deck: Tile.fullSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules)
+        self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules)
     }
 
     init(deck: [Tile], ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil) {

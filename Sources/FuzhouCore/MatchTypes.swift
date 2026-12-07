@@ -14,11 +14,13 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case taiwanese16 = "taiwanese16.v1"
     case sichuanBloodFlow = "sichuanBloodFlow.v1"
     case zungJung = "zungJung.v3.3"
+    case singapore = "singapore.v1"
 
-    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung]
+    public static let regionalRulesets: [Self] = [.hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
     public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
+    var tileSet: [Tile] { self == .singapore ? Tile.singaporeSet : Tile.fullSet }
 
     public static let builtIn: [Self] = [.pureSuit, .oldThree]
 }
@@ -44,7 +46,7 @@ public struct FuzhouHouseRules: Codable, Hashable, Identifiable, Sendable {
             switch kind.suit {
             case .wind: includesWinds
             case .dragon: includesDragons
-            case .flower, .season: false
+            case .flower, .season, .animal: false
             default: true
             }
         }
@@ -159,12 +161,14 @@ public struct RegionalWin: Codable, Equatable, Sendable {
     public let total: Int
 
     var isEightFlowersOnly: Bool {
-        groups.isEmpty && lines.contains { $0.pattern == .eightFlowers }
+        groups.isEmpty && lines.contains { $0.pattern == .eightFlowers || $0.pattern == .sevenFlowers }
     }
 }
 
 public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
-    public enum Reason: String, Codable, Sendable { case kong, kongRefund, missingSuit, notReady }
+    public enum Reason: String, Codable, Sendable {
+        case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet
+    }
     public let payer: Seat
     public let receiver: Seat
     public let amount: Int
@@ -383,7 +387,7 @@ public struct TableState: Equatable, Codable, Sendable {
 
     /// A nil entry represents four face-down tiles, including when an older host sent their faces.
     public func displayedMelds(for player: Player) -> [Meld?] {
-        let revealsConcealedKongs = ruleset == .hongKongClassical || ruleset == .zungJung
+        let revealsConcealedKongs = ruleset == .hongKongClassical || ruleset == .zungJung || ruleset == .singapore
         var melds: [Meld?] = player.melds.map { meld in
             !revealsConcealedKongs && step != .finished && player.seat != viewer && meld.kind == .concealedKong ? nil : meld
         }

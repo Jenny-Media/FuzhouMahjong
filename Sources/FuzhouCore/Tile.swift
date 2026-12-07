@@ -1,13 +1,13 @@
 public enum Suit: Int, CaseIterable, Codable, Sendable {
-    case characters, circles, bamboo, wind, dragon, flower, season
+    case characters, circles, bamboo, wind, dragon, flower, season, animal
 
-    public var isBonus: Bool { self == .flower || self == .season }
+    public var isBonus: Bool { self == .flower || self == .season || self == .animal }
 
     var rankCount: Int {
         switch self {
         case .characters, .circles, .bamboo: 9
         case .dragon: 3
-        case .wind, .flower, .season: 4
+        case .wind, .flower, .season, .animal: 4
         }
     }
 }
@@ -43,7 +43,7 @@ public struct Tile: Hashable, Identifiable, Codable, Sendable {
 
     public static let fullSet: [Tile] = {
         var result: [Tile] = []
-        for suit in Suit.allCases {
+        for suit in Suit.allCases where suit != .animal {
             for rank in 1...suit.rankCount {
                 for _ in 0..<(suit.isBonus ? 1 : 4) {
                     result.append(Tile(id: result.count, kind: TileKind(suit, rank)))
@@ -52,4 +52,8 @@ public struct Tile: Hashable, Identifiable, Codable, Sendable {
         }
         return result
     }()
+
+    static let singaporeSet = fullSet + (1...Suit.animal.rankCount).map {
+        Tile(id: fullSet.count + $0 - 1, kind: TileKind(.animal, $0))
+    }
 }
