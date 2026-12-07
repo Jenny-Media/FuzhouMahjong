@@ -162,6 +162,59 @@ final class WrightPattersonMatchTests: XCTestCase {
         }
     }
 
+    func testOnlyAnImportedReplacementKongCanBeDeclaredAndWinAfterRestore() throws {
+        let twoDot = TileKind(.circles, 2)
+        let threeBamboo = TileKind(.bamboo, 3)
+        let sevenBamboo = TileKind(.bamboo, 7)
+        let red = TileKind(.dragon, 1)
+        let eye = TileKind(.characters, 8)
+        let otherPair = TileKind(.characters, 9)
+        let opening = Array(repeating: twoDot, count: 4) + [threeBamboo, sevenBamboo].flatMap { [$0, $0, $0] }
+        let deck = try openingDeck([.east: opening, .south: [red, red, red]], extra: eye, replacement: eye)
+        let targets = Set([twoDot, threeBamboo, sevenBamboo, red, eye])
+        for replacement in [false, true] {
+            let kong = ListedMahjongHand.Group(faces: Array(repeating: .tile(twoDot), count: 4),
+                canExpose: !replacement, allowsJokers: false, replacementKong: replacement)
+            let requirements = replacement ? [threeBamboo, red, sevenBamboo] : [threeBamboo, red]
+            let pungs = requirements.map { face in
+                ListedMahjongHand.Group(faces: Array(repeating: .tile(face), count: 3), canExpose: false, allowsJokers: false)
+            }
+            let pairs = (replacement ? [eye] : [eye, otherPair]).map { face in
+                ListedMahjongHand.Group(faces: [.tile(face), .tile(face)], canExpose: false, allowsJokers: false)
+            }
+            let hand = ListedMahjongHand(handID: "Original kong test", points: 0, groups: [kong] + pungs + pairs,
+                                         requiresConcealed: replacement)
+            let list = ListedMahjongHandList(edition: .wrightPatterson, printing: "Original kong fixture",
+                                            hands: [hand], wrightPattersonPoints: try source().wrightPattersonPoints)
+            let imported = try ListedMahjongHandList.read(JSONEncoder().encode(list))
+            var match = FuzhouMatch(deck: deck, ruleset: .wrightPatterson, handList: imported)
+            for stage in 1...3 {
+                for seat in Seat.allCases {
+                    let table = match.table(for: seat)
+                    let sent = table.hand.filter { stage == 3 && seat == .south ? $0.kind == red : !targets.contains($0.kind) }
+                    XCTAssertEqual(sent.prefix(3).count, 3)
+                    XCTAssertTrue(match.apply(.exchangeTiles(sent.prefix(3).map(\.id).sorted()), by: seat))
+                }
+            }
+            let opening = match.table(for: .east)
+            let ids = opening.hand.filter { $0.kind == twoDot }.map(\.id).sorted()
+            XCTAssertEqual(ids.count, 4)
+            let declare = Move.meld(.concealedKong, ids)
+            XCTAssertEqual(opening.moves.contains(declare), replacement)
+            XCTAssertEqual(match.apply(declare, by: .east), replacement)
+            guard replacement else { continue }
+            let afterKong = match.table(for: .east)
+            XCTAssertEqual(afterKong.remaining, opening.remaining)
+            XCTAssertEqual(afterKong.players[Seat.east.id].melds.first?.kind, .concealedKong)
+            XCTAssertEqual(afterKong.drawn?.kind, eye)
+            match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+            XCTAssertEqual(match.table(for: .east), afterKong)
+            XCTAssertTrue(match.apply(.win, by: .east))
+            XCTAssertEqual(match.result?.regional?.wins.first?.importedHandID, hand.handID)
+            XCTAssertEqual(match.result?.regional?.wins.first?.total, 216)
+        }
+    }
+
     func testNearbyRequiresSourceAndRetainsThePrinting() throws {
         let list = try source()
         let guest = UUID()
@@ -175,13 +228,14 @@ final class WrightPattersonMatchTests: XCTestCase {
         XCTAssertEqual(match.update(for: .south).table?.hand, before.table?.hand)
     }
 
-    private func openingDeck(_ opening: [Seat: [TileKind]], extra: TileKind) throws -> [Tile] {
+    private func openingDeck(_ opening: [Seat: [TileKind]], extra: TileKind, replacement: TileKind? = nil) throws -> [Tile] {
         var pool = Tile.fullSet
         func take(_ face: TileKind) throws -> Tile {
             let index = try XCTUnwrap(pool.firstIndex { $0.kind == face })
             return pool.remove(at: index)
         }
         let first = try take(extra)
+        let reserve = try replacement.map(take)
         var racks = try Seat.allCases.map { try opening[$0, default: []].map(take) }
         for seat in Seat.allCases {
             while racks[seat.id].count < 13 {
@@ -190,7 +244,7 @@ final class WrightPattersonMatchTests: XCTestCase {
             }
         }
         let dealt = (0..<13).flatMap { index in racks.map { $0[index] } }
-        return pool + [first] + dealt.reversed()
+        return [reserve].compactMap { $0 } + pool + [first] + dealt.reversed()
     }
 
     private func source() throws -> ListedMahjongHandList {

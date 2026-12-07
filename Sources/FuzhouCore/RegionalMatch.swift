@@ -1098,7 +1098,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     }
 
     private func wrightPattersonOpenGroups(for seat: Seat) -> [ListedMahjongMatcher.OpenGroup] {
-        melds[seat.id].map { .init(tiles: $0.tiles, representations: [:], isConcealed: $0.kind == .concealedKong) }
+        melds[seat.id].map {
+            .init(tiles: $0.tiles, representations: [:], isConcealed: $0.kind == .concealedKong,
+                  takesReplacement: $0.kind.isKong)
+        }
     }
 
     private func validWrightPattersonExposure(_ move: Move, by seat: Seat, called: Tile?) -> Bool {
@@ -1107,9 +1110,10 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         var exposed = wrightPattersonOpenGroups(for: seat)
         if group.kind == .addedKong, let last = picked.first {
             guard let index = exposed.firstIndex(where: { $0.tiles.count == 3 && $0.tiles[0].kind == last.kind }) else { return false }
-            exposed[index] = .init(tiles: exposed[index].tiles + [last], representations: [:])
+            exposed[index] = .init(tiles: exposed[index].tiles + [last], representations: [:], takesReplacement: true)
         } else {
-            exposed.append(.init(tiles: picked, representations: [:], isConcealed: group.kind == .concealedKong))
+            exposed.append(.init(tiles: picked, representations: [:], isConcealed: group.kind == .concealedKong,
+                                 takesReplacement: group.kind.isKong))
         }
         return ListedMahjongMatcher.admitsOpenGroups(exposed, list: handList, joker: nil)
     }

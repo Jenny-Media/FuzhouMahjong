@@ -168,6 +168,7 @@ enum ListedMahjongMatcher {
         let tiles: [Tile]
         let representations: [Tile.ID: TileKind]
         var isConcealed: Bool = false
+        var takesReplacement: Bool = false
     }
 
     struct Match {
@@ -230,7 +231,7 @@ enum ListedMahjongMatcher {
     static func best(_ tiles: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?,
                      selfDraw: Bool = true, score: ((Match) -> Int)? = nil) -> Match? {
         // Wright-Patterson's declared kongs use a replacement tile. NMJL counts every physical tile.
-        let replacements = list.edition == .wrightPatterson ? open.count(where: { $0.tiles.count == 4 }) : 0
+        let replacements = open.count(where: \.takesReplacement)
         guard tiles.count + open.reduce(0, { $0 + $1.tiles.count }) - replacements == 14 else { return nil }
         let naturals = tiles.filter { $0.kind != joker }
         let jokers = tiles.filter { $0.kind == joker }
@@ -298,7 +299,8 @@ enum ListedMahjongMatcher {
             for index in groups.indices where groups[index].faces.count == shown.tiles.count
                 && (groups[index].canExpose || shown.isConcealed && groups[index].replacementKong == true) {
                 let group = groups[index]
-                guard tried.insert(group).inserted else { continue }
+                guard (group.replacementKong == true) == shown.takesReplacement,
+                      tried.insert(group).inserted else { continue }
                 let faces = shown.tiles.compactMap { tile -> TileKind? in
                     if tile.kind == joker && group.allowsJokers { return shown.representations[tile.id] }
                     return tile.kind == joker ? nil : tile.kind
