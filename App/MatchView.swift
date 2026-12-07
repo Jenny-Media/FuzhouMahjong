@@ -1703,7 +1703,12 @@ struct MatchView<Session: MatchSession>: View {
     }
 
     private func americanCharlestonVote(_ table: TableState) -> some View {
-        HStack(spacing: 4) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            if table.moves.contains(.win) {
+                moveButton(.win, label: title(.win, table: table), table: table)
+            }
             if table.moves.contains(.americanContinueCharleston) {
                 Button { send(.americanContinueCharleston) } label: {
                     tableControlLabel(variantText("variant.american.secondPass"), prominent: true)

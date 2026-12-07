@@ -35,7 +35,7 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 
 ### Private American hand list
 
-Choose American Mahjong in solo or host setup, then choose **Import hand list** and select a JSON file. The file needs an edition, a printing label, and one row per concrete hand interpretation. Each distinct suit or rank interpretation can repeat the same hand ID and value. The game stores the selected printing with the saved match. Nearby guests receive only their own gameplay and the printing label.
+Choose American Mahjong in solo or host setup, then choose **Import hand list** and select a JSON file. The file needs an edition, a printing label, and one row per concrete hand interpretation. Each distinct suit or rank interpretation can repeat the same hand ID and value. The game stores the selected printing with the saved match. Nearby guests receive only their own gameplay and the printing label. East can declare a self-picked win if the deal or a completed Charleston round leaves a winning hand. [Charleston rules](https://mahjlife.com/wiki/exercising-charleston-options-article-218/)
 
 Use `C` for characters, `D` for dots, and `B` for bamboo, each followed by the rank. The codes `E`, `S`, `W`, and `N` are winds. `RD`, `GD`, and `WD` are the red, green, and white dragons. `F` matches any flower. Mark single-tile groups and pairs with `allowsJokers: false` and `canExpose: false`. A hand that cannot use jokers has no jokerless bonus. Set `jokerlessBonus` to `false` if the printing excludes the bonus for another hand.
 

@@ -352,6 +352,55 @@ final class TableFlowTests: XCTestCase {
                                           preferenceKey: "-table.american-hand-list.v1")
     }
 
+    func testAmericanDealerCanWinBeforeTheSecondCharleston() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let viewer = FuzhouMatch.player
+        let giver = viewer.advanced(1)
+        let needed = TileKind(.circles, 2)
+        let triples = [TileKind(.bamboo, 3), TileKind(.dragon, 1), TileKind(.characters, 8)]
+        let eye = TileKind(.bamboo, 9)
+        let targets = Set(triples + [needed, eye])
+        let groups = (triples + [needed]).map { face in
+            ListedMahjongHand.Group(faces: [.tile(face), .tile(face), .tile(face)], canExpose: true, allowsJokers: true)
+        } + [.init(faces: [.tile(eye), .tile(eye)], canExpose: false, allowsJokers: false)]
+        let hand = ListedMahjongHand(handID: "Original Charleston test", points: 25, groups: groups, requiresConcealed: false)
+        let list = ListedMahjongHandList(edition: .nationalMahJonggLeague, printing: "Original test", hands: [hand])
+        let opening = [viewer: triples.flatMap { [$0, $0, $0] } + [eye], giver: [needed, needed, needed]]
+        var pool = AmericanCharleston.tileSet
+        func take(_ kind: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
+            return pool.remove(at: index)
+        }
+        let first = try take(eye)
+        var racks = try Seat.allCases.map { seat in try opening[seat, default: []].map(take) }
+        for seat in Seat.allCases {
+            while racks[seat.id].count < 13 {
+                let index = try XCTUnwrap(pool.firstIndex { !targets.contains($0.kind) && $0.kind != AmericanCharleston.joker })
+                racks[seat.id].append(pool.remove(at: index))
+            }
+        }
+        let dealt = (0..<13).flatMap { index in Seat.allCases.indices.map { racks[viewer.advanced($0).id][index] } }
+        var match = FuzhouMatch(deck: pool + [first] + dealt.reversed(), ruleset: .americanNMJL, dealer: viewer, handList: list)
+        for stage in 1...3 {
+            for seat in Seat.allCases {
+                let rack = match.table(for: seat).hand
+                let passing = rack.filter { stage == 3 && seat == giver ? $0.kind == needed : !targets.contains($0.kind) }
+                XCTAssertTrue(match.apply(.exchangeTiles(passing.prefix(3).map(\.id).sorted()), by: seat))
+            }
+        }
+        XCTAssertEqual(match.table(for: viewer).americanCharlestonStage, 4)
+
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let win = app.buttons["declare-win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 6))
+        XCTAssertTrue(win.isHittable)
+        XCTAssertTrue(app.buttons["american-second-charleston"].isHittable)
+        capture("american-charleston-dealer-win")
+        win.tap()
+        XCTAssertTrue(app.buttons["view-scorecard"].waitForExistence(timeout: 7))
+    }
+
     func testWrightPattersonSetupRequiresItsOwnHandListAndPointTable() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

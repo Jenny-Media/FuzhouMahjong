@@ -147,6 +147,45 @@ final class AmericanMahjongMatchTests: XCTestCase {
         XCTAssertEqual(match.table(for: .east).players.map(\.score), [300, -100, -100, -100])
     }
 
+    func testEastCanWinAfterTheFirstCharlestonBeforeTheOptionalPasses() throws {
+        let twoDot = TileKind(.circles, 2)
+        let threeBamboo = TileKind(.bamboo, 3)
+        let redDragon = TileKind(.dragon, 1)
+        let eightCharacter = TileKind(.characters, 8)
+        let nineBamboo = TileKind(.bamboo, 9)
+        let targets = Set([twoDot, threeBamboo, redDragon, eightCharacter, nineBamboo])
+        let east = [threeBamboo, redDragon, eightCharacter].flatMap { [$0, $0, $0] } + [nineBamboo]
+        let deck = try openingDeck([.east: east, .south: [twoDot, twoDot, twoDot]], extra: nineBamboo)
+        var match = FuzhouMatch(deck: deck, ruleset: .americanNMJL, handList: try sample())
+
+        for stage in 1...3 {
+            XCTAssertFalse(match.legalMoves(for: .east).contains(.win))
+            for seat in Seat.allCases {
+                let table = match.table(for: seat)
+                XCTAssertEqual(table.americanCharlestonStage, stage)
+                let passing = table.hand.filter { tile in
+                    stage == 3 && seat == .south ? tile.kind == twoDot : !targets.contains(tile.kind)
+                }
+                XCTAssertEqual(passing.prefix(3).count, 3)
+                XCTAssertTrue(match.apply(.exchangeTiles(passing.prefix(3).map(\.id).sorted()), by: seat))
+            }
+        }
+
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertEqual(match.table(for: .east).americanCharlestonStage, 4)
+        XCTAssertTrue(match.legalMoves(for: .east).contains(.win))
+        XCTAssertFalse(match.legalMoves(for: .south).contains(.win))
+        var courtesy = match
+        XCTAssertTrue(courtesy.apply(.pass, by: .south))
+        XCTAssertEqual(courtesy.table(for: .east).americanCharlestonStage, 8)
+
+        for var table in [match, courtesy] {
+            XCTAssertTrue(table.apply(.win, by: .east))
+            XCTAssertEqual(table.result?.regional?.wins.first?.importedHandID, "Practice hand A")
+            XCTAssertEqual(table.table(for: .east).players.map(\.score), [300, -100, -100, -100])
+        }
+    }
+
     func testSinglesAndPairsDoNotReceiveTheJokerlessBonus() throws {
         let faces = (1...7).map { TileKind(.bamboo, $0) }
         let pairs = faces.map { ListedMahjongHand.Group(faces: [.tile($0), .tile($0)],

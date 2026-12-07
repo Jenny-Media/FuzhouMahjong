@@ -1028,15 +1028,17 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     }
 
     private func americanExchangeMoves(_ state: AmericanCharleston, for seat: Seat) -> [Move] {
+        let canWinNow = seat == dealer
+            && (state.stage == .firstRight || isAmerican && (state.stage == .secondRoundDecision || state.stage == .courtesy))
+            && drawn.map { canWinByDraw(seat, tile: $0) } == true
         if state.stage == .secondRoundDecision {
-            return state.secondVotes[seat] == nil ? [.americanContinueCharleston, .pass] : []
+            let vote: [Move] = state.secondVotes[seat] == nil ? [.americanContinueCharleston, .pass] : []
+            return canWinNow ? [.win] + vote : vote
         }
         if state.selections[seat] != nil { return [] }
         let choices = rack(for: seat).filter { $0.kind != AmericanCharleston.joker }.map(\.id).sorted()
         var moves: [Move] = state.stage.minimum == 0 ? [.exchangeTiles([])] : []
-        if state.stage == .firstRight && seat == dealer && drawn.map({ canWinByDraw(seat, tile: $0) }) == true {
-            moves.append(.win)
-        }
+        if canWinNow { moves.append(.win) }
         for first in choices.indices {
             if state.stage.minimum == 0 { moves.append(.exchangeTiles([choices[first]])) }
             for second in choices.indices.dropFirst(first + 1) {
