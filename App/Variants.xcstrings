@@ -16000,6 +16000,35 @@
         }
       }
     },
+    "variant.zj.compoundLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "组合和种封顶"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組合和種封頂"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combined hand cap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tope de jugadas combinadas"
+          }
+        }
+      }
+    },
     "variant.zj.example": {
       "extractionState": "manual",
       "localizations": {

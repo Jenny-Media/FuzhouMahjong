@@ -82,6 +82,14 @@ struct MatchResults: View {
                                     : multiplier ? "×\(value)" : value
                                 scoreRow(variantText("pattern.\(line.pattern.rawValue)"), amount: amount)
                             }
+                            if table.ruleset == .zungJung {
+                                let adjustment = win.total - win.lines.reduce(0) { $0 + $1.value }
+                                if adjustment < 0 {
+                                    scoreRow(variantText("variant.zj.compoundLimit"),
+                                             amount: adjustment.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                        .accessibilityIdentifier("zung-jung-compound-limit")
+                                }
+                            }
                             scoreRow(variantText(regionalScoreUnit),
                                      amount: win.total.formatted(.number.locale(GameLanguagePreference.shared.locale)),
                                      emphasized: true)

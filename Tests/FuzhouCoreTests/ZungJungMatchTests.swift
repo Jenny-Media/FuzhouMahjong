@@ -25,6 +25,19 @@ final class ZungJungMatchTests: XCTestCase {
         XCTAssertFalse(otherWait.lines.contains { $0.pattern == .nineGates })
     }
 
+    func testCompoundLimitCapsAdditivePatternsBeforeSplittingThePayment() throws {
+        let hand = kinds(.bamboo, [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 6, 6])
+        let win = try XCTUnwrap(ZungJungScoring.best(concealed: hand, melds: [],
+                                                     context: context(.init(.bamboo, 6), source: .east)))
+        XCTAssertEqual(Set(win.lines.map(\.pattern)), [
+            .concealed, .fullFlush, .allPungs, .concealedPungs, .fourConsecutiveTriplets,
+        ])
+        XCTAssertEqual(win.lines.reduce(0) { $0 + $1.value }, 440)
+        XCTAssertEqual(win.points, 320)
+        XCTAssertEqual(ZungJungScoring.transfers(points: win.points, winner: .south, responsible: .east),
+                       [-910, 960, -25, -25])
+    }
+
     func testTheDiscardDecidesWhetherATripletIsConcealed() throws {
         let hand = kinds(.characters, [1, 1, 1, 3, 3, 3])
             + kinds(.circles, [1, 1, 1, 5, 5, 5]) + kinds(.bamboo, [4, 4])
