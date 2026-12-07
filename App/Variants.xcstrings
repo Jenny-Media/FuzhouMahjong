@@ -4322,6 +4322,267 @@
         }
       }
     },
+    "variant.gd.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guangdong Push-Down Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Guangdong · Tuidaohu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "广东推倒胡"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "廣東推倒胡"
+          }
+        }
+      }
+    },
+    "variant.gd.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-draw wins, robbing an added kong, and a horse tile at settlement."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Victorias al robar, robo de cuartetos añadidos y una ficha de caballo al liquidar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只自摸和抢补杠，结算翻马。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只自摸和搶加槓，結算翻馬。"
+          }
+        }
+      }
+    },
+    "variant.gd.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players use 136 tiles. The dealer starts with 14 and everyone else with 13. One tile from the back of the wall is held aside as the dealer’s horse."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juegan cuatro personas con 136 fichas. Quien reparte empieza con 14 y el resto con 13. Se aparta una ficha del final del muro como caballo de quien reparte."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四家用 136 张牌。庄家 14 张，闲家 13 张。牌尾留一张作庄家的马。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四家用 136 張牌。莊家 14 張，閒家 13 張。牌尾留一張作莊家的馬。"
+          }
+        }
+      }
+    },
+    "variant.gd.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can pung or kong. Win by drawing your tile or by taking the fourth tile someone just drew to add to an exposed pung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes reclamar tríos o cuartetos. Ganas al robar tu ficha o al tomar la cuarta ficha que otra persona acaba de robar para añadirla a un trío expuesto."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以碰、杠。胡牌靠自摸，或抢别人刚摸到并用来补明刻的第四张。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以碰、槓。胡牌靠自摸，或搶別人剛摸到並用來補明刻的第四張。"
+          }
+        }
+      }
+    },
+    "variant.gd.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A regular win pays 2 points per share, and a big hand pays 4. A player who loses an added kong pays all three shares. The dealer’s horse mirrors the matched seat’s win and kong payments."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una victoria normal paga 2 puntos por parte y una mano grande paga 4. Si te roban un cuarteto añadido, pagas las tres partes. El caballo de quien reparte refleja los pagos por victoria y cuartetos del asiento que le corresponde."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小胡每份 2 分，大胡每份 4 分。补杠被抢的人付三份。庄家的马按对应座位的胡牌和杠牌收支另算。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小胡每份 2 分，大胡每份 4 分。加槓被搶的人付三份。莊家的馬按對應座位的胡牌和槓牌收支另算。"
+          }
+        }
+      }
+    },
+    "variant.gd.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A discarded 5 dots cannot complete your hand. If someone draws that 5 dots and adds it to an exposed pung, you may be able to rob the kong."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un 5 de círculos descartado no te permite ganar. Si alguien roba ese 5 y lo añade a un trío expuesto, puedes robárselo si completa tu mano."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "别人打出五筒不能接炮；若他刚摸到五筒并补成杠，就可以用它抢杠胡。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別人打出五筒不能接炮；若他剛摸到五筒並補成槓，就可以用它搶槓胡。"
+          }
+        }
+      }
+    },
+    "variant.gd.horse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horse tile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ficha de caballo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "马牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "馬牌"
+          }
+        }
+      }
+    },
+    "variant.gd.horseSeat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matched seat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asiento del caballo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "马对应的座位"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "馬對應的座位"
+          }
+        }
+      }
+    },
+    "transfer.guangdongHorse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horse adjustment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuste del caballo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "买马结算"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "買馬結算"
+          }
+        }
+      }
+    },
     "variant.fuzhou": {
       "extractionState": "manual",
       "localizations": {

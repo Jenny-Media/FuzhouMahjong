@@ -46,6 +46,8 @@ struct RegionalRulesGuide: View {
             ("variant.kl", "https://jommahjong.com/rules/malaysian-three-player-mahjong")
         case .xiamen:
             ("variant.xm", "https://m.tdqp8.com/Home/Info/10654.html")
+        case .guangdongPushDown:
+            ("variant.gd", "https://www.jj.cn/news/320/20111025103000019369.shtml")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }

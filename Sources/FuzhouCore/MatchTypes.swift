@@ -27,11 +27,12 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case australianWA = "australian.wa2025"
     case malaysianKL = "malaysian.kl2026"
     case xiamen = "xiamen.kaiyun"
+    case guangdongPushDown = "guangdong.jj2011"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL, .xiamen,
+        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -240,7 +241,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
 public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
         case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet, openingBonus
-        case manilaFlowerMilestone, xiamenWaterDifference
+        case manilaFlowerMilestone, xiamenWaterDifference, guangdongHorse
     }
     public let payer: Seat
     public let receiver: Seat
@@ -259,6 +260,8 @@ public struct RegionalSettlement: Codable, Equatable, Sendable {
     public var riichiUma: [Seat: Int]? = nil
     public var sanmaNagashi: [Seat]? = nil
     public var sanmaAbortReason: RegionalPattern? = nil
+    public var guangdongHorse: Tile? = nil
+    public var guangdongHorseSeat: Seat? = nil
 
     public func delta(for seat: Seat) -> Int { transfers[seat.id] }
 }

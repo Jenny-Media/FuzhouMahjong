@@ -103,6 +103,28 @@ final class TableFlowTests: XCTestCase {
         }
     }
 
+    func testGuangdongHorseAppearsWhenTheHandSettles() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 170)
+        var match = FuzhouMatch(using: &random, ruleset: .guangdongPushDown)
+        for _ in 0..<220 {
+            guard let (seat, move) = match.nextComputerMove(excluding: []) else { break }
+            XCTAssertTrue(match.apply(move, by: seat))
+        }
+        XCTAssertNotNil(match.result?.regional?.guangdongHorse)
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let score = app.buttons["view-scorecard"]
+        XCTAssertTrue(score.waitForExistence(timeout: 5))
+        XCTAssertFalse(element("guangdong-horse-result", in: app).exists)
+        score.tap()
+        let horse = element("guangdong-horse-result", in: app)
+        XCTAssertTrue(horse.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !horse.isHittable { app.swipeUp() }
+        XCTAssertTrue(horse.isHittable)
+        capture("guangdong-horse-settlement")
+    }
+
     private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {
         let confirm = app.buttons["confirm-tile-exchange"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))

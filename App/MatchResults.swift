@@ -147,6 +147,17 @@ struct MatchResults: View {
                             }
                         }
                     }
+                    if let horse = regional.guangdongHorse, let seat = regional.guangdongHorseSeat {
+                        scoreGroup(LocalizedStringKey(variantText("variant.gd.horse"))) {
+                            HStack(spacing: 10) {
+                                TileFace(kind: horse.kind).frame(width: 25, height: 35)
+                                scoreRow(variantText("variant.gd.horseSeat"),
+                                         amount: displayName(seat, viewer: table.viewer, names: names))
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("guangdong-horse-result")
+                        }
+                    }
                     if let adjustments = regional.adjustments {
                         scoreGroup("本局积分变化") {
                             ForEach(Array(adjustments.enumerated()), id: \.offset) { _, payment in
@@ -232,7 +243,7 @@ struct MatchResults: View {
         case .riichi, .sanma: "variant.riichi.baseValue"
         case .filipinoManila: "variant.flow.perPayer"
         case .australianWA: "variant.wa.awards"
-        case .xiamen: "variant.flow.perPayer"
+        case .xiamen, .guangdongPushDown: "variant.flow.perPayer"
         default: "variant.faan"
         }
     }
