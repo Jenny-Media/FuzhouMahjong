@@ -9,9 +9,15 @@ func variantText(_ key: String) -> String {
 struct RegionalRulesGuide: View {
     let ruleset: FuzhouRuleset
     var australianUsedHands: Set<Int>? = nil
+    @Environment(GameLanguagePreference.self) private var language
 
     var body: some View {
+        let usesChineseReference = language.activeLanguage == .simplifiedChinese || language.activeLanguage == .traditionalChinese
         let (prefix, sourceURL) = switch ruleset {
+        case .hongKongClassical:
+            ("variant.hk", usesChineseReference
+                ? "https://docs.google.com/document/d/1TgdYpE_5Qiht_lBco3BqN_ijZJDRWugwzRzv946raq0/edit?usp=sharing"
+                : "https://docs.google.com/document/d/1a66AhGRZE6IJmA_nd-C7gIQfSJ7sXo_2-c4XgVnMpTQ/edit?usp=sharing")
         case .sichuanBloodBattle:
             ("variant.sc", "https://worldmahjongtour.live/tournament-rules-sichuan-mahjong/")
         case .sichuanBloodFlow:
@@ -51,7 +57,9 @@ struct RegionalRulesGuide: View {
         case .britishClassical:
             ("variant.gb", "https://mahjongbritishrules.wordpress.com/the-game/playing-the-game/")
         case .hongKongModern16:
-            ("variant.hk16", "https://docs.google.com/document/d/11WYyoWnJqe5eYpx-7DHE3OpvSRBwQd2NVcN9Ukcohyc/edit?usp=sharing")
+            ("variant.hk16", usesChineseReference
+                ? "https://docs.google.com/document/d/11WYyoWnJqe5eYpx-7DHE3OpvSRBwQd2NVcN9Ukcohyc/edit?usp=sharing"
+                : "https://docs.google.com/document/d/1_TNf3YYWCCi5Z-SMssIRSB0dRPjfMCvbkTp5cCjLv9A/edit?usp=sharing")
         case .ningbo:
             ("variant.nb", "https://m.tcy365.com/news/d9427.html")
         case .mcr:
