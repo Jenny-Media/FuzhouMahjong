@@ -61,12 +61,13 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
         let dealer = ruleset.usesRandomDealer ? ruleset.seats.randomElement(using: &random) ?? .east : .east
         let openingDouble = ruleset == .shanghaiKnocking && Int.random(in: 1...6, using: &random) == 1
         let tianjinReserveCount = ruleset == .tianjin ? TianjinScoring.reserveCount(using: &random) : 0
+        let manilaRoll = ruleset == .filipinoManila ? ManilaScoring.roll(using: &random) : 2
         self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules,
-                  dealer: dealer, openingDouble: openingDouble, tianjinReserveCount: tianjinReserveCount)
+                  dealer: dealer, openingDouble: openingDouble, tianjinReserveCount: tianjinReserveCount, manilaRoll: manilaRoll)
     }
 
     init(deck: [Tile], ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
-         dealer: Seat = .east, openingDouble: Bool = false, tianjinReserveCount: Int = 0) {
+         dealer: Seat = .east, openingDouble: Bool = false, tianjinReserveCount: Int = 0, manilaRoll: Int = 2) {
         self.houseRules = ruleset.isFuzhou ? houseRules : nil
         let base = self.houseRules?.baseRuleset ?? ruleset
         matchRuleset = base == .legacy ? nil : base
@@ -74,7 +75,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
             deal(deck)
         } else {
             updateRegionalMatch(RegionalMatch(deck: deck, ruleset: base, dealer: dealer, openingDouble: openingDouble,
-                                              tianjinReserveCount: tianjinReserveCount))
+                                              tianjinReserveCount: tianjinReserveCount, manilaRoll: manilaRoll))
         }
     }
 

@@ -23,14 +23,15 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case changsha = "changsha.v1"
     case riichi = "riichi.wrc2025"
     case sanma = "sanma.tenhou"
+    case filipinoManila = "filipino.manila2023"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
-        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma,
+        .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
-    public var rackSize: Int { isFuzhou || self == .taiwanese16 ? 16 : 13 }
+    public var rackSize: Int { isFuzhou || self == .taiwanese16 || self == .filipinoManila ? 16 : 13 }
     var tileSet: [Tile] {
         switch self {
         case .singapore: Tile.singaporeSet
@@ -53,7 +54,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila: true
         default: false
         }
     }
@@ -218,6 +219,7 @@ public struct RegionalWin: Codable, Equatable, Sendable {
 public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
         case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet, openingBonus
+        case manilaFlowerMilestone
     }
     public let payer: Seat
     public let receiver: Seat

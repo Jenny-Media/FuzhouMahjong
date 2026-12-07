@@ -224,6 +224,7 @@ struct MatchResults: View {
         case .harbin: "variant.hz.multiplier"
         case .changsha: "variant.baseValue"
         case .riichi, .sanma: "variant.riichi.baseValue"
+        case .filipinoManila: "variant.flow.perPayer"
         default: "variant.faan"
         }
     }
@@ -691,6 +692,9 @@ private extension WinningHand.Group.Kind {
 @MainActor
 extension RoundResult {
     var winTitle: String {
+        if regional?.wins.first(where: { $0.winner == winner })?.lines.contains(where: { $0.pattern == .manilaPopEye }) == true {
+            return variantText("pattern.manilaPopEye")
+        }
         if isEightFlowersOnly {
             let seven = regional?.wins.first { $0.winner == winner }?.lines.contains { $0.pattern == .sevenFlowers } == true
             return variantText(seven ? "pattern.sevenFlowers" : "pattern.eightFlowers")

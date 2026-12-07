@@ -842,6 +842,325 @@
         }
       }
     },
+    "variant.manila.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filipino Mahjong (Manila)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong filipino de Manila"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菲律宾麻将（马尼拉）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菲律賓麻將（馬尼拉）"
+          }
+        }
+      }
+    },
+    "variant.manila.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sixteen tiles, bonus replacements and a revealed joker."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieciséis fichas, reposición de flores y un comodín que se revela al inicio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十六张手牌，先补花，再翻出百搭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十六張手牌，先補花，再翻出百搭。"
+          }
+        }
+      }
+    },
+    "variant.manila.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You start with 16 tiles. The dealer starts with 17. Reveal flowers, seasons, winds and dragons and draw replacements. The revealed numbered tile makes its other three copies jokers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empiezas con 16 fichas. Quien reparte recibe 17. Muestra las flores, estaciones, vientos y dragones y roba fichas para reponerlos. Las otras tres copias de la ficha numerada que se revela son comodines."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闲家起手 16 张，庄家起手 17 张。亮出花牌、季节牌、风牌和三元牌后补牌。翻出一张数牌，另外三张同样的牌就是百搭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閒家起手 16 張，莊家起手 17 張。亮出花牌、季節牌、風牌和三元牌後補牌。翻出一張數牌，另外三張相同的牌就是百搭。"
+          }
+        }
+      }
+    },
+    "variant.manila.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chow from the player before you. Pung or kong from any opponent. A sagasa adds a matching tile you just drew to your exposed pung. Collect all three jokers for an immediate Pop Eye win."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo puedes reclamar una escalera a quien juega antes que tú. Puedes reclamar un trío o cuarteto a cualquier rival. Si acabas de robar la cuarta ficha de un trío expuesto, puedes añadirla con un sagasa. Si juntas los tres comodines, ganas al instante con Pop Eye."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能吃上家的牌，三家的弃牌都可碰或杠。刚摸到与明刻相同的第四张时，可以补杠。集齐三张百搭，立即以 Pop Eye 胡牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能吃上家的牌，三家的棄牌都可碰或槓。剛摸到與明刻相同的第四張時，可以加槓。集齊三張百搭，立即以 Pop Eye 胡牌。"
+          }
+        }
+      }
+    },
+    "variant.manila.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win with five sets and a pair, or seven distinct pairs and a set of three. This table starts each regular win at 25 points. Jokers, early wins and other patterns can add points. Flower milestones and some kongs pay as they happen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gana con cinco grupos y una pareja, o con siete parejas distintas y un grupo de tres. En esta mesa, cada victoria normal parte de 25 puntos. Los comodines, las victorias tempranas y otras combinaciones pueden sumar puntos. Ciertas cantidades de flores y algunos cuartetos se cobran en el momento."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五组一对可胡，七个不同的对子加一组三张也可胡。本桌普通胡牌底分为 25。百搭单钓、早胡和其他牌型另计加分，花牌凑到指定张数或做成特定杠时即时记分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五組一對可胡，七個不同的對子加一組三張也可胡。本桌普通胡牌底分為 25。百搭單吊、早胡和其他牌型另計加分，花牌達到指定張數或做成特定槓時即時計分。"
+          }
+        }
+      }
+    },
+    "variant.manila.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a 75-point win on a discard, the discarder pays 75. If you draw the winning tile yourself, each opponent pays 75."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si ganas 75 puntos con un descarte, quien descartó paga los 75. Si robas la ficha ganadora, cada rival paga 75."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一手牌值 75 分时，点炮由出牌者付 75 分。若是自摸，三家各付 75 分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一手牌值 75 分時，放槍的人付 75 分。若是自摸，三家各付 75 分。"
+          }
+        }
+      }
+    },
+    "pattern.manilaPopEye": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop Eye · Three jokers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop Eye · Tres comodines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop Eye · 三张百搭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop Eye · 三張百搭"
+          }
+        }
+      }
+    },
+    "pattern.manilaNoFlowers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No flowers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin flores"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无花"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無花"
+          }
+        }
+      }
+    },
+    "pattern.manilaJokerWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joker pair wait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera de pareja con comodín"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百搭单钓"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百搭單吊"
+          }
+        }
+      }
+    },
+    "pattern.manilaBeforeFifth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win before the fifth discard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Victoria antes del quinto descarte"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第五张弃牌前胡牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第五張棄牌前胡牌"
+          }
+        }
+      }
+    },
+    "transfer.manilaFlowerMilestone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flower milestone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premio por acumular flores"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花牌张数奖励"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花牌張數獎勵"
+          }
+        }
+      }
+    },
     "variant.fuzhou": {
       "extractionState": "manual",
       "localizations": {

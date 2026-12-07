@@ -37,6 +37,8 @@ struct RegionalRulesGuide: View {
             ("variant.riichi", "https://www.worldriichi.org/wrc-rules")
         case .sanma:
             ("variant.sanma", "https://tenhou.net/man/#RULE")
+        case .filipinoManila:
+            ("variant.manila", "https://mahjlife.com/wp-content/uploads/2023/09/MahjLife_FilipinoMahjongQuickReferenceManilla.pdf")
         default:
             ("variant.hk", "https://www.hkmahjong.org/rules?lang=en")
         }
