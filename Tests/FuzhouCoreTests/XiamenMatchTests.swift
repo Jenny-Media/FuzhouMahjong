@@ -76,6 +76,25 @@ final class XiamenMatchTests: XCTestCase {
         XCTAssertEqual(result.tiles.map(\.kind), [four, white, six])
     }
 
+    func testDiscardedWhiteDragonCanCompleteAChowAsTheGoldFace() throws {
+        let four = TileKind(.circles, 4)
+        let five = TileKind(.circles, 5)
+        let six = TileKind(.circles, 6)
+        let fixture = try makeDeck(opening: [.south: [four, six]], extra: white, indicator: five)
+        var match = FuzhouMatch(deck: fixture.deck, ruleset: .xiamen)
+        XCTAssertTrue(match.apply(.discard(fixture.extra.id), by: .east))
+        let rack = Set(match.table(for: .south).hand.filter { $0.kind == four || $0.kind == six }.map(\.id))
+        let chow = try XCTUnwrap(match.legalMoves(for: .south).first {
+            if case .meld(.chow, let ids) = $0 { return ids.allSatisfy(rack.contains) }
+            return false
+        })
+        XCTAssertTrue(match.apply(chow, by: .south))
+        passClaims(&match)
+        let meld = try XCTUnwrap(match.table(for: .south).players[Seat.south.id].melds.first)
+        XCTAssertEqual(meld.tiles.map(\.kind), [four, white, six])
+        XCTAssertEqual(meld.wildcardRepresentations, [fixture.extra.id: five])
+    }
+
     func testSingletonHonorFollowsAnEarlierDiscard() throws {
         let north = TileKind(.wind, 4)
         let fixture = try makeDeck(opening: [.south: [north]], head: [.init(.circles, 5)], extra: north)

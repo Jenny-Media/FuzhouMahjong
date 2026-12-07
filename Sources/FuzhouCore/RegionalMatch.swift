@@ -464,7 +464,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 if isShanghai || isChangsha {
                     dealer = (wins.count > 1 ? wins.first?.source : wins.first?.winner) ?? dealer
                 } else {
-                    dealer = (isSichuan || isHangzhou ? wins.first?.winner : nil) ?? dealer.advanced(isVietnamese ? -1 : 1)
+                    dealer = (isSichuan || isHangzhou ? wins.first?.winner : nil)
+                        ?? ruleset.advanced(from: dealer, by: isVietnamese ? -1 : 1)
                 }
                 dealerTurns += 1
                 continuation = 0
@@ -1777,11 +1778,13 @@ struct RegionalMatch: Codable, Equatable, Sendable {
                 } }
                 guard taken.count == 2 else { continue }
                 let ids = taken.map(\.id)
-                let forbidden = isShanghai ? [tile.kind] : chowDiscardRestriction(taken, suit: tile.kind.suit)
+                let forbidden: Set<TileKind> = if isShanghai { [tile.kind] }
+                    else if isXiamen { [] }
+                    else { chowDiscardRestriction(taken, suit: tile.kind.suit) }
                 if canChow, allowsAustralianMeld(.chow, tiles: taken + [tile], by: seat, source: current),
                    hands[seat.id].contains(where: {
                     !ids.contains($0.id)
-                        && (isBritish || isHongKongModern || isWrightPatterson || isTaiwanese || isZungJung || isSingapore || isDutchNTS || isHangzhou || isHarbin || isManila || isAustralian || isMalaysian || isXiamen || isNanchang || isWuhan || isMCR || (isNingbo && melds[seat.id].count == 3) || !forbidden.contains($0.kind))
+                        && (isBritish || isHongKongModern || isWrightPatterson || isTaiwanese || isZungJung || isSingapore || isDutchNTS || isHangzhou || isHarbin || isManila || isAustralian || isMalaysian || isNanchang || isWuhan || isMCR || (isNingbo && melds[seat.id].count == 3) || !forbidden.contains($0.kind))
                 }) {
                     moves.append(.meld(.chow, ids))
                 }

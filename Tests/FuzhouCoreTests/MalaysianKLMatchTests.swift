@@ -41,6 +41,18 @@ final class MalaysianKLMatchTests: XCTestCase {
         XCTAssertEqual(match.table(for: .west).players[2].flowerCount, 0)
     }
 
+    func testDealerPassesFromWestToEastAfterAWinByAnotherPlayer() throws {
+        let fixture = try makeDeck(opening: [.east: [fei, fei, fei, fei]], extra: .init(.circles, 8), dealer: .west)
+        var match = FuzhouMatch(deck: fixture.deck, ruleset: .malaysianKL, dealer: .west)
+        XCTAssertEqual(match.dealer, .west)
+        XCTAssertEqual(match.result?.winner, .east)
+        match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        match.nextRound()
+        XCTAssertEqual(match.roundNumber, 2)
+        XCTAssertEqual(match.dealer, .east)
+        XCTAssertEqual(match.table(for: .west).players.map(\.seat), [.east, .south, .west])
+    }
+
     func testFeiMayBeOfferedForReplacementAndSurvivesSave() throws {
         let replacement = TileKind(.circles, 8)
         let result = try makeDeck(opening: [.east: [fei]], tail: [replacement], extra: .init(.wind, 1))
@@ -147,7 +159,7 @@ final class MalaysianKLMatchTests: XCTestCase {
     }
 
     private func makeDeck(opening: [Seat: [TileKind]], head: [TileKind] = [], tail: [TileKind] = [],
-                          extra: TileKind) throws -> (deck: [Tile], extra: Tile) {
+                          extra: TileKind, dealer: Seat = .east) throws -> (deck: [Tile], extra: Tile) {
         var pool = MalaysianKLScoring.tileSet
         func take(_ kind: TileKind) throws -> Tile {
             let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
@@ -163,10 +175,11 @@ final class MalaysianKLMatchTests: XCTestCase {
                 racks[seat.id].append(pool.remove(at: index))
             }
         }
+        let order = MalaysianKLScoring.seats.indices.map { FuzhouRuleset.malaysianKL.advanced(from: dealer, by: $0) }
         var draws = (0..<3).flatMap { batch in
-            racks.flatMap { $0[(batch * 4)..<(batch * 4 + 4)] }
+            order.flatMap { racks[$0.id][(batch * 4)..<(batch * 4 + 4)] }
         }
-        draws += racks.map { $0[12] }
+        draws += order.map { racks[$0.id][12] }
         var headTiles = head
         if headTiles.isEmpty { headTiles.append(pool.removeLast()) }
         draws.append(headTiles.removeFirst())
