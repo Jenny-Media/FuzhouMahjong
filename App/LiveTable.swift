@@ -309,7 +309,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private var compactSeats: some View {
         ForEach(table.seats.indices, id: \.self) { offset in
-            seatSummary(table.ruleset.advanced(from: table.viewer, by: offset))
+            seatSummary(table.advanced(from: table.viewer, by: offset))
         }
     }
 
@@ -377,9 +377,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: opening?.isDealing != true)) { time in
                 HStack(spacing: 4) {
                     ForEach(Array(table.seats.indices.dropFirst().reversed()), id: \.self) { offset in
-                        let seat = table.ruleset.advanced(from: table.viewer, by: offset)
-                        let dealt = opening?.landed(for: seat, dealer: table.dealer, at: time.date, rackSize: table.ruleset.rackSize,
-                                                    ruleset: table.ruleset) ?? 0
+                        let seat = table.advanced(from: table.viewer, by: offset)
+                        let dealt = opening?.landed(for: seat, at: time.date, table: table) ?? 0
                         SeatBadge(seat: table.wind(for: seat), highlighted: pendingDraw == seat, board: board)
                             .dynamicTypeSize(...DynamicTypeSize.large)
                             .overlay(alignment: .bottom) {
@@ -405,7 +404,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 VStack(alignment: .leading, spacing: gap) {
                     if let latest = tableEvent { discardSummary(latest) }
                     ForEach(table.seats.indices, id: \.self) { offset in
-                        seatSummary(table.ruleset.advanced(from: table.current, by: offset))
+                        seatSummary(table.advanced(from: table.current, by: offset))
                     }
                     wallSources
                 }
@@ -555,7 +554,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             Color.clear.frame(width: width, height: height).accessibilityHidden(true)
         } else {
             let position = table.seats.count == 3 && offset == 3 ? 2 : offset
-            seatCard(table.ruleset.advanced(from: table.viewer, by: position), width: width, height: height, vertical: vertical)
+            seatCard(table.advanced(from: table.viewer, by: position), width: width, height: height, vertical: vertical)
         }
     }
 
@@ -756,8 +755,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private func opponentRack(_ player: TableState.Player, counts: OpponentRackCounts) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: opening?.isDealing != true)) { time in
-            let landed = opening?.landed(for: player.seat, dealer: table.dealer, at: time.date,
-                                         rackSize: table.ruleset.rackSize, ruleset: table.ruleset) ?? counts.landed
+            let landed = opening?.landed(for: player.seat, at: time.date, table: table) ?? counts.landed
             Canvas { context, size in
                 let back = context.resolve(Image(decorative: tileMaterial.backArtwork))
                 for index in 0..<min(table.ruleset.rackSize, landed) {

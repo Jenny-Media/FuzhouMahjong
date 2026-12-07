@@ -46,6 +46,8 @@ struct RegionalRulesGuide: View {
             ("variant.kl", "https://jommahjong.com/rules/malaysian-three-player-mahjong")
         case .xiamen:
             ("variant.xm", "https://m.tdqp8.com/Home/Info/10654.html")
+        case .mcr:
+            ("variant.mcr", "https://varbergmahjong.se/templates/wmo-mcr-en-2006.pdf")
         case .wuhan:
             ("variant.wh", "https://www.gameabc.com/news/201708/4249.html")
         case .nanchang:

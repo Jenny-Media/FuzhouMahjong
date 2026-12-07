@@ -141,6 +141,16 @@ struct MatchResults: View {
                         Text(variantText("pattern.\(abort.rawValue)"))
                             .font(.subheadline.weight(.semibold))
                     }
+                    if let points = regional.mcrTablePoints {
+                        scoreGroup(LocalizedStringKey(variantText("variant.mcr.tablePoints"))) {
+                            ForEach(table.seats) { seat in
+                                if let value = points[seat] {
+                                    scoreRow(displayName(seat, viewer: table.viewer, names: names),
+                                        amount: value.formatted(.number.locale(GameLanguagePreference.shared.locale)))
+                                }
+                            }
+                        }
+                    }
                     if let nagashi = regional.sanmaNagashi {
                         scoreGroup(LocalizedStringKey(variantText("variant.sanma.nagashi"))) {
                             ForEach(nagashi) { seat in
@@ -247,6 +257,7 @@ struct MatchResults: View {
         case .xiamen, .guangdongPushDown: "variant.flow.perPayer"
         case .nanchang: "variant.nc.received"
         case .wuhan: "variant.baseValue"
+        case .mcr: "variant.mcr.fan"
         default: "variant.faan"
         }
     }

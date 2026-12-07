@@ -170,6 +170,30 @@ final class TableFlowTests: XCTestCase {
         capture("wuhan-red-dragon-kong")
     }
 
+    func testMCRShowsNewSeatWindsInTheSouthRound() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 53)
+        var match = FuzhouMatch(using: &random, ruleset: .mcr)
+        let firstDealer = match.dealer
+        for _ in 0..<4 {
+            for _ in 0..<230 where match.result == nil {
+                try playFixtureMove(in: &match)
+            }
+            XCTAssertNotNil(match.result)
+            match.nextRound()
+        }
+        let table = match.table(for: FuzhouMatch.player)
+        XCTAssertEqual(table.wind, .south)
+        XCTAssertEqual(table.dealer, firstDealer.advanced(1))
+        XCTAssertEqual(table.wind(for: firstDealer), .south)
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let seat = element("seat-score-\(firstDealer.id)", in: app)
+        XCTAssertTrue(seat.waitForExistence(timeout: 5))
+        XCTAssertTrue(seat.label.contains("South wind"), seat.label)
+        capture("mcr-south-round-seating")
+    }
+
     private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {
         let confirm = app.buttons["confirm-tile-exchange"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))

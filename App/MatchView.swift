@@ -828,8 +828,7 @@ struct MatchView<Session: MatchSession>: View {
                              geometry: GeometryProxy) -> some View {
         ZStack(alignment: .topLeading) {
             if let dealStage {
-                OpeningDeal(viewer: table.viewer, dealer: table.dealer, dealsDealerTile: table.lastDraw?.isOpeningDeal == true,
-                            rackSize: table.ruleset.rackSize, ruleset: table.ruleset, stage: dealStage, anchors: anchors)
+                OpeningDeal(table: table, stage: dealStage, anchors: anchors)
             } else if let drawFlight, let seat = drawCue?.seat,
                       let source = anchors[drawFlight.fromReserve ? .reserve : .wall],
                       let destination = anchors[seat == table.viewer ? .drawn : .player(seat)] {
@@ -1238,8 +1237,7 @@ struct MatchView<Session: MatchSession>: View {
         let columns = Array(repeating: GridItem(.fixed(cellWidth), spacing: 0), count: count)
         return HStack(alignment: .bottom, spacing: 0) {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: dealStage?.isDealing != true)) { time in
-                let landed = dealStage?.landed(for: table.viewer, dealer: table.dealer, at: time.date,
-                                               rackSize: table.ruleset.rackSize, ruleset: table.ruleset) ?? tiles.count
+                let landed = dealStage?.landed(for: table.viewer, at: time.date, table: table) ?? tiles.count
                 LazyVGrid(columns: columns, spacing: 4) {
                     ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
                         Group {

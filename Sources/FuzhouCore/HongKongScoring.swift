@@ -30,6 +30,15 @@ public enum RegionalPattern: String, Codable, Sendable {
     case malaysianClosedDiscard, malaysianMoonGrab, malaysianKongFlower, malaysianFourFei
     case malaysianNoFlowers, malaysianOnesNines, malaysianNorth, malaysianFaceTiles, malaysianOfferedFei
     case malaysianFaceSet, malaysianDotPairs, malaysianClosedPungs, malaysianOpeningFei, malaysianSevenRobs
+    case mcrShiftedPairs, mcrPureTerminalChows, mcrFourPureShiftedChows, mcrGreaterKnitted
+    case mcrAllEvenPungs, mcrUpperTiles, mcrMiddleTiles, mcrLowerTiles
+    case mcrThreeSuitTerminalChows, mcrPureShiftedChows, mcrAllFives, mcrLesserKnitted
+    case mcrKnittedStraight, mcrUpperFour, mcrLowerFour, mcrMixedStraight
+    case mcrReversibleTiles, mcrMixedShiftedPungs, mcrChickenHand, mcrTwoConcealedKongs
+    case mcrMixedShiftedChows, mcrAllTypes, mcrTwoDragonPungs, mcrTwoOpenKongs
+    case mcrLastCopy, mcrTileHog, mcrDoublePung, mcrConcealedKong
+    case mcrMixedDoubleChow, mcrShortStraight, mcrTwoTerminalChows, mcrTerminalPung
+    case mcrOpenKong, mcrOneVoidedSuit, mcrNoHonors, mcrFlowers
     case wuhanAllJiang, wuhanHardWin
     case nanchangThirteenBroken, nanchangSevenStars, nanchangJingWait, nanchangGerman, nanchangDoubleGerman
     case manilaPopEye, manilaNoFlowers, manilaJokerWait, manilaBeforeFifth

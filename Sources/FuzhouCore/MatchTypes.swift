@@ -30,11 +30,12 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case guangdongPushDown = "guangdong.jj2011"
     case nanchang = "nanchang.tongcheng"
     case wuhan = "wuhan.bianfeng2017"
+    case mcr = "mcr.wmo2006"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan,
+        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -68,7 +69,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr: true
         default: false
         }
     }
@@ -265,6 +266,7 @@ public struct RegionalSettlement: Codable, Equatable, Sendable {
     public var sanmaAbortReason: RegionalPattern? = nil
     public var guangdongHorse: Tile? = nil
     public var guangdongHorseSeat: Seat? = nil
+    public var mcrTablePoints: [Seat: Double]? = nil
 
     public func delta(for seat: Seat) -> Int { transfers[seat.id] }
 }
@@ -482,8 +484,17 @@ public struct TableState: Equatable, Codable, Sendable {
     public var xiamenWhiteFace: TileKind? = nil
     public var nanchangLowerJing: [TileKind]? = nil
     public var wuhanSeaDraw: Bool? = nil
+    var seatingOrder: [Seat]? = nil
 
-    public var seats: [Seat] { ruleset.seats }
+    public var seats: [Seat] { seatingOrder ?? ruleset.seats }
+
+    public func advanced(from seat: Seat, by distance: Int) -> Seat {
+        guard let seatingOrder, let index = seatingOrder.firstIndex(of: seat) else {
+            return ruleset.advanced(from: seat, by: distance)
+        }
+        let count = seatingOrder.count
+        return seatingOrder[(index + distance % count + count) % count]
+    }
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 
@@ -565,7 +576,13 @@ public struct TableState: Equatable, Codable, Sendable {
         players.first(where: { $0.seat == viewer })?.discards.contains(where: isGold) == true
     }
 
-    public func wind(for seat: Seat) -> Seat { Seat(rawValue: ruleset.offset(of: seat, from: dealer)) ?? .east }
+    public func wind(for seat: Seat) -> Seat {
+        if let seatingOrder, let position = seatingOrder.firstIndex(of: seat),
+           let dealerIndex = seatingOrder.firstIndex(of: dealer) {
+            return Seat(rawValue: (position - dealerIndex + seatingOrder.count) % seatingOrder.count) ?? .east
+        }
+        return Seat(rawValue: ruleset.offset(of: seat, from: dealer)) ?? .east
+    }
 
     public var isOpeningLayout: Bool {
         result == nil && players.allSatisfy { $0.discards.isEmpty && $0.meldCount == 0 }

@@ -105,14 +105,15 @@ struct OpeningDeal: View {
             return visible
         }
 
-        func landed(for seat: Seat, dealer: Seat, at time: Date, rackSize: Int, ruleset: FuzhouRuleset = .legacy) -> Int {
+        func landed(for seat: Seat, at time: Date, table: TableState) -> Int {
+            let rackSize = table.ruleset.rackSize
             switch self {
             case .settled, .flowers, .revealGold: return rackSize
             case .deal(let start):
-                let position = ruleset.offset(of: seat, from: dealer)
+                let position = table.wind(for: seat).id
                 let age = time.timeIntervalSince(start) - OpeningDeal.flightDuration - Double(position) * OpeningDeal.tileInterval
                 guard age >= 0 else { return 0 }
-                let circuit = OpeningDeal.tileInterval * Double(ruleset.seats.count)
+                let circuit = OpeningDeal.tileInterval * Double(table.seats.count)
                 return min(rackSize, Int(age / circuit) + 1)
             default: return 0
             }
@@ -127,11 +128,12 @@ struct OpeningDeal: View {
 
     }
 
-    let viewer: Seat
-    let dealer: Seat
-    let dealsDealerTile: Bool
-    let rackSize: Int
-    let ruleset: FuzhouRuleset
+    let table: TableState
+
+    private var viewer: Seat { table.viewer }
+    private var dealer: Seat { table.dealer }
+    private var dealsDealerTile: Bool { table.lastDraw?.isOpeningDeal == true }
+    private var rackSize: Int { table.ruleset.rackSize }
     let stage: Stage
     let anchors: [TableAnchors.Marker: CGRect]
     @Environment(\.tileMaterial) private var tileMaterial
@@ -184,13 +186,13 @@ struct OpeningDeal: View {
     private func drawFlights(in context: GraphicsContext, back: GraphicsContext.ResolvedImage,
                              elapsed: TimeInterval) {
         guard let source = anchors[.wall] else { return }
-        let count = ruleset.seats.count
+        let count = table.seats.count
         let tileCount = rackSize * count
         for index in 0..<(tileCount + (dealsDealerTile ? 1 : 0)) {
             let age = elapsed - Double(index) * Self.tileInterval
             if age < 0 { break }
             guard age < Self.flightDuration else { continue }
-            let seat = ruleset.advanced(from: dealer, by: index % count)
+            let seat = table.advanced(from: dealer, by: index % count)
             let slot = index / count
             let destination: CGRect
             if index == tileCount {
