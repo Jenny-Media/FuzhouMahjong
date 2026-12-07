@@ -330,6 +330,9 @@ struct TileFace: View {
                     }
                     .foregroundStyle(TeaTheme.color(lightInk ? 0xF3C69D : 0x893B24))
                     .accessibilityHidden(true)
+                } else if kind.isVietnameseMarking {
+                    vietnameseMarking(width: width, lightInk: lightInk)
+                        .accessibilityHidden(true)
                 } else if let markings = TileMarkings.image(for: kind, style: faceStyle, compact: compact, lightInk: lightInk) {
                     Image(uiImage: markings)
                         .resizable()
@@ -338,6 +341,38 @@ struct TileFace: View {
                         .accessibilityHidden(true)
                 }
             }
+    }
+
+    private func vietnameseMarking(width: CGFloat, lightInk: Bool) -> some View {
+        let khung = kind.suit == .khung
+        let blue = khung && kind.rank <= 4
+        let ink = TeaTheme.color(blue ? (lightInk ? 0xA7E2FF : 0x135B86) : (lightInk ? 0xFFB7AB : 0x92392E))
+        let glyph = khung ? ["總", "筒", "索", "萬", "花", "喜", "元", "合"][kind.rank - 1]
+            : kind.suit == .emperorFlower ? "皇" : "后"
+        let symbol = khung ? ["sparkles", "circle.grid.2x2.fill", "leaf.fill", "character", "flower",
+                              "wind", "flame.fill", "number"][kind.rank - 1]
+            : kind.suit == .emperorFlower ? "crown.fill" : "crown"
+        return VStack(spacing: width * 0.035) {
+            if faceStyle == .numbersAndSymbols {
+                Image(systemName: symbol)
+                    .font(.system(size: width * (khung ? 0.57 : 0.42), weight: .semibold))
+            } else {
+                Text(verbatim: glyph)
+                    .font(.system(size: width * (khung ? 0.59 : 0.45), weight: .bold, design: .serif))
+            }
+            if !khung {
+                Text(verbatim: String(kind.rank))
+                    .font(.system(size: width * 0.25, weight: .bold, design: .rounded))
+            }
+        }
+        .foregroundStyle(ink)
+        .frame(width: width * 0.79, height: width * 1.03)
+        .overlay {
+            if khung {
+                RoundedRectangle(cornerRadius: width * 0.08)
+                    .strokeBorder(ink.opacity(0.6), lineWidth: max(0.55, width * 0.033))
+            }
+        }
     }
 
     @ViewBuilder
@@ -387,7 +422,7 @@ enum TileMarkings {
 
     static func image(for kind: TileKind, style: TileFaceStyle, compact: Bool = false,
                       lightInk: Bool = false) -> UIImage? {
-        guard kind.suit != .animal, kind.suit != .face, kind.suit != .fei else { return nil }
+        guard kind.suit != .animal, kind.suit != .face, kind.suit != .fei, !kind.isVietnameseMarking else { return nil }
         let atlas: (artwork: String, index: Int, columns: Int, rows: Int)
         if style == .numbersAndSymbols && compact && kind.suit == .wind {
             let name = lightInk ? "NumbersSymbolsLightInkCompactWinds" : "NumbersSymbolsCompactWinds"
@@ -424,11 +459,13 @@ struct TileBack: View {
 }
 
 extension TileKind {
+    var isVietnameseMarking: Bool { suit == .emperorFlower || suit == .empressFlower || suit == .khung }
+
     @MainActor func faceLabel(in locale: Locale) -> String? {
         switch suit {
         case .characters, .circles, .bamboo: String(rank)
         case .wind: Seat(rawValue: rank - 1).map { localizedString($0.windAbbreviationResource, locale: locale) }
-        case .dragon, .flower, .season, .animal, .face, .fei: nil
+        case .dragon, .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung: nil
         }
     }
 
@@ -441,7 +478,7 @@ extension TileKind {
         case .dragon: 31
         case .flower: 34
         case .season: 38
-        case .animal, .face, .fei: 42
+        case .animal, .face, .fei, .emperorFlower, .empressFlower, .khung: 42
         }
         return first + rank - 1
     }
@@ -483,6 +520,9 @@ extension TileKind {
         case (.animal, _): variantText("tile.animal.\(rank)")
         case (.face, _): variantText("tile.kl.face.\(rank)")
         case (.fei, _): variantText("variant.kl.fei")
+        case (.khung, _): variantText("tile.vn.khung.\(rank)")
+        case (.emperorFlower, _): "\(variantText("tile.vn.emperor")) \(rank)"
+        case (.empressFlower, _): "\(variantText("tile.vn.empress")) \(rank)"
         }
     }
 

@@ -46,6 +46,8 @@ struct RegionalRulesGuide: View {
             ("variant.kl", "https://jommahjong.com/rules/malaysian-three-player-mahjong")
         case .xiamen:
             ("variant.xm", "https://m.tdqp8.com/Home/Info/10654.html")
+        case .vietnameseClassical:
+            ("variant.vn", "https://mahjongarchive.com/variant-vietnamese")
         case .ningbo:
             ("variant.nb", "https://m.tcy365.com/news/d9427.html")
         case .mcr:
@@ -64,6 +66,26 @@ struct RegionalRulesGuide: View {
             guideCard("variant.play", "\(prefix).turn")
             guideCard("variant.scoring", "\(prefix).score")
             guideCard("variant.example", "\(prefix).example")
+            if ruleset == .vietnameseClassical {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(variantText("variant.vn.khung")).font(.headline).foregroundStyle(TeaTheme.brass)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("vietnamese-khung-guide")
+                    ForEach(1...8, id: \.self) { rank in
+                        let kind = TileKind(.khung, rank)
+                        HStack(spacing: 10) {
+                            TileFace(kind: kind).frame(width: 24, height: 33).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(kind.spokenName).font(.subheadline.weight(.semibold))
+                                Text(variantText("variant.vn.khungUse.\(rank)")).font(.footnote)
+                            }
+                        }
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .teaPanel()
+            }
             if ruleset == .australianWA {
                 AustralianHandSheets(used: australianUsedHands ?? [])
                 if let sheets = URL(string: "https://www.mahjongwa.org.au/2025-gamesscoresheet") {

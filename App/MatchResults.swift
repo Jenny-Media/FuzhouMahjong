@@ -259,6 +259,7 @@ struct MatchResults: View {
         case .wuhan: "variant.baseValue"
         case .mcr: "variant.mcr.fan"
         case .ningbo: "variant.tai"
+        case .vietnameseClassical: "variant.vn.phan"
         default: "variant.faan"
         }
     }

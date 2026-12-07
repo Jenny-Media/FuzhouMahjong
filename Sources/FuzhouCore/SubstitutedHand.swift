@@ -28,6 +28,34 @@ enum SubstitutedHand {
         return search.visit(tiles.sorted(), sets: sets, pairs: pairCount, prior: [], visitor)
     }
 
+    /// Matches an actual discard and tiles held by a caller against a particular exposed set.
+    static func fit(_ tiles: [TileKind], template: Template, wildcards: Set<TileKind>,
+                    canRepresent: (TileKind, TileKind) -> Bool) -> RegionalHand.Group? {
+        guard tiles.count == template.faces.count else { return nil }
+        var available = Array(tiles.indices)
+        var assignments: [Int] = []
+        func assign(_ slot: Int) -> Bool {
+            if slot == template.faces.count { return true }
+            let represented = template.faces[slot]
+            var seen: Set<TileKind> = []
+            let candidates = available.sorted { (tiles[$0] != represented ? 1 : 0, $0) < (tiles[$1] != represented ? 1 : 0, $1) }
+            for index in candidates {
+                let actual = tiles[index]
+                guard seen.insert(actual).inserted, actual == represented || (wildcards.contains(actual)
+                    && canRepresent(actual, represented)) else { continue }
+                let old = available
+                available.removeAll { $0 == index }
+                assignments.append(index)
+                if assign(slot + 1) { return true }
+                assignments.removeLast()
+                available = old
+            }
+            return false
+        }
+        guard assign(0) else { return nil }
+        return group(template, physical: assignments.map { tiles[$0] })
+    }
+
     private static func group(_ template: Template, physical: [TileKind]) -> RegionalHand.Group {
         let substitutions = Dictionary(uniqueKeysWithValues: physical.indices.compactMap { index in
             physical[index] == template.faces[index] ? nil : (index, template.faces[index])

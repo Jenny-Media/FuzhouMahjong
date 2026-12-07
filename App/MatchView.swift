@@ -1690,6 +1690,7 @@ struct MatchView<Session: MatchSession>: View {
             meldControl(melds, action: .chow, table: table)
             sanmaActions(table, selected: selected)
             malaysianActions(table, selected: selected)
+            vietnameseRedeemActions(table)
             xiamenActions(table, selected: selected)
             if table.moves.contains(where: { if case .declareReady = $0 { true } else { false } }) {
                 let ready = selected.map(Move.declareReady).flatMap { table.moves.contains($0) ? $0 : nil }
@@ -1705,6 +1706,14 @@ struct MatchView<Session: MatchSession>: View {
                 .accessibilityHint(variantText("\(prefix).readyHint"))
                 .accessibilityIdentifier(readyActionID(table.ruleset))
             }
+            if table.ruleset == .vietnameseClassical, replacesFlower, let selected, table.moves.contains(.discard(selected)) {
+                Button { send(.discard(selected)) } label: {
+                    tableControlLabel(localizedString("出牌"))
+                }
+                .buttonStyle(.plain)
+                .disabled(session.paused)
+                .accessibilityIdentifier("vietnamese-discard-bonus")
+            }
             if canPass {
                 moveButton(.pass, label: title(.pass, table: table), table: table)
             } else {
@@ -1715,6 +1724,9 @@ struct MatchView<Session: MatchSession>: View {
                         localizedString("出牌")
                     } else if table.ruleset == .wuhan {
                         variantText("variant.wh.bonusKong")
+                    } else if table.ruleset == .vietnameseClassical,
+                              (table.hand + [table.drawn].compactMap { $0 }).first(where: { $0.id == selected })?.kind.suit == .khung {
+                        variantText("variant.vn.bankJoker")
                     } else {
                         localizedString("补花")
                     }
@@ -1747,6 +1759,34 @@ struct MatchView<Session: MatchSession>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("sanma-abort-nine-terminals")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func vietnameseRedeemActions(_ table: TableState) -> some View {
+        if table.ruleset == .vietnameseClassical {
+            let choices = table.moves.filter { if case .redeemJoker = $0 { true } else { false } }
+            if choices.count == 1, let choice = choices.first {
+                Button { send(choice) } label: { tableControlLabel(variantText("variant.vn.redeem")) }
+                    .buttonStyle(.plain)
+                    .disabled(session.paused)
+                    .accessibilityIdentifier("vietnamese-redeem-joker")
+            } else if !choices.isEmpty {
+                Menu {
+                    ForEach(choices, id: \.self) { move in
+                        if case .redeemJoker(let jokerID, let naturalID) = move,
+                           let joker = table.players.first(where: { $0.seat == table.viewer })?.melds
+                            .lazy.flatMap(\.tiles).first(where: { $0.id == jokerID }),
+                           let natural = (table.hand + [table.drawn].compactMap { $0 }).first(where: { $0.id == naturalID }) {
+                            Button { send(move) } label: { Text("\(joker.kind.spokenName) → \(natural.kind.spokenName)") }
+                        }
+                    }
+                } label: {
+                    tableControlLabel(variantText("variant.vn.redeem"))
+                }
+                .disabled(session.paused)
+                .accessibilityIdentifier("vietnamese-redeem-joker")
             }
         }
     }
@@ -2229,7 +2269,7 @@ struct MatchView<Session: MatchSession>: View {
             if move.sealsKong { return "\(variantText("variant.cs.readyKong")) · \(faces)" }
             if kind == .readyChow { return "\(variantText("variant.hb.readyChow")) · \(faces)" }
             if kind.isChow { return localizedString("吃 \(faces)") }
-            if case .feiMeld = move { return localizedString("\(kind.label) \(faces)") }
+            if move.substitutesTiles { return localizedString("\(kind.label) \(faces)") }
             return localizedString("\(kind.label) \(tiles.first?.kind.spokenName ?? "")")
         }
     }
@@ -2693,7 +2733,8 @@ extension MeldKind {
 private extension Move {
     var meld: (kind: MeldKind, ids: [Tile.ID])? {
         switch self {
-        case .meld(let kind, let ids), .sealKong(let kind, let ids), .feiMeld(let kind, let ids, _):
+        case .meld(let kind, let ids), .sealKong(let kind, let ids), .feiMeld(let kind, let ids, _),
+             .substitutedMeld(let kind, let ids, _):
             return (kind, ids)
         case .claimKongReveal(_, .meld(let kind, let ids)), .claimKongReveal(_, .sealKong(let kind, let ids)):
             return (kind, ids)
@@ -2702,7 +2743,17 @@ private extension Move {
         }
     }
 
+    var substitutesTiles: Bool {
+        switch self {
+        case .feiMeld, .substitutedMeld: true
+        default: false
+        }
+    }
+
     func representedFace(for tile: Tile) -> TileKind? {
+        if case .substitutedMeld(_, _, let substitutions) = self {
+            return substitutions.first { $0.id == tile.id }?.face
+        }
         guard tile.kind.suit == .fei, case .feiMeld(_, let ids, let face) = self, ids.contains(tile.id) else { return nil }
         return face
     }

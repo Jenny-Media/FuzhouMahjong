@@ -53,8 +53,21 @@ final class TableFlowTests: XCTestCase {
             details.tap()
             let guide = element("regional-rules-guide", in: app)
             XCTAssertTrue(guide.waitForExistence(timeout: 5), ruleset.rawValue)
-            let done = app.buttons["Done"]
-            XCTAssertTrue(done.waitForExistence(timeout: 5))
+            if ruleset == .vietnameseClassical {
+                let khung = app.staticTexts.matching(NSPredicate(format: "label == %@", "Khung joker guide")).firstMatch
+                for _ in 0..<4 where !khung.isHittable {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+                        .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36)))
+                }
+                XCTAssertTrue(khung.isHittable, app.debugDescription)
+                capture("vietnamese-khung-guide")
+            }
+            let done = app.buttons["close-ruleset-details"]
+            if ruleset == .vietnameseClassical && !done.isHittable {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)))
+            }
+            XCTAssertTrue(done.waitForExistence(timeout: 5), app.debugDescription)
             done.tap()
 
             app.buttons["start-solo-setup"].tap()
@@ -192,6 +205,33 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(seat.waitForExistence(timeout: 5))
         XCTAssertTrue(seat.label.contains("South wind"), seat.label)
         capture("mcr-south-round-seating")
+    }
+
+    func testVietnameseBanksAKhungFromTheRack() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 127)
+        let player = FuzhouMatch.player
+        func eligible(in match: FuzhouMatch) -> Tile? {
+            let table = match.table(for: player)
+            return table.hand.first { $0.kind.suit == .khung && $0.kind.rank != 5
+                && table.moves.contains(.replaceFlower($0.id)) }
+        }
+        var match = FuzhouMatch(using: &random, ruleset: .vietnameseClassical)
+        for _ in 0..<80 where eligible(in: match) == nil {
+            match = FuzhouMatch(using: &random, ruleset: .vietnameseClassical)
+        }
+        let khung = try XCTUnwrap(eligible(in: match))
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let tile = app.buttons["tile-\(khung.id)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertTrue(tile.label.contains("khung"), tile.label)
+        tile.tap()
+        let action = app.buttons["discard-action"]
+        XCTAssertEqual(action.label, "Bank joker")
+        action.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 5))
+        capture("vietnamese-khung-banked")
     }
 
     private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {

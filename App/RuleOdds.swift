@@ -61,7 +61,10 @@ struct RulesetDetailsPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsCloseButton {
-                ToolbarItem(placement: .topBarLeading) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("完成") { dismiss() }
+                        .accessibilityIdentifier("close-ruleset-details")
+                }
             }
         }
         .modifier(HingeSafeContent())

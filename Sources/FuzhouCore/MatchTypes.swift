@@ -32,11 +32,12 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case wuhan = "wuhan.bianfeng2017"
     case mcr = "mcr.wmo2006"
     case ningbo = "ningbo.tongcheng3"
+    case vietnameseClassical = "vietnamese.classical160"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr, .ningbo,
+        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .mcr, .ningbo, .vietnameseClassical,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -46,6 +47,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
         case .singapore: Tile.singaporeSet
         case .sanma: SanmaScoring.tileSet
         case .malaysianKL: MalaysianKLScoring.tileSet
+        case .vietnameseClassical: VietnameseScoring.tileSet
         default: Tile.fullSet
         }
     }
@@ -70,7 +72,7 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     }
     var usesRandomDealer: Bool {
         switch self {
-        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr, .ningbo: true
+        case .shanghaiKnocking, .hangzhou, .tianjin, .changsha, .riichi, .sanma, .filipinoManila, .australianWA, .malaysianKL, .xiamen, .mcr, .ningbo, .vietnameseClassical: true
         default: false
         }
     }
@@ -99,7 +101,7 @@ public struct FuzhouHouseRules: Codable, Hashable, Identifiable, Sendable {
             switch kind.suit {
             case .wind: includesWinds
             case .dragon: includesDragons
-            case .flower, .season, .animal, .face, .fei: false
+            case .flower, .season, .animal, .face, .fei, .emperorFlower, .empressFlower, .khung: false
             default: true
             }
         }
@@ -150,6 +152,11 @@ public struct Meld: Equatable, Codable, Identifiable, Sendable {
     var wildcardMeldID: Tile.ID? = nil
 }
 
+public struct TileSubstitution: Equatable, Codable, Hashable, Sendable {
+    public let id: Tile.ID
+    public let face: TileKind
+}
+
 public enum Move: Equatable, Codable, Hashable, Sendable {
     case discard(Int)
     case meld(MeldKind, [Int])
@@ -164,6 +171,8 @@ public enum Move: Equatable, Codable, Hashable, Sendable {
     case offerFei(Int)
     case raiseFei(Int)
     case feiMeld(MeldKind, [Int], TileKind)
+    case substitutedMeld(MeldKind, [Int], [TileSubstitution])
+    case redeemJoker(Tile.ID, using: Tile.ID)
     case abortNineTerminals
     case sealKong(MeldKind, [Int])
     case claimKongReveal(Int, KongRevealClaim)

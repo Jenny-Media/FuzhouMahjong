@@ -1,14 +1,16 @@
 public enum Suit: Int, CaseIterable, Codable, Sendable {
     case characters, circles, bamboo, wind, dragon, flower, season, animal, face, fei
+    case emperorFlower, empressFlower, khung
 
-    public var isBonus: Bool { self == .flower || self == .season || self == .animal || self == .face }
+    public var isBonus: Bool { self == .flower || self == .season || self == .animal || self == .face || self == .emperorFlower || self == .empressFlower }
 
     var rankCount: Int {
         switch self {
         case .characters, .circles, .bamboo: 9
         case .dragon: 3
-        case .wind, .flower, .season, .animal, .face: 4
+        case .wind, .flower, .season, .animal, .face, .emperorFlower, .empressFlower: 4
         case .fei: 1
+        case .khung: 8
         }
     }
 }
