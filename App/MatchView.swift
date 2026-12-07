@@ -1128,6 +1128,15 @@ struct MatchView<Session: MatchSession>: View {
                         }
                         Text(wildcardTitle(table))
                     }
+                    if let lower = table.nanchangLowerJing {
+                        HStack(spacing: 4) {
+                            ForEach(lower, id: \.self) { kind in
+                                TileFace(kind: kind).frame(width: 17, height: 23)
+                                    .accessibilityLabel(kind.spokenName)
+                            }
+                            Text(variantText("variant.nc.lower"))
+                        }
+                    }
                     if let floats = table.whiteDragonFloatCount {
                         Text("\(variantText("pattern.hangzhouFloat")) ×\(1 << floats)")
                     }
@@ -1209,6 +1218,7 @@ struct MatchView<Session: MatchSession>: View {
         case .tianjin: variantText("variant.tj.wildcard")
         case .malaysianKL: variantText("variant.kl.fei")
         case .xiamen: variantText("variant.xm.gold")
+        case .nanchang: variantText("variant.nc.upper")
         default: variantText("variant.wildcard")
         }
     }

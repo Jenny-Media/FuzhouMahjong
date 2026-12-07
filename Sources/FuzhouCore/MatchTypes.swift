@@ -28,11 +28,12 @@ public enum FuzhouRuleset: String, Codable, Hashable, Sendable {
     case malaysianKL = "malaysian.kl2026"
     case xiamen = "xiamen.kaiyun"
     case guangdongPushDown = "guangdong.jj2011"
+    case nanchang = "nanchang.tongcheng"
 
     public static let regionalRulesets: [Self] = [
         .hongKongClassical, .sichuanBloodBattle, .sichuanBloodFlow, .taiwanese16, .zungJung, .singapore,
         .shanghaiKnocking, .dutchNTS, .hangzhou, .tianjin, .harbin, .changsha, .riichi, .sanma, .filipinoManila,
-        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown,
+        .australianWA, .malaysianKL, .xiamen, .guangdongPushDown, .nanchang,
     ]
     public var isFuzhou: Bool { !Self.regionalRulesets.contains(self) }
     public var isSichuan: Bool { self == .sichuanBloodBattle || self == .sichuanBloodFlow }
@@ -242,6 +243,7 @@ public struct RegionalScoreTransfer: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
         case kong, kongRefund, missingSuit, notReady, bonusPair, bonusSet, openingBonus
         case manilaFlowerMilestone, xiamenWaterDifference, guangdongHorse
+        case nanchangLowerJing, nanchangUpperJing, nanchangJingKong
     }
     public let payer: Seat
     public let receiver: Seat
@@ -477,6 +479,7 @@ public struct TableState: Equatable, Codable, Sendable {
     public var exposedNorthTiles: [Seat: [Tile]]? = nil
     public var australianUsedHands: Set<Int>? = nil
     public var xiamenWhiteFace: TileKind? = nil
+    public var nanchangLowerJing: [TileKind]? = nil
 
     public var seats: [Seat] { ruleset.seats }
 

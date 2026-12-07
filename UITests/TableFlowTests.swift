@@ -75,6 +75,11 @@ final class TableFlowTests: XCTestCase {
                 let indicator = element("regional-wildcard-indicator", in: app)
                 XCTAssertTrue(indicator.exists || app.buttons["view-scorecard"].exists)
             }
+            if ruleset == .nanchang {
+                let indicator = element("regional-wildcard-indicator", in: app)
+                XCTAssertTrue(indicator.exists)
+                XCTAssertTrue(indicator.label.contains("Lower Jing"), indicator.label)
+            }
             if ruleset == .australianWA {
                 XCTAssertTrue(element("australian-current-sheet", in: app).exists)
             }

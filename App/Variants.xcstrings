@@ -1,6 +1,499 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "variant.nc.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "南昌麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "南昌麻將"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanchang Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Nanchang"
+          }
+        }
+      }
+    },
+    "variant.nc.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下翻精，字牌也能吃。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下翻精，字牌也能吃。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two Jing reveals, with chows for winds and dragons."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos revelaciones de jing y escaleras de vientos o dragones."
+          }
+        }
+      }
+    },
+    "variant.nc.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 136 张牌，不含花牌。每家 13 张，庄家先摸一张。牌尾翻上下两张精牌，各自的下一张也算精。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 136 張牌，不含花牌。每家 13 張，莊家先摸一張。牌尾翻上下兩張精牌，各自的下一張也算精。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 136 tiles with no flowers. Deal 13 tiles to each player and give the dealer the first draw. Reveal two indicators from the tail. Each indicator and the next face in its suit count as Jing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se juega con 136 fichas, sin flores. Se reparten 13 por persona y la banca roba primero. Se revelan dos indicadores al final del muro. Cada indicador y la ficha que le sigue en su palo cuentan como jing."
+          }
+        }
+      }
+    },
+    "variant.nc.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上精在胡牌时可以代牌，下精照牌面用。可吃上家的顺子、任意三种风牌或三种箭牌。吃、碰、杠时，精按本身牌面使用。精吊只可自摸；一张弃牌最多一人胡。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上精在胡牌時可以代牌，下精照牌面用。可吃上家的順子、任意三種風牌或三種箭牌。吃、碰、槓時，精按本身牌面使用。精吊只可自摸；一張棄牌最多一人胡。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper Jing can fill in for a tile in a winning hand. Lower Jing play as printed. A chow can use any three different winds or all three dragons. Use printed faces in exposed calls. A single Jing pair wait wins on a draw only. One player can win on each discard."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El jing superior puede sustituir otra ficha al ganar. El inferior conserva su valor impreso. Puedes formar una escalera con tres vientos distintos o con los tres dragones. En las combinaciones expuestas, cada ficha conserva su valor. Si quedas a la espera de completar pareja con un jing, debes robar la ficha ganadora. Solo una persona gana con cada descarte."
+          }
+        }
+      }
+    },
+    "variant.nc.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下精在发牌后结算，上精和杠在局末结算。正精算 2 子，副精算 1 子。精超过 5 子冲关翻倍，只有一家有精再翻倍。胡牌分另算，按牌型、庄家和胡牌方式计。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下精在發牌後結算，上精和槓在局末結算。正精算 2 子，副精算 1 子。精超過 5 子衝關翻倍，只有一家有精再翻倍。胡牌分另算，按牌型、莊家和胡牌方式計。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settle lower Jing on the deal and upper Jing and kongs at the end. A primary Jing is worth two points and a secondary Jing one. Double the difference above five Jing points. Double again if only one player holds Jing. Hand payments also account for the hand pattern, dealer, and how the hand was won."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El jing inferior se liquida tras repartir y el superior, junto con los cuartetos, al terminar la mano. Un jing principal vale dos puntos y uno secundario vale uno. La diferencia se duplica al superar cinco puntos de jing, y vuelve a duplicarse si solo una persona tiene jing. El pago de la mano también depende de la combinación, de la banca y de cómo se ganó."
+          }
+        }
+      }
+    },
+    "variant.nc.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果上精翻到北风，北风是正精，东风是副精。北、东、南仍然可以按牌面吃成一副。十三烂的数牌同花色至少隔 3，且字牌不得重复；集齐七种字牌就是七星。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果上精翻到北風，北風是正精，東風是副精。北、東、南仍然可以按牌面吃成一副。十三爛的數牌同花色至少隔 3，且字牌不得重複；集齊七種字牌就是七星。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If North is the upper indicator, North is primary Jing and East is secondary. North, East, and South can still make a natural chow. In Thirteen Broken, ranks in each suit must be at least three apart and honors must be distinct. All seven natural honors make Seven Stars."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si el indicador superior es el Norte, el Norte es jing principal y el Este es secundario. Norte, Este y Sur aún forman una escalera con sus valores impresos. En Trece Dispersas, los números de cada palo se separan por tres o más y los honores son distintos. Con los siete honores naturales, la mano vale Siete Estrellas."
+          }
+        }
+      }
+    },
+    "variant.nc.upper": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上精（百搭）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上精（百搭）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper Jing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jing superior"
+          }
+        }
+      }
+    },
+    "variant.nc.lower": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下精（计分）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下精（計分）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower Jing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jing inferior"
+          }
+        }
+      }
+    },
+    "variant.nc.received": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌得分"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "胡牌得分"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand payment received"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobro por la mano ganadora"
+          }
+        }
+      }
+    },
+    "pattern.nanchangThirteenBroken": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十三烂"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十三爛"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thirteen Broken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trece Dispersas"
+          }
+        }
+      }
+    },
+    "pattern.nanchangSevenStars": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七星十三烂"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "七星十三爛"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seven Stars"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siete Estrellas"
+          }
+        }
+      }
+    },
+    "pattern.nanchangJingWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精吊"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精吊"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jing pair wait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera de pareja con jing"
+          }
+        }
+      }
+    },
+    "pattern.nanchangGerman": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "德国（无代牌）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "德國（無代牌）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "German (natural hand)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alemana (mano natural)"
+          }
+        }
+      }
+    },
+    "pattern.nanchangDoubleGerman": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "德中德"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "德中德"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double German"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doble alemana"
+          }
+        }
+      }
+    },
+    "transfer.nanchangLowerJing": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下精差额"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下精差額"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower Jing difference"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diferencia de jing inferior"
+          }
+        }
+      }
+    },
+    "transfer.nanchangUpperJing": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上精与杠差额"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上精與槓差額"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper Jing and kong difference"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diferencia de jing superior y cuartetos"
+          }
+        }
+      }
+    },
+    "transfer.nanchangJingKong": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "杠精"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "槓精"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jing kong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuarteto de jing"
+          }
+        }
+      }
+    },
     "pattern.afterKong": {
       "extractionState": "manual",
       "localizations": {
