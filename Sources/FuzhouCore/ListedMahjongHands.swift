@@ -197,17 +197,60 @@ enum ListedMahjongMatcher {
         let missingNaturals: Int
     }
 
+    private struct RackAvailability {
+        // Imported hand definitions use exact numbered and honor tiles and one shared flower code.
+        private static let flowerSlot = Suit.allCases.count * 9
+        private var counts = Array(repeating: 0, count: flowerSlot + 1)
+        private var jokers = 0
+
+        init(_ tiles: [Tile], joker: TileKind?) {
+            for tile in tiles {
+                if tile.kind == joker { jokers += 1 }
+                else { counts[Self.slot(for: tile.kind)] += 1 }
+            }
+        }
+
+        func shortfall(in groups: [ListedMahjongHand.Group]) -> (missing: Int, naturals: Int) {
+            var counts = counts
+            var missingNaturals = 0
+            var jokerSlots = 0
+            for allowsJokers in [false, true] {
+                for group in groups where group.allowsJokers == allowsJokers {
+                    for face in group.faces {
+                        let slot = switch face {
+                        case .tile(let kind): Self.slot(for: kind)
+                        case .anyFlower: Self.flowerSlot
+                        }
+                        if counts[slot] > 0 { counts[slot] -= 1 }
+                        else if allowsJokers { jokerSlots += 1 }
+                        else { missingNaturals += 1 }
+                    }
+                }
+            }
+            return (missingNaturals + max(0, jokerSlots - jokers), missingNaturals)
+        }
+
+        private static func slot(for tile: TileKind) -> Int {
+            if tile.suit == .flower || tile.suit == .season { return flowerSlot }
+            return tile.suit.rawValue * 9 + tile.rank - 1
+        }
+    }
+
     static func nearestHand(_ rack: [Tile], open: [OpenGroup], list: ListedMahjongHandList, joker: TileKind?)
         -> (hand: ListedMahjongHand, progress: Progress)? {
-        var best: (hand: ListedMahjongHand, progress: Progress)?
-        for hand in list.hands {
-            guard let candidate = progress(toward: hand, with: rack, open: open, joker: joker) else { continue }
-            if let best,
-               (candidate.missing, candidate.missingNaturals, -(hand.declaredLimit ?? hand.points))
-                >= (best.progress.missing, best.progress.missingNaturals, -(best.hand.declaredLimit ?? best.hand.points)) { continue }
-            best = (hand, candidate)
+        let available = RackAvailability(rack, joker: joker)
+        let concealed = open.allSatisfy(\.isConcealed)
+        var best: (hand: ListedMahjongHand, rank: (Int, Int, Int))?
+        for hand in list.hands where hand.shape == nil && (!hand.requiresConcealed || concealed) {
+            assignExposures(in: hand, after: open, joker: joker) { remaining in
+                let shortfall = available.shortfall(in: remaining)
+                let rank = (shortfall.missing, shortfall.naturals, -(hand.declaredLimit ?? hand.points))
+                if best.map({ rank < $0.rank }) ?? true { best = (hand, rank) }
+                return shortfall.missing == 0
+            }
         }
-        return best
+        guard let hand = best?.hand, let kept = progress(toward: hand, with: rack, open: open, joker: joker) else { return nil }
+        return (hand, kept)
     }
 
     static func progress(toward hand: ListedMahjongHand, with rack: [Tile], open: [OpenGroup], joker: TileKind?) -> Progress? {
@@ -249,6 +292,7 @@ enum ListedMahjongMatcher {
         guard tiles.count + open.reduce(0, { $0 + $1.tiles.count }) - replacements == 14 else { return nil }
         let naturals = tiles.filter { $0.kind != joker }
         let jokers = tiles.filter { $0.kind == joker }
+        let available = RackAvailability(tiles, joker: joker)
         var best: (value: Int, match: Match)?
         let jokerless = jokers.isEmpty && !open.contains { $0.tiles.contains { $0.kind == joker } }
         for hand in list.hands {
@@ -272,7 +316,8 @@ enum ListedMahjongMatcher {
                 }
             } else {
                 assignExposures(in: hand, after: open, joker: joker) { remaining in
-                    guard let fit = fit(naturals: naturals, jokers: jokers, to: remaining) else { return false }
+                    guard available.shortfall(in: remaining).missing == 0,
+                          let fit = fit(naturals: naturals, jokers: jokers, to: remaining) else { return false }
                     consider(fit, definitions: remaining)
                     return score == nil
                 }

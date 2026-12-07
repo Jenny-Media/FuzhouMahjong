@@ -453,6 +453,39 @@ final class AmericanMahjongMatchTests: XCTestCase {
         XCTAssertEqual(match.table(for: .east).players.map(\.score), [150, -50, -50, -50])
     }
 
+    func testListedSearchReservesNaturalFlowersAndCountsOnlyRackJokers() throws {
+        let joker = AmericanCharleston.joker
+        let flower = TileKind(.flower, 1)
+        let season = TileKind(.season, 1)
+        let two = TileKind(.circles, 2)
+        let groups: [ListedMahjongHand.Group] = [
+            .init(faces: [.anyFlower, .anyFlower, .anyFlower], canExpose: true, allowsJokers: true),
+            .init(faces: Array(repeating: .tile(two), count: 3), canExpose: true, allowsJokers: true),
+            .init(faces: Array(repeating: .tile(.init(.bamboo, 3)), count: 3), canExpose: true, allowsJokers: true),
+            .init(faces: Array(repeating: .tile(.init(.dragon, 3)), count: 3), canExpose: true, allowsJokers: true),
+            .init(faces: [.anyFlower, .anyFlower], canExpose: false, allowsJokers: false)
+        ]
+        let hand = ListedMahjongHand(handID: "Original flower pair", points: 25, groups: groups, requiresConcealed: false)
+        let list = ListedMahjongHandList(edition: .nationalMahJonggLeague, printing: "Original search fixture", hands: [hand])
+        try list.validate()
+        let open = [ListedMahjongMatcher.OpenGroup(tiles: [Tile(id: 20, kind: .init(.flower, 2)),
+            Tile(id: 21, kind: .init(.season, 2)), Tile(id: 22, kind: joker)], representations: [22: flower])]
+        let kinds = [flower, season, two, two, joker] + Array(repeating: TileKind(.bamboo, 3), count: 3)
+            + Array(repeating: TileKind(.dragon, 3), count: 3)
+        var rack = kinds.enumerated().map { Tile(id: $0.offset, kind: $0.element) }
+        let win = try XCTUnwrap(ListedMahjongMatcher.best(rack, open: open, list: list, joker: joker))
+        XCTAssertEqual(win.groups.last?.map(\.kind), [flower, season])
+        let complete = try XCTUnwrap(ListedMahjongMatcher.nearestHand(rack, open: open, list: list, joker: joker))
+        XCTAssertEqual(complete.progress.kept, Set(rack.map(\.id)))
+        XCTAssertEqual(complete.progress.missing, 0)
+
+        rack[1] = Tile(id: rack[1].id, kind: joker)
+        XCTAssertNil(ListedMahjongMatcher.best(rack, open: open, list: list, joker: joker))
+        let incomplete = try XCTUnwrap(ListedMahjongMatcher.nearestHand(rack, open: open, list: list, joker: joker))
+        XCTAssertEqual(incomplete.progress.missing, 1)
+        XCTAssertEqual(incomplete.progress.missingNaturals, 1)
+    }
+
     func testAmericanPayoutUsesListedPointsAndTurnSource() {
         XCTAssertEqual(AmericanMahjongSettlement.transfers(points: 25, winner: .south, source: .east, jokerlessBonus: false),
                        [-50, 100, -25, -25])
