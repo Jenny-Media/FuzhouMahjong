@@ -43,7 +43,7 @@ final class TableFlowTests: XCTestCase {
             XCTAssertTrue(skip.waitForNonExistence(timeout: 6))
             XCTAssertTrue(element("table-rack", in: app).exists)
             XCTAssertFalse(element("gold-indicator", in: app).exists)
-            if ruleset == .hangzhou {
+            if ruleset == .hangzhou || ruleset == .tianjin {
                 XCTAssertTrue(element("regional-wildcard-indicator", in: app).exists)
             }
 
@@ -1268,6 +1268,39 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(discard.waitForNonExistence(timeout: 3))
         assertFrames(anchors.map(\.frame), match: frames,
                      labels: ["board", "rack"] + Seat.allCases.map { "seat \($0.id)" })
+    }
+
+    func testTianjinWarnsBeforeDiscardingAWildcard() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let opening = (1...128).lazy.compactMap { seed -> (FuzhouMatch, Tile)? in
+            var random = FixtureRandom(seed: UInt64(seed))
+            let match = FuzhouMatch(using: &random, ruleset: .tianjin)
+            let table = match.table(for: .south)
+            guard table.current == .south,
+                  let wildcard = (table.hand + [table.drawn].compactMap { $0 }).first(where: { tile in
+                      table.wildcardKinds?.contains(tile.kind) == true
+                  }) else { return nil }
+            return (match, wildcard)
+        }.first
+        let (match, wildcard) = try XCTUnwrap(opening)
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "zh-Hans"])
+        let tile = app.buttons["tile-\(wildcard.id)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        let discard = app.buttons["discard-action"]
+        XCTAssertTrue(discard.isEnabled)
+        discard.tap()
+        let confirm = app.alerts.buttons.matching(identifier: "confirm-tianjin-wildcard-discard").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.staticTexts["打出这张混儿后，本局不能和牌。"].exists)
+        app.alerts.buttons["取消"].tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(tile.exists)
+        discard.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 5))
     }
 
     func testKongPreviewLocksOrdinaryDiscardAndKeepsMeldSwipe() throws {

@@ -6255,6 +6255,470 @@
           }
         }
       }
+    },
+    "pattern.tianjinCatchFive": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捉伍儿"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捉伍兒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catch Five"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera del cinco de caracteres"
+          }
+        }
+      }
+    },
+    "pattern.tianjinFiveAndDragon": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捉伍儿加清龙"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捉伍兒加清龍"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catch Five and full straight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera del cinco y escalera del uno al nueve"
+          }
+        }
+      }
+    },
+    "pattern.tianjinNatural": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没混儿"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒混兒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No wildcards"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin comodines"
+          }
+        }
+      }
+    },
+    "pattern.tianjinOwnDragon": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本混儿龙"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本混兒龍"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straight in the wildcard suit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escalera completa del palo del comodín"
+          }
+        }
+      }
+    },
+    "pattern.tianjinWildcardWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混儿吊"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混兒吊"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildcard wait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera con comodín"
+          }
+        }
+      }
+    },
+    "variant.tj.deal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人打十三张，无花牌。翻出一张牌，这种牌和同门的下一种都是混儿。九接一、北接东、白接中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四人打十三張，無花牌。翻出一張牌，這種牌和同門的下一種都是混兒。九接一、北接東、白接中。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four players start with 13 tiles each. The flipped tile and the next tile of its suit are wild. After 9 comes 1, after North comes East, and after White comes Red."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro personas empiezan con 13 fichas cada una. La ficha que se voltea y la siguiente de su palo son comodines. Al nueve le sigue el uno, a Norte le sigue Este y al dragón blanco, el rojo."
+          }
+        }
+      }
+    },
+    "variant.tj.discardAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打出混儿"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打出混兒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard wildcard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar comodín"
+          }
+        }
+      }
+    },
+    "variant.tj.discardPrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打出混儿？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打出混兒？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard this wildcard?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descartar el comodín?"
+          }
+        }
+      }
+    },
+    "variant.tj.discardWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打出这张混儿后，本局不能和牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打出這張混兒後，這局不能和牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you discard this wildcard, you cannot win this hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si descartas este comodín, ya no podrás ganar esta mano."
+          }
+        }
+      }
+    },
+    "variant.tj.example": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摸到五万，夹在四万和六万中间，算捉伍儿。若这组同时属于一到九万的清龙，三分和四分先相加，合计七分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摸到五萬，夾在四萬和六萬中間，算捉伍兒。若這組同時屬於一到九萬的清龍，三分和四分先相加，合計七分。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw the 5 of characters to fill the 4–5–6 sequence for Catch Five. If that sequence is part of a full straight from 1 to 9, add three and four to get seven."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robar el cinco de caracteres para completar 4–5–6 da tres puntos. Si esa escalera forma parte de la serie del uno al nueve, suma los otros cuatro puntos para llegar a siete."
+          }
+        }
+      }
+    },
+    "variant.tj.score": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般和牌从 1 分起。捉伍儿和清龙同时成立时先加，再乘其他番种。明杠每家付 1 分，暗杠每家付 2 分。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般和牌從 1 分起。捉伍兒和清龍同時成立時先相加，再乘其他番種。明槓每家付 1 分，暗槓每家付 2 分。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A plain win starts at one point. Add Catch Five and a full straight when both apply, then apply any multipliers. Each opponent pays one point for an open kong or two for a concealed kong."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una victoria simple vale un punto. Si coinciden la espera del cinco y la escalera del uno al nueve, suma esos valores y después aplica los multiplicadores. Cada oponente paga un punto por un cuarteto expuesto o dos por uno cerrado."
+          }
+        }
+      }
+    },
+    "variant.tj.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两种混儿，只能自摸"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兩種混兒，只能自摸"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two wildcards and self-draw wins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos comodines y victorias por robo propio"
+          }
+        }
+      }
+    },
+    "variant.tj.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天津麻将"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天津麻將"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tianjin Mahjong"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahjong de Tianjin"
+          }
+        }
+      }
+    },
+    "variant.tj.turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能碰、杠，不能吃。胡牌必须自摸。混儿不能拿来碰杠，打出任意一张混儿，本局就不能和牌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能碰、槓，不能吃。胡牌必須自摸。混兒不能拿來碰槓，打出任意一張混兒，這局就不能和牌。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can call a pung or kong, and you can win only on your own draw. If you discard a wildcard, you lose the right to win that hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes reclamar tríos y cuartetos. Solo se gana con una ficha que robes tú. Si descartas un comodín, pierdes el derecho a ganar esa mano."
+          }
+        }
+      }
+    },
+    "variant.tj.wildcard": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混儿"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "混兒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildcards"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comodines"
+          }
+        }
+      }
+    },
+    "variant.tj.winBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已打出混儿，本局不能和牌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已打出混兒，這局不能和牌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You discarded a wildcard and can no longer win this hand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has descartado un comodín y ya no puedes ganar esta mano"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

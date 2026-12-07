@@ -1,6 +1,6 @@
 # 同桌麻将·福州 for iPhone
 
-The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, and Hangzhou Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
+The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, Hangzhou Mahjong, and Tianjin Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
 
 Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial choice. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
 
@@ -13,6 +13,7 @@ Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial c
 - **Shanghai Knocking** follows [Hi8's default 敲麻 rules](https://hi8.com/g/shanghaimajiang). Dragons are replaced as flowers. Knock to lock your wait before a regular win. The rules page lists wind-only and wind-pung limits without specifying their tile arrangement. The app gives the wind-only limit for a complete count of wind tiles and the higher wind-pung limit for four wind sets and a pair.
 - **Dutch Tournament Mahjong** follows the [Dutch Mahjong Federation's four-player NTS rules](https://mahjongbond.org/spelregels/) and [July 2019 scorecard](https://mahjongbond.org/wp-content/uploads/2019/10/190707-NMB-Puntenkaart-NTS.pdf). Regular wins need two doubles. Non-winners also settle their hand values with one another, and East pays or receives double.
 - **Hangzhou Mahjong** uses [Bianfeng's 2020 tournament rules](https://wap.gameabc.com/rule/329/nMah2.html), with white dragons as wildcards and an eightfold multiplier on payments between dealer and non-dealers. The app sets the base stake to one point and ends the match after 16 hands.
+- **Tianjin Mahjong** uses the [Haiyong scoring reference](https://game.haiyong.site/tjmj/rules.html). Only self-draw wins are allowed. A regular win starts at one point, with separate kong payments. The app uses the unreplenished reserve behind the indicator and applies the [dealer continuation convention based on who declared a kong](https://zh.wikipedia.org/wiki/天津麻將#连庄).
 
 The app implements table play with automatic move validation and scoring. The published references also describe in-person tournament procedures such as refereeing and ranking.
 

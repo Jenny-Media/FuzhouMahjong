@@ -166,6 +166,7 @@ struct MatchResults: View {
         case .shanghaiKnocking: "variant.flow.perPayer"
         case .dutchNTS: "variant.nts.handValue"
         case .hangzhou: "variant.hz.multiplier"
+        case .tianjin: "variant.flow.perPayer"
         default: "variant.faan"
         }
     }

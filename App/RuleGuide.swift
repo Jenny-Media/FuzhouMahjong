@@ -17,6 +17,7 @@ extension FuzhouRuleset {
         case .shanghaiKnocking: variantText("variant.sh.title")
         case .dutchNTS: variantText("variant.nts.title")
         case .hangzhou: variantText("variant.hz.title")
+        case .tianjin: variantText("variant.tj.title")
         }
     }
 
@@ -38,6 +39,7 @@ extension FuzhouRuleset {
         case .shanghaiKnocking: variantText("variant.sh.summary")
         case .dutchNTS: variantText("variant.nts.summary")
         case .hangzhou: variantText("variant.hz.summary")
+        case .tianjin: variantText("variant.tj.summary")
         }
     }
 }

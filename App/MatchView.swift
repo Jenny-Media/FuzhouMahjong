@@ -62,7 +62,7 @@ struct MatchView<Session: MatchSession>: View {
     @State private var arranging = false
     @State private var arrangementSelection: Tile.ID?
     @State private var rackFrame = CGRect.zero
-    @State private var goldDiscard: GoldDiscard?
+    @State private var restrictedDiscard: RestrictedDiscard?
     @State private var meldPreview: MeldPreview?
     @AccessibilityFocusState(for: .voiceOver) private var chowFocus: ChowFocus?
     @State private var pendingChowFocus: ChowFocus?
@@ -83,7 +83,7 @@ struct MatchView<Session: MatchSession>: View {
     }
     private var showsGoldIndicator: Bool { dealStage?.showsGold ?? true }
 
-    var body: some View {
+    private var presentedTable: some View {
         Group {
             if let table = session.table {
                 board(table).accessibilityHidden(showsScorecard)
@@ -151,20 +151,23 @@ struct MatchView<Session: MatchSession>: View {
                           resetsStreakOnPassingDraw: session.table?.resetsStreakOnPassingDraw == true)
             }
         }
-        .alert("打出金牌？", isPresented: Binding(get: { goldDiscard != nil }, set: { if !$0 { goldDiscard = nil } }),
-               presenting: goldDiscard) { confirmation in
-            Button("取消", role: .cancel) { goldDiscard = nil }
-            Button("打出金牌", role: .destructive) {
+        .alert(restrictedDiscard?.title ?? "",
+               isPresented: Binding(get: { restrictedDiscard != nil }, set: { if !$0 { restrictedDiscard = nil } }),
+               presenting: restrictedDiscard) { confirmation in
+            Button("取消", role: .cancel) { restrictedDiscard = nil }
+            Button(confirmation.action, role: .destructive) {
                 if session.revision == confirmation.revision {
                     commit(.discard(confirmation.tile.id), throwFrom: confirmation.source)
                 }
             }
-            .accessibilityIdentifier("confirm-gold-discard")
+            .accessibilityIdentifier(confirmation.effect == .tianjin ? "confirm-tianjin-wildcard-discard" : "confirm-gold-discard")
         } message: { confirmation in
-            Text(confirmation.alreadyRestricted
-                 ? localizedString("你这局已只能自摸。确定要打出\(confirmation.tile.kind.spokenName)金牌吗？")
-                 : localizedString("\(confirmation.tile.kind.spokenName)是金牌。打出后，这局只能自摸。"))
+            Text(confirmation.message)
         }
+    }
+
+    var body: some View {
+        presentedTable
         .task(id: OpeningRun(round: opening, active: active && !showsScorecard, reduceMotion: reduceMotion)) {
             guard let opening, active, !showsScorecard else { return }
             await performOpening(opening)
@@ -263,7 +266,7 @@ struct MatchView<Session: MatchSession>: View {
                 audio.stop()
                 drawCue = nil
                 flowerHighlights = FlowerHighlights()
-                goldDiscard = nil
+                restrictedDiscard = nil
                 meldPreview = nil
                 pendingChowFocus = nil
                 robGoldChoice = nil
@@ -280,7 +283,7 @@ struct MatchView<Session: MatchSession>: View {
             if let opening { finishOpening(opening) }
         }
         .onChange(of: session.revision) { _, _ in
-            goldDiscard = nil
+            restrictedDiscard = nil
             if let selectedID, let table = session.table,
                !table.moves.contains(.discard(selectedID)), !table.moves.contains(.replaceFlower(selectedID)) {
                 self.selectedID = nil
@@ -293,7 +296,7 @@ struct MatchView<Session: MatchSession>: View {
             showsSettings = false
             guideLesson = nil
             inspectedSeat = nil
-            goldDiscard = nil
+            restrictedDiscard = nil
             purchaseReason = nil
             tablePurchaseReason = nil
         }
@@ -414,11 +417,28 @@ struct MatchView<Session: MatchSession>: View {
         return .turn
     }
     private struct OpeningRun: Equatable { var round: Int?; var active: Bool; var reduceMotion: Bool }
-    private struct GoldDiscard {
+    private struct RestrictedDiscard {
+        enum Effect: Equatable { case fuzhou(alreadyRestricted: Bool), tianjin }
         let tile: Tile
         let revision: Int
-        let alreadyRestricted: Bool
-        let source: CGRect?
+        let effect: Effect
+        var source: CGRect?
+
+        @MainActor var title: String {
+            effect == .tianjin ? variantText("variant.tj.discardPrompt") : localizedString("打出金牌？")
+        }
+
+        @MainActor var action: String {
+            effect == .tianjin ? variantText("variant.tj.discardAction") : localizedString("打出金牌")
+        }
+
+        @MainActor var message: String {
+            switch effect {
+            case .tianjin: variantText("variant.tj.discardWarning")
+            case .fuzhou(true): localizedString("你这局已只能自摸。确定要打出\(tile.kind.spokenName)金牌吗？")
+            case .fuzhou(false): localizedString("\(tile.kind.spokenName)是金牌。打出后，这局只能自摸。")
+            }
+        }
     }
 
     private struct PendingThrow: Equatable {
@@ -779,10 +799,7 @@ struct MatchView<Session: MatchSession>: View {
                     if let claimFlight { finishClaimLanding(claimFlight) }
                 }
                 resetDiscardMotion()
-                if let goldDiscard {
-                    self.goldDiscard = GoldDiscard(tile: goldDiscard.tile, revision: goldDiscard.revision,
-                                                   alreadyRestricted: goldDiscard.alreadyRestricted, source: nil)
-                }
+                restrictedDiscard?.source = nil
             }
         }
     }
@@ -1066,7 +1083,7 @@ struct MatchView<Session: MatchSession>: View {
                             TileFace(kind: kind).frame(width: 17, height: 23)
                                 .accessibilityLabel(kind.spokenName)
                         }
-                        Text(variantText(table.ruleset == .hangzhou ? "variant.hz.wildcard" : "variant.wildcard"))
+                        Text(wildcardTitle(table))
                     }
                     if let floats = table.whiteDragonFloatCount {
                         Text("\(variantText("pattern.hangzhouFloat")) ×\(1 << floats)")
@@ -1121,7 +1138,15 @@ struct MatchView<Session: MatchSession>: View {
 
     private func wildcardName(for tile: Tile, at table: TableState) -> String? {
         guard table.wildcardKinds?.contains(tile.kind) == true else { return nil }
-        return variantText(table.ruleset == .hangzhou ? "variant.hz.wildcard" : "variant.wildcard")
+        return wildcardTitle(table)
+    }
+
+    private func wildcardTitle(_ table: TableState) -> String {
+        switch table.ruleset {
+        case .hangzhou: variantText("variant.hz.wildcard")
+        case .tianjin: variantText("variant.tj.wildcard")
+        default: variantText("variant.wildcard")
+        }
     }
 
     private func rack(_ table: TableState, availableWidth: CGFloat, landscape: Bool,
@@ -1375,7 +1400,7 @@ struct MatchView<Session: MatchSession>: View {
         }, discard: {
             send(.discard(tile.id))
         }, throwDiscard: { origin, released in
-            send(.discard(tile.id), throwFrom: table.isGold(tile) ? origin : released)
+            send(.discard(tile.id), throwFrom: discardRestriction(tile, at: table) == nil ? released : origin)
         }, meldAction: meldAction, isRobGoldCandidate: canSwap, swipeReady: swipeReady)
         return chowFocusTarget(.tile(tile.id), on: button)
     }
@@ -1636,7 +1661,7 @@ struct MatchView<Session: MatchSession>: View {
         }
         if table.current == table.viewer {
             if table.players.first(where: { $0.seat == table.viewer })?.winBlocked == true {
-                return variantText("variant.sh.missedWin")
+                return variantText(table.ruleset == .tianjin ? "variant.tj.winBlocked" : "variant.sh.missedWin")
             }
             if table.players.first(where: { $0.seat == table.viewer })?.bloodFlowWinningTiles?.isEmpty == false {
                 return variantText("variant.flow.locked")
@@ -1921,12 +1946,20 @@ struct MatchView<Session: MatchSession>: View {
         guard let table = session.table, pendingThrow == nil, !localDrawInFlight(table), canSubmit(move, on: table) else { return }
         if table.step != .opening, case .discard(let id) = move,
            let tile = table.drawn?.id == id ? table.drawn : table.hand.first(where: { $0.id == id }),
-           table.isGold(tile) {
-            goldDiscard = GoldDiscard(tile: tile, revision: session.revision, alreadyRestricted: table.viewerMustSelfDraw,
-                                      source: source)
+           let effect = discardRestriction(tile, at: table) {
+            restrictedDiscard = RestrictedDiscard(tile: tile, revision: session.revision, effect: effect, source: source)
             return
         }
         commit(move, throwFrom: source)
+    }
+
+    private func discardRestriction(_ tile: Tile, at table: TableState) -> RestrictedDiscard.Effect? {
+        if table.isGold(tile) { return .fuzhou(alreadyRestricted: table.viewerMustSelfDraw) }
+        if table.ruleset == .tianjin, table.wildcardKinds?.contains(tile.kind) == true,
+           table.players.first(where: { $0.seat == table.viewer })?.winBlocked != true {
+            return .tianjin
+        }
+        return nil
     }
 
     private func localDrawInFlight(_ table: TableState) -> Bool {
