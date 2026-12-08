@@ -270,12 +270,14 @@ private struct RulesetCatalog: View {
             let titles = locales.map { locale in
                 ruleset.isFuzhou ? variantText("variant.fuzhou", locale: locale) : ruleset.title(locale: locale)
             }
-            return (ruleset, titles + aliases[ruleset, default: []])
+            let names = titles + aliases[ruleset, default: []]
+            return (ruleset, names.map(\.precomposedStringWithCompatibilityMapping))
         })
     }()
 
     var body: some View {
-        let words = search.split(whereSeparator: \.isWhitespace).map(String.init)
+        let words = search.precomposedStringWithCompatibilityMapping
+            .split(whereSeparator: \.isWhitespace).map(String.init)
         let results = words.isEmpty ? [] : Self.choices.filter { ruleset in
             words.allSatisfy { word in
                 Self.searchNames[ruleset, default: []].contains { $0.localizedStandardContains(word) }
