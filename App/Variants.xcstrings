@@ -13867,25 +13867,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Players need version 1.6 or later to join this table."
+            "value": "Use the latest version of the app to join this table."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para unirse a esta mesa, los jugadores necesitan la versión 1.6 o posterior."
+            "value": "Usa la versión más reciente de la app para unirte a esta mesa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入这张牌桌需要 1.6 或更新版本。"
+            "value": "请更新到应用的最新版本后再加入这张牌桌。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入這張牌桌需要 1.6 或更新版本。"
+            "value": "請更新到 App 的最新版本後再加入這張牌桌。"
           }
         }
       }

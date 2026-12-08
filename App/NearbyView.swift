@@ -876,7 +876,7 @@ private struct InviteView: View {
 
     private var qrImage: UIImage? {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(RoomInvite.url(for: id).utf8)
+        filter.message = Data(RoomInvite.url(for: id, usesRegionalRules: usesRegionalRules).utf8)
         guard let output = filter.outputImage,
               let rendered = CIContext().createCGImage(output, from: output.extent) else { return nil }
         return UIImage(cgImage: rendered)

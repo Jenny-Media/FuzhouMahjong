@@ -12,6 +12,10 @@ Solo & offline multiplayer
 
 fuzhou,foochow,riichi,sichuan,shanghai,hong kong,taiwanese,tiles,chow,pung,kong,local,wifi
 
+## Promotional Text
+
+Play 27 mahjong rulesets, from Fuzhou to Japanese riichi. Practice offline against computer players or share a table with friends nearby.
+
 ## Description
 
 Fuzhou Mahjong is now Mahjong · Play Together. The Fuzhou game is still here, alongside 26 other rulesets, including Hong Kong, Taiwanese 16-tile, Sichuan Blood Battle, and Japanese Riichi.

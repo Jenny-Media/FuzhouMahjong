@@ -12,6 +12,10 @@ En solitario o con amigos
 
 fuzhou,foochow,riichi,sichuan,hong kong,shanghai,taiwán,fichas,mesa,reglas,juego local
 
+## Texto promocional
+
+Juega 27 modalidades de mahjong, entre ellas la de Fuzhou y el riichi japonés. Practica sin internet o arma una mesa con tus amigos cuando estén cerca.
+
 ## Descripción
 
 Mahjong de Fuzhou ahora se llama Mahjong en compañía. Puedes seguir jugando con las reglas de Fuzhou o probar otras 26 modalidades, como las de Hong Kong, Taiwán con 16 fichas, Sichuan y el riichi japonés.
