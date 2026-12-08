@@ -7,6 +7,67 @@ import XCTest
 final class TableFlowTests: XCTestCase {
     private var heldDragScreenshot: XCUIScreenshot?
 
+    func testGroupedRulesetPickerSearchesAcrossLanguages() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let scenarios = [
+            (language: "en", fuzhou: "Fuzhou Mahjong", firstGroup: "Hong Kong & Taiwan",
+             sanma: "Sanma (three-player riichi)"),
+            (language: "zh-Hans", fuzhou: "福州麻将", firstGroup: "香港与台湾",
+             sanma: "日本三人立直麻将"),
+        ]
+        for scenario in scenarios {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-app.language", scenario.language, "-play-access.archive.v1", "",
+                "-solo-match.v2", "", "-solo-match.second.v1", "", "-solo.ruleset", "pureSuit",
+            ]
+            app.launchForTesting()
+            let start = app.buttons["practice-entry"]
+            XCTAssertTrue(start.waitForExistence(timeout: 6))
+            start.tap()
+            let picker = element("variant-picker", in: app)
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertEqual(picker.value as? String, scenario.fuzhou)
+            picker.tap()
+
+            let fuzhou = app.buttons["choose-fuzhou-variant"]
+            XCTAssertTrue(fuzhou.waitForExistence(timeout: 5))
+            XCTAssertTrue(fuzhou.isSelected)
+            let group = app.staticTexts["variant-group-hongKongTaiwan"]
+            XCTAssertTrue(group.waitForExistence(timeout: 5))
+            XCTAssertEqual(group.label, scenario.firstGroup)
+            capture("grouped-rulesets-\(scenario.language)")
+
+            let search = app.textFields["variant-search"]
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+            app.typeText("HK")
+            let hongKongClassical = app.buttons["choose-\(FuzhouRuleset.hongKongClassical.rawValue)"]
+            let hongKongModern = app.buttons["choose-\(FuzhouRuleset.hongKongModern16.rawValue)"]
+            XCTAssertTrue(hongKongClassical.waitForExistence(timeout: 5))
+            XCTAssertTrue(hongKongModern.waitForExistence(timeout: 5))
+            XCTAssertFalse(fuzhou.exists)
+            XCTAssertFalse(group.exists)
+            capture("ruleset-alias-hk-\(scenario.language)")
+
+            let clear = app.buttons["variant-search-clear"]
+            XCTAssertTrue(clear.waitForExistence(timeout: 5))
+            clear.tap()
+            XCTAssertTrue(group.waitForExistence(timeout: 5))
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+            app.typeText("Riichi")
+            let riichi = app.buttons["choose-\(FuzhouRuleset.riichi.rawValue)"]
+            let sanma = app.buttons["choose-\(FuzhouRuleset.sanma.rawValue)"]
+            XCTAssertTrue(riichi.waitForExistence(timeout: 5))
+            XCTAssertTrue(sanma.waitForExistence(timeout: 5))
+            capture("ruleset-search-\(scenario.language)")
+            sanma.tap()
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertEqual(picker.value as? String, scenario.sanma)
+            app.terminate()
+        }
+    }
+
     func testRegionalRulesPickerStartsEachVariant() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
