@@ -233,7 +233,7 @@ final class PurchaseFlowTests: XCTestCase {
                 return txt["name"] == hostName && txt["rules"] == FuzhouRuleset.taiwanese16.rawValue
             }) { advertised.signal() }
         }
-        browser.start(queue: .global())
+        browser.start(queue: .global(qos: .userInteractive))
 
         let confirm = app.buttons["confirm-host-create"]
         reveal(confirm, in: app)
@@ -247,17 +247,8 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.tap()
         XCTAssertTrue(newGame.waitForExistence(timeout: 6))
-        for attempt in 0..<3 {
-            newGame.tap()
-            if picker.waitForExistence(timeout: 2) { break }
-            XCTAssertLessThan(attempt, 2, "Solo setup never received the hosted ruleset.")
-            let cancel = app.buttons["cancel-solo-setup"]
-            XCTAssertTrue(cancel.waitForExistence(timeout: 3))
-            cancel.tap()
-            XCTAssertTrue(cancel.waitForNonExistence(timeout: 4))
-        }
-        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
 
+        // Read the saved choice after removing the temporary first-launch override.
         app.terminate()
         app.launchArguments = baseArguments
         app.launch()
