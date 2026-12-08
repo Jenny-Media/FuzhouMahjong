@@ -41,14 +41,14 @@ final class TableFlowTests: XCTestCase {
 
             let search = app.textFields["variant-search"]
             search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
-            app.typeText("Riichi")
-            let riichi = app.buttons["choose-\(FuzhouRuleset.riichi.rawValue)"]
-            let sanma = app.buttons["choose-\(FuzhouRuleset.sanma.rawValue)"]
-            XCTAssertTrue(riichi.waitForExistence(timeout: 5))
-            XCTAssertTrue(sanma.waitForExistence(timeout: 5))
+            app.typeText("HK")
+            let hongKongClassical = app.buttons["choose-\(FuzhouRuleset.hongKongClassical.rawValue)"]
+            let hongKongModern = app.buttons["choose-\(FuzhouRuleset.hongKongModern16.rawValue)"]
+            XCTAssertTrue(hongKongClassical.waitForExistence(timeout: 5))
+            XCTAssertTrue(hongKongModern.waitForExistence(timeout: 5))
             XCTAssertFalse(fuzhou.exists)
             XCTAssertFalse(group.exists)
-            capture("ruleset-search-\(scenario.language)")
+            capture("ruleset-alias-hk-\(scenario.language)")
 
             let clear = app.buttons["variant-search-clear"]
             XCTAssertTrue(clear.waitForExistence(timeout: 5))
@@ -56,7 +56,11 @@ final class TableFlowTests: XCTestCase {
             XCTAssertTrue(group.waitForExistence(timeout: 5))
             search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
             app.typeText("Riichi")
+            let riichi = app.buttons["choose-\(FuzhouRuleset.riichi.rawValue)"]
+            let sanma = app.buttons["choose-\(FuzhouRuleset.sanma.rawValue)"]
+            XCTAssertTrue(riichi.waitForExistence(timeout: 5))
             XCTAssertTrue(sanma.waitForExistence(timeout: 5))
+            capture("ruleset-search-\(scenario.language)")
             sanma.tap()
             XCTAssertTrue(picker.waitForExistence(timeout: 5))
             XCTAssertEqual(picker.value as? String, scenario.sanma)
