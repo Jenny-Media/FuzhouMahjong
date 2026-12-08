@@ -154,11 +154,93 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(nickname.value as? String, "牌友")
     }
 
+    func testFirstRulesetChoiceIsRememberedWhenATableStarts() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let baseArguments = [
+            "-app.language", "en", "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", "",
+            "-solo.ruleset", "", "-nearby.ruleset", "", "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
+        ]
+        app.launchArguments = baseArguments + ["-table.preferredRuleset", ""]
+        app.launchForTesting()
+
+        let newGame = app.buttons["practice-entry"]
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
+        let prompt = app.staticTexts["first-ruleset-prompt"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertEqual(prompt.label, "Which Mahjong do you play?")
+        XCTAssertFalse(app.buttons["start-solo-setup"].exists)
+        capture("first-ruleset-solo")
+
+        let beginner = app.buttons["recommend-first-ruleset"]
+        reveal(beginner, in: app)
+        beginner.tap()
+        let recommendation = app.alerts["Hong Kong Classical Mahjong"]
+        XCTAssertTrue(recommendation.waitForExistence(timeout: 5))
+        XCTAssertTrue(recommendation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "three-faan")).firstMatch.exists)
+        capture("first-ruleset-recommendation")
+        recommendation.buttons["Use these rules"].tap()
+        let picker = app.buttons["variant-picker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, "Hong Kong Classical Mahjong")
+        app.buttons["cancel-solo-setup"].tap()
+        newGame.tap()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        app.buttons["cancel-solo-setup"].tap()
+
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        app.launchForTesting()
+        app.buttons["nearby-entry"].tap()
+        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
+        XCTAssertFalse(prompt.exists)
+        let create = app.buttons["host-create"]
+        reveal(create, in: app)
+        create.tap()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["confirm-host-create"].exists)
+        capture("first-ruleset-host")
+
+        let browse = app.buttons["browse-first-rulesets"]
+        reveal(browse, in: app)
+        browse.tap()
+        let search = app.textFields["variant-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+        app.typeText("Taiwan")
+        let taiwanese = app.buttons["choose-\(FuzhouRuleset.taiwanese16.rawValue)"]
+        XCTAssertTrue(taiwanese.waitForExistence(timeout: 5))
+        taiwanese.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        let taiwaneseTitle = "Taiwanese 16-tile Mahjong"
+        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+        let confirm = app.buttons["confirm-host-create"]
+        reveal(confirm, in: app)
+        confirm.tap()
+        let roomRules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
+        XCTAssertTrue(roomRules.waitForExistence(timeout: 5))
+        XCTAssertTrue(roomRules.label.contains(taiwaneseTitle))
+
+        app.terminate()
+        app.launchArguments = baseArguments
+        app.launch()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertFalse(prompt.exists)
+        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+        XCTAssertTrue(app.buttons["start-solo-setup"].exists)
+    }
+
     func testGuestsSeeJoiningFirstAndHostingHasItsOwnSetup() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-nearby.nickname", "测试房主", "-nearby.customRulesetID", ""]
+        app.launchArguments = ["-nearby.nickname", "测试房主", "-nearby.ruleset", "pureSuit", "-nearby.customRulesetID", ""]
         app.launchForTesting()
         let store = try configureStore()
         defer { store.clearTransactions() }
@@ -271,7 +353,8 @@ final class PurchaseFlowTests: XCTestCase {
         let preset = FuzhouHouseRules(name: "同桌家规")
         let data = try JSONEncoder().encode([preset]).map { String(format: "%02x", $0) }.joined()
         let app = XCUIApplication()
-        app.launchArguments = ["-table.custom-rulesets.v1", "<\(data)>", "-nearby.customRulesetID", preset.id.uuidString]
+        app.launchArguments = ["-table.custom-rulesets.v1", "<\(data)>", "-nearby.ruleset", "pureSuit",
+                               "-nearby.customRulesetID", preset.id.uuidString]
         app.launchForTesting()
         let store = try configureStore()
         defer { store.clearTransactions() }
@@ -1000,6 +1083,9 @@ extension XCUIApplication {
     func launchForTesting() {
         if !launchArguments.contains("-app.language") {
             launchArguments += ["-app.language", "device"]
+        }
+        if !launchArguments.contains("-table.preferredRuleset") {
+            launchArguments += ["-table.preferredRuleset", "pureSuit"]
         }
         launch()
     }
