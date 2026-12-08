@@ -917,10 +917,10 @@ public final class NearbySession: MatchSession {
             label.append(character)
             remainingBytes -= bytes
         }
-        // Original clients accept v1 even when they cannot decode the advertised rules.
-        // Have them skip rooms that would reject their join after they give up an existing seat.
+        // Version 1.5.1 only discovers v1 records and can only join Fuzhou games.
+        // Advertise regional tables with v2 so those clients skip them before joining.
         let version = switch ruleset {
-        case nil, .legacy, .pureSuit, .oldThree, .hongKongClassical, .sichuanBloodBattle, .taiwanese16: "1"
+        case nil, .legacy, .pureSuit, .oldThree: "1"
         default: "2"
         }
         var fields = ["v": version, "id": id.uuidString, "name": NearbyMatch.normalizedName(label),

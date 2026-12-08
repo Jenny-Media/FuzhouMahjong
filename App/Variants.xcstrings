@@ -13861,6 +13861,35 @@
         }
       }
     },
+    "variant.invite.regionalVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Players need version 1.6 or later to join this table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para unirse a esta mesa, los jugadores necesitan la versión 1.6 o posterior."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入这张牌桌需要 1.6 或更新版本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入這張牌桌需要 1.6 或更新版本。"
+          }
+        }
+      }
+    },
     "variant.invite.rulesUnavailable": {
       "localizations": {
         "en": {
