@@ -213,6 +213,7 @@ public final class NearbySession: MatchSession {
         let agreementKey = Curve25519.KeyAgreement.PrivateKey()
         let name: String
         var match: NearbyMatch
+        var becameReady = false
     }
 
     private struct Submission {
@@ -290,6 +291,8 @@ public final class NearbySession: MatchSession {
     public var isInRoom: Bool { host != nil || target != nil }
     public var roomName: String? { host?.name ?? target?.name }
     public var roomID: UUID? { host?.id ?? target?.id }
+    /// The current hosted room once it has become available to other players.
+    public var readyHostedRoomID: UUID? { host?.becameReady == true ? host?.id : nil }
     public var canStart: Bool { !suspended && host?.match.canStart == true }
 
     public func browse() {
@@ -943,6 +946,14 @@ public final class NearbySession: MatchSession {
                                              publicKey: host.agreementKey.publicKey.rawRepresentation,
                                              ruleset: host.match.ruleset, usesCustomRules: host.match.usesCustomRules)
                 open.service = NWListener.Service(name: host.id.uuidString, type: Self.service, txtRecord: txt)
+                open.serviceRegistrationUpdateHandler = { [weak self, weak open] change in
+                    guard case .add = change else { return }
+                    Task { @MainActor [weak self] in
+                        guard let self, let open, listener === open else { return }
+                        // A bound socket alone does not make a Bonjour room discoverable.
+                        self.host?.becameReady = true
+                    }
+                }
             }
             listener = open
             open.newConnectionHandler = { [weak self, weak open] connection in
@@ -955,7 +966,9 @@ public final class NearbySession: MatchSession {
                 Task { @MainActor [weak self] in
                     guard let self, let open, listener === open else { return }
                     switch state {
-                    case .ready: notice = nil
+                    case .ready:
+                        notice = nil
+                        if !advertises { self.host?.becameReady = true }
                     case .waiting:
                         notice = .hostingWaiting
                     case .failed:

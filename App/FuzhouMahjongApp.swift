@@ -154,7 +154,7 @@ private struct HomeView: View {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby:
                     NearbyView(session: nearby, initialRuleset: needsFirstRulesetChoice ? nil : hostRuleset,
-                               customRulesetID: $hostCustomRulesetID, rememberRuleset: rememberHostRuleset)
+                               customRulesetID: hostCustomRulesetID)
                 case .rules: RuleGuide(ruleset: ruleset, houseRules: selectedHouseRules)
                 }
             }
@@ -181,6 +181,10 @@ private struct HomeView: View {
                 access.refreshClock()
                 Task { await access.refreshEntitlements() }
             }
+        }
+        .onChange(of: nearby.readyHostedRoomID) { _, readyRoomID in
+            guard let readyRoomID, nearby.roomID == readyRoomID, let update = nearby.update else { return }
+            rememberHostRuleset(update.ruleset, houseRules: update.houseRules)
         }
         .onChange(of: incomingInvite, initial: true) { _, updated in
             guard let id = updated else { return }
@@ -327,9 +331,10 @@ private struct HomeView: View {
         return true
     }
 
-    private func rememberHostRuleset(_ ruleset: FuzhouRuleset) {
+    private func rememberHostRuleset(_ ruleset: FuzhouRuleset, houseRules: FuzhouHouseRules?) {
         if needsFirstRulesetChoice { preferredRulesetID = ruleset.rawValue }
         hostRulesetID = ruleset.rawValue
+        if ruleset.isFuzhou { hostCustomRulesetID = houseRules?.id.uuidString ?? "" }
     }
 
     private func openPreparedSoloGame() {
