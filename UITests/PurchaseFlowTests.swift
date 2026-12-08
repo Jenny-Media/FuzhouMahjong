@@ -165,13 +165,35 @@ final class PurchaseFlowTests: XCTestCase {
             "-solo.ruleset", "", "-nearby.ruleset", "", "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
             "-nearby.nickname", hostName,
         ]
-        app.launchArguments = baseArguments + ["-table.preferredRuleset", ""]
-        app.launchForTesting()
-
         let newGame = app.buttons["practice-entry"]
+        let prompt = app.staticTexts["first-ruleset-prompt"]
+        let picker = app.buttons["variant-picker"]
+
+        // Make this attempt write a different choice even when the simulator retains earlier preferences.
+        app.launchArguments = baseArguments
+        app.launch()
         XCTAssertTrue(newGame.waitForExistence(timeout: 6))
         newGame.tap()
-        let prompt = app.staticTexts["first-ruleset-prompt"]
+        let taiwaneseTitle = "Taiwanese 16-tile Mahjong"
+        let previousTitle: String?
+        if picker.waitForExistence(timeout: 3) {
+            previousTitle = try XCTUnwrap(picker.value as? String)
+        } else {
+            XCTAssertTrue(prompt.exists)
+            previousTitle = nil
+        }
+        let choice: (ruleset: FuzhouRuleset, title: String, search: String)
+        if previousTitle == taiwaneseTitle {
+            choice = (.sichuanBloodBattle, "Sichuan Blood Battle", "Sichuan")
+        } else {
+            choice = (.taiwanese16, taiwaneseTitle, "Taiwan")
+        }
+        app.terminate()
+
+        app.launchArguments = baseArguments + ["-table.preferredRuleset", ""]
+        app.launchForTesting()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
         XCTAssertTrue(prompt.waitForExistence(timeout: 5))
         XCTAssertEqual(prompt.label, "Which Mahjong do you play?")
         XCTAssertFalse(app.buttons["start-solo-setup"].exists)
@@ -185,7 +207,6 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(recommendation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "three-faan")).firstMatch.exists)
         capture("first-ruleset-recommendation")
         recommendation.buttons["Use these rules"].tap()
-        let picker = app.buttons["variant-picker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertEqual(picker.value as? String, "Hong Kong Classical Mahjong")
         app.buttons["cancel-solo-setup"].tap()
@@ -214,13 +235,12 @@ final class PurchaseFlowTests: XCTestCase {
         let search = app.textFields["variant-search"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
-        app.typeText("Taiwan")
-        let taiwanese = app.buttons["choose-\(FuzhouRuleset.taiwanese16.rawValue)"]
-        XCTAssertTrue(taiwanese.waitForExistence(timeout: 5))
-        taiwanese.tap()
+        app.typeText(choice.search)
+        let regionalRules = app.buttons["choose-\(choice.ruleset.rawValue)"]
+        XCTAssertTrue(regionalRules.waitForExistence(timeout: 5))
+        regionalRules.tap()
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        let taiwaneseTitle = "Taiwanese 16-tile Mahjong"
-        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+        XCTAssertEqual(picker.value as? String, choice.title)
 
         let advertised = DispatchSemaphore(value: 0)
         let parameters = NWParameters.tcp
@@ -230,7 +250,7 @@ final class PurchaseFlowTests: XCTestCase {
         browser.browseResultsChangedHandler = { results, _ in
             if results.contains(where: {
                 guard case .bonjour(let txt) = $0.metadata else { return false }
-                return txt["name"] == hostName && txt["rules"] == FuzhouRuleset.taiwanese16.rawValue
+                return txt["name"] == hostName && txt["rules"] == choice.ruleset.rawValue
             }) { advertised.signal() }
         }
         browser.start(queue: .global(qos: .userInteractive))
@@ -240,7 +260,7 @@ final class PurchaseFlowTests: XCTestCase {
         confirm.tap()
         let roomRules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
         XCTAssertTrue(roomRules.waitForExistence(timeout: 5))
-        XCTAssertTrue(roomRules.label.contains(taiwaneseTitle))
+        XCTAssertTrue(roomRules.label.contains(choice.title))
         XCTAssertEqual(advertised.wait(timeout: .now() + 12), .success, "The host must advertise before relaunch.")
 
         let back = app.buttons["BackButton"]
@@ -256,7 +276,7 @@ final class PurchaseFlowTests: XCTestCase {
         newGame.tap()
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertFalse(prompt.exists)
-        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+        XCTAssertEqual(picker.value as? String, choice.title)
         XCTAssertTrue(app.buttons["start-solo-setup"].exists)
     }
 
