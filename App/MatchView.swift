@@ -1531,36 +1531,45 @@ struct MatchView<Session: MatchSession>: View {
 
     private func actions(_ table: TableState) -> some View {
         VStack(alignment: table.isResponseWindow ? .center : .trailing, spacing: 4) {
-            if let robGoldChoice, let gold = table.gold, table.moves.contains(.win), table.step == .opening {
-                robGoldConfirmation(robGoldChoice, gold: gold, table: table)
-            } else if let meldPreview, meldPreview.options.allSatisfy(table.moves.contains) {
-                meldConfirmation(meldPreview, table: table)
-            }
-            if table.step == .exchangeTiles {
-                if table.americanCharlestonStage == 4 {
-                    americanCharlestonVote(table)
-                } else {
-                    exchangeActions(table)
-                }
-            } else if table.step == .chooseMissingSuit {
-                missingSuitActions(table)
-            } else if table.step == .openingBonuses {
-                if table.ruleset == .hongKongModern16 {
-                    hongKongOpeningTingActions(table)
-                } else {
-                    changshaOpeningActions(table)
-                }
-            } else if table.step == .openingFlowerWin, table.ruleset == .hongKongModern16 {
-                hongKongFlowerActions(table)
-            } else if table.step == .kongReveal {
-                changshaKongRevealActions(table)
-            } else if table.step == .drawTenpai {
-                riichiDrawActions(table)
-            } else {
-                availableActions(table)
-            }
+            if let confirmation = actionConfirmation(for: table) { confirmation }
+            actionsForPhase(of: table)
         }
         .disabled(!active || session.moveStatus != nil || pendingThrow != nil || localDrawInFlight(table))
+    }
+
+    // Hide the concrete view types here so SwiftUI does not resolve every action
+    // branch as one deeply nested type when the table renders.
+    private func actionConfirmation(for table: TableState) -> AnyView? {
+        if let robGoldChoice, let gold = table.gold, table.moves.contains(.win), table.step == .opening {
+            return AnyView(robGoldConfirmation(robGoldChoice, gold: gold, table: table))
+        }
+        if let meldPreview, meldPreview.options.allSatisfy(table.moves.contains) {
+            return AnyView(meldConfirmation(meldPreview, table: table))
+        }
+        return nil
+    }
+
+    private func actionsForPhase(of table: TableState) -> AnyView {
+        switch table.step {
+        case .exchangeTiles where table.americanCharlestonStage == 4:
+            AnyView(americanCharlestonVote(table))
+        case .exchangeTiles:
+            AnyView(exchangeActions(table))
+        case .chooseMissingSuit:
+            AnyView(missingSuitActions(table))
+        case .openingBonuses where table.ruleset == .hongKongModern16:
+            AnyView(hongKongOpeningTingActions(table))
+        case .openingBonuses:
+            AnyView(changshaOpeningActions(table))
+        case .openingFlowerWin where table.ruleset == .hongKongModern16:
+            AnyView(hongKongFlowerActions(table))
+        case .kongReveal:
+            AnyView(changshaKongRevealActions(table))
+        case .drawTenpai:
+            AnyView(riichiDrawActions(table))
+        default:
+            AnyView(availableActions(table))
+        }
     }
 
     private func riichiDrawActions(_ table: TableState) -> some View {
