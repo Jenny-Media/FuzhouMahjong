@@ -142,6 +142,20 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testReadyHostKeepsTheStandardSelectionWhenCustomRulesChangeTheMatchRuleset() async throws {
+        let host = NearbySession(loopback: true)
+        defer { host.leave() }
+        var preset = FuzhouHouseRules(name: "No flush bonus")
+        preset.flush = .disabled
+
+        host.create(name: "Host", ruleset: .pureSuit, houseRules: preset)
+        try await until("custom host is ready") { host.readyHostedRoomID != nil }
+        XCTAssertEqual(host.hostedRulesetSelection, .pureSuit)
+        XCTAssertEqual(host.update?.ruleset, .oldThree)
+        XCTAssertEqual(host.update?.houseRules, preset)
+    }
+
+    @MainActor
     func testRegionalRulesAreAdvertisedAndResumeOnTheSameSeat() async throws {
         for ruleset in FuzhouRuleset.regionalRulesets {
             let host = NearbySession(loopback: true)

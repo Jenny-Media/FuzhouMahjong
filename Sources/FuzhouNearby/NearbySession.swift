@@ -212,6 +212,7 @@ public final class NearbySession: MatchSession {
         let id = UUID()
         let agreementKey = Curve25519.KeyAgreement.PrivateKey()
         let name: String
+        let selectedRuleset: FuzhouRuleset
         var match: NearbyMatch
         var becameReady = false
     }
@@ -293,6 +294,8 @@ public final class NearbySession: MatchSession {
     public var roomID: UUID? { host?.id ?? target?.id }
     /// The current hosted room once it has become available to other players.
     public var readyHostedRoomID: UUID? { host?.becameReady == true ? host?.id : nil }
+    /// The host's selection before a custom Fuzhou preset is applied to the match.
+    public var hostedRulesetSelection: FuzhouRuleset? { host?.selectedRuleset }
     public var canStart: Bool { !suspended && host?.match.canStart == true }
 
     public func browse() {
@@ -346,8 +349,9 @@ public final class NearbySession: MatchSession {
         guard hostingAllowed() else { notice = .hostingLocked; return }
         cancelInviteSearch()
         let name = NearbyMatch.normalizedName(name)
-        host = HostedRoom(name: name, match: NearbyMatch(hostName: name, ruleset: ruleset, houseRules: houseRules,
-                                                       revealsSettledHands: revealsSettledHands, handList: handList))
+        let match = NearbyMatch(hostName: name, ruleset: ruleset, houseRules: houseRules,
+                                revealsSettledHands: revealsSettledHands, handList: handList)
+        host = HostedRoom(name: name, selectedRuleset: ruleset, match: match)
         notice = nil
         broadcast()
         openListener()
