@@ -359,11 +359,11 @@ private struct HomeView: View {
             .shadow(color: .black.opacity(0.55), radius: 12, y: 10)
             .accessibilityHidden(true)
             VStack(spacing: 7) {
-                Text("福州麻将")
+                Text(.init("app.brand.title", defaultValue: "同桌麻将"))
                     .font(TeaTheme.display)
-                    .tracking(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("福州玩法，离线同玩")
+                Text(.init("app.brand.tagline", defaultValue: "单机练习，好友同桌"))
                     .font(.subheadline)
                     .foregroundStyle(TeaTheme.brass)
             }

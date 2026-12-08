@@ -2,22 +2,22 @@
 
 ## Nombre
 
-Mahjong de Fuzhou
+Mahjong en compañía
 
 ## Subtítulo
 
-Aprende y juega sin internet
+En solitario o con amigos
 
 ## Palabras clave
 
-fichas,solitario,mesa,reglas,amigos,juego local,multijugador,foochow,chow,pung,kong
+fuzhou,foochow,riichi,sichuan,hong kong,shanghai,taiwán,fichas,mesa,reglas,juego local
 
 ## Descripción
 
-Descubre el mahjong de Fuzhou. Aprende esta variante con tres rivales controlados por el juego o comparte mesa con tus amigos cuando estéis cerca. Para jugar juntos solo necesitáis activar el wifi.
+Mahjong de Fuzhou se llama ahora Mahjong en compañía. Puedes seguir jugando con las reglas de Fuzhou y elegir entre otras 26 modalidades, como las de Hong Kong, Taiwán con 16 fichas, Sichuan y el riichi japonés.
 
-• Aprende a reponer flores, a aprovechar los descartes y a ganar con la ficha de oro. Prueba las jugadas y los gestos antes de empezar una mano.
-• Decide si un solo palo da puntos extra o guarda tus propias reglas. Al terminar, consulta las fichas de la mano ganadora y el desglose de puntos.
+• Practica con rivales controlados por el juego o comparte mesa con tus amigos cuando estéis cerca. Para jugar juntos necesitáis tener el wifi activado, pero no conexión a internet.
+• Elige las reglas antes de empezar en solitario o crear una mesa. Consulta cómo se juega y revisa el desglose de puntos de la mano ganadora.
 • Retoma tu partida en solitario donde la dejaste. Para unirte a una mesa cercana, selecciónala en la lista, escanea el código QR o introduce el código de cuatro caracteres.
 • Combina estilos de mesa, diseños de fichas y materiales. Juega en vertical u horizontal en iPhone y iPad. En iPhone Duo también tienes los modos libro y sobremesa.
 
@@ -25,9 +25,9 @@ La versión gratuita permite empezar dos manos en solitario al día. Retomar una
 
 ## Novedades
 
-• Elige chino simplificado, chino tradicional, inglés o español al abrir el juego por primera vez. Puedes cambiarlo en cualquier momento con el globo de Inicio o desde los ajustes del juego.
-• La práctica de gestos, las reglas ilustradas y el desglose de puntos se muestran en el idioma que elijas. Cada persona de la mesa puede consultar la misma puntuación en su idioma.
-• El nuevo ejemplo explica qué ficha cambia el repartidor para ganar con la ficha de oro.
+• Mahjong de Fuzhou se llama ahora Mahjong en compañía.
+• Juega a 27 modalidades, entre ellas Fuzhou, Hong Kong, Taiwán, Sichuan y riichi.
+• Elige las reglas al empezar tu primera partida en solitario o al crear tu primera mesa.
 
 ## URL de soporte
 

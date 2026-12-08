@@ -1,8 +1,8 @@
-# 同桌麻将·福州 for iPhone
+# 同桌麻将 · Mahjong · Play Together
 
 The native app plays Fuzhou Mahjong, Hong Kong Classical, Sichuan Blood Battle, Sichuan Blood Flow, Taiwanese 16-tile, Zung Jung, Singapore Mahjong, Shanghai Knocking, Dutch Tournament Mahjong, Hangzhou Mahjong, Tianjin Mahjong, Harbin Mahjong, Changsha Mahjong, Riichi Mahjong, Sanma, Filipino Mahjong (Manila), Australian Western Mahjong (WA), Malaysian Three-Player Mahjong, Xiamen Mahjong, Guangdong Push-Down Mahjong, Nanchang Mahjong, Wuhan Red Dragon and Laizi Mahjong, Mahjong Competition Rules, Ningbo Mahjong, Vietnamese Classical Mahjong, British Classical Mahjong, and Hong Kong Modern 16-Tile Mahjong in Simplified Chinese, Traditional Chinese, English, and Spanish. Every ruleset supports offline solo and nearby play.
 
-Choose the variant under **New Game** or **Host Table**. Fuzhou is the initial choice. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
+New players choose a ruleset when they first start a solo game or host a nearby table. Use **New Game** or **Host Table** to choose a different ruleset later. A saved game resumes with its existing variant and rules, and a host's rules remain fixed when guests reconnect. Nearby lobbies list the advertised variant before joining and confirm it in the waiting room.
 
 - **Hong Kong Classical** uses the [HKMA Classical rules](https://www.hkmahjong.org/rules?lang=en) with 136 tiles, three faan to win, and a ten-faan cap.
 - **Sichuan Blood Battle** uses [World Mahjong Tour hand rules](https://worldmahjongtour.live/tournament-rules-sichuan-mahjong/). Choose a missing suit before the first discard. Seats that win stop playing, while the others continue until the hand ends.
