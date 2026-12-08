@@ -9,8 +9,7 @@ import UIKit
 struct NearbyView: View {
     let session: NearbySession
     let initialRuleset: FuzhouRuleset?
-    @Binding var customRulesetID: String
-    let rememberRuleset: (FuzhouRuleset) -> Void
+    let customRulesetID: String
     @Environment(GameAccess.self) private var access
     @Environment(RulesetLibrary.self) private var rulesetLibrary
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -21,6 +20,7 @@ struct NearbyView: View {
     @State private var showsNicknameEditor = false
     @State private var showsHostSetup = false
     @State private var hostRuleset: FuzhouRuleset?
+    @State private var draftCustomRulesetID = ""
     @State private var revealsSettledHands = false
     @State private var showsInvite = false
     @State private var showsScanner = false
@@ -106,7 +106,7 @@ struct NearbyView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         if let selection = Binding($hostRuleset) {
-                            RulesetPicker(title: "新牌桌的玩法", selection: selection, selectedCustomID: $customRulesetID)
+                            RulesetPicker(title: "新牌桌的玩法", selection: selection, selectedCustomID: $draftCustomRulesetID)
                             hostTableOptions
                         } else {
                             FirstRulesetPicker { hostRuleset = $0 }
@@ -464,6 +464,7 @@ struct NearbyView: View {
                 session.beginLobbyChoice()
                 if access.authorizeHosting() {
                     hostRuleset = initialRuleset
+                    draftCustomRulesetID = customRulesetID
                     revealsSettledHands = false
                     showsHostSetup = true
                 } else {
@@ -488,10 +489,9 @@ struct NearbyView: View {
         .teaPanel()
         Button {
             guard let ruleset = hostRuleset?.newTableSelection else { return }
-            let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
+            let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: draftCustomRulesetID) : nil
             session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
                            revealsSettledHands: revealsSettledHands)
-            if session.isHost { rememberRuleset(ruleset) }
             showsHostSetup = false
         } label: { Text("确认创建").frame(maxWidth: .infinity) }
         .buttonStyle(TeaButtonStyle())

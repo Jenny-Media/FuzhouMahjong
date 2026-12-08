@@ -116,6 +116,32 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testHostReadinessBelongsToTheRoomThatActuallyBecameReady() async throws {
+        let host = NearbySession(loopback: true)
+        defer { host.leave() }
+
+        host.setBackgrounded(true)
+        host.create(name: "Canceled", ruleset: .sichuanBloodBattle)
+        let canceledRoomID = try XCTUnwrap(host.roomID)
+        XCTAssertNil(host.readyHostedRoomID)
+        host.leave()
+        host.setBackgrounded(false)
+        XCTAssertNil(host.readyHostedRoomID)
+
+        host.create(name: "Ready", ruleset: .taiwanese16)
+        let readyRoomID = try XCTUnwrap(host.roomID)
+        XCTAssertNotEqual(readyRoomID, canceledRoomID)
+        XCTAssertNil(host.readyHostedRoomID)
+        try await until("host is ready") { host.readyHostedRoomID == readyRoomID }
+        XCTAssertEqual(host.update?.ruleset, .taiwanese16)
+
+        host.setBackgrounded(true)
+        XCTAssertEqual(host.readyHostedRoomID, readyRoomID)
+        host.leave()
+        XCTAssertNil(host.readyHostedRoomID)
+    }
+
+    @MainActor
     func testRegionalRulesAreAdvertisedAndResumeOnTheSameSeat() async throws {
         for ruleset in FuzhouRuleset.regionalRulesets {
             let host = NearbySession(loopback: true)
