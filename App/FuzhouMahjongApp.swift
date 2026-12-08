@@ -183,8 +183,9 @@ private struct HomeView: View {
             }
         }
         .onChange(of: nearby.readyHostedRoomID) { _, readyRoomID in
-            guard let readyRoomID, nearby.roomID == readyRoomID, let update = nearby.update else { return }
-            rememberHostRuleset(update.ruleset, houseRules: update.houseRules)
+            guard let readyRoomID, nearby.roomID == readyRoomID, let ruleset = nearby.hostedRulesetSelection,
+                  let update = nearby.update else { return }
+            rememberHostRuleset(ruleset, houseRules: update.houseRules)
         }
         .onChange(of: incomingInvite, initial: true) { _, updated in
             guard let id = updated else { return }

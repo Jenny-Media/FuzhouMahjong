@@ -1,4 +1,5 @@
 import FuzhouCore
+import Network
 import StoreKitTest
 import XCTest
 
@@ -158,9 +159,11 @@ final class PurchaseFlowTests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
+        let hostName = "QA \(UUID().uuidString.prefix(6))"
         let baseArguments = [
             "-app.language", "en", "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", "",
             "-solo.ruleset", "", "-nearby.ruleset", "", "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
+            "-nearby.nickname", hostName,
         ]
         app.launchArguments = baseArguments + ["-table.preferredRuleset", ""]
         app.launchForTesting()
@@ -218,12 +221,27 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         let taiwaneseTitle = "Taiwanese 16-tile Mahjong"
         XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+
+        let advertised = DispatchSemaphore(value: 0)
+        let parameters = NWParameters.tcp
+        parameters.includePeerToPeer = true
+        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: "_fuzhou._tcp", domain: nil), using: parameters)
+        defer { browser.cancel() }
+        browser.browseResultsChangedHandler = { results, _ in
+            if results.contains(where: {
+                guard case .bonjour(let txt) = $0.metadata else { return false }
+                return txt["name"] == hostName && txt["rules"] == FuzhouRuleset.taiwanese16.rawValue
+            }) { advertised.signal() }
+        }
+        browser.start(queue: .global())
+
         let confirm = app.buttons["confirm-host-create"]
         reveal(confirm, in: app)
         confirm.tap()
         let roomRules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
         XCTAssertTrue(roomRules.waitForExistence(timeout: 5))
         XCTAssertTrue(roomRules.label.contains(taiwaneseTitle))
+        XCTAssertEqual(advertised.wait(timeout: .now() + 12), .success, "The host must advertise before relaunch.")
 
         app.terminate()
         app.launchArguments = baseArguments
