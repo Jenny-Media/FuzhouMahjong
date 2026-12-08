@@ -243,6 +243,21 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(roomRules.label.contains(taiwaneseTitle))
         XCTAssertEqual(advertised.wait(timeout: .now() + 12), .success, "The host must advertise before relaunch.")
 
+        let back = app.buttons["BackButton"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        for attempt in 0..<3 {
+            newGame.tap()
+            if picker.waitForExistence(timeout: 2) { break }
+            XCTAssertLessThan(attempt, 2, "Solo setup never received the hosted ruleset.")
+            let cancel = app.buttons["cancel-solo-setup"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 3))
+            cancel.tap()
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 4))
+        }
+        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+
         app.terminate()
         app.launchArguments = baseArguments
         app.launch()
