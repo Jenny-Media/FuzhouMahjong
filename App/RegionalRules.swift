@@ -2,8 +2,8 @@ import FuzhouCore
 import SwiftUI
 
 @MainActor
-func variantText(_ key: String) -> String {
-    localizedString(LocalizedStringResource(String.LocalizationValue(key), table: "Variants"))
+func variantText(_ key: String, locale: Locale? = nil) -> String {
+    localizedString(LocalizedStringResource(String.LocalizationValue(key), table: "Variants"), locale: locale)
 }
 
 extension FuzhouRuleset {

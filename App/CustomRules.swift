@@ -221,12 +221,64 @@ private struct RulesetCatalog: View {
     @State private var search = ""
     @FocusState private var searchFocused: Bool
 
+    private struct CatalogGroup: Identifiable {
+        let id: String
+        let rulesets: [FuzhouRuleset]
+    }
+
+    private static let groups = [
+        CatalogGroup(id: "hongKongTaiwan", rulesets: [.hongKongClassical, .hongKongModern16, .taiwanese16]),
+        CatalogGroup(id: "mainlandChina", rulesets: [
+            .sichuanBloodBattle, .sichuanBloodFlow, .shanghaiKnocking, .hangzhou, .tianjin, .harbin,
+            .changsha, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .ningbo,
+        ]),
+        CatalogGroup(id: "japan", rulesets: [.riichi, .sanma]),
+        CatalogGroup(id: "southeastAsia", rulesets: [.singapore, .filipinoManila, .malaysianKL, .vietnameseClassical]),
+        CatalogGroup(id: "europeAustralia", rulesets: [.dutchNTS, .britishClassical, .australianWA]),
+        CatalogGroup(id: "international", rulesets: [.mcr, .zungJung]),
+    ]
+    private static let choices = [FuzhouRuleset.pureSuit] + groups.flatMap(\.rulesets)
+
+    private static let aliases: [FuzhouRuleset: [String]] = [
+        .hongKongClassical: ["港麻", "港式", "清章", "Hong Kong Old Style"],
+        .hongKongModern16: ["港麻", "港式", "港式十六张", "港式十六張"],
+        .taiwanese16: ["台麻", "臺灣", "Taiwan"],
+        .sichuanBloodBattle: ["川麻", "成都", "Chengdu"],
+        .sichuanBloodFlow: ["川麻", "成都", "Chengdu"],
+        .shanghaiKnocking: ["上海麻将", "上海麻將"],
+        .harbin: ["哈麻"],
+        .changsha: ["湖南", "Hunan"],
+        .xiamen: ["闽南", "閩南"],
+        .guangdongPushDown: ["Cantonese"],
+        .wuhan: ["红中杠", "紅中槓"],
+        .riichi: ["日麻", "立直", "Japanese", "WRC"],
+        .sanma: ["日麻", "立直", "三麻", "Japanese", "Riichi"],
+        .filipinoManila: ["Philippines"],
+        .malaysianKL: ["大马", "大馬", "三麻", "Kuala Lumpur"],
+        .vietnameseClassical: ["Khung"],
+        .dutchNTS: ["NTS", "Netherlands"],
+        .britishClassical: ["BMJA", "Goulash"],
+        .australianWA: ["Western Australia", "西澳", "MAWA"],
+        .mcr: ["国标", "國標", "MCR"],
+        .zungJung: ["中庸"],
+    ]
+
+    private static let searchNames: [FuzhouRuleset: [String]] = {
+        let locales = GameLanguage.allCases.filter { $0 != .device }.map { Locale(identifier: $0.rawValue) }
+        return Dictionary(uniqueKeysWithValues: choices.map { ruleset in
+            let titles = locales.map { locale in
+                ruleset.isFuzhou ? variantText("variant.fuzhou", locale: locale) : ruleset.title(locale: locale)
+            }
+            return (ruleset, titles + aliases[ruleset, default: []])
+        })
+    }()
+
     var body: some View {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fuzhou = variantText("variant.fuzhou")
-        let includesFuzhou = query.isEmpty || fuzhou.localizedStandardContains(query)
-        let matches = FuzhouRuleset.regionalRulesets.filter {
-            query.isEmpty || $0.title.localizedStandardContains(query)
+        let words = search.split(whereSeparator: \.isWhitespace).map(String.init)
+        let results = words.isEmpty ? [] : Self.choices.filter { ruleset in
+            words.allSatisfy { word in
+                Self.searchNames[ruleset, default: []].contains { $0.localizedStandardContains(word) }
+            }
         }
 
         NavigationStack {
@@ -242,9 +294,15 @@ private struct RulesetCatalog: View {
                         .onTapGesture { searchFocused = true }
                         .accessibilityIdentifier("variant-search")
                     if !search.isEmpty {
-                        Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(variantText("variant.searchClear"))
+                        Button { search = "" } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .frame(minWidth: TeaTheme.hitTarget, minHeight: TeaTheme.hitTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(variantText("variant.searchClear"))
+                        .accessibilityIdentifier("variant-search-clear")
                     }
                 }
                 .padding(.horizontal, 12)
@@ -252,29 +310,38 @@ private struct RulesetCatalog: View {
                 .background(.fill.tertiary, in: .rect(cornerRadius: 12))
                 .padding([.horizontal, .bottom])
                 List {
-                    if includesFuzhou {
-                        choice(fuzhou, selected: selection.isFuzhou, id: "choose-fuzhou-variant") {
-                            if !selection.isFuzhou { selection = lastFuzhouRules }
+                    if words.isEmpty {
+                        Section { choice(.pureSuit) }
+                        ForEach(Self.groups) { group in
+                            Section {
+                                ForEach(group.rulesets, id: \.self) { choice($0) }
+                            } header: {
+                                Text(variantText("variant.catalog.\(group.id)"))
+                                    .textCase(nil)
+                                    .foregroundStyle(TeaTheme.muted)
+                                    .accessibilityIdentifier("variant-group-\(group.id)")
+                            }
                         }
-                    }
-                    ForEach(matches, id: \.self) { rules in
-                        choice(rules.title, selected: selection == rules, id: "choose-\(rules.rawValue)") {
-                            if selection.isFuzhou { lastFuzhouRules = selection }
-                            selection = rules
+                    } else {
+                        Section {
+                            ForEach(results, id: \.self) { choice($0) }
                         }
                     }
                 }
-                .listStyle(.plain)
+                .listStyle(.insetGrouped)
+                .contentMargins(.top, 0, for: .scrollContent)
+                .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .accessibilityIdentifier("variant-catalog")
                 .overlay {
-                    if !includesFuzhou && matches.isEmpty {
+                    if !words.isEmpty && results.isEmpty {
                         ContentUnavailableView {
                             Label(variantText("variant.searchEmpty"), systemImage: "magnifyingglass")
                         }
                     }
                 }
             }
+            .background(TeaTheme.canvas)
             .modifier(HingeSafeContent())
             .navigationTitle(variantText("variant.picker"))
             .navigationBarTitleDisplayMode(.inline)
@@ -286,13 +353,19 @@ private struct RulesetCatalog: View {
         }
     }
 
-    private func choice(_ title: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
-        Button {
-            action()
+    private func choice(_ ruleset: FuzhouRuleset) -> some View {
+        let selected = ruleset.isFuzhou ? selection.isFuzhou : selection == ruleset
+        return Button {
+            if ruleset.isFuzhou {
+                if !selection.isFuzhou { selection = lastFuzhouRules }
+            } else {
+                if selection.isFuzhou { lastFuzhouRules = selection }
+                selection = ruleset
+            }
             dismiss()
         } label: {
             HStack {
-                Text(title)
+                Text(ruleset.isFuzhou ? variantText("variant.fuzhou") : ruleset.title)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 if selected {
@@ -306,7 +379,9 @@ private struct RulesetCatalog: View {
             .contentShape(Rectangle())
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier(id)
+        .accessibilityIdentifier(ruleset.isFuzhou ? "choose-fuzhou-variant" : "choose-\(ruleset.rawValue)")
+        .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+        .listRowBackground(TeaTheme.surface.overlay(TeaTheme.brass.opacity(selected ? 0.08 : 0)))
     }
 }
 
