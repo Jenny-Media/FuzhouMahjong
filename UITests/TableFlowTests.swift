@@ -21,6 +21,7 @@ final class TableFlowTests: XCTestCase {
             app.launchArguments = [
                 "-app.language", scenario.language, "-play-access.archive.v1", "",
                 "-solo-match.v2", "", "-solo-match.second.v1", "", "-solo.ruleset", "pureSuit",
+                "-table.defaultRuleset", "",
             ]
             app.launchForTesting()
             let start = app.buttons["practice-entry"]
@@ -31,12 +32,16 @@ final class TableFlowTests: XCTestCase {
             XCTAssertEqual(picker.value as? String, scenario.fuzhou)
             picker.tap()
 
-            let fuzhou = app.buttons["choose-fuzhou-variant"]
-            XCTAssertTrue(fuzhou.waitForExistence(timeout: 5))
-            XCTAssertTrue(fuzhou.isSelected)
             let group = app.staticTexts["variant-group-hongKongTaiwan"]
             XCTAssertTrue(group.waitForExistence(timeout: 5))
             XCTAssertEqual(group.label, scenario.firstGroup)
+            XCTAssertFalse(app.buttons["preferred-ruleset-choice"].exists)
+            let mainland = app.staticTexts["variant-group-mainlandChina"]
+            let fuzhou = app.buttons["choose-fuzhou-variant"]
+            XCTAssertTrue(mainland.waitForExistence(timeout: 5))
+            XCTAssertTrue(fuzhou.waitForExistence(timeout: 5))
+            XCTAssertTrue(fuzhou.isSelected)
+            XCTAssertGreaterThan(fuzhou.frame.minY, mainland.frame.minY)
             capture("grouped-rulesets-\(scenario.language)")
 
             let search = app.textFields["variant-search"]

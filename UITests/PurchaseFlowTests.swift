@@ -163,7 +163,7 @@ final class PurchaseFlowTests: XCTestCase {
         let baseArguments = [
             "-app.language", "en", "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", "",
             "-solo.ruleset", "", "-nearby.ruleset", "", "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
-            "-nearby.nickname", hostName,
+            "-nearby.nickname", hostName, "-table.defaultRuleset", "",
         ]
         let newGame = app.buttons["practice-entry"]
         let prompt = app.staticTexts["first-ruleset-prompt"]
@@ -278,6 +278,111 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertFalse(prompt.exists)
         XCTAssertEqual(picker.value as? String, choice.title)
         XCTAssertTrue(app.buttons["start-solo-setup"].exists)
+    }
+
+    func testPinnedDefaultPrefillsBothModesAndCanReturnToLastUsed() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let baseArguments = [
+            "-app.language", "en", "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", "",
+            "-nearby.ruleset", FuzhouRuleset.hongKongClassical.rawValue, "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
+            "-nearby.nickname", "QA \(UUID().uuidString.prefix(6))",
+        ]
+        let taiwaneseTitle = "Taiwanese 16-tile Mahjong"
+        let sichuanTitle = "Sichuan Blood Battle"
+        let hongKongTitle = "Hong Kong Classical Mahjong"
+        let newGame = app.buttons["practice-entry"]
+        let picker = app.buttons["variant-picker"]
+        let setting = app.buttons["default-ruleset-setting"]
+        let lastUsed = app.buttons["default-ruleset-last-used"]
+        let done = app.buttons["Done"]
+
+        func openSettings() {
+            app.buttons["home-more"].tap()
+            app.buttons["home-settings-entry"].tap()
+            reveal(setting, in: app.collectionViews.firstMatch)
+            XCTAssertTrue(setting.waitForExistence(timeout: 5))
+        }
+
+        func choose(_ ruleset: FuzhouRuleset, searching keyword: String) {
+            let search = app.textFields["variant-search"]
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+            app.typeText(keyword)
+            let option = app.buttons["choose-\(ruleset.rawValue)"]
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+        }
+
+        app.launchArguments = baseArguments + ["-solo.ruleset", "pureSuit"]
+        app.launchForTesting()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        openSettings()
+        setting.tap()
+        XCTAssertTrue(lastUsed.waitForExistence(timeout: 5))
+        choose(.taiwanese16, searching: "Taiwan")
+        XCTAssertEqual(setting.value as? String, taiwaneseTitle)
+        capture("default-ruleset-setting")
+        done.tap()
+
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+
+        newGame.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+        picker.tap()
+        let pinned = app.buttons["preferred-ruleset-choice"]
+        XCTAssertTrue(pinned.waitForExistence(timeout: 5))
+        XCTAssertEqual(pinned.label, taiwaneseTitle)
+        XCTAssertTrue(pinned.isSelected)
+        capture("default-ruleset-pinned")
+        choose(.sichuanBloodBattle, searching: "Sichuan")
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, sichuanTitle)
+        app.buttons["start-solo-setup"].tap()
+        XCTAssertTrue(app.buttons["skip-opening"].waitForExistence(timeout: 6))
+
+        app.terminate()
+        app.launchArguments = baseArguments
+        app.launchForTesting()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+        app.buttons["cancel-solo-setup"].tap()
+
+        let create = app.buttons["host-create"]
+        app.buttons["nearby-entry"].tap()
+        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
+        reveal(create, in: app)
+        create.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, taiwaneseTitle)
+        app.buttons["cancel-host-setup"].tap()
+        app.buttons["BackButton"].tap()
+
+        openSettings()
+        setting.tap()
+        XCTAssertTrue(lastUsed.waitForExistence(timeout: 5))
+        XCTAssertFalse(lastUsed.isSelected)
+        lastUsed.tap()
+        XCTAssertEqual(setting.value as? String, "Last Used")
+        done.tap()
+
+        newGame.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, sichuanTitle)
+        app.buttons["cancel-solo-setup"].tap()
+
+        app.buttons["nearby-entry"].tap()
+        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
+        reveal(create, in: app)
+        create.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, hongKongTitle)
     }
 
     func testGuestsSeeJoiningFirstAndHostingHasItsOwnSetup() async throws {
