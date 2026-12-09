@@ -129,7 +129,9 @@ struct NearbyView: View {
             }
         }
         .sheet(isPresented: $showsInvite) {
-            if let id = session.roomID { InviteView(id: id) }
+            if let id = session.roomID {
+                InviteView(id: id, usesRegionalRules: session.update?.ruleset.isFuzhou == false)
+            }
         }
         .sheet(isPresented: $showsScanner) {
             InviteScanner { id in
@@ -830,6 +832,7 @@ struct NearbyNicknameEditor: View {
 
 private struct InviteView: View {
     let id: UUID
+    let usesRegionalRules: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -850,6 +853,12 @@ private struct InviteView: View {
                         .font(TeaTheme.display.monospaced()).foregroundStyle(TeaTheme.brass)
                     Text("请牌友打开「附近联机」，扫描二维码，或输入上方的 4 位邀请码。")
                         .font(.subheadline).multilineTextAlignment(.center)
+                    if usesRegionalRules {
+                        Text(variantText("variant.invite.regionalVersion"))
+                            .font(.footnote)
+                            .foregroundStyle(TeaTheme.muted)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 .padding(18)
                 .frame(maxWidth: 360)
@@ -867,7 +876,7 @@ private struct InviteView: View {
 
     private var qrImage: UIImage? {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(RoomInvite.url(for: id).utf8)
+        filter.message = Data(RoomInvite.url(for: id, usesRegionalRules: usesRegionalRules).utf8)
         guard let output = filter.outputImage,
               let rendered = CIContext().createCGImage(output, from: output.extent) else { return nil }
         return UIImage(cgImage: rendered)

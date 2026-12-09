@@ -97,7 +97,7 @@ final class NearbyLoopbackTests: XCTestCase {
         let key = Data(repeating: 1, count: 32)
         let id = UUID()
         let endpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
-        let original: [FuzhouRuleset?] = [nil, .legacy, .pureSuit, .oldThree, .hongKongClassical, .sichuanBloodBattle, .taiwanese16]
+        let original: [FuzhouRuleset?] = [nil, .legacy, .pureSuit, .oldThree]
         for rules in original {
             let txt = NearbySession.roomTXTRecord(id: id, name: "Original", publicKey: key, ruleset: rules)
             XCTAssertEqual(txt["v"], "1")

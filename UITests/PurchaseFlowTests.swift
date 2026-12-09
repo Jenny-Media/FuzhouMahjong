@@ -545,13 +545,13 @@ final class PurchaseFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         let languages = [
-            (id: "en", region: "en_US", brand: "Fuzhou Mahjong", start: "Start Game",
+            (id: "en", region: "en_US", brand: "Mahjong · Play Together", start: "Start Game",
              done: "Done", language: "Language", allowance: "2 more solo hands", purchase: "Free & Full Game"),
-            (id: "es", region: "es_MX", brand: "Mahjong de Fuzhou", start: "Empezar",
+            (id: "es", region: "es_MX", brand: "Mahjong en compañía", start: "Empezar",
              done: "Listo", language: "Idioma", allowance: "2 manos más", purchase: "Versiones gratuita y completa"),
-            (id: "zh-Hant", region: "zh_TW", brand: "福州麻將", start: "開局",
+            (id: "zh-Hant", region: "zh_TW", brand: "同桌麻將", start: "開局",
              done: "完成", language: "語言", allowance: "2 局單人牌局", purchase: "免費版與完整版"),
-            (id: "zh-Hans", region: "zh_CN", brand: "福州麻将", start: "开局",
+            (id: "zh-Hans", region: "zh_CN", brand: "同桌麻将", start: "开局",
              done: "完成", language: "语言", allowance: "2 局单机", purchase: "免费版与完整版"),
         ]
 
@@ -622,13 +622,13 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["language-confirm"].tap()
         XCTAssertTrue(symbols.isSelected)
         app.buttons["onboarding-tile-confirm"].tap()
-        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong en compañía"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2 manos más"))
 
         app.terminate()
         app.launchArguments = base
         app.launch()
-        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Mahjong en compañía"].waitForExistence(timeout: 8))
         app.buttons["home-more"].tap()
         app.buttons["home-settings-entry"].tap()
         let row = app.buttons["app-language-settings"]
@@ -646,12 +646,12 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["language-confirm"].tap()
         XCTAssertTrue(app.navigationBars["設定"].waitForExistence(timeout: 5))
         app.buttons["完成"].tap()
-        XCTAssertTrue(app.staticTexts["福州麻將"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["同桌麻將"].waitForExistence(timeout: 5))
 
         app.buttons["home-language"].tap()
         app.buttons["language-option-device"].tap()
         app.buttons["language-confirm"].tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2 more solo hands"))
         app.buttons["home-more"].tap()
         app.buttons["home-settings-entry"].tap()
@@ -668,8 +668,8 @@ final class PurchaseFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         for (device, region, choice, home, symbols) in [
-            ("en", "en_US", "zh-Hans", "福州麻将", "数字与图案"),
-            ("es", "es_MX", "zh-Hant", "福州麻將", "數字與圖案"),
+            ("en", "en_US", "zh-Hans", "同桌麻将", "数字与图案"),
+            ("es", "es_MX", "zh-Hant", "同桌麻將", "數字與圖案"),
         ] {
             app.launchArguments = ["-app.language", "", "-AppleLanguages", "(\(device))", "-AppleLocale", region,
                                    "-table.tileFaceStyle", "photoMatched", "-table.tileLabels", "automatic"]
@@ -754,7 +754,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertFalse(numbers.isSelected)
         capture("tile-face-onboarding-keep-traditional-en")
         finish.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
 
         app.terminate()
         app.launchArguments = device
@@ -807,7 +807,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(current.isSelected)
         XCTAssertFalse(numbers.isSelected)
         save.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
         openSettings()
         reveal(face, in: app.collectionViews.firstMatch)
         XCTAssertEqual(face.value as? String, "Minimal")
@@ -826,7 +826,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(classic.isSelected)
         XCTAssertFalse(current.isSelected)
         app.buttons["language-cancel"].tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
 
         openSettings()
         app.buttons["app-language-settings"].tap()
@@ -855,7 +855,7 @@ final class PurchaseFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments = device
         app.launch()
-        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Mahjong en compañía"].waitForExistence(timeout: 8))
         openSettings()
         reveal(face, in: app.collectionViews.firstMatch)
         XCTAssertEqual(face.value as? String, "Números y símbolos")
@@ -894,7 +894,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(save.frame.minY, footerY, accuracy: 1)
         capture("language-update-inline-large-en")
         save.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
     }
 
     func testFirstLaunchInviteWaitsForLanguageSelection() throws {
@@ -949,7 +949,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(finish.isHittable)
         capture("tile-face-onboarding-en-large")
         finish.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
     }
 
     func testLandscapePurchaseControlsRemainReachable() throws {

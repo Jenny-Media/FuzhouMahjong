@@ -13861,6 +13861,35 @@
         }
       }
     },
+    "variant.invite.regionalVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the latest version of the app to join this table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la versión más reciente de la app para unirte a esta mesa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新到应用的最新版本后再加入这张牌桌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請更新到 App 的最新版本後再加入這張牌桌。"
+          }
+        }
+      }
+    },
     "variant.invite.rulesUnavailable": {
       "localizations": {
         "en": {
