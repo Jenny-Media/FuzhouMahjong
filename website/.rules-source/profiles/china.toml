@@ -1,0 +1,463 @@
+[hong-kong-16]
+edition = "Hong Kong Mahjong Association (HKMA) · 16-Tile Modern Mahjong · July 2025"
+references = [
+  { title = "香港麻雀協會 · 港式十六張新章麻雀總例（2025 年 7 月）", url = "https://docs.google.com/document/d/11WYyoWnJqe5eYpx-7DHE3OpvSRBwQd2NVcN9Ukcohyc/edit?usp=sharing", lang = "zh-Hant", kind = "association" },
+  { title = "Hong Kong Mahjong Association · 16-Tile Modern Mahjong · May 2023", url = "https://docs.google.com/document/d/1_TNf3YYWCCi5Z-SMssIRSB0dRPjfMCvbkTp5cCjLv9A/edit?usp=sharing", lang = "en", kind = "historical" },
+]
+
+[hong-kong-16.zh-Hans]
+name = "港式十六张麻将（港式台牌）"
+summary = "港式十六张新章使用五组一对，并有自己的听牌和番表。"
+play = "四人各拿 16 张，庄家多拿一张并先出牌。花牌亮出后补牌。基本胡牌由五组和一对组成。"
+score = "本页以香港麻雀协会 2025 年 7 月中文版为准。普通叮牌后胡牌得 5 番。符合门清条件的门叮计 15 番，门清和普通叮牌不再另计。叮牌后，在自己打出下一张牌前胡牌，包括下一次摸牌时自摸，可加 5 番即食。其间若有鸣牌或暗杠，就取消即食加分。庄家参与结算也可能影响番数。"
+table = "在香港说「台牌」可能指这一版。若有人按台湾台表算分，开打前先选定用港式新章还是另一套十六张规则。"
+example_title = "听牌番怎么算"
+example = "你先吃过一组顺子，后来宣布叮牌。打出下一张牌后才胡，这时普通叮牌得 5 番。再用同一张番表计算手里符合条件的其他番种。"
+
+[hong-kong-16.zh-Hant]
+name = "港式十六張麻雀（港式台牌）"
+summary = "五組一對，聽牌和番數按港式新章計。"
+play = "四人各持 16 張，莊家多取一張先打。花牌亮出再補牌。一般用五組一對食糊。"
+score = "本頁以香港麻雀協會 2025 年 7 月中文版為準。普通叮牌後食糊得 5 番。符合門清條件的門叮計 15 番，門清同普通叮牌不另計。叮牌後，在自己打出下一張牌前食糊，包括下一次摸牌時自摸，可加 5 番即食。其間若有人鳴牌或暗槓，就取消即食加番。莊家參與支付也可能影響番數。"
+table = "香港牌友說「打台牌」可能就是打這一套。如果有人習慣台灣的台表，先講好今次用哪個版本。"
+example_title = "普通報聽有幾番？"
+example = "你先上過一副順子，之後叫叮。打出下一張牌之後先至食糊，普通叮牌得 5 番。其他合資格的番種按同一張番表計。"
+
+[hong-kong-16.en]
+name = "Hong Kong Modern 16-Tile Mahjong"
+summary = "A five-set game with its own ready-hand declarations and faan chart."
+play = "Four players hold 16 tiles each after the dealer’s initial discard. Reveal flowers and take replacements. A regular winning hand uses five sets and a pair."
+score = "This guide uses the HKMA’s July 2025 Chinese rules. An ordinary ting declaration earns 5 faan when you win. If the hand qualifies as closed, closed ting earns 15 faan and replaces both the ordinary ting and closed-hand awards. Winning before your next discard, including by self-draw on your next turn, earns 5 more for Right Away. An intervening call or concealed kong cancels that extra bonus. Dealer involvement can also affect payment."
+table = "Confirm the edition when someone says they play 16-tile Mahjong. The HKMA modern chart and a Taiwanese tournament tai chart are separate scoring systems."
+example_title = "Scoring a ready declaration"
+example = "You called a chow earlier and later declared ting. You win after making your next discard, so the ordinary declaration earns 5 faan. Count any other eligible patterns using the same chart."
+
+[hong-kong-16.es]
+name = "Mahjong moderno de Hong Kong de 16 fichas"
+summary = "Cinco grupos y una pareja, con su propia declaración de espera y tabla de faan."
+play = "Después del primer descarte, cada una de las cuatro personas tiene 16 fichas. Las flores se muestran y se reponen. La mano habitual se completa con cinco grupos y una pareja."
+score = "Esta guía sigue el reglamento chino de la HKMA de julio de 2025. Si ganas tras un ting ordinario, sumas 5 faan. Si declaraste ting con la mano cerrada, sumas 15 faan por esa jugada, que sustituye los puntos de mano cerrada y del ting ordinario. Ganar antes de tu siguiente descarte, incluso si robas la ficha ganadora en tu turno siguiente, da otros 5 faan. Una reclamación de descarte o un cuarteto oculto entre medias anula ese extra. También influye quién reparte."
+table = "Si alguien propone jugar a 16 fichas, acuerden el reglamento. La tabla moderna de Hong Kong y la tabla de tai de un torneo taiwanés son distintas."
+example_title = "Puntuar una espera declarada"
+example = "Primero reclamaste una escalera y más tarde declaraste ting. Ganas después de tu siguiente descarte, así que el ting ordinario vale 5 faan. Cuenta las demás jugadas válidas según la misma tabla."
+
+[xiamen]
+edition = "开云棋牌 · 厦门麻将玩法概述"
+references = [
+  { title = "开云棋牌 · 厦门麻将玩法概述", url = "https://m.tdqp8.com/Home/Info/10654.html", lang = "zh-Hans", kind = "overview" },
+  { title = "Mahjong Compendium · Fujian style, Xiamen references", url = "https://compendium.pandaren.org/variants/fujian-style/", lang = "en", kind = "community" },
+]
+
+[xiamen.zh-Hans]
+name = "厦门麻将"
+summary = "十六张手牌，补花、翻金，游金时留一张金牌等自摸。"
+play = "四人用 144 张牌，庄家起手 17 张、其他人 16 张。花牌亮出后补牌，翻出的金牌决定百搭。可以吃、碰、杠。"
+score = "普通胡牌用五组加一对。游金时，用一张金牌单钓一张自摸牌作将。自摸、三金和游金的分值由牌桌事先约定。"
+table = "同样有金牌，福州桌和厦门桌对游金及加分的处理不同。开局前确认单游、双游、三游各自的条件和分值。"
+example_title = "打掉六条，留金单钓"
+example = "五组已经齐了，原来用一张金牌和六条做将。打掉六条，把金牌单独放在一旁，等自己下一次摸到的牌来配将。"
+
+[xiamen.zh-Hant]
+name = "廈門麻將"
+summary = "十六張、補花翻金，還能用遊金等自摸。"
+play = "四人使用 144 張牌。莊家起手 17 張、閒家 16 張。花牌亮出再補，翻金決定百搭牌。可以吃、碰、槓。"
+score = "一般胡牌要五組加一對。遊金是留一張金牌單吊，等自摸配成將。自摸、三金和遊金的分值由牌桌先講好。"
+table = "廈門和福州都有金牌，遊金和加分規定各自不同。先講好單遊、雙遊、三遊怎麼算。"
+example_title = "留金單吊"
+example = "五組都已成形，本來六條與金牌作將。打掉六條，把金牌單獨放在一旁，等下一次自摸配成將。"
+
+[xiamen.en]
+name = "Xiamen Mahjong"
+summary = "A 16-tile Fujian game with flower replacement, a gold wildcard, and a distinctive self-draw wait."
+play = "Four players use 144 tiles. The dealer begins with 17 tiles and the others with 16. Reveal flowers, draw replacements, and turn up the tile that identifies the gold wildcard. Chow, pung, and kong calls are allowed."
+score = "A regular win uses five sets and a pair. In the youjin procedure, a gold tile left unpaired can form a pair with the next tile you draw. Agree on payments for youjin, self-draw, and three golds before play."
+table = "Agree on how single, double, and triple youjin work. Fuzhou and Xiamen both use gold tiles, and their winning conditions and bonuses differ."
+example_title = "Keep the gold as your single wait"
+example = "You have five complete sets and a pair made from 6 bamboo and a gold tile. To enter youjin, discard 6 bamboo and set the gold tile aside. It pairs with the next tile you draw."
+
+[xiamen.es]
+name = "Mahjong de Xiamen"
+summary = "Una modalidad de Fujian de 16 fichas, con flores, un comodín de oro y una espera especial."
+play = "Juegan cuatro personas con 144 fichas. Quien reparte empieza con 17 y el resto con 16. Las flores se muestran y se reponen. Se revela una ficha para identificar el comodín de oro. Se pueden reclamar escaleras, tríos y cuartetos."
+score = "La mano normal tiene cinco grupos y una pareja. Con la espera youjin, puedes emparejar la ficha de oro con la siguiente ficha que robes. Antes de jugar, acuerden los pagos por youjin, por ganar al robar y por los tres oros."
+table = "Acuerden cómo funciona el youjin sencillo, doble y triple. Xiamen y Fuzhou tienen ficha de oro, pero sus condiciones de victoria y sus bonificaciones son distintas."
+example_title = "Dejar el oro sin pareja"
+example = "Ya tienes cinco grupos y una pareja formada por un 6 de bambú y una ficha de oro. Para hacer youjin, descarta el 6 y deja la ficha de oro aparte. Empareja el oro con la siguiente ficha que robes."
+
+[guangdong-push-down]
+edition = "JJ · 广东推倒胡"
+references = [
+  { title = "JJ 帮助中心 · 广东麻将推倒胡游戏规则", url = "https://www.jj.cn/news/320/20111025103000019369.shtml", lang = "zh-Hans", kind = "platform" },
+]
+
+[guangdong-push-down.zh-Hans]
+name = "广东推倒胡"
+summary = "不吃牌，以自摸为主；加杠可被抢，另有买马结算。"
+play = "JJ 版四人用 136 张牌，不用花牌。可以碰、杠，不能吃上家的弃牌。普通弃牌不能胡，但对手自己摸到并加杠的第四张可按规则抢杠。"
+score = "按牌型和杠分算基本账，再按 JJ 的买马规则处理庄家的额外结算。清一色、七对等和普通胡牌分开判定。"
+table = "推倒胡的买马、番数和抢杠会随平台变化。先选规则版本，别把其他广东玩法的花牌或点炮规则带进来。"
+example_title = "同一张牌，打出和加杠不同"
+example = "你等五筒。别人直接打五筒，你不能胡；如果这张五筒是他自己摸到后拿来补成明杠的第四张，就可能抢杠胡。"
+
+[guangdong-push-down.zh-Hant]
+name = "廣東推倒胡"
+summary = "不吃牌，以自摸為主；補槓可以被搶，另有買馬。"
+play = "JJ 版四人用 136 張牌，不用花牌。可以碰、槓，不能吃。一般棄牌不能胡，但對手自摸加槓的第四張可依規定搶槓。"
+score = "先計牌型和槓分，再按 JJ 的買馬規則算莊家的額外分數。清一色、七對等與普通胡牌分開判定。"
+table = "各平台的買馬、番數和搶槓略有不同。先選定版本，再說好各項細節。"
+example_title = "同一張牌，打出和補槓不同"
+example = "你在等五筒。別家直接打五筒，不能胡；若他是自己摸到五筒，再補成明槓的第四張，就有機會搶槓胡。"
+
+[guangdong-push-down.en]
+name = "Guangdong Push-Down Mahjong"
+summary = "Self-draw wins, no chow calls, and a separate horse settlement in the JJ edition."
+play = "Four players use 136 tiles without flowers. You can pung or kong, but cannot chow. An ordinary discard cannot win the hand. You can rob the fourth tile when a player draws it and adds it to an exposed pung, if your hand qualifies."
+score = "Calculate the main hand and kong payments first. The JJ edition also settles the dealer’s additional horse result. Hands such as a pure suit or seven pairs have their own entries."
+table = "Agree on the edition. Horse rules, caps, and kong exceptions can vary between tables that call their game Push-Down."
+example_title = "Discard versus added kong"
+example = "You are waiting for 5 dots. An ordinary discard of 5 dots cannot win. If another player draws it and adds it to an exposed pung of 5 dots, you may be able to rob that kong."
+
+[guangdong-push-down.es]
+name = "Mahjong de Guangdong · Tuidaohu"
+summary = "Se gana al robar, no se reclaman escaleras y la versión de JJ tiene una liquidación de caballos."
+play = "Juegan cuatro personas con 136 fichas sin flores. Se pueden reclamar tríos y cuartetos. Un descarte normal no sirve para ganar. Si otra persona roba una ficha y la añade a un trío expuesto para formar un cuarteto, puedes robársela si completa tu mano."
+score = "Primero se calculan la mano y los cuartetos. La edición de JJ ajusta después la cuenta de quien reparte con su regla de caballos. Hay valores propios para manos como las de un solo palo o las siete parejas."
+table = "Acuerden la edición. Los caballos, el tope y las excepciones para robar un cuarteto pueden cambiar entre las mesas de tuidaohu."
+example_title = "La misma ficha, dos situaciones"
+example = "Si esperas el 5 de círculos, no puedes ganar cuando alguien lo descarta sin más. Si lo roba del muro y lo añade a un trío expuesto de cincos, sí puede servirte para ganar robando el cuarteto."
+
+[shanghai-knocking]
+edition = "Hi8 · 上海敲麻"
+references = [
+  { title = "Hi8 · 上海麻将中的敲麻规则", url = "https://hi8.com/g/shanghaimajiang", lang = "zh-Hans", kind = "platform" },
+]
+
+[shanghai-knocking.zh-Hans]
+name = "上海敲麻"
+summary = "一般胡牌要先敲。中、发、白也当花牌来补。"
+play = "四人用 144 张牌，红中、发财、白板和通常的花牌都亮出补牌。听牌时可以敲。敲后不能改等张，只有不改等张且符合规则的暗杠或补杠才可以做。"
+score = "通常要先敲才能胡，天胡、地胡除外。集齐春夏秋冬和梅兰竹菊八张花牌，也不用敲，可以直接胡「八花齐」。自摸可以零花，接炮至少要有 1 花。这里算的是花数，亮出的花牌能计花，风牌刻子和杠子也能计花。结算按花数、封顶和加分规则计算。"
+table = "先说清楚打敲麻还是上海清混碰、百搭或老上海。不同模式对敲、花数和胡牌门槛的规定不同。"
+example_title = "敲过但花数为零"
+example = "你已经敲了，亮出的花牌、风牌刻子和杠子都没有，花数为零。别人打出你等的四筒时不能胡，自己摸到四筒则不受花数限制。"
+
+[shanghai-knocking.zh-Hant]
+name = "上海敲麻"
+summary = "一般胡牌要先敲。中、發、白也算花牌。"
+play = "四人用 144 張牌，紅中、發財、白板和一般花牌都要亮出補牌。聽牌可以敲。敲過後不能改等張，只有不改等張且符合規定的暗槓或補槓才可以做。"
+score = "通常要先敲才能胡，天胡、地胡除外。集齊春夏秋冬和梅蘭竹菊八張花牌，也不用敲，可以直接胡「八花齊」。自摸可以零花，接炮至少要有 1 花。這裡算的是花數，亮出的花牌能計花，風牌刻子和槓子也能計花。結算時按花數、封頂和加分規定計算。"
+table = "確認打的是敲麻，還是清混碰、百搭或老上海。這幾種玩法對報聽與起胡門檻各有規定。"
+example_title = "敲了但花數是零"
+example = "你已經敲了，沒有亮出的花牌，也沒有風牌刻子或槓子，花數是零。別家打出你等的四筒時不能胡，自己摸到四筒就不受花數限制。"
+
+[shanghai-knocking.en]
+name = "Shanghai Knocking Mahjong"
+summary = "Declare ready by knocking. Red, green, and white dragons all count as flowers."
+play = "Four players use 144 tiles. Reveal and replace dragons in the same way as ordinary flowers. You can knock when ready. After knocking, keep the same waits. Discard a non-winning draw unless you can use it for an allowed kong that leaves the waits unchanged."
+score = "You normally have to knock before winning. Heavenly and Earthly Wins are exceptions. Collect all four flower tiles and all four season tiles for an immediate Eight Flowers win without knocking. A discard win requires at least one counted flower, or hua. Exposed bonus tiles, wind pungs, and kongs can contribute to that count. Self-draw is allowed with zero hua. Use the flower count, scoring limits, and bonuses to settle."
+table = "Choose Knocking specifically. Shanghai’s other modes on the same platform may use different requirements for readiness, flowers, and winning."
+example_title = "Knocked with zero counted hua"
+example = "You have knocked. You have no exposed bonus tiles, wind pungs, or kongs, so your flower count is zero. You cannot claim an opponent’s 4 dots to win. If you draw 4 dots yourself, the flower count does not prevent a win."
+
+[shanghai-knocking.es]
+name = "Mahjong de Shanghái · Qiao Ma"
+summary = "Declara que estás a una ficha de ganar con un toque. Los tres dragones cuentan como flores."
+play = "Juegan cuatro personas con 144 fichas. Los dragones se muestran y se reponen igual que las flores. Cuando estás a una ficha de ganar puedes declarar qiao, o dar un toque. Desde entonces, mantienes la misma espera. Si lo que robas no te da la victoria, lo descartas salvo que permita un cuarteto válido sin cambiar la espera."
+score = "Normalmente hay que declarar qiao antes de ganar. Las victorias celeste y terrestre son excepciones. Si reúnes las cuatro flores y las cuatro estaciones, puedes ganar de inmediato con Ocho Flores sin declarar qiao. Para ganar con un descarte necesitas al menos un hua en la cuenta de flores. También pueden sumar hua los tríos de vientos y los cuartetos. Al robar puedes ganar con cero hua. Para los pagos, aplica el recuento, los topes y las bonificaciones."
+table = "Confirmen que jugarán a Qiao Ma. Las otras modalidades de Shanghái pueden tener requisitos distintos para declarar la espera, contar las flores y ganar."
+example_title = "Declaraste qiao y tienes cero hua"
+example = "Has declarado qiao. No tienes fichas de bonificación expuestas, tríos de vientos ni cuartetos. Tu cuenta es de cero hua. Si alguien descarta el 4 de círculos que esperas, no puedes ganar. Si lo robas tú, la cuenta de flores no te impide ganar."
+
+[hangzhou]
+edition = "边锋 · 2020 杭州麻将比赛（白板财神）"
+references = [
+  { title = "边锋游戏 · 杭州麻将 2020 比赛规则", url = "https://wap.gameabc.com/rule/329/nMah2.html", lang = "zh-Hans", kind = "tournament" },
+]
+
+[hangzhou.zh-Hans]
+name = "杭州麻将"
+summary = "白板当财神，爆头和财飘是这版的特色。"
+play = "边锋比赛版四人用 136 张，无花牌。可吃、碰、杠，白板作百搭胡牌，不能用百搭来凑吃碰杠。"
+score = "平胡为 1 倍。手中留财神等自摸配对叫爆头，为 2 倍；打掉一张财神后仍是爆头状态并胡牌叫财飘，为 4 倍。"
+table = "边锋这版用白板作财神。比赛从首局就按三牢庄结算，庄闲倍率为 8 倍，因此从第一局起，庄家和闲家之间就可以点炮胡。"
+example_title = "财神单吊爆头"
+example = "四组已齐，只剩白板财神作单吊。下一次自摸任一张可与财神配成将，在规定条件下按爆头计 2 倍。"
+
+[hangzhou.zh-Hant]
+name = "杭州麻將"
+summary = "白板當財神，特色是爆頭和財飄。"
+play = "邊鋒賽制四人用 136 張，不用花牌。可以吃、碰、槓。白板是胡牌時的百搭，不能拿來湊吃碰槓。"
+score = "平胡 1 倍。留一張財神等自摸配對叫爆頭，計 2 倍。打出一張財神後還能爆頭並胡牌，稱為財飄，計 4 倍。"
+table = "邊鋒這版用白板當財神。比賽從首局就按三牢莊結算，莊閒倍率為 8 倍，因此第一局起莊家和閒家之間就可以放銃胡。"
+example_title = "留一張財神等爆頭"
+example = "四組都齊，只剩一張白板財神單吊。下次自摸的牌可和財神配成將，符合條件就按爆頭計 2 倍。"
+
+[hangzhou.en]
+name = "Hangzhou Mahjong"
+summary = "White dragons are caishen wildcards in this Bianfeng tournament edition."
+play = "Four players use 136 tiles without flowers. Chow, pung, and kong calls are allowed. A white dragon can stand in for a tile when making your winning hand. It cannot substitute for a tile in a call."
+score = "The base hand pays ×1. A baotou, winning by drawing a tile to pair with your lone wildcard, pays ×2. A successful caipiao, discarding a wildcard while retaining that wait, pays ×4."
+table = "This edition uses white dragons as wildcards. Bianfeng starts the tournament at the sanlao dealer multiplier of ×8, so a dealer and a non-dealer can win on each other’s discards from the first hand."
+example_title = "A wildcard as the only unpaired tile"
+example = "With four complete sets and one white dragon left, any next draw can pair with the wildcard. A legal self-draw in this shape is baotou, worth ×2."
+
+[hangzhou.es]
+name = "Mahjong de Hangzhou"
+summary = "En esta edición de Bianfeng, el dragón blanco es el comodín caishen."
+play = "Juegan cuatro personas con 136 fichas sin flores. Se pueden reclamar escaleras, tríos y cuartetos. El dragón blanco sustituye otra ficha en una mano ganadora, pero no sirve de comodín al reclamar un grupo."
+score = "La mano básica paga ×1. Ganar al robar una ficha que haga pareja con el comodín que queda solo es baotou y paga ×2. Si descartas un comodín, mantienes esa espera y ganas por ella, es caipiao y paga ×4."
+table = "En esta edición, el dragón blanco es el comodín. El torneo de Bianfeng aplica desde la primera mano el multiplicador de reparto sanlao de ×8. Desde esa primera mano, el repartidor puede ganar con el descarte de otro jugador y viceversa."
+example_title = "Solo falta emparejar el comodín"
+example = "Ya tienes cuatro grupos y queda un dragón blanco solo. La próxima ficha que robes puede emparejarse con él. Si es una victoria válida, es baotou y paga ×2."
+
+[ningbo]
+edition = "同城游 · 宁波麻将"
+references = [
+  { title = "同城游 · 宁波麻将特点与包牌规则", url = "https://m.tcy365.com/news/d9427.html", lang = "zh-Hans", kind = "platform" },
+]
+
+[ningbo.zh-Hans]
+name = "宁波麻将"
+summary = "有财神，也有多次吃碰杠之后的包牌关系。"
+play = "四人打，庄家 14 张先出，其他人 13 张。财神是百搭，只用财神单吊时须自摸。"
+score = "胡牌先看台数是否够，再算胡数和支付。按同城游的说明，若一位玩家从同一对手吃碰杠三次，双方建立包牌关系。"
+table = "最好记下每次吃碰杠来自哪位玩家。开打前确认起胡台数、包牌触发次数和包牌后的付款方式。"
+example_title = "三次都拿同一家的牌"
+example = "乙是甲的上家。甲已两次碰乙的弃牌，再吃乙一次，就达到三次。之后若甲、乙之一胡牌，另一方要按包牌规则支付。"
+
+[ningbo.zh-Hant]
+name = "寧波麻將"
+summary = "有財神，吃碰槓多次拿同一家的牌會形成包牌。"
+play = "四人打，莊家 14 張先出，閒家 13 張。財神可當百搭，但用財神單吊只准自摸。"
+score = "胡牌先確認台數夠不夠，再算胡數和支付。依同城遊介紹，從同一位對手吃、碰、槓達三次，兩人便成立包牌關係。"
+table = "記下每一組副露是向哪家拿的。開打前先講好起胡台數、包牌條件和怎麼付。"
+example_title = "三次都來自同一位玩家"
+example = "乙是甲的上家。甲已兩次碰乙打出的牌，再吃乙一次便達三次。此後甲、乙其中一人胡牌，另一人依包牌規則付分。"
+
+[ningbo.en]
+name = "Ningbo Mahjong"
+summary = "A caishen wildcard and a payment obligation created by repeated calls from one opponent."
+play = "Four players start with 13 tiles, except the dealer, who takes 14 and discards first. The caishen is wild. A single wait on the wildcard can only win by self-draw."
+score = "Check the minimum tai before settling the win. In Tongcheng You’s guide, if one player takes tiles from the same opponent on three chow, pung, or kong calls, the two players become linked for payment."
+table = "Keep track of who discarded the tile for each call. Agree on the minimum tai and the trigger and payments for the bao obligation."
+example_title = "Three calls from the same opponent"
+example = "Bo plays just before Alex. Alex claims two of Bo’s discards for pungs and later claims another for a chow. The chow is the third call from Bo. If either player later wins, the other pays under the bao rule."
+
+[ningbo.es]
+name = "Mahjong de Ningbo"
+summary = "El comodín caishen ayuda a cerrar la mano. Varias reclamaciones al mismo rival pueden crear una obligación de pago."
+play = "Cada persona empieza con 13 fichas, salvo quien reparte, que toma 14 y descarta primero. El caishen es un comodín. Si queda solo y esperas emparejarlo, solo puedes ganar robando del muro."
+score = "Comprueba primero si alcanzas los tai mínimos. Según la guía de Tongcheng You, si tomas tres veces una ficha del mismo rival para una escalera, un trío o un cuarteto, los dos quedan ligados por la regla de pago bao."
+table = "Anoten de quién salió cada ficha reclamada. Acuerden el mínimo de tai, cuándo se activa la regla bao y cómo se paga."
+example_title = "Tres reclamaciones al mismo rival"
+example = "Bo juega justo antes que Alex. Alex forma dos tríos con descartes de Bo. Si le reclama otra ficha para una escalera, se activa la regla bao. Si uno gana más tarde, el otro paga según esa regla."
+
+[changsha]
+edition = "Hi8 · 长沙麻将（扎鸟）"
+references = [
+  { title = "Hi8 · 长沙麻将规则", url = "https://hi8.com/g/changshamajiang", lang = "zh-Hans", kind = "platform" },
+]
+
+[changsha.zh-Hans]
+name = "长沙麻将"
+summary = "平胡要 2、5、8 作将，另有起手胡、大胡和扎鸟。"
+play = "四人用 108 张万、筒、条，可吃上家，三家都能碰杠。起手满足本版列出的条件，可当场领起手奖，然后继续摸打。"
+score = "小胡通常要四组一对，而且对子必须是 2、5 或 8。清一色、七对等大胡按各自的条件算。Hi8 版胡牌后还会翻鸟牌，按落到的座位结算。"
+table = "除了确认 258 将规则，还要讲好起手胡、杠后抽牌和扎鸟的具体方式。各长沙桌不一定相同。"
+example_title = "四组一对，为什么不能平胡？"
+example = "如果没有大胡牌型，四组加一对六筒不算平胡。把将换成一对五筒，才符合这项 258 限制。"
+
+[changsha.zh-Hant]
+name = "長沙麻將"
+summary = "小胡要 2、5、8 作將，另有起手胡、大胡和扎鳥。"
+play = "四人用 108 張萬、筒、條，可以吃上家，三家都可碰槓。起手符合表列條件，可以先領獎再繼續打。"
+score = "小胡通常是四組一對，對子必須是 2、5 或 8。清一色、七對等大胡有各自的條件。Hi8 版胡牌後會翻鳥牌，按中鳥的座位結算。"
+table = "除了 258 將，也要確認起手胡、槓後補牌和扎鳥如何處理，不同桌未必一樣。"
+example_title = "牌型齊了還不能小胡？"
+example = "若沒有大胡，四組加一對六筒不能小胡。將牌換成一對五筒，才符合 258 的限制。"
+
+[changsha.en]
+name = "Changsha Mahjong"
+summary = "An ordinary win needs a 2, 5, or 8 as the pair. Big hands follow their own conditions."
+play = "Four players use 108 suited tiles. Chow from the preceding player and call pung or kong from any opponent. This edition gives bonuses for some starting hands without ending play."
+score = "An ordinary win uses four sets and a pair of 2s, 5s, or 8s. Big hands such as a pure suit or seven pairs use their own requirements. Hi8 also reveals bird tiles after a win to adjust payments by seat."
+table = "Agree on opening bonuses, kong procedures, and bird draws in addition to the pair restriction. Those details can vary between Changsha tables."
+example_title = "The pair changes the ruling"
+example = "With no big-hand pattern, four sets and a pair of 6 dots fail the ordinary win requirement. A pair of 5 dots meets the 2–5–8 condition."
+
+[changsha.es]
+name = "Mahjong de Changsha"
+summary = "Para una victoria básica, la pareja debe ser de doses, cincos u ochos. Las manos grandes tienen sus propias reglas."
+play = "Juegan cuatro personas con las 108 fichas de los palos. Las escaleras se reclaman a quien juega antes que tú. Los tríos y cuartetos se pueden reclamar a cualquiera. Ciertas manos iniciales dan puntos y la partida continúa."
+score = "Una victoria básica lleva cuatro grupos y una pareja de doses, cincos u ochos. Las manos grandes, como las de un solo palo o las siete parejas, tienen otras condiciones. En Hi8, al ganar también se revelan fichas de pájaro que ajustan los pagos según el asiento."
+table = "Además de la regla de la pareja, acuerden los premios iniciales, cómo se juega después de un cuarteto y cómo se cuentan los pájaros."
+example_title = "La pareja cambia el resultado"
+example = "Si no tienes una mano grande, cuatro grupos y una pareja de seises de círculos no bastan. Con una pareja de cincos de círculos sí cumples la condición del 2, 5 u 8."
+
+[wuhan]
+edition = "边锋 · 武汉红中赖子杠"
+references = [
+  { title = "边锋游戏 · 武汉麻将规则", url = "https://www.gameabc.com/news/201708/4249.html", lang = "zh-Hans", kind = "platform" },
+]
+
+[wuhan.zh-Hans]
+name = "武汉麻将·红中赖子杠"
+summary = "先开口才可胡，红中和赖子有专门的杠法。"
+play = "按边锋版，至少先吃或碰过一次，称为开口。红中有专门的杠法，胡牌时手里不能留红中；赖子是这版的百搭牌。"
+score = "小胡要先吃过牌，并用二、五或八作将。有两张赖子时，普通摸打不能小胡，符合小胡牌型并杠开时例外。碰碰胡要先碰过牌，清一色另有开口条件。"
+table = "先约定用红中赖子杠的哪套规则，尤其确认开口方式、手里赖子的数量限制和杠开例外。"
+example_title = "牌齐了却没开口"
+example = "即使自摸凑成四组一对，完全没有吃碰过也不能胡。如果亮出的是一个碰，手里还有三组不同花色的顺子和一对五条，仍然不能小胡，因为没有吃过牌。"
+
+[wuhan.zh-Hant]
+name = "武漢麻將·紅中賴子槓"
+summary = "要先開口才能胡，紅中和賴子另有槓法。"
+play = "按邊鋒版本，至少有一次吃或碰才算開口。紅中有專門的槓法，胡牌時手上不可留紅中；賴子是這套的百搭牌。"
+score = "小胡要先吃過牌，並用二、五或八作將。有兩張賴子時，一般摸打不能小胡，符合小胡牌型又是槓開時例外。碰碰胡要先碰過牌，清一色另有開口條件。"
+table = "先講好採哪一套紅中賴子槓。開口方式、賴子張數限制及槓開例外，都值得先確認。"
+example_title = "手牌齊了卻還沒開口"
+example = "即使自摸湊成四組一對，完全沒吃碰過也不能胡。如果亮出的是一組碰，手上還有三組不同花色的順子和一對五條，仍然不能小胡，因為沒吃過牌。"
+
+[wuhan.en]
+name = "Wuhan Red Dragon and Laizi Mahjong"
+summary = "Expose a set before winning. Red dragons and laizi wildcards have special kong rules."
+play = "The Bianfeng edition requires an exposed chow or pung to open the hand before you can win. Red dragons have a special kong declaration and cannot remain in a winning hand. Laizi are the wildcards."
+score = "A small win needs an exposed chow and a pair of 2s, 5s, or 8s. With two laizi, a small win is allowed only if a kong replacement tile completes the hand. All pungs requires an exposed pung, and a pure suit has its own opening requirements."
+table = "Confirm which red-dragon and laizi edition you are using, including the limit on laizi for small wins and exceptions after a kong."
+example_title = "A complete but unopened hand"
+example = "You cannot win with four sets and a pair if you have never called chow or pung. Suppose your only call was a pung and the rest of the hand consists of three sequences in different suits and a pair of 5 bamboo. This hand cannot take a small win because it has no exposed chow."
+
+[wuhan.es]
+name = "Mahjong de Wuhan · Dragón rojo y laizi"
+summary = "Antes de ganar hay que exponer un grupo. Los dragones rojos y los laizi tienen reglas propias de cuarteto."
+play = "En la edición de Bianfeng, la mano se abre reclamando una escalera o un trío antes de ganar. El dragón rojo tiene una declaración especial de cuarteto y no puede quedar en la mano ganadora. El laizi hace de comodín."
+score = "Para una victoria básica, necesitas haber reclamado una escalera y tener una pareja de doses, cincos u ochos. Con dos laizi, solo puedes ganar con una mano básica si la ficha de reposición de un cuarteto completa la mano. Para ganar con puros tríos, necesitas haber reclamado un trío. Las manos de un solo palo tienen sus propios requisitos."
+table = "Confirmen qué versión de dragón rojo y laizi se va a usar. Acuerden cuántos laizi admite una victoria pequeña y qué cambia después de un cuarteto."
+example_title = "La mano está completa, pero sigue cerrada"
+example = "Con cuatro grupos y una pareja, sigues sin poder ganar si nunca reclamaste una escalera o un trío. Supón que tu única reclamación fue un trío y que tienes tres escaleras de distintos palos y una pareja de cincos de bambú. Como no reclamaste ninguna escalera, esa mano no cuenta como victoria básica."
+
+[nanchang]
+edition = "同城游 · 南昌麻将翻精"
+references = [
+  { title = "同城游 · 南昌麻将精牌规则", url = "https://m.tcy365.com/news/d10831.html", lang = "zh-Hans", kind = "platform" },
+]
+
+[nanchang.zh-Hans]
+name = "南昌麻将·翻精"
+summary = "正精和副精既能当百搭，也能另计分。"
+play = "四人用没有花牌的 136 张牌。开局翻精，正精和副精可当百搭，但不能用来凑杠。部分字牌可以按本版规则组成特殊顺子。"
+score = "胡牌和精牌分分开算。按同城游这版，正精每张 2 分，副精每张 1 分。冲关精和霸王精有另列的加倍规则。"
+table = "先确认精牌是上翻还是下翻，以及精牌分何时翻倍，再核对十三烂等特别牌型。"
+example_title = "一张正精、两张副精"
+example = "只看基础精牌分，一张正精得 2 分，两张副精共 2 分，加起来 4 分。胡牌分和适用的倍数另计。"
+
+[nanchang.zh-Hant]
+name = "南昌麻將·翻精"
+summary = "正精和副精能當百搭，還能另外算分。"
+play = "四人用 136 張牌，不用花牌。翻出的正精、副精是百搭，但不能拿來湊槓。某些字牌能依這版的規定組成特別順子。"
+score = "胡牌分和精牌分各算各的。同城遊這一版，正精每張 2 分，副精每張 1 分。衝關精和霸王精另有加倍條件。"
+table = "開打先講好用上翻還是下翻、精牌怎麼翻倍，再確認十三爛等特殊牌型。"
+example_title = "一張正精配兩張副精"
+example = "只算基礎精牌分，正精一張是 2 分，副精兩張是 2 分，共 4 分。胡牌分和適用的倍數另外算。"
+
+[nanchang.en]
+name = "Nanchang Jing Mahjong"
+summary = "Two classes of wild tile can complete hands and score their own bonuses."
+play = "Four players use 136 tiles without flowers. A reveal identifies primary and secondary jing wildcards. They can substitute in a winning hand but cannot make a kong as wildcards. Certain honors can form special sequences in this edition."
+score = "Calculate the winning hand and jing points separately. In the Tongcheng You guide, primary jing are worth two points each and secondary jing one each. Additional multipliers have separate conditions."
+table = "Agree on how the reveal determines both types of jing, when their points multiply, and whether your table recognizes the special disconnected hand."
+example_title = "One primary jing and two secondary jing"
+example = "Before other adjustments, the primary is worth 2 and the two secondary tiles are worth 1 each. That is 4 jing points before any applicable multiplier or hand score."
+
+[nanchang.es]
+name = "Mahjong de Nanchang · Jing"
+summary = "Tiene dos tipos de comodín que ayudan a completar la mano y puntúan por separado."
+play = "Juegan cuatro personas con 136 fichas sin flores. Se revela una ficha para identificar los jing principales y secundarios. Pueden sustituir fichas en una mano ganadora, pero no formar un cuarteto como comodines. Algunos honores forman escaleras especiales en esta edición."
+score = "La mano ganadora y las fichas jing se puntúan por separado. Según Tongcheng You, cada jing principal vale 2 puntos y cada secundario, 1. Hay condiciones específicas para aplicar multiplicadores."
+table = "Acuerden cómo se determinan los dos tipos de jing, cuándo se multiplica su valor y qué manos especiales se admiten, como la de trece fichas desconectadas."
+example_title = "Un jing principal y dos secundarios"
+example = "El principal vale 2 puntos y los secundarios, 1 cada uno. Son 4 puntos de jing antes de añadir el valor de la mano o aplicar un multiplicador."
+
+[tianjin]
+edition = "海拥 · 天津麻将"
+references = [
+  { title = "海拥游戏 · 天津麻将规则与番种", url = "https://game.haiyong.site/tjmj/rules.html", lang = "zh-Hans", kind = "platform" },
+]
+
+[tianjin.zh-Hans]
+name = "天津麻将"
+summary = "混儿当百搭，只能自摸，捉伍儿专看四五六万。"
+play = "本版用 136 张，无花牌。碰杠可以，不能吃牌或接炮。开局翻牌后，按规则取翻出的牌和其下一种牌作混儿。 打出任意一张混儿，这一局就不能和牌。"
+score = "按表算混儿吊、捉伍儿、杠开等番种。混儿可替代胡牌用的普通牌，但不能用来碰杠。"
+table = "先确认混儿翻法和各种杠如何计分。本版把杠的分与杠开胡的倍数分开。"
+example_title = "捉伍儿只看万子"
+example = "自摸五万凑成四五六万，可检查是否符合捉伍儿。相同的四五六筒不算这个番种。"
+
+[tianjin.zh-Hant]
+name = "天津麻將"
+summary = "混兒當百搭，只能自摸；捉伍兒要看四五六萬。"
+play = "這版用 136 張，不用花牌。可以碰、槓，不能吃或接炮。翻出一張牌後，那種牌和下一種牌都是混兒。 打出任何一張混兒，這局就不能和牌。"
+score = "混兒吊、捉伍兒、槓開按表算。混兒可替代胡牌時所需的牌，但不能當百搭碰、槓。"
+table = "先確認混兒怎麼翻、明槓暗槓怎麼算。本版槓分與槓開的倍數分開。"
+example_title = "捉伍兒只算萬子"
+example = "自摸五萬完成四五六萬，可檢查是不是捉伍兒。就算也是自摸，四五六筒也不是這個番種。"
+
+[tianjin.en]
+name = "Tianjin Mahjong"
+summary = "Use hun’er wildcards and win by self-draw. Catching the Five is specific to characters."
+play = "This edition uses 136 tiles without flowers. Pung and kong calls are permitted. Chow and discard wins are unavailable. A revealed tile type and its successor are the two hun’er wildcard types. Discarding either kind of hun’er prevents you from winning for the rest of the hand."
+score = "Apply the edition’s multipliers for a wildcard wait, Catching the Five, a kong replacement win, and other patterns. The wildcard fills tiles for a win, without substituting in a pung or kong call."
+table = "Confirm how the table designates the wildcards and scores kongs. This edition calculates kong points separately from the replacement-win multiplier."
+example_title = "Catching the Five uses characters"
+example = "If the 5 of characters is your final draw and completes 4–5–6 of characters, it qualifies for Catching the Five. A 4–5–6 dots sequence does not score this pattern."
+
+[tianjin.es]
+name = "Mahjong de Tianjin"
+summary = "Usa los comodines hun’er y gana al robar. La jugada Capturar el Cinco solo se hace con caracteres."
+play = "Esta edición usa 136 fichas sin flores. Se pueden reclamar tríos y cuartetos. No se reclaman escaleras ni se gana con un descarte. La ficha revelada y la siguiente de su serie determinan los dos tipos de comodín hun’er. Si descartas cualquiera de los dos tipos de hun’er, pierdes el derecho a ganar esa mano."
+score = "La tabla recoge multiplicadores por esperar con un comodín, por Capturar el Cinco y por ganar con la ficha de reemplazo de un cuarteto. El comodín puede completar una mano, pero no sustituye fichas en tríos o cuartetos reclamados."
+table = "Acuerden cómo se eligen los comodines y cómo se puntúan los cuartetos. Esta edición separa el pago por el cuarteto de la bonificación por ganar al reponer."
+example_title = "El Cinco tiene que ser de caracteres"
+example = "Si el 5 de caracteres es la ficha que robas para ganar y completa la escalera 4–5–6 de ese palo, puntúa Capturar el Cinco. La misma escalera de círculos no puntúa esa jugada."
+
+[harbin]
+edition = "JJ · 哈尔滨麻将"
+references = [
+  { title = "JJ 帮助中心 · 哈尔滨麻将游戏规则", url = "https://www.jj.cn/news/320/20111024100300019327.shtml", lang = "zh-Hans", kind = "platform" },
+]
+
+[harbin.zh-Hans]
+name = "哈尔滨麻将"
+summary = "听牌后才看宝牌，夹张能加分。"
+play = "JJ 版使用 108 张数牌及四张红中。至少要明吃、碰、杠一次才可报听，报听之后才能胡。胡牌要有顺子，并至少含一张一、九或红中。通常还要有刻子，红中作将时例外。这一版至少要用两门数牌。 只剩一张暗牌时，不能靠单吊这张牌胡牌。"
+score = "报听后才看到宝牌。摸到宝牌可按宝牌规则胡，别人打出的同种牌不作宝牌。夹张等牌型按 JJ 的计分表另算。"
+table = "东北麻将不同地方的宝牌规则各有差别。确认用哪套牌、有无报听门槛，以及摸宝与弃宝如何分别处理。"
+example_title = "一万、三万夹二万"
+example = "你已报听，手里有一万、三万等二万，其他牌也符合胡牌要求。补到二万组成一二三万，这一项按夹牌计，结算时加一个翻倍。"
+
+[harbin.zh-Hant]
+name = "哈爾濱麻將"
+summary = "聽牌後才能看寶牌，夾張可以加分。"
+play = "JJ 版用 108 張數牌及四張紅中。至少明吃、碰、槓一次才可報聽，報聽後才能胡。胡牌要有順子，並至少有一張一、九或紅中。通常還要有刻子，紅中作將時例外。這一版至少要用兩門數牌。 只剩一張暗牌時，不能靠單吊這張牌胡牌。"
+score = "報聽後才可看到寶牌。自摸寶牌可依寶牌規定胡，別人打出的同種牌不算寶牌。夾張等項目照 JJ 的分表計。"
+table = "東北各地的寶牌打法不盡相同。先確認牌組、報聽條件，還有摸寶與打出寶牌的差別。"
+example_title = "一萬和三萬夾二萬"
+example = "你已報聽，有一萬和三萬等二萬，其餘也都符合胡牌條件。拿到二萬湊成一二三萬，可以算夾張，結算時加一次翻倍。"
+
+[harbin.en]
+name = "Harbin Mahjong"
+summary = "Declare ready to see the bonus tile, and score special waits such as a closed wait."
+play = "The JJ edition uses 108 suited tiles and four red dragons. You need an exposed call before declaring ready, and a ready declaration before winning. A win needs a sequence, at least two numbered suits, and a 1, a 9, or a red dragon. You also need a triplet unless your pair is red dragons. A pair wait with only one concealed tile left is ineligible for a win."
+score = "The bonus tile is visible after you declare ready. Drawing it can win under the bao rule. A discarded copy does not act as a bonus tile. Closed waits have their own score."
+table = "Northeastern rules vary. Confirm which tiles are used, what a ready declaration requires, and whether the bonus tile works on a draw, a discard, or both."
+example_title = "A closed wait on 2 characters"
+example = "You declared ready and need 2 characters to complete the 1–2–3 sequence. If the hand otherwise qualifies, the middle gap counts as a closed wait and doubles the payment."
+
+[harbin.es]
+name = "Mahjong de Harbin"
+summary = "Declara la espera para ver la ficha especial. Cerrar el hueco de una escalera también puntúa."
+play = "La versión de JJ usa 108 fichas de palo y cuatro dragones rojos. Hay que exponer un grupo antes de declarar la espera y declararla antes de ganar. Para ganar necesitas una escalera, fichas de al menos dos palos y por lo menos un uno, un nueve o un dragón rojo. También necesitas un trío, salvo que tu pareja sea de dragones rojos. Si solo te queda una ficha oculta, no puedes ganar emparejándola."
+score = "La ficha especial se muestra después de declarar la espera. Si la robas, puedes ganar por la regla bao. Un descarte de esa misma ficha no tiene el efecto especial. La espera a la ficha del medio de una escalera puntúa por separado."
+table = "Las reglas del noreste varían. Acuerden qué fichas se usan, qué exige la declaración de espera y cómo se trata la ficha especial al robarla o descartarla."
+example_title = "Falta el 2 de caracteres"
+example = "Ya has declarado la espera y tienes el 1 y el 3 de caracteres. Si el 2 completa una mano válida, cuenta como espera cerrada y duplica el pago."

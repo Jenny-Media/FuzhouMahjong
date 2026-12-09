@@ -18,8 +18,9 @@ struct OpeningDeal: View {
     nonisolated static let tileInterval = 0.040
     nonisolated static let flightDuration = 0.26
     static let stackingDuration = 0.46
-    nonisolated static let tileCount = FuzhouMatch.rackSize * Seat.allCases.count
-    nonisolated static let dealerArrival = Double(tileCount) * tileInterval + flightDuration
+    nonisolated static func dealerArrival(rackSize: Int, seatCount: Int = 4) -> TimeInterval {
+        Double(rackSize * seatCount) * tileInterval + flightDuration
+    }
 
     enum Stage: Equatable {
         case shuffle(Date?)
@@ -69,6 +70,7 @@ struct OpeningDeal: View {
 
         static func afterDeal(at table: TableState) -> [Self] {
             let hasFlowers = table.players.contains { player in
+                if !table.ruleset.isFuzhou { return player.flowerCount > 0 }
                 if let credits = table.openingIndicatorCredits(for: player.seat) {
                     return player.flowerCount > credits.count
                 }
@@ -103,32 +105,35 @@ struct OpeningDeal: View {
             return visible
         }
 
-        func landed(for seat: Seat, dealer: Seat, at time: Date) -> Int {
+        func landed(for seat: Seat, at time: Date, table: TableState) -> Int {
+            let rackSize = table.ruleset.rackSize
             switch self {
-            case .settled, .flowers, .revealGold: return FuzhouMatch.rackSize
+            case .settled, .flowers, .revealGold: return rackSize
             case .deal(let start):
-                let age = time.timeIntervalSince(start) - Self.arrivalOffset(for: seat, dealer: dealer)
+                let position = table.wind(for: seat).id
+                let age = time.timeIntervalSince(start) - OpeningDeal.flightDuration - Double(position) * OpeningDeal.tileInterval
                 guard age >= 0 else { return 0 }
-                let circuit = OpeningDeal.tileInterval * Double(Seat.allCases.count)
-                return min(FuzhouMatch.rackSize, Int(age / circuit) + 1)
+                let circuit = OpeningDeal.tileInterval * Double(table.seats.count)
+                return min(rackSize, Int(age / circuit) + 1)
             default: return 0
             }
         }
 
-        func dealerTileLanded(at time: Date) -> Bool {
-            if case .deal(let start) = self { return time.timeIntervalSince(start) >= OpeningDeal.dealerArrival }
+        func dealerTileLanded(at time: Date, rackSize: Int, seatCount: Int = 4) -> Bool {
+            if case .deal(let start) = self {
+                return time.timeIntervalSince(start) >= OpeningDeal.dealerArrival(rackSize: rackSize, seatCount: seatCount)
+            }
             return showsWall
         }
 
-        private static func arrivalOffset(for seat: Seat, dealer: Seat) -> TimeInterval {
-            let position = (seat.id - dealer.id + Seat.allCases.count) % Seat.allCases.count
-            return OpeningDeal.flightDuration + Double(position) * OpeningDeal.tileInterval
-        }
     }
 
-    let viewer: Seat
-    let dealer: Seat
-    let dealsDealerTile: Bool
+    let table: TableState
+
+    private var viewer: Seat { table.viewer }
+    private var dealer: Seat { table.dealer }
+    private var dealsDealerTile: Bool { table.lastDraw?.isOpeningDeal == true }
+    private var rackSize: Int { table.ruleset.rackSize }
     let stage: Stage
     let anchors: [TableAnchors.Marker: CGRect]
     @Environment(\.tileMaterial) private var tileMaterial
@@ -181,26 +186,28 @@ struct OpeningDeal: View {
     private func drawFlights(in context: GraphicsContext, back: GraphicsContext.ResolvedImage,
                              elapsed: TimeInterval) {
         guard let source = anchors[.wall] else { return }
-        for index in 0..<(Self.tileCount + (dealsDealerTile ? 1 : 0)) {
+        let count = table.seats.count
+        let tileCount = rackSize * count
+        for index in 0..<(tileCount + (dealsDealerTile ? 1 : 0)) {
             let age = elapsed - Double(index) * Self.tileInterval
             if age < 0 { break }
             guard age < Self.flightDuration else { continue }
-            let seat = dealer.advanced(index % Seat.allCases.count)
-            let slot = index / Seat.allCases.count
+            let seat = table.advanced(from: dealer, by: index % count)
+            let slot = index / count
             let destination: CGRect
-            if index == Self.tileCount {
+            if index == tileCount {
                 guard let target = anchors[dealer == viewer ? .drawn : .player(dealer)] else { continue }
                 if dealer == viewer {
                     destination = target
                 } else {
-                    destination = Self.opponentDealerSlot(in: target)
+                    destination = Self.opponentDealerSlot(in: target, rackSize: rackSize)
                 }
             } else if seat == viewer {
                 guard let cell = anchors[.rack(slot)] else { continue }
                 destination = cell
             } else {
                 guard let rack = anchors[.player(seat)] else { continue }
-                destination = Self.opponentSlot(slot, in: rack)
+                destination = Self.opponentSlot(slot, in: rack, rackSize: rackSize)
             }
             let fraction = progress(age / Self.flightDuration)
             let lift = sin(fraction * .pi)
@@ -211,8 +218,8 @@ struct OpeningDeal: View {
         }
     }
 
-    static func opponentSlot(_ index: Int, in rack: CGRect) -> CGRect {
-        let columns = FuzhouMatch.rackSize / 2
+    static func opponentSlot(_ index: Int, in rack: CGRect, rackSize: Int) -> CGRect {
+        let columns = (rackSize + 1) / 2
         let width = max(0, min(9, (rack.width - 3) / CGFloat(columns), (rack.height - 2) / 2.8))
         let height = width * 1.4
         let column = index % columns
@@ -222,8 +229,8 @@ struct OpeningDeal: View {
                       width: width, height: height)
     }
 
-    static func opponentDealerSlot(in rack: CGRect) -> CGRect {
-        let last = opponentSlot(FuzhouMatch.rackSize - 1, in: rack)
+    static func opponentDealerSlot(in rack: CGRect, rackSize: Int) -> CGRect {
+        let last = opponentSlot(rackSize - 1, in: rack, rackSize: rackSize)
         return last.offsetBy(dx: last.width * 0.65, dy: -last.height * 0.60)
     }
 

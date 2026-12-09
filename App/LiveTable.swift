@@ -79,6 +79,9 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     private let stripHeight: CGFloat = 24
     private var liveControlsHeight: CGFloat { reservesActionSpace ? TeaTheme.hitTarget + 48 + 4 + 12 : 0 }
     private var usesCompactLayout: Bool { scrollsInShortWindows && size.height - 2 * inset < 365 }
+    private var tableEvent: TableDiscard? {
+        table.kongOfferTile.map { TableDiscard(seat: table.current, tile: $0) } ?? latest
+    }
 
     private func winnerBorderWidth(for seat: Seat) -> CGFloat {
         !reduceMotion && emphasizedWinner == seat ? 5 : 2.5
@@ -86,12 +89,13 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private func visiblePlayer(_ seat: Seat) -> TableState.Player? {
         guard let player = table.players.first(where: { $0.seat == seat }) else { return nil }
-        return opening?.presenting(player, indicatorFlowers: table.openingIndicatorCredits(for: seat)) ?? player
+        let indicatorFlowers = table.ruleset.isFuzhou ? table.openingIndicatorCredits(for: seat) : []
+        return opening?.presenting(player, indicatorFlowers: indicatorFlowers) ?? player
     }
 
     private func inspectedHandCount(for player: TableState.Player) -> Int? {
         guard opening == nil, player.seat != table.viewer else { return nil }
-        if let result = table.result, result.winner == player.seat {
+        if let result = table.result, result.winner == player.seat, !result.isEightFlowersOnly {
             return result.winningHand.isEmpty ? nil : result.winningHand.count
         }
         return table.concealedCount(for: player)
@@ -113,7 +117,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     if !typeSize.isAccessibilitySize {
                         if width < 450 {
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: gap) {
-                                ForEach(Seat.allCases) { seat in seatSummary(seat) }
+                                ForEach(table.seats) { seat in seatSummary(seat) }
                             }
                         } else {
                             seatSummaries
@@ -122,7 +126,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     WinningHandReveal(table: table, result: result, winner: winner,
                                       name: name(of: winner), width: width) {
                         if typeSize.isAccessibilitySize {
-                            ForEach(Seat.allCases) { seat in seatSummary(seat) }
+                            ForEach(table.seats) { seat in seatSummary(seat) }
                         }
                     }
                     if showsInlineResultActions { controls() }
@@ -151,12 +155,16 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                             let melds = table.displayedMelds(for: player)
                             Text("\(table.wind(for: seat).localizedWindName)风 · \(player.score)分")
                                 .font(.subheadline).foregroundStyle(TeaTheme.muted)
+                            if let declaration = publicDeclaration(for: player) {
+                                Label(declaration.spoken, systemImage: declaration.icon)
+                                    .font(.subheadline.weight(.semibold))
+                            }
                             if let count = inspectedHandCount(for: player) {
                                 Text("手牌 \(count) 张").font(.subheadline)
                                     .accessibilityIdentifier("inspected-rack-count")
                             }
                             if player.flowerCount > 0 {
-                                Text("花牌 \(player.flowerCount) 张").font(.headline)
+                                Text(bonusCountLabel(player)).font(.headline)
                                 if let flowers = player.exposedFlowers, !flowers.isEmpty {
                                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
                                         ForEach(flowers) { tile in
@@ -169,11 +177,48 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     .accessibilityIdentifier("inspected-flowers-\(seat.id)")
                                 }
                             }
-                            if melds.isEmpty, player.flowerCount == 0 {
+                            if let tiles = player.bloodFlowWinningTiles, !tiles.isEmpty {
+                                Text(variantText("variant.flow.winningTiles")).font(.headline)
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
+                                    ForEach(tiles) { tile in
+                                        TileFace(kind: tile.kind).frame(width: 36, height: 50)
+                                            .accessibilityElement(children: .ignore)
+                                            .accessibilityLabel(tile.kind.spokenName)
+                                    }
+                                }
+                                .accessibilityIdentifier("blood-flow-winning-tiles-\(seat.id)")
+                            }
+                            if let revealed = table.revealedOpeningTiles?[seat], !revealed.isEmpty {
+                                Text(variantText("variant.cs.revealedOpening")).font(.headline)
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
+                                    ForEach(revealed) { tile in
+                                        TileFace(kind: tile.kind).frame(width: 36, height: 50)
+                                            .accessibilityLabel(tile.kind.spokenName)
+                                    }
+                                }
+                            }
+                            if let revealed = table.revealedTenpaiHands?[seat] {
+                                Text(variantText("variant.riichi.tenpai")).font(.headline)
+                                RevealedTenpaiTiles(tiles: revealed, table: table)
+                            }
+                            if let north = table.exposedNorthTiles?[seat], !north.isEmpty {
+                                Text(variantText("variant.sanma.northTiles")).font(.headline)
+                                HStack(spacing: 4) {
+                                    ForEach(north) { tile in
+                                        TileFace(kind: tile.kind).frame(width: 36, height: 50)
+                                            .accessibilityLabel(tile.kind.spokenName)
+                                    }
+                                }
+                                .accessibilityIdentifier("exposed-north-\(seat.id)")
+                            }
+                            if melds.isEmpty, player.flowerCount == 0, player.bloodFlowWinningTiles?.isEmpty != false,
+                               table.revealedOpeningTiles?[seat]?.isEmpty != false, table.exposedNorthTiles?[seat]?.isEmpty != false,
+                               table.revealedTenpaiHands?[seat] == nil {
                                 Text("还没有亮出的牌")
                             }
                             ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
-                                MeldTiles(meld: meld, width: 40)
+                                MeldTiles(meld: meld, width: 40, concealedKongBacks: concealedKongBacks,
+                                          redFiveIDs: Set(meld?.tiles.filter(table.isRedFive).map(\.id) ?? []))
                                     .accessibilityIdentifier("inspected-meld-\(meld.map { String($0.id) } ?? "concealed-\(index)")")
                             }
                         }
@@ -195,7 +240,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private var seatSummaries: some View {
         HStack(spacing: gap) {
-            ForEach(Seat.allCases) { seat in seatSummary(seat) }
+            ForEach(table.seats) { seat in seatSummary(seat) }
         }
     }
 
@@ -234,7 +279,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 }
             } else {
                 HStack(spacing: 8) {
-                    if opening == nil, let latest {
+                    if opening == nil, let latest = tableEvent {
                         if scrollsDiscard {
                             pinnedDiscard(latest)
                         } else {
@@ -250,7 +295,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 .anchorPreference(key: TableAnchors.self, value: .bounds) { [.center: $0] }
                 ScrollView {
                     VStack(alignment: .leading, spacing: gap) {
-                        if scrollsDiscard, let latest {
+                        if scrollsDiscard, let latest = tableEvent {
                             discardDetails(latest)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityHidden(true)
@@ -268,7 +313,9 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     }
 
     private var compactSeats: some View {
-        ForEach(0..<4) { offset in seatSummary(table.viewer.advanced(offset)) }
+        ForEach(table.seats.indices, id: \.self) { offset in
+            seatSummary(table.advanced(from: table.viewer, by: offset))
+        }
     }
 
     private func discardSummary(_ discard: TableDiscard) -> some View {
@@ -277,7 +324,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             discardDetails(discard)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("latest-discard")
+        .accessibilityIdentifier(table.kongOfferTile == nil ? "latest-discard" : "kong-offer")
     }
 
     private func pinnedDiscard(_ discard: TableDiscard) -> some View {
@@ -291,12 +338,14 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([discardOwner(discard), discardClaim(discard)].compactMap { $0 }.joined(separator: "\n"))
-        .accessibilityIdentifier("latest-discard")
+        .accessibilityIdentifier(table.kongOfferTile == nil ? "latest-discard" : "kong-offer")
     }
 
     private func discardFace(_ discard: TableDiscard) -> some View {
-        TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
+        TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile),
+                 representedFace: table.xiamenFace(for: discard.tile))
             .frame(width: 38, height: 52)
+            .rotationEffect(.degrees(table.riichiDeclarationDiscards?[discard.seat] == discard.id ? 90 : 0))
             .anchorPreference(key: TableAnchors.self, value: .bounds) { [.latestDiscard: $0] }
             .opacity(flyingDiscard == discard.id ? 0 : 1)
     }
@@ -309,11 +358,22 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     }
 
     private func discardOwner(_ discard: TableDiscard) -> String {
-        table.discardSummary(discard, playerName: name(of: discard.seat))
+        if table.kongOfferTile == discard.tile {
+            let owner = kongOwner(discard.seat)
+            let tile = table.discardDescription(discard.tile)
+            return localizedString("\(owner) · \(tile)")
+        }
+        return table.discardSummary(discard, playerName: name(of: discard.seat))
+    }
+
+    private func kongOwner(_ seat: Seat) -> String {
+        let player = name(of: seat)
+        let action = variantText("variant.kong.offer")
+        return localizedString("\(player) · \(action)")
     }
 
     private func discardClaim(_ discard: TableDiscard) -> String? {
-        table.claim(of: discard).map { discardClaimSummary(playerName: name(of: $0.seat), action: $0.action) }
+        table.claim(of: discard).map { discardClaimSummary(playerName: claimNames($0.seats, name: name(of:)), action: $0.action) }
     }
 
     private var compactWall: some View {
@@ -321,15 +381,15 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             wallSources
             TimelineView(.animation(minimumInterval: 1 / 30, paused: opening?.isDealing != true)) { time in
                 HStack(spacing: 4) {
-                    ForEach([3, 2, 1], id: \.self) { offset in
-                        let seat = table.viewer.advanced(offset)
-                        let dealt = opening?.landed(for: seat, dealer: table.dealer, at: time.date) ?? 0
+                    ForEach(Array(table.seats.indices.dropFirst().reversed()), id: \.self) { offset in
+                        let seat = table.advanced(from: table.viewer, by: offset)
+                        let dealt = opening?.landed(for: seat, at: time.date, table: table) ?? 0
                         SeatBadge(seat: table.wind(for: seat), highlighted: pendingDraw == seat, board: board)
                             .dynamicTypeSize(...DynamicTypeSize.large)
                             .overlay(alignment: .bottom) {
                                 if opening?.isDealing == true, dealt > 0 {
                                     Capsule().fill(board.accent)
-                                        .frame(width: 16 * CGFloat(dealt) / CGFloat(FuzhouMatch.rackSize), height: 2)
+                                        .frame(width: 16 * CGFloat(dealt) / CGFloat(table.ruleset.rackSize), height: 2)
                                 }
                             }
                             .anchorPreference(key: TableAnchors.self, value: .bounds) { [.player(seat): $0] }
@@ -347,9 +407,9 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         return layout {
             ScrollView {
                 VStack(alignment: .leading, spacing: gap) {
-                    if let latest { discardSummary(latest) }
-                    ForEach(0..<4) { offset in
-                        seatSummary(table.current.advanced(offset))
+                    if let latest = tableEvent { discardSummary(latest) }
+                    ForEach(table.seats.indices, id: \.self) { offset in
+                        seatSummary(table.advanced(from: table.current, by: offset))
                     }
                     wallSources
                 }
@@ -375,7 +435,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     @ViewBuilder
     private func seatSummary(_ seat: Seat) -> some View {
         if let player = visiblePlayer(seat) {
-            let won = table.result?.winner == seat
+            let won = table.result?.winner == seat || player.alreadyWon == true
             let acting = opening == nil && !paused && table.step == .turn && table.current == seat
             let role = won ? localizedString("本局赢家") : acting ? localizedString("当前回合") : nil
             let shape = RoundedRectangle(cornerRadius: 8)
@@ -384,14 +444,26 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             Button { inspectedSeat = seat } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(table.wind(for: seat).localizedWindName) · \(name(of: seat))").font(.subheadline.weight(.semibold))
-                    Text([role, table.dealer == seat ? localizedString("庄家") : nil,
+                    Text([role, bloodFlowWins(for: player), northCount(for: seat), table.dealer == seat ? localizedString("庄家") : nil,
                           localizedString("\(player.score)分")].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption.monospacedDigit()).foregroundStyle(board.ink)
-                    if table.result == nil, seat != table.viewer {
+                    if let declaration = publicDeclaration(for: player) {
+                        Label(declaration.spoken, systemImage: declaration.icon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(board.ink)
+                    }
+                    if seat != table.viewer, let readyTiles = table.revealedTenpaiHands?[seat] {
+                        RevealedTenpaiTiles(tiles: readyTiles, table: table)
+                    } else if table.result == nil, seat != table.viewer {
                         Text(opening?.title ?? localizedString("手牌 \(table.concealedCount(for: player)) 张")).font(.caption)
                     }
                     if table.result == nil, player.flowerCount > 0 || player.meldCount > 0 {
-                        Text("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组").font(.caption)
+                        if table.ruleset == .wuhan {
+                            let melds = player.meldCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
+                            Text("\(bonusCountLabel(player)) · \(variantText("variant.wh.melds")) \(melds)").font(.caption)
+                        } else {
+                            Text("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组").font(.caption)
+                        }
                     }
                     ForEach(hiddenKongs, id: \.self) { _ in
                         MeldTiles(meld: nil, width: 15)
@@ -429,15 +501,15 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         let sideHeight = min(liveFocusHeight, tabletSeating ? 142 : 118)
 
         return VStack(spacing: gap) {
-            seatCard(table.viewer.advanced(2), width: endWidth, height: endHeight)
+            boardSeat(at: 2, width: endWidth, height: endHeight)
             playingArea(width: width, height: middleHeight) { focusHeight in
                 HStack(alignment: .top, spacing: gap) {
                     // Keep the seats centered in the live area when the winning hand gains space.
-                    seatCard(table.viewer.advanced(3), width: sideWidth, height: sideHeight, vertical: true)
+                    boardSeat(at: 3, width: sideWidth, height: sideHeight, vertical: true)
                         .frame(height: liveFocusHeight)
                     discardFocus(width: middleWidth, height: focusHeight,
                                  stacked: !tabletSeating || focusHeight >= 150)
-                    seatCard(table.viewer.advanced(1), width: sideWidth, height: sideHeight, vertical: true)
+                    boardSeat(at: 1, width: sideWidth, height: sideHeight, vertical: true)
                         .frame(height: liveFocusHeight)
                 }
             }
@@ -467,12 +539,12 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             VStack(spacing: gap) {
                 Grid(horizontalSpacing: gap, verticalSpacing: gap) {
                     GridRow {
-                        seatCard(table.viewer.advanced(3), width: seatWidth, height: seatHeight)
-                        seatCard(table.viewer.advanced(2), width: seatWidth, height: seatHeight)
+                        boardSeat(at: 3, width: seatWidth, height: seatHeight)
+                        boardSeat(at: 2, width: seatWidth, height: seatHeight)
                     }
                     GridRow {
                         seatCard(table.viewer, width: seatWidth, height: seatHeight)
-                        seatCard(table.viewer.advanced(1), width: seatWidth, height: seatHeight)
+                        boardSeat(at: 1, width: seatWidth, height: seatHeight)
                     }
                 }
                 tableStrip(width: playersWidth)
@@ -480,6 +552,16 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             playingArea(width: centerWidth, height: height) { focusHeight in
                 discardFocus(width: centerWidth, height: focusHeight, stacked: false)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func boardSeat(at offset: Int, width: CGFloat, height: CGFloat, vertical: Bool = false) -> some View {
+        if table.seats.count == 3, offset == 2 {
+            Color.clear.frame(width: width, height: height).accessibilityHidden(true)
+        } else {
+            let position = table.seats.count == 3 && offset == 3 ? 2 : offset
+            seatCard(table.advanced(from: table.viewer, by: position), width: width, height: height, vertical: vertical)
         }
     }
 
@@ -507,7 +589,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     private func seatCard(_ seat: Seat, width: CGFloat, height: CGFloat, vertical: Bool = false) -> some View {
         if let player = visiblePlayer(seat) {
             let acting = opening == nil && !paused && table.step == .turn && table.current == seat
-            let won = table.result?.winner == seat
+            let won = table.result?.winner == seat || player.alreadyWon == true
             let highlighted = acting || won
             let dealer = table.dealer == seat
             let wind = table.wind(for: seat)
@@ -516,6 +598,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                          won ? localizedString("本局赢家") : acting ? localizedString("当前回合") : nil]
                 .compactMap { $0 }
             let spokenSeat = localizedString("\(wind.localizedWindName)风，\(name)，\(player.score)分")
+            let declaration = publicDeclaration(for: player)
             let identityWidth = vertical ? width - 8 : min(tabletSeating ? 128 : 100, width * 0.49)
             let meldWidth = max(0, vertical ? width - 8 : width - identityWidth - 12)
             let layout = vertical
@@ -531,19 +614,28 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                         Text(name).font((tabletSeating ? Font.subheadline : .caption).weight(.semibold))
                         HStack(spacing: 2) {
                             Text(dealer ? localizedString("庄 · \(player.score)") : player.score.formatted(.number.locale(GameLanguagePreference.shared.locale)))
-                            if player.meldCount > 0 || player.flowerCount > 0 {
+                            if player.meldCount > 0 || player.flowerCount > 0 || player.bloodFlowWinningTiles?.isEmpty == false {
                                 Image(systemName: "magnifyingglass")
+                            }
+                            if let count = player.bloodFlowWinningTiles?.count, count > 0 {
+                                Label(count.formatted(.number.locale(GameLanguagePreference.shared.locale)), systemImage: "checkmark.seal")
+                                    .labelStyle(.titleAndIcon)
                             }
                         }
                         .font((tabletSeating ? Font.caption : .caption2).monospacedDigit())
                         .foregroundStyle(highlighted ? board.accent : board.muted)
+                        if let declaration {
+                            Label(declaration.short, systemImage: declaration.icon)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(board.ink)
+                        }
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 }
                 .frame(width: max(0, identityWidth), alignment: vertical ? .center : .leading)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(([spokenSeat] + roles).joined(separator: "\n"))
+                .accessibilityLabel(([spokenSeat] + roles + [declaration?.spoken, bloodFlowWins(for: player)].compactMap { $0 }).joined(separator: "\n"))
                 .accessibilityIdentifier("seat-score-\(seat.id)")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("查看这位玩家的亮牌")
@@ -551,13 +643,20 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
                 let counts = OpponentRackCounts(player, at: table, pendingDraw: pendingDraw, reduceMotion: reduceMotion)
                 let melds = table.displayedMelds(for: player)
-                let rackHeight = max(1, vertical ? height - (tabletSeating ? 46 : 40) : height - 6)
+                let declarationHeight: CGFloat = declaration == nil ? 0 : 14
+                let rackHeight = max(1, vertical ? height - (tabletSeating ? 46 : 40) - declarationHeight : height - 6)
                 let hasFlowers = player.flowerCount > 0
                 let flowerHeight = hasFlowers ? min(tabletSeating ? 23 : 19, rackHeight * 0.44) : 0
                 let groupHeight = max(0, rackHeight - (hasFlowers ? flowerHeight + 2 : 0))
+                let readyTiles = seat == table.viewer ? nil : table.revealedTenpaiHands?[seat]
+                let readyTileWidth = readyTiles.map { tiles in
+                    min(18, meldWidth / CGFloat(max(1, tiles.count)),
+                        groupHeight * (melds.isEmpty ? 1 : 0.35) * TileFace.artworkAspectRatio)
+                } ?? 0
+                let showsReadyTileFaces = readyTileWidth >= TileFace.minimumLabelWidth
                 // Use spare header space for wind initials in short side cards and keep the rack size steady.
                 let windTileHeight = ceil(TileFace.minimumLabelWidth / TileFace.artworkAspectRatio)
-                let headerHeight = minimumVerticalSeatHeader + (tabletSeating ? 6 : 0)
+                let headerHeight = minimumVerticalSeatHeader + (tabletSeating ? 6 : 0) + declarationHeight
                 let extraFlowerHeight: CGFloat = if vertical, hasFlowers,
                    player.exposedFlowers?.contains(where: { $0.kind.suit == .wind }) == true {
                     max(0, min(windTileHeight - flowerHeight, height - rackHeight - headerHeight))
@@ -566,12 +665,16 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     VStack(alignment: .leading, spacing: 2) {
+                        // Narrow cards keep the Ready badge and open the full rack in the seat inspector.
+                        if showsReadyTileFaces, let readyTiles {
+                            RevealedTenpaiTiles(tiles: readyTiles, table: table, compactTileWidth: readyTileWidth)
+                        }
                         if melds.isEmpty {
-                            if seat != table.viewer, !won {
+                            if readyTiles == nil, seat != table.viewer, !won {
                                 opponentRack(player, counts: counts)
                             }
                         } else {
-                            let showsBacks = seat != table.viewer && !won && counts.total > 0
+                            let showsBacks = readyTiles == nil && seat != table.viewer && !won && counts.total > 0
                             let backsHeight = min(8, groupHeight * 0.35)
                             if showsBacks {
                                 smallRack(count: counts.landed, width: meldWidth)
@@ -580,8 +683,9 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     .accessibilityLabel("手牌 \(counts.total) 张")
                                     .accessibilityIdentifier("concealed-rack-\(seat.id)")
                             }
-                            meldSummary(melds, seat: seat, width: meldWidth,
-                                        height: groupHeight - (showsBacks ? backsHeight + 2 : 0))
+                            let rackSpace = showsBacks ? backsHeight + 2
+                                : showsReadyTileFaces ? readyTileWidth / TileFace.artworkAspectRatio + 2 : 0
+                            meldSummary(melds, seat: seat, width: meldWidth, height: max(0, groupHeight - rackSpace))
                                 .accessibilityElement(children: .contain)
                                 .accessibilityLabel("\(name)的牌组")
                                 .accessibilityIdentifier("seat-melds-\(seat.id)")
@@ -615,10 +719,11 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     private func flowerStrip(_ player: TableState.Player, width: CGFloat, height: CGFloat) -> some View {
         let layout = FlowerStripLayout(player, highlighted: highlightedFlowers, width: width, height: height)
         let owner = name(of: player.seat)
-        let flowerCount = localizedString("花牌 \(player.flowerCount) 张")
+        let flowerCount = bonusCountLabel(player)
         let shown = layout.tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
         return HStack(spacing: layout.spacing) {
-            Text("花").frame(width: layout.labelWidth)
+            Text(table.ruleset == .wuhan ? variantText("variant.wh.kongBadge") : localizedString("花"))
+                .frame(width: layout.labelWidth)
             ForEach(layout.tiles) { flower in
                 TileFace(kind: flower.kind)
                     .frame(width: layout.tileWidth, height: layout.tileWidth / TileFace.artworkAspectRatio)
@@ -643,6 +748,17 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         .accessibilityIdentifier("seat-flowers-\(player.seat.id)")
     }
 
+    private func bonusCountLabel(_ player: TableState.Player) -> String {
+        let key = switch table.ruleset {
+        case .singapore: "variant.sg.bonusTiles"
+        case .wuhan: "variant.wh.bonusKongs"
+        default: nil as String?
+        }
+        guard let key else { return localizedString("花牌 \(player.flowerCount) 张") }
+        let count = player.flowerCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
+        return "\(variantText(key)) · \(count)"
+    }
+
     private func smallRack(count: Int, width: CGFloat) -> some View {
         Canvas { context, size in
             let back = context.resolve(Image(decorative: tileMaterial.backArtwork))
@@ -657,18 +773,19 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private func opponentRack(_ player: TableState.Player, counts: OpponentRackCounts) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: opening?.isDealing != true)) { time in
-            let landed = opening?.landed(for: player.seat, dealer: table.dealer, at: time.date) ?? counts.landed
+            let landed = opening?.landed(for: player.seat, at: time.date, table: table) ?? counts.landed
             Canvas { context, size in
                 let back = context.resolve(Image(decorative: tileMaterial.backArtwork))
-                for index in 0..<min(FuzhouMatch.rackSize, landed) {
-                    let slot = OpeningDeal.opponentSlot(index, in: CGRect(origin: .zero, size: size))
+                for index in 0..<min(table.ruleset.rackSize, landed) {
+                    let slot = OpeningDeal.opponentSlot(index, in: CGRect(origin: .zero, size: size), rackSize: table.ruleset.rackSize)
                     OpeningDeal.drawBack(back, in: context, at: slot.center, width: slot.width)
                 }
                 let extraLanded = opening.map {
-                    player.seat == table.dealer && table.lastDraw?.isOpeningDeal == true && $0.dealerTileLanded(at: time.date)
-                } ?? (counts.landed > FuzhouMatch.rackSize)
+                    player.seat == table.dealer && table.lastDraw?.isOpeningDeal == true
+                        && $0.dealerTileLanded(at: time.date, rackSize: table.ruleset.rackSize, seatCount: table.seats.count)
+                } ?? (counts.landed > table.ruleset.rackSize)
                 if extraLanded {
-                    let extra = OpeningDeal.opponentDealerSlot(in: CGRect(origin: .zero, size: size))
+                    let extra = OpeningDeal.opponentDealerSlot(in: CGRect(origin: .zero, size: size), rackSize: table.ruleset.rackSize)
                     OpeningDeal.drawBack(back, in: context, at: extra.center, width: extra.width)
                 }
             }
@@ -699,15 +816,21 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
                     if let meld {
                         HStack(spacing: 1) {
-                            ForEach(meld.tiles) { tile in
-                                TileFace(kind: tile.kind)
-                                    .frame(width: tileWidth, height: tileWidth / TileFace.artworkAspectRatio)
-                                    .opacity(tile.id == flyingClaim ? 0 : 1)
-                                    .anchorPreference(key: TableAnchors.self, value: .bounds) { [.meldTile(tile.id): $0] }
+                            ForEach(Array(meld.tiles.enumerated()), id: \.element.id) { offset, tile in
+                                Group {
+                                    if meld.kind == .concealedKong, concealedKongBacks.contains(offset) {
+                                        TileBack()
+                                    } else {
+                                        TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
+                                    }
+                                }
+                                .frame(width: tileWidth, height: tileWidth / TileFace.artworkAspectRatio)
+                                .opacity(tile.id == flyingClaim ? 0 : 1)
+                                .anchorPreference(key: TableAnchors.self, value: .bounds) { [.meldTile(tile.id): $0] }
                             }
                         }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(meld.spokenName)
+                        .accessibilityLabel(meld.spokenName(redFiveIDs: Set(meld.tiles.filter(table.isRedFive).map(\.id))))
                         .accessibilityIdentifier("table-meld-\(meld.id)")
                     } else {
                         MeldTiles(meld: nil, width: tileWidth, showsLabel: false, spacing: 1)
@@ -733,7 +856,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                 let discard = previous[index]
                                 let claimed = table.claim(of: discard) != nil
                                 let label = discardOwner(discard)
-                                TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile))
+                                TileFace(kind: discard.tile.kind, gold: table.isGold(discard.tile), isRedFive: table.isRedFive(discard.tile),
+                 representedFace: table.xiamenFace(for: discard.tile))
                                     .opacity(claimed ? 0.55 : 1)
                                     .accessibilityLabel(claimed ? localizedString("\(label)，已被别人拿走") : label)
                             } else {
@@ -804,19 +928,20 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 Text("流局").font(.headline).foregroundStyle(board.accent)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("drawn-hand")
-            } else if let latest {
-                let claim = table.claim(of: latest)
+            } else if let latest = tableEvent {
+                let kongOffer = table.kongOfferTile != nil
+                let claim = kongOffer ? nil : table.claim(of: latest)
                 let isGold = table.isGold(latest.tile)
-                let owner = latest.seat == table.viewer ? localizedString("你打出")
-                    : localizedString("\(name(of: latest.seat))打出")
+                let owner = kongOffer ? kongOwner(latest.seat)
+                    : latest.seat == table.viewer ? localizedString("你打出") : localizedString("\(name(of: latest.seat))打出")
                 let tileName = latest.tile.kind.spokenName
-                let claimDetail = claim.map { localizedString("\(name(of: $0.seat)) · \($0.action)") }
+                let claimDetail = claim.map { localizedString("\(claimNames($0.seats, name: name(of:))) · \($0.action)") }
                 let detail = claimDetail ?? (isGold ? localizedString("金牌") : nil)
                 let compact = !stacked && height < 54
                 let singleLine = !stacked && height < 38
                 let visibleTitle = if compact, let detail { localizedString("\(tileName) · \(detail)") } else { tileName }
                 layout {
-                    TileFace(kind: latest.tile.kind, gold: isGold, showsGoldBadge: false)
+                    TileFace(kind: latest.tile.kind, gold: isGold, showsGoldBadge: false, isRedFive: table.isRedFive(latest.tile))
                         .frame(width: tileWidth, height: tileWidth / TileFace.artworkAspectRatio)
                         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
                             if table.step == .claim, table.offeredTile?.id == latest.id {
@@ -852,10 +977,10 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel([discardOwner(latest), claimDetail].compactMap { $0 }.joined(separator: "\n"))
-                .accessibilityIdentifier("latest-discard")
+                .accessibilityIdentifier(kongOffer ? "kong-offer" : "latest-discard")
                 .id(latest.id)
                 .transition(.opacity)
-            } else if opening == nil {
+            } else if opening == nil && table.step != .exchangeTiles {
                 Text("等待第一张出牌").font(.caption).foregroundStyle(board.muted)
                     .transition(.opacity)
             }
@@ -865,7 +990,45 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
         .frame(width: width, height: height, alignment: nearRack ? .bottom : .center)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .transformAnchorPreference(key: TableAnchors.self, value: .bounds) { $0[.center] = $1 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: latest?.id)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: tableEvent?.id)
+    }
+
+    private func publicDeclaration(for player: TableState.Player) -> (short: String, spoken: String, icon: String)? {
+        guard player.seat != table.viewer else { return nil }
+        if let suit = player.missingSuit {
+            return (variantText("suit.\(suit.rawValue)"), variantText("variant.sc.missing.\(suit.rawValue)"), "circle.slash")
+        }
+        if let stage = player.xiamenYoujin {
+            let label = variantText("variant.xm.youjin.\(stage)")
+            return (label, label, "sparkle")
+        }
+        if table.revealedTenpaiHands?[player.seat] != nil {
+            let label = variantText("variant.riichi.tenpai")
+            return (label, label, "eye")
+        }
+        if player.declaredReady == true {
+            let prefix = table.ruleset.readyDeclarationPrefix
+            let spoken = variantText("\(prefix).readyStatus")
+            switch table.ruleset {
+            case .britishClassical: return (spoken, spoken, "fish.fill")
+            case .hongKongModern16, .harbin: return (spoken, spoken, "checkmark.circle")
+            case .australianWA: return (variantText("\(prefix).readyBadge"), spoken, "fish.fill")
+            default: return (variantText("\(prefix).readyBadge"), spoken, "checkmark.circle")
+            }
+        }
+        return nil
+    }
+
+    private var concealedKongBacks: Set<Int> { table.ruleset.concealedKongBacks ?? [] }
+
+    private func northCount(for seat: Seat) -> String? {
+        guard let north = table.exposedNorthTiles?[seat], !north.isEmpty else { return nil }
+        return "\(variantText("variant.sanma.northTiles")) ×\(north.count)"
+    }
+
+    private func bloodFlowWins(for player: TableState.Player) -> String? {
+        guard let count = player.bloodFlowWinningTiles?.count, count > 0 else { return nil }
+        return "\(variantText("variant.flow.wins")) \(count.formatted(.number.locale(GameLanguagePreference.shared.locale)))"
     }
 
     private func name(of seat: Seat) -> String {
@@ -891,7 +1054,7 @@ extension TableState {
     }
 
     @MainActor func discardDescription(_ tile: Tile) -> String {
-        tile.kind.accessibilityName(isGold: isGold(tile))
+        tile.kind.accessibilityName(isGold: isGold(tile), isRedFive: isRedFive(tile))
     }
 
     @MainActor func discardSummary(_ discard: TableDiscard, playerName: String) -> String {
@@ -900,17 +1063,21 @@ extension TableState {
             : localizedString("\(playerName)打出\(tile)")
     }
 
-    @MainActor func claim(of discard: TableDiscard) -> (seat: Seat, action: String, compactAction: String)? {
+    @MainActor func claim(of discard: TableDiscard) -> (seats: [Seat], action: String, compactAction: String)? {
+        if let winners = regionalDiscardWinners?[discard.id], !winners.isEmpty {
+            let win = localizedString("胡")
+            return (winners, win, win)
+        }
         if let result, result.kind == .discard, result.winningTile?.id == discard.id, let winner = result.winner {
             let win = localizedString("胡")
-            return (winner, win, win)
+            return ([winner], win, win)
         }
         for player in players {
             if let meld = player.melds.first(where: { $0.from == discard.seat && $0.tiles.contains(discard.tile) }) {
                 if meld.kind == .addedKong {
-                    return (player.seat, localizedString("碰（后加杠）"), MeldKind.pung.label)
+                    return ([player.seat], localizedString("碰（后加杠）"), MeldKind.pung.label)
                 }
-                return (player.seat, meld.kind.label, meld.kind.actionLabel)
+                return ([player.seat], meld.kind.label, meld.kind.actionLabel)
             }
         }
         return nil
@@ -918,8 +1085,37 @@ extension TableState {
 }
 
 @MainActor
+func claimNames(_ seats: [Seat], name: (Seat) -> String) -> String {
+    seats.map(name).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+}
+
+@MainActor
 func discardClaimSummary(playerName: String, action: String) -> String {
     localizedString(.init("discard.claim.summary", defaultValue: "\(playerName)\(action)"))
+}
+
+struct RevealedTenpaiTiles: View {
+    let tiles: [Tile]
+    let table: TableState
+    var compactTileWidth: CGFloat? = nil
+
+    var body: some View {
+        if let compactTileWidth {
+            HStack(spacing: 0) { faces(width: compactTileWidth) }
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 28), spacing: 3)], spacing: 3) {
+                faces(width: 28)
+            }
+        }
+    }
+
+    private func faces(width: CGFloat) -> some View {
+        ForEach(tiles) { tile in
+            TileFace(kind: tile.kind, isRedFive: table.isRedFive(tile))
+                .frame(width: width, height: width / TileFace.artworkAspectRatio)
+                .accessibilityLabel(tile.kind.spokenName)
+        }
+    }
 }
 
 struct MeldTiles: View {
@@ -927,13 +1123,23 @@ struct MeldTiles: View {
     let width: CGFloat
     var showsLabel = true
     var spacing: CGFloat = 2
+    var concealedKongBacks: Set<Int> = []
+    var redFiveIDs: Set<Tile.ID> = []
 
     var body: some View {
         HStack(spacing: spacing) {
             if showsLabel { Text(meld?.kind.label ?? MeldKind.concealedKong.label).font(.caption2).padding(.trailing, 1) }
             if let meld {
-                ForEach(meld.tiles) { tile in
-                    TileFace(kind: tile.kind).frame(width: width, height: width * 1.34)
+                ForEach(Array(meld.tiles.enumerated()), id: \.element.id) { index, tile in
+                    Group {
+                        if meld.kind == .concealedKong, concealedKongBacks.contains(index) {
+                            TileBack()
+                        } else {
+                            TileFace(kind: tile.kind, isRedFive: redFiveIDs.contains(tile.id),
+                                     representedFace: meld.wildcardRepresentations?[tile.id])
+                        }
+                    }
+                    .frame(width: width, height: width * 1.34)
                 }
             } else {
                 ForEach(0..<4) { _ in
@@ -943,13 +1149,20 @@ struct MeldTiles: View {
         }
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(meld?.spokenName ?? MeldKind.concealedKong.label)
+        .accessibilityLabel(meld?.spokenName(redFiveIDs: redFiveIDs) ?? MeldKind.concealedKong.label)
     }
 }
 
 @MainActor
 private extension Meld {
-    var spokenName: String {
-        localizedString("\(kind.label)，\(tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale)))")
+    func spokenName(redFiveIDs: Set<Tile.ID>) -> String {
+        let names = tiles.map { tile in
+            let name = tile.kind.accessibilityName(isGold: false, isRedFive: redFiveIDs.contains(tile.id))
+            if let face = wildcardRepresentations?[tile.id] {
+                return localizedString("\(name)，当作\(face.spokenName)")
+            }
+            return name
+        }.formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+        return localizedString("\(kind.label)，\(names)")
     }
 }

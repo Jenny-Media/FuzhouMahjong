@@ -1,4 +1,5 @@
 import FuzhouCore
+import Network
 import StoreKitTest
 import XCTest
 
@@ -154,11 +155,136 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(nickname.value as? String, "牌友")
     }
 
+    func testFirstRulesetChoiceIsRememberedWhenATableStarts() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let hostName = "QA \(UUID().uuidString.prefix(6))"
+        let baseArguments = [
+            "-app.language", "en", "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", "",
+            "-solo.ruleset", "", "-nearby.ruleset", "", "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
+            "-nearby.nickname", hostName,
+        ]
+        let newGame = app.buttons["practice-entry"]
+        let prompt = app.staticTexts["first-ruleset-prompt"]
+        let picker = app.buttons["variant-picker"]
+
+        // Make this attempt write a different choice even when the simulator retains earlier preferences.
+        app.launchArguments = baseArguments
+        app.launch()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
+        let taiwaneseTitle = "Taiwanese 16-tile Mahjong"
+        let previousTitle: String?
+        if picker.waitForExistence(timeout: 3) {
+            previousTitle = try XCTUnwrap(picker.value as? String)
+        } else {
+            XCTAssertTrue(prompt.exists)
+            previousTitle = nil
+        }
+        let choice: (ruleset: FuzhouRuleset, title: String, search: String)
+        if previousTitle == taiwaneseTitle {
+            choice = (.sichuanBloodBattle, "Sichuan Blood Battle", "Sichuan")
+        } else {
+            choice = (.taiwanese16, taiwaneseTitle, "Taiwan")
+        }
+        app.terminate()
+
+        app.launchArguments = baseArguments + ["-table.preferredRuleset", ""]
+        app.launchForTesting()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertEqual(prompt.label, "Which Mahjong do you play?")
+        XCTAssertFalse(app.buttons["start-solo-setup"].exists)
+        capture("first-ruleset-solo")
+
+        let beginner = app.buttons["recommend-first-ruleset"]
+        reveal(beginner, in: app)
+        beginner.tap()
+        let recommendation = app.alerts["Hong Kong Classical Mahjong"]
+        XCTAssertTrue(recommendation.waitForExistence(timeout: 5))
+        XCTAssertTrue(recommendation.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "three-faan")).firstMatch.exists)
+        capture("first-ruleset-recommendation")
+        recommendation.buttons["Use these rules"].tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, "Hong Kong Classical Mahjong")
+        app.buttons["cancel-solo-setup"].tap()
+        newGame.tap()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        app.buttons["cancel-solo-setup"].tap()
+
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        app.launchForTesting()
+        app.buttons["nearby-entry"].tap()
+        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
+        XCTAssertFalse(prompt.exists)
+        let create = app.buttons["host-create"]
+        reveal(create, in: app)
+        create.tap()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["confirm-host-create"].exists)
+        capture("first-ruleset-host")
+
+        let browse = app.buttons["browse-first-rulesets"]
+        reveal(browse, in: app)
+        browse.tap()
+        let search = app.textFields["variant-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+        app.typeText(choice.search)
+        let regionalRules = app.buttons["choose-\(choice.ruleset.rawValue)"]
+        XCTAssertTrue(regionalRules.waitForExistence(timeout: 5))
+        regionalRules.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, choice.title)
+
+        let advertised = DispatchSemaphore(value: 0)
+        let parameters = NWParameters.tcp
+        parameters.includePeerToPeer = true
+        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: "_fuzhou._tcp", domain: nil), using: parameters)
+        defer { browser.cancel() }
+        browser.browseResultsChangedHandler = { results, _ in
+            if results.contains(where: {
+                guard case .bonjour(let txt) = $0.metadata else { return false }
+                return txt["name"] == hostName && txt["rules"] == choice.ruleset.rawValue
+            }) { advertised.signal() }
+        }
+        browser.start(queue: .global(qos: .userInteractive))
+
+        let confirm = app.buttons["confirm-host-create"]
+        reveal(confirm, in: app)
+        confirm.tap()
+        let roomRules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
+        XCTAssertTrue(roomRules.waitForExistence(timeout: 5))
+        XCTAssertTrue(roomRules.label.contains(choice.title))
+        XCTAssertEqual(advertised.wait(timeout: .now() + 12), .success, "The host must advertise before relaunch.")
+
+        let back = app.buttons["BackButton"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+
+        // Read the saved choice after removing the temporary first-launch override.
+        app.terminate()
+        app.launchArguments = baseArguments
+        app.launch()
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertFalse(prompt.exists)
+        XCTAssertEqual(picker.value as? String, choice.title)
+        XCTAssertTrue(app.buttons["start-solo-setup"].exists)
+    }
+
     func testGuestsSeeJoiningFirstAndHostingHasItsOwnSetup() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-nearby.nickname", "测试房主", "-nearby.customRulesetID", ""]
+        app.launchArguments = ["-nearby.nickname", "测试房主", "-nearby.ruleset", "pureSuit", "-nearby.customRulesetID", ""]
         app.launchForTesting()
         let store = try configureStore()
         defer { store.clearTransactions() }
@@ -271,7 +397,8 @@ final class PurchaseFlowTests: XCTestCase {
         let preset = FuzhouHouseRules(name: "同桌家规")
         let data = try JSONEncoder().encode([preset]).map { String(format: "%02x", $0) }.joined()
         let app = XCUIApplication()
-        app.launchArguments = ["-table.custom-rulesets.v1", "<\(data)>", "-nearby.customRulesetID", preset.id.uuidString]
+        app.launchArguments = ["-table.custom-rulesets.v1", "<\(data)>", "-nearby.ruleset", "pureSuit",
+                               "-nearby.customRulesetID", preset.id.uuidString]
         app.launchForTesting()
         let store = try configureStore()
         defer { store.clearTransactions() }
@@ -418,13 +545,13 @@ final class PurchaseFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         let languages = [
-            (id: "en", region: "en_US", brand: "Fuzhou Mahjong", start: "Start Game",
+            (id: "en", region: "en_US", brand: "Mahjong · Play Together", start: "Start Game",
              done: "Done", language: "Language", allowance: "2 more solo hands", purchase: "Free & Full Game"),
-            (id: "es", region: "es_MX", brand: "Mahjong de Fuzhou", start: "Empezar",
+            (id: "es", region: "es_MX", brand: "Mahjong en compañía", start: "Empezar",
              done: "Listo", language: "Idioma", allowance: "2 manos más", purchase: "Versiones gratuita y completa"),
-            (id: "zh-Hant", region: "zh_TW", brand: "福州麻將", start: "開局",
+            (id: "zh-Hant", region: "zh_TW", brand: "同桌麻將", start: "開局",
              done: "完成", language: "語言", allowance: "2 局單人牌局", purchase: "免費版與完整版"),
-            (id: "zh-Hans", region: "zh_CN", brand: "福州麻将", start: "开局",
+            (id: "zh-Hans", region: "zh_CN", brand: "同桌麻将", start: "开局",
              done: "完成", language: "语言", allowance: "2 局单机", purchase: "免费版与完整版"),
         ]
 
@@ -495,13 +622,13 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["language-confirm"].tap()
         XCTAssertTrue(symbols.isSelected)
         app.buttons["onboarding-tile-confirm"].tap()
-        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong en compañía"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2 manos más"))
 
         app.terminate()
         app.launchArguments = base
         app.launch()
-        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Mahjong en compañía"].waitForExistence(timeout: 8))
         app.buttons["home-more"].tap()
         app.buttons["home-settings-entry"].tap()
         let row = app.buttons["app-language-settings"]
@@ -519,12 +646,12 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["language-confirm"].tap()
         XCTAssertTrue(app.navigationBars["設定"].waitForExistence(timeout: 5))
         app.buttons["完成"].tap()
-        XCTAssertTrue(app.staticTexts["福州麻將"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["同桌麻將"].waitForExistence(timeout: 5))
 
         app.buttons["home-language"].tap()
         app.buttons["language-option-device"].tap()
         app.buttons["language-confirm"].tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2 more solo hands"))
         app.buttons["home-more"].tap()
         app.buttons["home-settings-entry"].tap()
@@ -541,8 +668,8 @@ final class PurchaseFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         for (device, region, choice, home, symbols) in [
-            ("en", "en_US", "zh-Hans", "福州麻将", "数字与图案"),
-            ("es", "es_MX", "zh-Hant", "福州麻將", "數字與圖案"),
+            ("en", "en_US", "zh-Hans", "同桌麻将", "数字与图案"),
+            ("es", "es_MX", "zh-Hant", "同桌麻將", "數字與圖案"),
         ] {
             app.launchArguments = ["-app.language", "", "-AppleLanguages", "(\(device))", "-AppleLocale", region,
                                    "-table.tileFaceStyle", "photoMatched", "-table.tileLabels", "automatic"]
@@ -627,7 +754,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertFalse(numbers.isSelected)
         capture("tile-face-onboarding-keep-traditional-en")
         finish.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
 
         app.terminate()
         app.launchArguments = device
@@ -680,7 +807,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(current.isSelected)
         XCTAssertFalse(numbers.isSelected)
         save.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
         openSettings()
         reveal(face, in: app.collectionViews.firstMatch)
         XCTAssertEqual(face.value as? String, "Minimal")
@@ -699,7 +826,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(classic.isSelected)
         XCTAssertFalse(current.isSelected)
         app.buttons["language-cancel"].tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
 
         openSettings()
         app.buttons["app-language-settings"].tap()
@@ -728,7 +855,7 @@ final class PurchaseFlowTests: XCTestCase {
         app.terminate()
         app.launchArguments = device
         app.launch()
-        XCTAssertTrue(app.staticTexts["Mahjong de Fuzhou"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Mahjong en compañía"].waitForExistence(timeout: 8))
         openSettings()
         reveal(face, in: app.collectionViews.firstMatch)
         XCTAssertEqual(face.value as? String, "Números y símbolos")
@@ -767,7 +894,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(save.frame.minY, footerY, accuracy: 1)
         capture("language-update-inline-large-en")
         save.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
     }
 
     func testFirstLaunchInviteWaitsForLanguageSelection() throws {
@@ -822,7 +949,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(finish.isHittable)
         capture("tile-face-onboarding-en-large")
         finish.tap()
-        XCTAssertTrue(app.staticTexts["Fuzhou Mahjong"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Mahjong · Play Together"].waitForExistence(timeout: 5))
     }
 
     func testLandscapePurchaseControlsRemainReachable() throws {
@@ -1000,6 +1127,9 @@ extension XCUIApplication {
     func launchForTesting() {
         if !launchArguments.contains("-app.language") {
             launchArguments += ["-app.language", "device"]
+        }
+        if !launchArguments.contains("-table.preferredRuleset") {
+            launchArguments += ["-table.preferredRuleset", "pureSuit"]
         }
         launch()
     }

@@ -3,7 +3,8 @@ import Network
 
 @MainActor
 final class NearbyWire {
-    private static let limit = 64 * 1024
+    // Blood Flow settlement can carry several wins per discard, including every winning hand's tiles.
+    private static let limit = 512 * 1024
     let id = UUID()
     private let connection: NWConnection
     private var closed = false

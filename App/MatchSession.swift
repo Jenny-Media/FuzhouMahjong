@@ -82,7 +82,7 @@ final class SoloMatch: MatchSession {
     }
     @discardableResult func startNew(ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil) -> Bool {
         guard savedTableChoices.isEmpty else { return false }
-        return begin(FuzhouMatch(ruleset: ruleset == .legacy ? .pureSuit : ruleset, houseRules: houseRules))
+        return begin(FuzhouMatch(ruleset: ruleset.newTableSelection, houseRules: houseRules))
     }
     private func begin(_ updated: FuzhouMatch) -> Bool {
         guard let data = try? JSONEncoder().encode(updated),

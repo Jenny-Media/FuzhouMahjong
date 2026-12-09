@@ -31,6 +31,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     private var step = TableState.Step.turn
     private var offeredTile: Tile?
     private var matchRuleset: FuzhouRuleset?
+    private var regionalMatch: RegionalMatch?
     // A missing flag keeps a match started on an older release on its original dealer rules.
     private var resetsStreakOnPassingDraw: Bool? = true
 
@@ -47,27 +48,66 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     public var ruleset: FuzhouRuleset { matchRuleset ?? .legacy }
 
     public var matchFinished: Bool {
-        dealerTurns == Self.scheduledHands - 1 && result.map { !repeatsDealer(after: $0) } == true
+        regionalMatch?.matchFinished ?? (dealerTurns == Self.scheduledHands - 1 && result.map { !repeatsDealer(after: $0) } == true)
     }
 
-    public init(ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil) {
+    public init(ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
+                handList: ListedMahjongHandList? = nil) {
         var random = SystemRandomNumberGenerator()
-        self.init(using: &random, ruleset: ruleset, houseRules: houseRules)
+        self.init(using: &random, ruleset: ruleset, houseRules: houseRules, handList: handList)
     }
 
     public init<R: RandomNumberGenerator>(using random: inout R, ruleset: FuzhouRuleset = .pureSuit,
-                                          houseRules: FuzhouHouseRules? = nil) {
-        self.init(deck: Tile.fullSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules)
+                                          houseRules: FuzhouHouseRules? = nil,
+                                          handList: ListedMahjongHandList? = nil) {
+        let dealer = ruleset.usesRandomDealer ? ruleset.seats.randomElement(using: &random) ?? .east : .east
+        let openingDouble = ruleset == .shanghaiKnocking && Int.random(in: 1...6, using: &random) == 1
+        let tianjinReserveCount = ruleset == .tianjin ? TianjinScoring.reserveCount(using: &random) : 0
+        let tailRoll = Self.tailRoll(for: ruleset, using: &random)
+        self.init(deck: ruleset.tileSet.shuffled(using: &random), ruleset: ruleset, houseRules: houseRules,
+                  dealer: dealer, openingDouble: openingDouble, tianjinReserveCount: tianjinReserveCount, tailRoll: tailRoll, handList: handList)
     }
 
-    init(deck: [Tile], ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil) {
-        self.houseRules = houseRules
-        let base = houseRules?.baseRuleset ?? ruleset
+    static func tailRoll(for ruleset: FuzhouRuleset, using random: inout some RandomNumberGenerator) -> Int {
+        switch ruleset {
+        case .filipinoManila, .xiamen, .nanchang: rollTwoDice(using: &random)
+        case .ningbo: min(Int.random(in: 1...6, using: &random), Int.random(in: 1...6, using: &random))
+        case .wrightPatterson: Int.random(in: 1...4, using: &random)
+        default: 2
+        }
+    }
+
+    static func rollTwoDice(using random: inout some RandomNumberGenerator) -> Int {
+        Int.random(in: 1...6, using: &random) + Int.random(in: 1...6, using: &random)
+    }
+
+    init(deck: [Tile], ruleset: FuzhouRuleset = .pureSuit, houseRules: FuzhouHouseRules? = nil,
+         dealer: Seat = .east, openingDouble: Bool = false, tianjinReserveCount: Int = 0, tailRoll: Int = 2, handList: ListedMahjongHandList? = nil) {
+        self.houseRules = ruleset.isFuzhou ? houseRules : nil
+        let base = self.houseRules?.baseRuleset ?? ruleset
         matchRuleset = base == .legacy ? nil : base
-        deal(deck)
+        if base.isFuzhou {
+            deal(deck)
+        } else {
+            updateRegionalMatch(RegionalMatch(deck: deck, ruleset: base, dealer: dealer, openingDouble: openingDouble,
+                                              tianjinReserveCount: tianjinReserveCount, tailRoll: tailRoll, handList: handList))
+        }
+    }
+
+    private mutating func updateRegionalMatch(_ match: RegionalMatch) {
+        regionalMatch = match
+        current = match.current
+        dealer = match.dealer
+        drawn = match.drawn
+        result = match.result
+        scores = match.score
+        roundNumber = match.handNumber
+        dealerTurns = match.dealerTurns
+        continuation = match.continuation
     }
 
     public func table(for viewer: Seat, revealsSettledHands: Bool = false) -> TableState {
+        if let regionalMatch { return regionalMatch.table(for: viewer, revealsSettledHands: revealsSettledHands) }
         let moves = legalMoves(for: viewer)
         let openingDiscards = step == .opening && viewer == dealer && moves.contains(.win) ? openingDealerGoldDiscards : nil
         let claimFeedback: DiscardClaimFeedback?
@@ -110,8 +150,9 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     }
 
     public func legalMoves(for seat: Seat) -> [Move] {
+        if let regionalMatch { return regionalMatch.legalMoves(for: seat) }
         switch step {
-        case .finished:
+        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai:
             return []
         case .opening:
             guard responses.contains(.pending(seat)) else { return [] }
@@ -147,6 +188,11 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
 
     @discardableResult
     public mutating func apply(_ move: Move, by seat: Seat) -> Bool {
+        if var regionalMatch {
+            guard regionalMatch.apply(move, by: seat) else { return false }
+            updateRegionalMatch(regionalMatch)
+            return true
+        }
         guard legalMoves(for: seat).contains(move) else { return false }
         switch step {
         case .opening, .claim:
@@ -166,9 +212,10 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
                 flowers[seat.id].append(removeTiles([id], from: seat)[0])
                 sortHand(seat)
                 drawTurn(fromReserve: true)
-            case .pass: return false
+            case .pass, .chooseMissingSuit, .declareReady, .exchangeTiles, .revealOpeningBonuses, .revealTenpai,
+                 .sealKong, .claimKongReveal, .extractNorth, .abortNineTerminals, .offerFei, .raiseFei, .feiMeld, .declareYoujin, .substitutedMeld, .redeemJoker, .cutHongKongDrag, .americanContinueCharleston: return false
             }
-        case .finished:
+        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai:
             return false
         }
         return true
@@ -176,14 +223,20 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
 
     /// Settles a restored discard window when all remaining claims are already outranked.
     public mutating func settleRestoredDiscard() -> Bool {
+        if var regionalMatch {
+            guard regionalMatch.settleRestoredDiscard() else { return false }
+            updateRegionalMatch(regionalMatch)
+            return true
+        }
         guard step == .claim else { return false }
         resolveResponses()
         return step != .claim
     }
 
     public func hasComputerMove(excluding humans: Set<Seat>) -> Bool {
-        switch step {
-        case .finished: false
+        if let regionalMatch { return regionalMatch.hasComputerMove(excluding: humans) }
+        return switch step {
+        case .finished, .chooseMissingSuit, .openingFlowerWin, .exchangeTiles, .openingBonuses, .kongReveal, .drawTenpai: false
         case .turn: !humans.contains(current) && !legalMoves(for: current).isEmpty
         case .claim, .opening:
             responses.contains {
@@ -194,6 +247,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     }
 
     public func nextComputerMove(excluding humans: Set<Seat>) -> (Seat, Move)? {
+        if let regionalMatch { return regionalMatch.nextComputerMove(excluding: humans) }
         if step == .finished { return nil }
         let candidates = step == .turn ? [current] : responses.map(\.seat)
         for seat in candidates where !humans.contains(seat) {
@@ -286,6 +340,11 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     }
 
     public mutating func nextRound() {
+        if var regionalMatch {
+            regionalMatch.nextRound()
+            updateRegionalMatch(regionalMatch)
+            return
+        }
         guard let result else { return }
         if matchFinished {
             self = FuzhouMatch(ruleset: ruleset, houseRules: houseRules)

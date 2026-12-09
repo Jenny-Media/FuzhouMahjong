@@ -59,8 +59,11 @@ private struct HomeView: View {
     @AppStorage(TileFaceStyle.storageKey) private var tileFaceStyle = TileFaceStyle.photoMatched
     @AppStorage(TileLabels.storageKey) private var tileLabels = TileLabels.automatic
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
-    @AppStorage("solo.ruleset") private var ruleset = FuzhouRuleset.pureSuit
+    @AppStorage("table.preferredRuleset") private var preferredRulesetID: String?
+    @AppStorage("solo.ruleset") private var soloRulesetID: String?
+    @AppStorage("nearby.ruleset") private var hostRulesetID: String?
     @AppStorage("solo.customRulesetID") private var customRulesetID = ""
+    @AppStorage("nearby.customRulesetID") private var hostCustomRulesetID = ""
     @StateObject private var games = HomeGames()
     @Binding var incomingInvite: UUID?
     @State private var rulesetLibrary = RulesetLibrary()
@@ -85,6 +88,15 @@ private struct HomeView: View {
     private var access: GameAccess { games.access }
     private var session: SoloMatch { games.session }
     private var nearby: NearbySession { games.nearby }
+    private var preferredRuleset: FuzhouRuleset? { preferredRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
+    private var savedSoloRuleset: FuzhouRuleset? { soloRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
+    private var savedHostRuleset: FuzhouRuleset? { hostRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
+    private var ruleset: FuzhouRuleset { (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection }
+    private var hostRuleset: FuzhouRuleset { (savedHostRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection }
+    private var needsFirstRulesetChoice: Bool {
+        preferredRuleset == nil && savedSoloRuleset == nil && savedHostRuleset == nil &&
+        customRulesetID.isEmpty && hostCustomRulesetID.isEmpty && !session.canResume && session.savedTableChoices.isEmpty
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -118,7 +130,7 @@ private struct HomeView: View {
                 case .language:
                     LanguageChooser()
                 case .soloSetup:
-                    SoloSetup(ruleset: ruleset, customID: customRulesetID,
+                    SoloSetup(ruleset: needsFirstRulesetChoice ? nil : ruleset, customID: customRulesetID,
                               replacesUnfinishedGame: session.table?.matchFinished == false,
                               offersGesturePractice: !session.canResume,
                               start: prepareSoloGame)
@@ -140,7 +152,9 @@ private struct HomeView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
-                case .nearby: NearbyView(session: nearby)
+                case .nearby:
+                    NearbyView(session: nearby, initialRuleset: needsFirstRulesetChoice ? nil : hostRuleset,
+                               customRulesetID: hostCustomRulesetID)
                 case .rules: RuleGuide(ruleset: ruleset, houseRules: selectedHouseRules)
                 }
             }
@@ -168,6 +182,11 @@ private struct HomeView: View {
                 Task { await access.refreshEntitlements() }
             }
         }
+        .onChange(of: nearby.readyHostedRoomID) { _, readyRoomID in
+            guard let readyRoomID, nearby.roomID == readyRoomID, let ruleset = nearby.hostedRulesetSelection,
+                  let update = nearby.update else { return }
+            rememberHostRuleset(ruleset, houseRules: update.houseRules)
+        }
         .onChange(of: incomingInvite, initial: true) { _, updated in
             guard let id = updated else { return }
             incomingInvite = nil
@@ -176,11 +195,13 @@ private struct HomeView: View {
             pendingSaveChoice = nil
             opensSoloAfterSetup = false
             path = [.nearby]
-            nearby.joinInvite(id, name: { NearbyNickname.storedName })
+            nearby.joinInvite(id, name: { NearbyNickname.storedName }, previewsRules: true)
         }
     }
 
-    private var selectedHouseRules: FuzhouHouseRules? { rulesetLibrary.preset(for: customRulesetID) }
+    private var selectedHouseRules: FuzhouHouseRules? {
+        ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
+    }
 
     private var home: some View {
         GeometryReader { geometry in
@@ -299,12 +320,22 @@ private struct HomeView: View {
     }
 
     private func prepareSoloGame(_ ruleset: FuzhouRuleset, _ customID: String) -> Bool {
-        let houseRules = rulesetLibrary.preset(for: customID)
+        let ruleset = ruleset.newTableSelection
+        let savedPreset = rulesetLibrary.preset(for: customID)
+        let houseRules = ruleset.isFuzhou ? savedPreset : nil
+        let isFirstChoice = needsFirstRulesetChoice
         guard session.startNew(ruleset: ruleset, houseRules: houseRules) else { return false }
-        self.ruleset = ruleset
-        customRulesetID = houseRules?.id.uuidString ?? ""
+        if isFirstChoice { preferredRulesetID = ruleset.rawValue }
+        soloRulesetID = ruleset.rawValue
+        customRulesetID = savedPreset?.id.uuidString ?? ""
         opensSoloAfterSetup = true
         return true
+    }
+
+    private func rememberHostRuleset(_ ruleset: FuzhouRuleset, houseRules: FuzhouHouseRules?) {
+        if needsFirstRulesetChoice { preferredRulesetID = ruleset.rawValue }
+        hostRulesetID = ruleset.rawValue
+        if ruleset.isFuzhou { hostCustomRulesetID = houseRules?.id.uuidString ?? "" }
     }
 
     private func openPreparedSoloGame() {
@@ -334,11 +365,11 @@ private struct HomeView: View {
             .shadow(color: .black.opacity(0.55), radius: 12, y: 10)
             .accessibilityHidden(true)
             VStack(spacing: 7) {
-                Text("福州麻将")
+                Text(.init("app.brand.title", defaultValue: "同桌麻将"))
                     .font(TeaTheme.display)
-                    .tracking(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("福州玩法，离线同玩")
+                Text(.init("app.brand.tagline", defaultValue: "单机练习，好友同桌"))
                     .font(.subheadline)
                     .foregroundStyle(TeaTheme.brass)
             }
@@ -376,7 +407,7 @@ private struct SoloSetup: View {
     @Environment(GameAccess.self) private var access
     @Environment(RulesetLibrary.self) private var library
     @AppStorage("solo.gesturePracticeSeen") private var hasSeenGesturePractice = false
-    @State var ruleset: FuzhouRuleset
+    @State var ruleset: FuzhouRuleset?
     @State var customID: String
     let replacesUnfinishedGame: Bool
     let offersGesturePractice: Bool
@@ -389,28 +420,19 @@ private struct SoloSetup: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    if offersGesturePractice && !hasSeenGesturePractice {
-                        Button { showsGesturePractice = true } label: {
-                            let layout = typeSize.isAccessibilitySize
-                                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
-                                : AnyLayout(HStackLayout(spacing: 8))
-                            layout {
-                                Label("手势练习", systemImage: "hand.draw")
-                                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                                Text("试一下")
-                                    .foregroundStyle(TeaTheme.brass)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    if let selection = Binding($ruleset) {
+                        if offersGesturePractice && !hasSeenGesturePractice {
+                            practiceButton
                         }
-                        .buttonStyle(TeaButtonStyle(prominent: false))
-                        .accessibilityIdentifier("solo-gesture-practice")
+                        RulesetPicker(title: "选择规则", selection: selection, selectedCustomID: $customID)
+                        Button(action: requestStart) {
+                            Text("开局").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(TeaButtonStyle(verticalPadding: 16))
+                        .accessibilityIdentifier("start-solo-setup")
+                    } else {
+                        FirstRulesetPicker { ruleset = $0 }
                     }
-                    RulesetPicker(title: "选择规则", selection: $ruleset, selectedCustomID: $customID)
-                    Button(action: requestStart) {
-                        Text("开局").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(TeaButtonStyle(verticalPadding: 16))
-                    .accessibilityIdentifier("start-solo-setup")
                 }
                 .padding(TeaTheme.gutter)
                 .frame(maxWidth: 500)
@@ -432,13 +454,33 @@ private struct SoloSetup: View {
                     .accessibilityIdentifier("confirm-new-solo-game")
                 Button("取消", role: .cancel) {}
             } message: {
-                let title = ruleset.displayTitle(houseRules: library.preset(for: customID))
-                Text("新牌局采用「\(title)」，从东一局开始。当前单机牌局的进度会被清除。")
+                if let ruleset {
+                    let houseRules = ruleset.isFuzhou ? library.preset(for: customID) : nil
+                    let title = ruleset.displayTitle(houseRules: houseRules)
+                    Text("新牌局采用「\(title)」，从东一局开始。当前单机牌局的进度会被清除。")
+                }
             }
             .sheet(isPresented: $showsPurchase) { PurchaseSheet(reason: .solo) }
             .fullScreenCover(isPresented: $showsGesturePractice) { GesturePractice() }
         }
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .presentationDetents(typeSize.isAccessibilitySize || ruleset == nil ? [.large] : [.medium, .large])
+    }
+
+    private var practiceButton: some View {
+        Button { showsGesturePractice = true } label: {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                Label("手势练习", systemImage: "hand.draw")
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                Text("试一下")
+                    .foregroundStyle(TeaTheme.brass)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(TeaButtonStyle(prominent: false))
+        .accessibilityIdentifier("solo-gesture-practice")
     }
 
     private func requestStart() {
@@ -449,6 +491,7 @@ private struct SoloSetup: View {
     }
 
     private func begin() {
+        guard let ruleset else { return }
         if start(ruleset, customID) {
             hasSeenGesturePractice = true
             dismiss()

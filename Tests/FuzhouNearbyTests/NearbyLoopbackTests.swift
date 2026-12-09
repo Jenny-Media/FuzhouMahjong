@@ -5,6 +5,360 @@ import Network
 
 final class NearbyLoopbackTests: XCTestCase {
     @MainActor
+    func testPrivateEditionsResumeTheSameCharlestonOverNearby() async throws {
+        let american = try ListedMahjongHandList.read(Data("""
+        {
+          "edition":"nationalMahJonggLeague","printing":"Original NMJL loopback sample","handTemplates":[
+            {"handID":"Private NMJL sample hand","points":25,"requiresConcealed":false,"groups":[
+              {"faces":["{suit}2","{suit}2","{suit}2"],"canExpose":true,"allowsJokers":true},
+              {"faces":["D4","D4","D4"],"canExpose":true,"allowsJokers":true},
+              {"faces":["B2","B2","B2"],"canExpose":true,"allowsJokers":true},
+              {"faces":["B4","B4","B4"],"canExpose":true,"allowsJokers":true},
+              {"faces":["C6","C6"],"canExpose":false,"allowsJokers":false}
+            ],"variations":[[{"suit":"D"},{"suit":"C"}]]}
+          ]
+        }
+        """.utf8))
+        let wrightPatterson = try ListedMahjongHandList.read(Data("""
+        {
+          "edition":"wrightPatterson","printing":"Original Wright-Patterson loopback sample",
+          "wrightPattersonPoints":{
+            "pung":[2,4,4,8],"kong":[8,16,16,32],
+            "out":20,"selfDraw":2,"dragonPair":2,"seatPair":2,"prevailingPair":2,
+            "flower":4,"seatFlowerDoubles":1,"dragonDoubles":1,"seatWindDoubles":1,
+            "prevailingWindDoubles":1,"reserve":14,"maximumOrdinaryHand":500,
+            "keepsDealerOnWin":true,"keepsDealerOnDraw":false,"drawsPrevailingWind":false
+          },
+          "hands":[
+            {"handID":"Private Wright-Patterson sample hand","points":0,"declaredLimit":500,
+             "shape":"concealedPungs","requiresConcealed":true,"groups":[]}
+          ]
+        }
+        """.utf8))
+
+        for (ruleset, list) in [(FuzhouRuleset.americanNMJL, american), (.wrightPatterson, wrightPatterson)] {
+            let host = NearbySession(loopback: true)
+            let guest = NearbySession(loopback: true)
+            defer { guest.leave(); host.leave() }
+            host.create(name: "Host", ruleset: ruleset, handList: list)
+            try await until("\(ruleset) listener ready") { host.loopbackRoom != nil }
+            let room = try XCTUnwrap(host.loopbackRoom)
+            XCTAssertEqual(room.advertisedRuleset, ruleset)
+            guest.join(room, name: "Guest")
+            try await until("\(ruleset) guest seated") { guest.connected }
+            XCTAssertEqual(guest.update?.handListPrinting, list.printing)
+
+            host.startMatch()
+            try await until("\(ruleset) first Charleston pass") { guest.table?.americanCharlestonStage == 1 }
+            let deal = try XCTUnwrap(guest.table)
+            XCTAssertEqual(deal.ruleset, ruleset)
+            XCTAssertEqual(deal.hand.count, 13)
+            let update = try XCTUnwrap(guest.update)
+            let payload = String(decoding: try JSONEncoder().encode(update), as: UTF8.self)
+            XCTAssertFalse(payload.contains("Private NMJL sample hand"))
+            XCTAssertFalse(payload.contains("Private Wright-Patterson sample hand"))
+            XCTAssertFalse(payload.contains("wrightPattersonPoints"))
+
+            let exchange = try XCTUnwrap(deal.moves.first)
+            XCTAssertTrue(guest.submit(exchange))
+            try await until("\(ruleset) guest committed the pass") { guest.table?.moves.isEmpty == true }
+            guest.setBackgrounded(true)
+            try await until("\(ruleset) host waits for guest") { host.paused }
+            guest.setBackgrounded(false)
+            try await until("\(ruleset) guest resumed the committed pass") {
+                guest.connected && !host.paused && guest.table?.moves.isEmpty == true
+            }
+            XCTAssertEqual(guest.table?.viewer, deal.viewer)
+            XCTAssertEqual(guest.table?.hand, deal.hand)
+            XCTAssertEqual(guest.table?.americanCharlestonStage, 1)
+
+            let hostExchange = try XCTUnwrap(host.table?.moves.first)
+            XCTAssertTrue(host.submit(hostExchange))
+            for _ in 0..<2 { host.advanceComputer() }
+            try await until("\(ruleset) second Charleston pass") { guest.table?.americanCharlestonStage == 2 }
+            XCTAssertEqual(guest.table?.hand.count, 13)
+            XCTAssertNotEqual(guest.table?.hand, deal.hand)
+            XCTAssertNil(host.moveStatus)
+            XCTAssertNil(guest.moveStatus)
+            let secondHostPass = try XCTUnwrap(host.table?.moves.first)
+            let secondGuestPass = try XCTUnwrap(guest.table?.moves.first)
+            XCTAssertTrue(host.submit(secondHostPass))
+            XCTAssertTrue(guest.submit(secondGuestPass))
+            try await until("\(ruleset) guest committed the second pass") { guest.table?.moves.isEmpty == true }
+            for _ in 0..<2 { host.advanceComputer() }
+            try await until("\(ruleset) third Charleston pass") { guest.table?.americanCharlestonStage == 3 }
+            XCTAssertNil(host.moveStatus)
+            XCTAssertNil(guest.moveStatus)
+        }
+    }
+
+    @MainActor
+    func testOnlyCompatibleRulesAdvertiseToOriginalClients() throws {
+        let key = Data(repeating: 1, count: 32)
+        let id = UUID()
+        let endpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
+        let original: [FuzhouRuleset?] = [nil, .legacy, .pureSuit, .oldThree]
+        for rules in original {
+            let txt = NearbySession.roomTXTRecord(id: id, name: "Original", publicKey: key, ruleset: rules)
+            XCTAssertEqual(txt["v"], "1")
+            let room = try XCTUnwrap(NearbySession.discoveredRoom(from: txt, endpoint: endpoint))
+            XCTAssertEqual(room.id, id)
+            XCTAssertEqual(room.advertisedRuleset, rules)
+        }
+        for rules in FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets where !original.contains(rules) {
+            let txt = NearbySession.roomTXTRecord(id: id, name: "Expansion", publicKey: key, ruleset: rules)
+            XCTAssertEqual(txt["v"], "2", rules.rawValue)
+            XCTAssertEqual(NearbySession.discoveredRoom(from: txt, endpoint: endpoint)?.advertisedRuleset, rules)
+        }
+        let unknownRule = NWTXTRecord(["v": "2", "id": id.uuidString, "name": "Other",
+                                       "key": key.base64EncodedString(), "rules": "unknown.ruleset"])
+        XCTAssertNil(NearbySession.discoveredRoom(from: unknownRule, endpoint: endpoint))
+    }
+
+    @MainActor
+    func testHostReadinessBelongsToTheRoomThatActuallyBecameReady() async throws {
+        let host = NearbySession(loopback: true)
+        defer { host.leave() }
+
+        host.setBackgrounded(true)
+        host.create(name: "Canceled", ruleset: .sichuanBloodBattle)
+        let canceledRoomID = try XCTUnwrap(host.roomID)
+        XCTAssertNil(host.readyHostedRoomID)
+        host.leave()
+        host.setBackgrounded(false)
+        XCTAssertNil(host.readyHostedRoomID)
+
+        host.create(name: "Ready", ruleset: .taiwanese16)
+        let readyRoomID = try XCTUnwrap(host.roomID)
+        XCTAssertNotEqual(readyRoomID, canceledRoomID)
+        XCTAssertNil(host.readyHostedRoomID)
+        try await until("host is ready") { host.readyHostedRoomID == readyRoomID }
+        XCTAssertEqual(host.update?.ruleset, .taiwanese16)
+
+        host.setBackgrounded(true)
+        XCTAssertEqual(host.readyHostedRoomID, readyRoomID)
+        host.leave()
+        XCTAssertNil(host.readyHostedRoomID)
+    }
+
+    @MainActor
+    func testReadyHostKeepsTheStandardSelectionWhenCustomRulesChangeTheMatchRuleset() async throws {
+        let host = NearbySession(loopback: true)
+        defer { host.leave() }
+        var preset = FuzhouHouseRules(name: "No flush bonus")
+        preset.flush = .disabled
+
+        host.create(name: "Host", ruleset: .pureSuit, houseRules: preset)
+        try await until("custom host is ready") { host.readyHostedRoomID != nil }
+        XCTAssertEqual(host.hostedRulesetSelection, .pureSuit)
+        XCTAssertEqual(host.update?.ruleset, .oldThree)
+        XCTAssertEqual(host.update?.houseRules, preset)
+    }
+
+    @MainActor
+    func testRegionalRulesAreAdvertisedAndResumeOnTheSameSeat() async throws {
+        for ruleset in FuzhouRuleset.regionalRulesets {
+            let host = NearbySession(loopback: true)
+            let guest = NearbySession(loopback: true)
+            defer { guest.leave(); host.leave() }
+            host.create(name: "Host", ruleset: ruleset)
+            try await until("regional listener ready") { host.loopbackRoom != nil }
+            let room = try XCTUnwrap(host.loopbackRoom)
+            XCTAssertEqual(room.advertisedRuleset, ruleset)
+            let txt = NearbySession.roomTXTRecord(id: room.id, name: room.name, publicKey: room.publicKey, ruleset: ruleset)
+            XCTAssertEqual(txt["rules"], ruleset.rawValue)
+            guest.join(room, name: "Guest")
+            try await until("regional guest seated") { guest.connected }
+            XCTAssertEqual(guest.update?.ruleset, ruleset)
+            host.startMatch()
+            try await until("guest receives the regional deal") { guest.table != nil }
+            let guestView = try XCTUnwrap(guest.table)
+            let hostView = try XCTUnwrap(host.table)
+            XCTAssertEqual(guestView.ruleset, ruleset)
+            XCTAssertEqual(guestView.hand.count, ruleset.rackSize)
+            XCTAssertNil(guestView.gold)
+            XCTAssertEqual(guestView.drawn != nil, guestView.viewer == guestView.dealer)
+            XCTAssertTrue(Set(guestView.hand.map(\.id)).isDisjoint(with: hostView.hand.map(\.id)))
+            guest.setBackgrounded(true)
+            try await until("host waits for a regional guest") { host.paused }
+            guest.setBackgrounded(false)
+            try await until("regional guest reconnects") { guest.connected && !host.paused }
+            XCTAssertEqual(guest.table, guestView)
+            if ruleset == .sichuanBloodFlow {
+                XCTAssertEqual(guestView.step, .exchangeTiles)
+                let exchange = try XCTUnwrap(guestView.moves.first)
+                XCTAssertTrue(guest.submit(exchange))
+                try await until("host stores the guest's exchange") { guest.table?.moves.isEmpty == true }
+                guest.setBackgrounded(true)
+                try await until("host waits for the guest during exchange") { host.paused }
+                guest.setBackgrounded(false)
+                try await until("guest's exchange remains committed after rejoining") {
+                    guest.connected && !host.paused && guest.table?.moves.isEmpty == true
+                }
+                XCTAssertEqual(guest.table?.hand, guestView.hand)
+                let hostExchange = try XCTUnwrap(host.table?.moves.first)
+                XCTAssertTrue(host.submit(hostExchange))
+                for _ in 0..<2 { host.advanceComputer() }
+                try await until("all players receive their new tiles") { guest.table?.step == .chooseMissingSuit }
+                XCTAssertEqual(guest.table?.hand.count, 13)
+                XCTAssertNotEqual(guest.table?.hand, guestView.hand)
+            }
+        }
+    }
+
+    @MainActor
+    func testRegionalInviteWaitsForExplicitRuleConfirmation() async throws {
+        let host = NearbySession(loopback: true), guest = NearbySession(loopback: true)
+        defer { guest.leave(); host.leave() }
+        host.create(name: "Host", ruleset: .hongKongClassical)
+        try await until("regional host ready") { host.loopbackRoom != nil }
+        let room = try XCTUnwrap(host.loopbackRoom)
+
+        guest.joinInvite(room.id, name: { "Guest" }, previewsRules: true)
+        XCTAssertEqual(guest.inviteSearch, .searching)
+        guest.discoveredRoomsChanged([room.id: room])
+        let firstDelivery = try XCTUnwrap(guest.latestInvitationID)
+        XCTAssertEqual(guest.inviteSearch, .confirmJoin)
+        XCTAssertEqual(guest.inviteDestination?.advertisedRuleset, .hongKongClassical)
+        XCTAssertFalse(guest.isInRoom)
+        XCTAssertEqual(host.players.count, 1)
+
+        guest.cancelInviteSearch()
+        guest.confirmInvite(firstDelivery, previewedRoom: room)
+        XCTAssertFalse(guest.isInRoom)
+        guest.joinInvite(room.id, name: { "Guest" }, previewsRules: true)
+        let secondDelivery = try XCTUnwrap(guest.latestInvitationID)
+        guest.confirmInvite(firstDelivery, previewedRoom: room)
+        XCTAssertFalse(guest.isInRoom)
+        guest.confirmInvite(secondDelivery, previewedRoom: room)
+        try await until("guest accepted reviewed rules") { guest.connected }
+        XCTAssertEqual(guest.update?.ruleset, .hongKongClassical)
+    }
+
+    @MainActor
+    func testCustomFuzhouInviteRequiresTheAdvertisedCustomFlagAtConfirmation() async throws {
+        let host = NearbySession(loopback: true), guest = NearbySession(loopback: true)
+        defer { guest.leave(); host.leave() }
+        let custom = FuzhouHouseRules(name: "Weekend Rules", discardPayment: .allOpponents)
+        host.create(name: "Host", houseRules: custom)
+        try await until("custom host listener ready") { host.loopbackRoom != nil }
+        let room = try XCTUnwrap(host.loopbackRoom)
+        XCTAssertEqual(room.advertisedRuleset, .pureSuit)
+        XCTAssertTrue(room.advertisesCustomRules)
+        let builtInTXT = NearbySession.roomTXTRecord(id: room.id, name: room.name, publicKey: room.publicKey,
+                                                    ruleset: .pureSuit)
+        XCTAssertNil(builtInTXT["custom"])
+        let customTXT = NearbySession.roomTXTRecord(id: room.id, name: room.name, publicKey: room.publicKey,
+                                                   ruleset: .pureSuit, usesCustomRules: true)
+        XCTAssertEqual(customTXT["custom"], "1")
+        XCTAssertFalse(customTXT.dictionary.values.contains(custom.name))
+
+        guest.joinInvite(room.id, name: { "Guest" }, previewsRules: true)
+        guest.discoveredRoomsChanged([room.id: room])
+        let delivery = try XCTUnwrap(guest.latestInvitationID)
+        XCTAssertEqual(guest.inviteSearch, .confirmJoin)
+        var builtIn = room
+        builtIn.advertisesCustomRules = false
+        guest.confirmInvite(delivery, previewedRoom: builtIn)
+        XCTAssertFalse(guest.isInRoom)
+        guest.confirmInvite(delivery, previewedRoom: room)
+        try await until("guest joins after confirming the custom room") { guest.connected }
+        XCTAssertEqual(guest.update?.houseRules, custom)
+    }
+
+    @MainActor
+    func testRegionalSwitchWaitsForThePreviewedDestination() async throws {
+        let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+        defer { host.leave(); destination.leave() }
+        host.create(name: "Original")
+        destination.create(name: "Destination", ruleset: .taiwanese16)
+        try await until("both hosts ready") { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+        let room = try XCTUnwrap(destination.loopbackRoom)
+        host.joinInvite(room.id, name: { "Host" }, previewsRules: true)
+        let offer = try XCTUnwrap(host.roomSwitch)
+        host.respond(to: offer, switchTables: true)
+        XCTAssertTrue(host.isHost)
+        host.discoveredRoomsChanged([room.id: room])
+
+        var outdated = room
+        outdated.advertisedRuleset = .sichuanBloodBattle
+        host.respond(to: offer, switchTables: true, previewedRoom: outdated)
+        XCTAssertTrue(host.isHost)
+        XCTAssertEqual(host.inviteDestination?.advertisedRuleset, .taiwanese16)
+
+        host.respond(to: offer, switchTables: true, previewedRoom: room)
+        try await until("host switched after viewing destination rules") { host.connected && host.roomID == room.id }
+        XCTAssertEqual(host.update?.ruleset, .taiwanese16)
+    }
+
+    @MainActor
+    func testInviteDeliveredDuringLeavePublishesTheQueuedIdentity() async throws {
+        for hasOldInvite in [false, true] {
+            let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+            let guest = NearbySession(loopback: true)
+            defer { guest.leave(); host.leave(); destination.leave() }
+            host.create(name: "Original")
+            destination.create(name: "Destination", ruleset: .taiwanese16)
+            try await until("both listeners ready") { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+            let original = try XCTUnwrap(host.loopbackRoom)
+            let invited = try XCTUnwrap(destination.loopbackRoom)
+            if hasOldInvite {
+                guest.joinInvite(UUID(), name: { "Guest" }, previewsRules: true)
+                guest.cancelInviteSearch()
+            }
+            let oldID = guest.latestInvitationID
+            XCTAssertEqual(oldID != nil, hasOldInvite)
+            guest.join(original, name: "Guest")
+            try await until("guest seated") { guest.connected }
+            guest.discoveredRoomsChanged([invited.id: invited])
+
+            guest.leave()
+            guest.joinInvite(invited.id, name: { "Guest" }, previewsRules: true)
+            guest.joinInvite(UUID(), name: { "Different guest" }, previewsRules: true)
+            try await until("queued invitation can be confirmed") { guest.inviteSearch == .confirmJoin }
+            XCTAssertEqual(guest.inviteDestination?.id, invited.id)
+            let queuedID = try XCTUnwrap(guest.latestInvitationID)
+            XCTAssertNotEqual(queuedID, oldID)
+            if let oldID {
+                guest.confirmInvite(oldID, previewedRoom: invited)
+                XCTAssertFalse(guest.isInRoom)
+            }
+            guest.confirmInvite(queuedID, previewedRoom: invited)
+            try await until("guest joins the confirmed destination") { guest.connected && guest.roomID == invited.id }
+        }
+    }
+
+    @MainActor
+    func testSwitchInviteTimesOutAndRetriesWithoutLeavingCurrentTable() async throws {
+        let host = NearbySession(loopback: true, inviteTimeout: .milliseconds(100))
+        let destination = NearbySession(loopback: true)
+        defer { host.leave(); destination.leave() }
+        host.create(name: "Original")
+        destination.create(name: "Destination", ruleset: .taiwanese16)
+        try await until("destination listener ready") { destination.loopbackRoom != nil }
+        let room = try XCTUnwrap(destination.loopbackRoom)
+        let original = try XCTUnwrap(host.roomID)
+        host.joinInvite(room.id, name: { "Host" }, previewsRules: true)
+        let offer = try XCTUnwrap(host.roomSwitch)
+
+        try await until("current-table invitation reaches a bounded result") { host.inviteSearch == .switchUnavailable }
+        XCTAssertEqual(host.roomSwitch, offer)
+        XCTAssertEqual(host.roomID, original)
+        XCTAssertTrue(host.isHost)
+        host.retryInviteSearch()
+        host.retryInviteSearch()
+        XCTAssertEqual(host.inviteSearch, .confirmSwitch)
+        XCTAssertEqual(host.roomSwitch, offer)
+        host.discoveredRoomsChanged([room.id: room])
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(host.inviteSearch, .confirmSwitch)
+        XCTAssertEqual(host.roomID, original)
+
+        host.respond(to: offer, switchTables: true, previewedRoom: room)
+        try await until("host switches after explicit confirmation") { host.connected && host.roomID == room.id }
+    }
+
+    @MainActor
     func testInvitationShowsAChoiceBeforeClosingTheHostedRoom() async throws {
         let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
         let guest = NearbySession(loopback: true)

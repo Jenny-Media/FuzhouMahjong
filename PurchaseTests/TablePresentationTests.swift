@@ -5,6 +5,19 @@ import XCTest
 
 @MainActor
 final class TablePresentationTests: XCTestCase {
+    func testRoomInviteKeepsTheFuzhouRouteAndSeparatesRegionalQRs() throws {
+        let id = UUID()
+        let fuzhou = RoomInvite.url(for: id, usesRegionalRules: false)
+        let regional = RoomInvite.url(for: id, usesRegionalRules: true)
+
+        XCTAssertEqual(fuzhou, "fuzhou-mahjong://join/\(id.uuidString)")
+        XCTAssertEqual(regional, "fuzhou-mahjong://join-regional/\(id.uuidString)")
+        XCTAssertEqual(RoomInvite.id(from: try XCTUnwrap(URL(string: fuzhou))), id)
+        XCTAssertEqual(RoomInvite.id(from: try XCTUnwrap(URL(string: regional))), id)
+        let invalid = try XCTUnwrap(URL(string: "fuzhou-mahjong://join-regional/\(id.uuidString)/extra"))
+        XCTAssertNil(RoomInvite.id(from: invalid))
+    }
+
     func testAutomaticTileLabelsFollowLanguageAndManualChoicesOverrideIt() {
         for language in [GameLanguage.english, .spanish, .simplifiedChinese, .traditionalChinese] {
             XCTAssertEqual(TileLabels.automatic.isVisible(for: language), language == .english || language == .spanish)

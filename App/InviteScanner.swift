@@ -4,15 +4,22 @@ import VisionKit
 
 enum RoomInvite {
     private static let publicScheme = "fuzhou-mahjong"
+    private static let fuzhouHost = "join"
+    // Older builds only accept "join" and can leave their current table before resolving it.
+    private static let regionalHost = "join-regional"
     private static let registeredScheme: String = {
         let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
         return (types?.first?["CFBundleURLSchemes"] as? [String])?.first ?? publicScheme
     }()
 
-    static func url(for id: UUID) -> String { "\(publicScheme)://join/\(id.uuidString)" }
+    static func url(for id: UUID, usesRegionalRules: Bool) -> String {
+        let host = usesRegionalRules ? regionalHost : fuzhouHost
+        return "\(publicScheme)://\(host)/\(id.uuidString)"
+    }
 
     static func id(from url: URL) -> UUID? {
-        guard let scheme = url.scheme, url.host == "join", url.pathComponents.count == 2,
+        guard let scheme = url.scheme, url.host == fuzhouHost || url.host == regionalHost,
+              url.pathComponents.count == 2,
               [publicScheme, registeredScheme].contains(where: { $0.caseInsensitiveCompare(scheme) == .orderedSame })
         else { return nil }
         return UUID(uuidString: url.lastPathComponent)

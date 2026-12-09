@@ -8,6 +8,9 @@ struct RackTile: View {
     let tile: Tile
     let isGold: Bool
     let isSelected: Bool
+    var wildcardName: String? = nil
+    var representedFace: TileKind? = nil
+    var isRedFive = false
     var isDrawn = false
     var drawLabel = localizedString("刚摸到")
     let canSelect: Bool
@@ -112,7 +115,12 @@ struct RackTile: View {
     var body: some View {
         let cellWidth = rackCellWidth ?? TeaTheme.hitTarget
         let face = Self.faceSize(for: rackCellWidth)
-        let tileLabel = tile.kind.accessibilityName(isGold: isGold)
+        let name = tile.kind.accessibilityName(isGold: isGold, isRedFive: isRedFive)
+        let tileLabel = if let representedFace {
+            localizedString("\(name)，当作\(representedFace.spokenName)")
+        } else {
+            wildcardName.map { "\(name), \($0)" } ?? name
+        }
         let isMeldCandidate = meldAction != nil
         let isCandidate = isMeldCandidate || isRobGoldCandidate
         let offset = isDragging ? drag.offset : .zero
@@ -121,13 +129,18 @@ struct RackTile: View {
             && (meldFaces != nil || (!reduceMotion && (isMeldCandidate || (throwDiscard != nil && canDiscard))))
 
         return Button(action: select) {
-            TileFace(kind: tile.kind, gold: isGold, selected: isSelected || offset != .zero)
+            TileFace(kind: tile.kind, gold: isGold, selected: isSelected || offset != .zero,
+                     isRedFive: isRedFive, representedFace: representedFace)
                 .frame(width: face.width, height: face.height)
                 .overlay {
                     if isCandidate {
                         let shape = RoundedRectangle(cornerRadius: face.width * 0.13)
                         shape.fill(TeaTheme.gain.opacity(isSelected ? 0 : 0.18)).blendMode(.multiply)
                             .overlay { shape.strokeBorder(isSelected ? TeaTheme.brass : TeaTheme.gain, lineWidth: 2) }
+                            .allowsHitTesting(false)
+                    } else if wildcardName != nil {
+                        RoundedRectangle(cornerRadius: face.width * 0.13)
+                            .strokeBorder(TeaTheme.brass, lineWidth: 2)
                             .allowsHitTesting(false)
                     }
                 }

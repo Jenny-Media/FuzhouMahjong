@@ -1,4 +1,4 @@
-import FuzhouCore
+@testable import FuzhouCore
 import StoreKitTest
 import UIKit
 import XCTest
@@ -6,6 +6,490 @@ import XCTest
 @MainActor
 final class TableFlowTests: XCTestCase {
     private var heldDragScreenshot: XCUIScreenshot?
+
+    func testGroupedRulesetPickerSearchesAcrossLanguages() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let scenarios = [
+            (language: "en", fuzhou: "Fuzhou Mahjong", firstGroup: "Hong Kong & Taiwan",
+             sanma: "Sanma (three-player riichi)"),
+            (language: "zh-Hans", fuzhou: "福州麻将", firstGroup: "香港与台湾",
+             sanma: "日本三人立直麻将"),
+        ]
+        for scenario in scenarios {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-app.language", scenario.language, "-play-access.archive.v1", "",
+                "-solo-match.v2", "", "-solo-match.second.v1", "", "-solo.ruleset", "pureSuit",
+            ]
+            app.launchForTesting()
+            let start = app.buttons["practice-entry"]
+            XCTAssertTrue(start.waitForExistence(timeout: 6))
+            start.tap()
+            let picker = element("variant-picker", in: app)
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertEqual(picker.value as? String, scenario.fuzhou)
+            picker.tap()
+
+            let fuzhou = app.buttons["choose-fuzhou-variant"]
+            XCTAssertTrue(fuzhou.waitForExistence(timeout: 5))
+            XCTAssertTrue(fuzhou.isSelected)
+            let group = app.staticTexts["variant-group-hongKongTaiwan"]
+            XCTAssertTrue(group.waitForExistence(timeout: 5))
+            XCTAssertEqual(group.label, scenario.firstGroup)
+            capture("grouped-rulesets-\(scenario.language)")
+
+            let search = app.textFields["variant-search"]
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+            app.typeText("HK")
+            let hongKongClassical = app.buttons["choose-\(FuzhouRuleset.hongKongClassical.rawValue)"]
+            let hongKongModern = app.buttons["choose-\(FuzhouRuleset.hongKongModern16.rawValue)"]
+            XCTAssertTrue(hongKongClassical.waitForExistence(timeout: 5))
+            XCTAssertTrue(hongKongModern.waitForExistence(timeout: 5))
+            XCTAssertFalse(fuzhou.exists)
+            XCTAssertFalse(group.exists)
+            capture("ruleset-alias-hk-\(scenario.language)")
+
+            let clear = app.buttons["variant-search-clear"]
+            XCTAssertTrue(clear.waitForExistence(timeout: 5))
+            clear.tap()
+            XCTAssertTrue(group.waitForExistence(timeout: 5))
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+            app.typeText("Riichi")
+            let riichi = app.buttons["choose-\(FuzhouRuleset.riichi.rawValue)"]
+            let sanma = app.buttons["choose-\(FuzhouRuleset.sanma.rawValue)"]
+            XCTAssertTrue(riichi.waitForExistence(timeout: 5))
+            XCTAssertTrue(sanma.waitForExistence(timeout: 5))
+            capture("ruleset-search-\(scenario.language)")
+            sanma.tap()
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertEqual(picker.value as? String, scenario.sanma)
+            app.terminate()
+        }
+    }
+
+    func testRegionalRulesPickerStartsEachVariant() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let catalog = FuzhouRuleset.regionalRulesets
+        let selection = ProcessInfo.processInfo.environment["FUZHOU_QA_RULESETS"]
+        let requested = Set(selection?.split(separator: ",").map(String.init) ?? [])
+        let rulesets = requested.isEmpty ? catalog : catalog.filter { requested.contains($0.rawValue) }
+        if !requested.isEmpty { XCTAssertEqual(Set(rulesets.map(\.rawValue)), requested) }
+        for ruleset in rulesets {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-app.language", "en", "-play-access.archive.v1", "",
+                "-solo-match.v2", "", "-solo.ruleset", "pureSuit", "--ui-test-manual-opening",
+            ]
+            app.launchForTesting()
+            let startEntry = app.buttons["practice-entry"]
+            XCTAssertTrue(startEntry.waitForExistence(timeout: 6))
+            startEntry.tap()
+            let variantPicker = element("variant-picker", in: app)
+            XCTAssertTrue(variantPicker.waitForExistence(timeout: 5))
+            variantPicker.tap()
+            let catalogView = element("variant-catalog", in: app)
+            XCTAssertTrue(catalogView.waitForExistence(timeout: 5))
+            let choose = element("choose-\(ruleset.rawValue)", in: app)
+            if ruleset == .sanma {
+                let search = app.textFields["variant-search"]
+                XCTAssertTrue(search.waitForExistence(timeout: 5))
+                search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+                app.typeText("Sanma")
+                XCTAssertEqual(search.value as? String, "Sanma")
+                XCTAssertTrue(element("choose-fuzhou-variant", in: app).waitForNonExistence(timeout: 5))
+                capture("variant-search-sanma")
+            } else {
+                for _ in 0..<12 {
+                    if choose.isHittable { break }
+                    catalogView.swipeUp()
+                }
+            }
+            XCTAssertTrue(choose.waitForExistence(timeout: 5), ruleset.rawValue)
+            choose.tap()
+
+            let details = app.buttons["selected-ruleset-details"]
+            XCTAssertTrue(details.waitForExistence(timeout: 5))
+            details.tap()
+            let guide = element("regional-rules-guide", in: app)
+            XCTAssertTrue(guide.waitForExistence(timeout: 5), ruleset.rawValue)
+            if ruleset == .vietnameseClassical {
+                let khung = app.staticTexts.matching(NSPredicate(format: "label == %@", "Khung joker guide")).firstMatch
+                for _ in 0..<4 where !khung.isHittable {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+                        .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36)))
+                }
+                XCTAssertTrue(khung.isHittable, app.debugDescription)
+                capture("vietnamese-khung-guide")
+            }
+            let done = app.buttons["close-ruleset-details"]
+            if ruleset == .vietnameseClassical && !done.isHittable {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)))
+            }
+            XCTAssertTrue(done.waitForExistence(timeout: 5), app.debugDescription)
+            done.tap()
+
+            app.buttons["start-solo-setup"].tap()
+            let skip = app.buttons["skip-opening"]
+            XCTAssertTrue(skip.waitForExistence(timeout: 6), ruleset.rawValue)
+            skip.tap()
+            XCTAssertTrue(skip.waitForNonExistence(timeout: 6))
+            XCTAssertTrue(element("table-rack", in: app).exists)
+            XCTAssertFalse(element("gold-indicator", in: app).exists)
+            if ruleset == .hangzhou || ruleset == .tianjin {
+                XCTAssertTrue(element("regional-wildcard-indicator", in: app).exists)
+            }
+            if ruleset == .filipinoManila {
+                let indicator = element("regional-wildcard-indicator", in: app)
+                XCTAssertTrue(indicator.exists || app.buttons["view-scorecard"].exists)
+            }
+            if ruleset == .malaysianKL || ruleset == .xiamen {
+                let indicator = element("regional-wildcard-indicator", in: app)
+                XCTAssertTrue(indicator.exists || app.buttons["view-scorecard"].exists)
+            }
+            if ruleset == .wuhan || ruleset == .ningbo {
+                XCTAssertTrue(element("regional-wildcard-indicator", in: app).exists)
+            }
+            if ruleset == .nanchang {
+                let indicator = element("regional-wildcard-indicator", in: app)
+                XCTAssertTrue(indicator.exists)
+                XCTAssertTrue(indicator.label.contains("Lower Jing"), indicator.label)
+            }
+            if ruleset == .australianWA {
+                XCTAssertTrue(element("australian-current-sheet", in: app).exists)
+            }
+            if ruleset == .harbin {
+                XCTAssertFalse(element("harbin-lucky-tile", in: app).exists)
+            }
+            if ruleset.usesRiichiRules {
+                XCTAssertTrue(element("riichi-dora-indicators", in: app).exists)
+            }
+            if ruleset == .sanma || ruleset == .malaysianKL {
+                XCTAssertFalse(element("seat-score-3", in: app).exists)
+            }
+
+            if ruleset == .sichuanBloodFlow {
+                try exerciseBloodFlowExchange(in: app)
+            }
+            if ruleset.isSichuan {
+                let missing = app.buttons["choose-missing-suit-0"]
+                XCTAssertTrue(missing.waitForExistence(timeout: 5))
+                missing.tap()
+                XCTAssertTrue(element("missing-suit-status", in: app).waitForExistence(timeout: 5))
+                XCTAssertTrue(missing.waitForNonExistence(timeout: 5))
+            }
+            capture("variant-\(ruleset.rawValue)")
+            app.terminate()
+        }
+    }
+
+    func testGuangdongHorseAppearsWhenTheHandSettles() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 170)
+        var match = FuzhouMatch(using: &random, ruleset: .guangdongPushDown)
+        for _ in 0..<220 {
+            guard let (seat, move) = match.nextComputerMove(excluding: []) else { break }
+            XCTAssertTrue(match.apply(move, by: seat))
+        }
+        XCTAssertNotNil(match.result?.regional?.guangdongHorse)
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let score = app.buttons["view-scorecard"]
+        XCTAssertTrue(score.waitForExistence(timeout: 5))
+        XCTAssertFalse(element("guangdong-horse-result", in: app).exists)
+        score.tap()
+        let horse = element("guangdong-horse-result", in: app)
+        XCTAssertTrue(horse.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !horse.isHittable { app.swipeUp() }
+        XCTAssertTrue(horse.isHittable)
+        capture("guangdong-horse-settlement")
+    }
+
+    func testWuhanOffersASpecialKongFromTheRack() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 170)
+        let player = FuzhouMatch.player
+        func handOnPlayerTurn() throws -> FuzhouMatch {
+            var match = FuzhouMatch(using: &random, ruleset: .wuhan)
+            let draw = try XCTUnwrap(match.table(for: .east).drawn)
+            XCTAssertTrue(match.apply(.discard(draw.id), by: .east))
+            for seat in Seat.allCases where match.table(for: seat).step == .claim
+                && match.legalMoves(for: seat).contains(.pass) {
+                XCTAssertTrue(match.apply(.pass, by: seat))
+            }
+            XCTAssertEqual(match.current, player)
+            return match
+        }
+        func redDragon(in match: FuzhouMatch) -> Tile? {
+            let table = match.table(for: player)
+            return table.hand.first { $0.kind == TileKind(.dragon, 1) && table.moves.contains(.replaceFlower($0.id)) }
+        }
+        var match = try handOnPlayerTurn()
+        for _ in 0..<24 where redDragon(in: match) == nil {
+            match = try handOnPlayerTurn()
+        }
+        let red = try XCTUnwrap(redDragon(in: match))
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let tile = app.buttons["tile-\(red.id)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        let action = app.buttons["discard-action"]
+        XCTAssertEqual(action.label, "Declare special kong")
+        action.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("table-rack", in: app).exists)
+        capture("wuhan-red-dragon-kong")
+    }
+
+    func testMCRShowsNewSeatWindsInTheSouthRound() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 53)
+        var match = FuzhouMatch(using: &random, ruleset: .mcr)
+        let firstDealer = match.dealer
+        for _ in 0..<4 {
+            for _ in 0..<230 where match.result == nil {
+                try playFixtureMove(in: &match)
+            }
+            XCTAssertNotNil(match.result)
+            match.nextRound()
+        }
+        let table = match.table(for: FuzhouMatch.player)
+        XCTAssertEqual(table.wind, .south)
+        XCTAssertEqual(table.dealer, firstDealer.advanced(1))
+        XCTAssertEqual(table.wind(for: firstDealer), .south)
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let seat = element("seat-score-\(firstDealer.id)", in: app)
+        XCTAssertTrue(seat.waitForExistence(timeout: 5))
+        XCTAssertTrue(seat.label.contains("South wind"), seat.label)
+        capture("mcr-south-round-seating")
+    }
+
+    func testVietnameseBanksAKhungFromTheRack() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 127)
+        let player = FuzhouMatch.player
+        func eligible(in match: FuzhouMatch) -> Tile? {
+            let table = match.table(for: player)
+            return table.hand.first { $0.kind.suit == .khung && $0.kind.rank != 5
+                && table.moves.contains(.replaceFlower($0.id)) }
+        }
+        var match = FuzhouMatch(using: &random, ruleset: .vietnameseClassical)
+        for _ in 0..<80 where eligible(in: match) == nil {
+            match = FuzhouMatch(using: &random, ruleset: .vietnameseClassical)
+        }
+        let khung = try XCTUnwrap(eligible(in: match))
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let tile = app.buttons["tile-\(khung.id)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertTrue(tile.label.contains("khung"), tile.label)
+        tile.tap()
+        let action = app.buttons["discard-action"]
+        XCTAssertEqual(action.label, "Bank joker")
+        action.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 5))
+        capture("vietnamese-khung-banked")
+    }
+
+    func testBritishGoulashExchangesThreeTiles() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        var random = FixtureRandom(seed: 127)
+        let viewer = FuzhouMatch.player
+        var match = FuzhouMatch(using: &random, ruleset: .britishClassical)
+        for _ in 0..<300 where match.result == nil {
+            if let pass = Seat.allCases.first(where: { match.legalMoves(for: $0).contains(.pass) }) {
+                XCTAssertTrue(match.apply(.pass, by: pass))
+            } else {
+                let player = match.table(for: viewer).current
+                let draw = try XCTUnwrap(match.table(for: player).drawn)
+                XCTAssertTrue(match.apply(.discard(draw.id), by: player))
+            }
+        }
+        XCTAssertNotNil(match.result)
+        XCTAssertNil(match.result?.winner)
+        match.nextRound()
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let wild = element("regional-wildcard-indicator", in: app)
+        XCTAssertTrue(wild.waitForExistence(timeout: 5))
+        let confirm = app.buttons["confirm-tile-exchange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertFalse(confirm.isEnabled)
+        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tile-"))
+        var ids = Set<String>()
+        for count in 1...3 {
+            let tile = try XCTUnwrap(choices.allElementsBoundByIndex.first {
+                $0.isEnabled && $0.isHittable && !ids.contains($0.identifier)
+            })
+            ids.insert(tile.identifier)
+            tile.tap()
+            XCTAssertEqual(app.staticTexts["exchange-selection-count"].label, "\(count)/3")
+        }
+        XCTAssertTrue(confirm.isEnabled)
+        capture("british-goulash-pass-first")
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["0/3"].waitForExistence(timeout: 8)
+            || confirm.waitForNonExistence(timeout: 3))
+    }
+
+    func testHongKongModernHeavenlyTingAndDragBalance() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let viewer = FuzhouMatch.player
+        let target = TileKind(.circles, 8)
+        let waiting = [1, 2, 3].map { TileKind(.characters, $0) }
+            + [4, 5, 6].map { TileKind(.circles, $0) }
+            + [7, 8, 9].map { TileKind(.bamboo, $0) }
+            + Array(repeating: TileKind(.dragon, 1), count: 3)
+            + Array(repeating: TileKind(.dragon, 2), count: 3) + [target]
+        var pool = Tile.fullSet
+        func take(_ kind: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
+            return pool.remove(at: index)
+        }
+        let discard = try take(target)
+        var racks = Array(repeating: [Tile](), count: 4)
+        racks[viewer.id] = try waiting.map(take)
+        for seat in Seat.allCases where seat != viewer {
+            for _ in 0..<16 {
+                let index = try XCTUnwrap(pool.firstIndex { !$0.kind.suit.isBonus })
+                racks[seat.id].append(pool.remove(at: index))
+            }
+        }
+        let dealt = stride(from: 0, to: 16, by: 4).flatMap { index in
+            racks.flatMap { $0[index..<(index + 4)] }
+        }
+        var saved = FuzhouMatch(deck: pool + [discard] + dealt.reversed(), ruleset: .hongKongModern16)
+        for seat in Seat.allCases where seat != viewer && saved.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(saved.apply(.pass, by: seat))
+        }
+        let app = try launchSavedMatch(saved, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let ready = app.buttons["hong-kong-modern-heavenly-ting"]
+        XCTAssertTrue(ready.waitForExistence(timeout: 6))
+        capture("hong-kong-modern-heavenly-ting")
+        ready.tap()
+        XCTAssertTrue(ready.waitForNonExistence(timeout: 6))
+
+        XCTAssertTrue(saved.apply(.revealOpeningBonuses, by: viewer))
+        XCTAssertTrue(saved.apply(.discard(discard.id), by: .east))
+        XCTAssertTrue(saved.apply(.win, by: viewer))
+        for seat in Seat.allCases where saved.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(saved.apply(.pass, by: seat))
+        }
+        XCTAssertNotNil(saved.result)
+        app.terminate()
+        let settled = try launchSavedMatch(saved, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let balance = element("hong-kong-drag-balances", in: settled)
+        let scorecard = settled.buttons["view-scorecard"]
+        if scorecard.waitForExistence(timeout: 2), scorecard.isHittable { scorecard.tap() }
+        XCTAssertTrue(settled.staticTexts["La/Tik balances"].waitForExistence(timeout: 5), settled.debugDescription)
+        for _ in 0..<5 where !balance.isHittable {
+            settled.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+                .press(forDuration: 0.05, thenDragTo: settled.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)))
+        }
+        XCTAssertTrue(settled.staticTexts["La/Tik balances"].isHittable)
+        capture("hong-kong-modern-drag-balance")
+    }
+
+    func testAmericanDealerCanWinBeforeTheSecondCharleston() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let viewer = FuzhouMatch.player
+        let giver = viewer.advanced(1)
+        let needed = TileKind(.circles, 2)
+        let triples = [TileKind(.bamboo, 3), TileKind(.dragon, 1), TileKind(.characters, 8)]
+        let eye = TileKind(.bamboo, 9)
+        let targets = Set(triples + [needed, eye])
+        let groups = (triples + [needed]).map { face in
+            ListedMahjongHand.Group(faces: [.tile(face), .tile(face), .tile(face)], canExpose: true, allowsJokers: true)
+        } + [.init(faces: [.tile(eye), .tile(eye)], canExpose: false, allowsJokers: false)]
+        let hand = ListedMahjongHand(handID: "Original Charleston test", points: 25, groups: groups, requiresConcealed: false)
+        let list = ListedMahjongHandList(edition: .nationalMahJonggLeague, printing: "Original test", hands: [hand])
+        let opening = [viewer: triples.flatMap { [$0, $0, $0] } + [eye], giver: [needed, needed, needed]]
+        var pool = AmericanCharleston.tileSet
+        func take(_ kind: TileKind) throws -> Tile {
+            let index = try XCTUnwrap(pool.firstIndex { $0.kind == kind })
+            return pool.remove(at: index)
+        }
+        let first = try take(eye)
+        var racks = try Seat.allCases.map { seat in try opening[seat, default: []].map(take) }
+        for seat in Seat.allCases {
+            while racks[seat.id].count < 13 {
+                let index = try XCTUnwrap(pool.firstIndex { !targets.contains($0.kind) && $0.kind != AmericanCharleston.joker })
+                racks[seat.id].append(pool.remove(at: index))
+            }
+        }
+        let dealt = (0..<13).flatMap { index in Seat.allCases.indices.map { racks[viewer.advanced($0).id][index] } }
+        var match = FuzhouMatch(deck: pool + [first] + dealt.reversed(), ruleset: .americanNMJL, dealer: viewer, handList: list)
+        for stage in 1...3 {
+            for seat in Seat.allCases {
+                let rack = match.table(for: seat).hand
+                let passing = rack.filter { stage == 3 && seat == giver ? $0.kind == needed : !targets.contains($0.kind) }
+                XCTAssertTrue(match.apply(.exchangeTiles(passing.prefix(3).map(\.id).sorted()), by: seat))
+            }
+        }
+        XCTAssertEqual(match.table(for: viewer).americanCharlestonStage, 4)
+
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "en"], resumeLabel: "Resume Solo Game")
+        let win = app.buttons["declare-win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 6))
+        XCTAssertTrue(win.isHittable)
+        XCTAssertTrue(app.buttons["american-second-charleston"].isHittable)
+        capture("american-charleston-dealer-win")
+        win.tap()
+        XCTAssertTrue(app.buttons["view-scorecard"].waitForExistence(timeout: 7))
+    }
+
+    func testNewSoloSetupOmitsDeferredRulesAndResetsRememberedChoice() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        for (ruleset, query) in [(FuzhouRuleset.americanNMJL, "American"), (.wrightPatterson, "Wright")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-app.language", "en", "-play-access.archive.v1", "",
+                                   "-solo-match.v2", "", "-solo.ruleset", ruleset.rawValue]
+            app.launchForTesting()
+            let entry = app.buttons["practice-entry"]
+            XCTAssertTrue(entry.waitForExistence(timeout: 6))
+            entry.tap()
+            let picker = element("variant-picker", in: app)
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertEqual(picker.value as? String, "Fuzhou Mahjong")
+            XCTAssertTrue(app.buttons["start-solo-setup"].isEnabled)
+            picker.tap()
+            let search = app.textFields["variant-search"]
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
+            app.typeText(query)
+            XCTAssertTrue(app.staticTexts["No matching rulesets"].waitForExistence(timeout: 5))
+            XCTAssertFalse(element("choose-\(ruleset.rawValue)", in: app).exists)
+            app.terminate()
+        }
+    }
+
+    private func exerciseBloodFlowExchange(in app: XCUIApplication) throws {
+        let confirm = app.buttons["confirm-tile-exchange"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertFalse(confirm.isEnabled)
+        XCTAssertFalse(app.staticTexts["Waiting for the first discard"].exists)
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tile-"))
+        var selected: Set<String> = []
+        for expectedCount in 1...3 {
+            let tile = try XCTUnwrap(tiles.allElementsBoundByIndex.first {
+                $0.isEnabled && $0.isHittable && !selected.contains($0.identifier)
+            })
+            selected.insert(tile.identifier)
+            tile.tap()
+            XCTAssertEqual(app.staticTexts["exchange-selection-count"].label, "\(expectedCount)/3")
+            XCTAssertEqual(confirm.isEnabled, expectedCount == 3)
+        }
+        capture("sichuan-blood-flow-exchange")
+        confirm.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 6))
+    }
 
     func testGesturePracticeTeachesDiscardAndChowWithoutStartingAHand() throws {
         continueAfterFailure = false
@@ -1049,7 +1533,7 @@ final class TableFlowTests: XCTestCase {
         var archive = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(FuzhouMatch())) as? [String: Any])
         archive.removeValue(forKey: "resetsStreakOnPassingDraw")
         let older = try JSONDecoder().decode(FuzhouMatch.self, from: JSONSerialization.data(withJSONObject: archive))
-        app.launchArguments = try savedMatchArguments(older) + ["-solo.customRulesetID", ""]
+        app.launchArguments = try savedMatchArguments(older) + ["-solo.ruleset", "pureSuit", "-solo.customRulesetID", ""]
         app.launchForTesting()
 
         let savedRules = app.buttons["saved-solo-rules"]
@@ -1192,6 +1676,39 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(discard.waitForNonExistence(timeout: 3))
         assertFrames(anchors.map(\.frame), match: frames,
                      labels: ["board", "rack"] + Seat.allCases.map { "seat \($0.id)" })
+    }
+
+    func testTianjinWarnsBeforeDiscardingAWildcard() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let opening = (1...128).lazy.compactMap { seed -> (FuzhouMatch, Tile)? in
+            var random = FixtureRandom(seed: UInt64(seed))
+            let match = FuzhouMatch(using: &random, ruleset: .tianjin)
+            let table = match.table(for: .south)
+            guard table.current == .south,
+                  let wildcard = (table.hand + [table.drawn].compactMap { $0 }).first(where: { tile in
+                      table.wildcardKinds?.contains(tile.kind) == true
+                  }) else { return nil }
+            return (match, wildcard)
+        }.first
+        let (match, wildcard) = try XCTUnwrap(opening)
+        let app = try launchSavedMatch(match, arguments: ["-app.language", "zh-Hans"])
+        let tile = app.buttons["tile-\(wildcard.id)"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        let discard = app.buttons["discard-action"]
+        XCTAssertTrue(discard.isEnabled)
+        discard.tap()
+        let confirm = app.alerts.buttons.matching(identifier: "confirm-tianjin-wildcard-discard").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.staticTexts["打出这张混儿后，本局不能和牌。"].exists)
+        app.alerts.buttons["取消"].tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(tile.exists)
+        discard.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(tile.waitForNonExistence(timeout: 5))
     }
 
     func testKongPreviewLocksOrdinaryDiscardAndKeepsMeldSwipe() throws {

@@ -126,24 +126,72 @@ struct RulesetPicker: View {
     @Binding var selectedCustomID: String
     @Environment(RulesetLibrary.self) private var library
     @State private var showsLibrary = false
+    @State private var showsVariants = false
+
+    @State private var lastFuzhouRules = FuzhouRuleset.pureSuit
 
     private var pureSuitBonus: Binding<Bool> {
         Binding(get: { selection == .pureSuit }, set: { selection = $0 ? .pureSuit : .oldThree })
     }
 
     var body: some View {
-        let custom = library.preset(for: selectedCustomID)
+        let custom = selection.isFuzhou ? library.preset(for: selectedCustomID) : nil
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.footnote.weight(.semibold)).foregroundStyle(TeaTheme.muted)
                 .accessibilityHidden(true)
-            if custom == nil {
+            Button { showsVariants = true } label: {
+                HStack {
+                    Text(selection.catalogTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: TeaTheme.hitTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(variantText("variant.picker"))
+            .accessibilityValue(selection.catalogTitle)
+            .accessibilityIdentifier("variant-picker")
+
+            if selection.isFuzhou && custom == nil {
                 Toggle("清一色加分", isOn: pureSuitBonus)
                     .font(.subheadline.weight(.semibold))
                     .frame(minHeight: TeaTheme.hitTarget)
                     .accessibilityIdentifier("pure-suit-bonus")
             }
 
-            Menu {
+            if selection.isFuzhou {
+                customRulesMenu(custom)
+            }
+
+            RulesetDetailsButton(ruleset: selection, houseRules: custom, resetsStreakOnPassingDraw: true)
+        }
+        .padding(12)
+        .teaPanel(corner: TeaTheme.controlCorner)
+        .onAppear {
+            if selection != selection.newTableSelection { selection = selection.newTableSelection }
+        }
+        .fullScreenCover(isPresented: $showsVariants) {
+            RulesetCatalog(selection: selection, select: selectRuleset)
+        }
+        .fullScreenCover(isPresented: $showsLibrary) {
+            CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
+        }
+    }
+
+    private func selectRuleset(_ ruleset: FuzhouRuleset) {
+        if ruleset.isFuzhou {
+            if !selection.isFuzhou { selection = lastFuzhouRules }
+        } else {
+            if selection.isFuzhou { lastFuzhouRules = selection }
+            selection = ruleset
+        }
+    }
+
+    private func customRulesMenu(_ custom: FuzhouHouseRules?) -> some View {
+        Menu {
                 if custom != nil {
                     Button("使用标准规则") { selectedCustomID = "" }
                         .accessibilityIdentifier("use-standard-rules")
@@ -172,18 +220,333 @@ struct RulesetPicker: View {
                 .contentShape(Rectangle())
             }
             .accessibilityIdentifier("custom-rules-menu")
+    }
+}
 
-            RulesetDetailsButton(ruleset: selection, houseRules: custom, resetsStreakOnPassingDraw: true)
+@MainActor
+private extension FuzhouRuleset {
+    var catalogTitle: String { isFuzhou ? variantText("variant.fuzhou") : title }
+}
+
+struct FirstRulesetPicker: View {
+    let select: (FuzhouRuleset) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsCatalog = false
+    @State private var catalogChoice: FuzhouRuleset?
+    @State private var showsRecommendation = false
+
+    private struct FeaturedRuleset: Identifiable {
+        let ruleset: FuzhouRuleset
+        let detail: String
+        let tile: TileKind
+
+        var id: FuzhouRuleset { ruleset }
+    }
+
+    private static let featured: [[FeaturedRuleset]] = [
+        [
+            FeaturedRuleset(ruleset: .pureSuit, detail: "variant.first.fuzhouDetail", tile: TileKind(.circles, 5)),
+            FeaturedRuleset(ruleset: .hongKongClassical, detail: "variant.first.hongKongDetail", tile: TileKind(.dragon, 1)),
+        ],
+        [
+            FeaturedRuleset(ruleset: .sichuanBloodBattle, detail: "variant.first.sichuanDetail", tile: TileKind(.bamboo, 3)),
+            FeaturedRuleset(ruleset: .riichi, detail: "variant.first.riichiDetail", tile: TileKind(.characters, 8)),
+        ],
+    ]
+    private static let recommendation = FuzhouRuleset.hongKongClassical
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(variantText("variant.first.prompt"))
+                .font(TeaTheme.display)
+                .foregroundStyle(TeaTheme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("first-ruleset-prompt")
+
+            featuredRulesets
+
+            VStack(spacing: 10) {
+                actionRow(variantText("variant.first.browse"), icon: "magnifyingglass", emphasized: false) {
+                    showsCatalog = true
+                }
+                .accessibilityIdentifier("browse-first-rulesets")
+                actionRow(variantText("variant.first.newPlayer"), icon: "book", emphasized: true) {
+                    showsRecommendation = true
+                }
+                .accessibilityIdentifier("recommend-first-ruleset")
+            }
         }
-        .padding(12)
-        .teaPanel(corner: TeaTheme.controlCorner)
-        .onAppear {
-            if selection == .legacy { selection = .pureSuit }
+        .fullScreenCover(isPresented: $showsCatalog, onDismiss: {
+            if let catalogChoice { select(catalogChoice) }
+        }) {
+            RulesetCatalog(selection: nil) { catalogChoice = $0 }
         }
-        .fullScreenCover(isPresented: $showsLibrary) {
-            CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
+        .alert(Self.recommendation.catalogTitle, isPresented: $showsRecommendation) {
+            Button(variantText("variant.first.useRecommendation")) { select(Self.recommendation) }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text(variantText("variant.first.recommendation"))
         }
     }
+
+    @ViewBuilder
+    private var featuredRulesets: some View {
+        if typeSize >= .xxxLarge {
+            VStack(spacing: 12) {
+                ForEach(Self.featured.flatMap { $0 }) { card($0) }
+            }
+        } else {
+            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                ForEach(Self.featured.indices, id: \.self) { index in
+                    GridRow {
+                        ForEach(Self.featured[index]) { card($0) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func card(_ option: FeaturedRuleset) -> some View {
+        Button { select(option.ruleset) } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(alignment: .top) {
+                    TileFace(kind: option.tile, gold: option.ruleset == .pureSuit)
+                        .frame(width: 31, height: 41)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(TeaTheme.brass)
+                        .padding(7)
+                        .background(TeaTheme.brass.opacity(0.09), in: Circle())
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(option.ruleset.catalogTitle)
+                        .font(.headline)
+                        .foregroundStyle(TeaTheme.ink)
+                    Text(variantText(option.detail))
+                        .font(.footnote)
+                        .foregroundStyle(TeaTheme.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .teaPanel()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(option.ruleset.catalogTitle)
+        .accessibilityValue(variantText(option.detail))
+        .accessibilityIdentifier("first-ruleset-\(option.ruleset.rawValue)")
+    }
+
+    private func actionRow(_ title: String, icon: String, emphasized: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(emphasized ? TeaTheme.brassInk : TeaTheme.brass)
+                    .frame(width: 32, height: 32)
+                    .background(emphasized ? TeaTheme.brass : TeaTheme.brass.opacity(0.09), in: Circle())
+                    .accessibilityHidden(true)
+                Text(title).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(TeaTheme.muted)
+                    .accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(TeaTheme.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .teaPanel(corner: TeaTheme.controlCorner, emphasized: emphasized)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct RulesetCatalog: View {
+    let selection: FuzhouRuleset?
+    let select: (FuzhouRuleset) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @FocusState private var searchFocused: Bool
+
+    private struct CatalogGroup: Identifiable {
+        let id: String
+        let rulesets: [FuzhouRuleset]
+    }
+
+    private static let groups = [
+        CatalogGroup(id: "hongKongTaiwan", rulesets: [.hongKongClassical, .hongKongModern16, .taiwanese16]),
+        CatalogGroup(id: "mainlandChina", rulesets: [
+            .sichuanBloodBattle, .sichuanBloodFlow, .shanghaiKnocking, .hangzhou, .tianjin, .harbin,
+            .changsha, .xiamen, .guangdongPushDown, .nanchang, .wuhan, .ningbo,
+        ]),
+        CatalogGroup(id: "japan", rulesets: [.riichi, .sanma]),
+        CatalogGroup(id: "southeastAsia", rulesets: [.singapore, .filipinoManila, .malaysianKL, .vietnameseClassical]),
+        CatalogGroup(id: "europeAustralia", rulesets: [.dutchNTS, .britishClassical, .australianWA]),
+        CatalogGroup(id: "international", rulesets: [.mcr, .zungJung]),
+    ]
+    private static let choices = [FuzhouRuleset.pureSuit] + groups.flatMap(\.rulesets)
+
+    private static let aliases: [FuzhouRuleset: [String]] = [
+        .pureSuit: ["FZ"],
+        .hongKongClassical: ["港麻", "港式", "香港清章麻將", "Hong Kong Old Style", "HK"],
+        .hongKongModern16: ["港麻", "港式", "港式十六张", "港式十六張", "香港十六张麻将", "香港十六張麻將", "HK"],
+        .taiwanese16: ["台麻", "臺灣", "Taiwan", "16张", "16張"],
+        .sichuanBloodBattle: ["川麻", "成都", "Chengdu"],
+        .sichuanBloodFlow: ["川麻", "成都", "Chengdu", "四川血流成河"],
+        .shanghaiKnocking: ["上海麻将", "上海麻將"],
+        .harbin: ["哈麻"],
+        .changsha: ["湖南", "Hunan"],
+        .xiamen: ["闽南", "閩南"],
+        .guangdongPushDown: ["Cantonese"],
+        .wuhan: ["红中杠", "紅中槓", "武汉红中赖子杠", "武漢紅中賴子槓"],
+        .riichi: ["日麻", "立直", "日本立直麻将", "日本立直麻將", "四人立直", "Japanese", "WRC"],
+        .sanma: ["日麻", "立直", "三麻", "日式三麻", "三人麻将", "三人麻將", "Japanese", "Riichi"],
+        .filipinoManila: ["Philippines"],
+        .malaysianKL: ["大马", "大馬", "三麻", "Kuala Lumpur", "KL"],
+        .vietnameseClassical: ["越南麻将", "越南麻將", "越式", "Khung"],
+        .dutchNTS: ["NTS", "Netherlands"],
+        .britishClassical: ["英国古典麻将", "英國古典麻將", "UK", "BMJA", "Goulash"],
+        .australianWA: ["Western Australia", "澳大利亚", "澳大利亞", "西澳麻将", "西澳麻將", "MAWA"],
+        .mcr: ["国标", "國標", "国标麻将（MCR）", "國標麻將（MCR）", "MCR"],
+        .zungJung: ["中庸麻将", "中庸麻將", "ZJ"],
+    ]
+
+    private static let searchNames: [FuzhouRuleset: [String]] = {
+        let locales = GameLanguage.allCases.filter { $0 != .device }.map { Locale(identifier: $0.rawValue) }
+        return Dictionary(uniqueKeysWithValues: choices.map { ruleset in
+            let titles = locales.map { locale in
+                ruleset.isFuzhou ? variantText("variant.fuzhou", locale: locale) : ruleset.title(locale: locale)
+            }
+            let names = titles + aliases[ruleset, default: []]
+            return (ruleset, names.map(\.precomposedStringWithCompatibilityMapping))
+        })
+    }()
+
+    var body: some View {
+        let words = search.precomposedStringWithCompatibilityMapping
+            .split(whereSeparator: \.isWhitespace).map(String.init)
+        let results = words.isEmpty ? [] : Self.choices.filter { ruleset in
+            words.allSatisfy { word in
+                Self.searchNames[ruleset, default: []].contains { $0.localizedStandardContains(word) }
+            }
+        }
+
+        NavigationStack {
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                    TextField(variantText("variant.search"), text: $search)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .focused($searchFocused)
+                        .frame(minHeight: TeaTheme.hitTarget)
+                        .contentShape(Rectangle())
+                        .onTapGesture { searchFocused = true }
+                        .accessibilityIdentifier("variant-search")
+                    if !search.isEmpty {
+                        Button { search = "" } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .frame(minWidth: TeaTheme.hitTarget, minHeight: TeaTheme.hitTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(variantText("variant.searchClear"))
+                        .accessibilityIdentifier("variant-search-clear")
+                    }
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: TeaTheme.hitTarget)
+                .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+                .padding([.horizontal, .bottom])
+                List {
+                    if words.isEmpty {
+                        Section { choice(.pureSuit) }
+                        ForEach(Self.groups) { group in
+                            Section {
+                                ForEach(group.rulesets, id: \.self) { choice($0) }
+                            } header: {
+                                Text(variantText("variant.catalog.\(group.id)"))
+                                    .textCase(nil)
+                                    .foregroundStyle(TeaTheme.muted)
+                                    .accessibilityIdentifier("variant-group-\(group.id)")
+                            }
+                        }
+                    } else {
+                        Section {
+                            ForEach(results, id: \.self) { choice($0) }
+                        }
+                    }
+                }
+                .listStyle(.insetGrouped)
+                .contentMargins(.top, 0, for: .scrollContent)
+                .scrollContentBackground(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .accessibilityIdentifier("variant-catalog")
+                .overlay {
+                    if !words.isEmpty && results.isEmpty {
+                        ContentUnavailableView {
+                            Label(variantText("variant.searchEmpty"), systemImage: "magnifyingglass")
+                        }
+                    }
+                }
+            }
+            .background(TeaTheme.canvas)
+            .modifier(HingeSafeContent())
+            .navigationTitle(variantText("variant.picker"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func choice(_ ruleset: FuzhouRuleset) -> some View {
+        let selected = ruleset.isFuzhou ? selection?.isFuzhou == true : selection == ruleset
+        return Button {
+            select(ruleset)
+            dismiss()
+        } label: {
+            HStack {
+                Text(ruleset.catalogTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(TeaTheme.brass)
+                        .accessibilityHidden(true)
+                }
+            }
+            .foregroundStyle(.primary)
+            .frame(minHeight: TeaTheme.hitTarget)
+            .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(ruleset.isFuzhou ? "choose-fuzhou-variant" : "choose-\(ruleset.rawValue)")
+        .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+        .listRowBackground(TeaTheme.surface.overlay(TeaTheme.brass.opacity(selected ? 0.08 : 0)))
+    }
+}
+
+#Preview("Mahjong ruleset catalog") {
+    RulesetCatalog(selection: .pureSuit) { _ in }
+}
+
+#Preview("First Mahjong ruleset") {
+    FirstRulesetPicker { _ in }
+        .padding(TeaTheme.gutter)
+        .teaBackdrop()
 }
 
 struct RulesetDetailsButton: View {
