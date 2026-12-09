@@ -141,7 +141,7 @@ struct RulesetPicker: View {
                 .accessibilityHidden(true)
             Button { showsVariants = true } label: {
                 HStack {
-                    Text(selection.isFuzhou ? variantText("variant.fuzhou") : selection.title)
+                    Text(selection.catalogTitle)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
@@ -152,7 +152,7 @@ struct RulesetPicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(variantText("variant.picker"))
-            .accessibilityValue(selection.isFuzhou ? variantText("variant.fuzhou") : selection.title)
+            .accessibilityValue(selection.catalogTitle)
             .accessibilityIdentifier("variant-picker")
 
             if selection.isFuzhou && custom == nil {
@@ -174,10 +174,19 @@ struct RulesetPicker: View {
             if selection != selection.newTableSelection { selection = selection.newTableSelection }
         }
         .fullScreenCover(isPresented: $showsVariants) {
-            RulesetCatalog(selection: $selection, lastFuzhouRules: $lastFuzhouRules)
+            RulesetCatalog(selection: selection, select: selectRuleset)
         }
         .fullScreenCover(isPresented: $showsLibrary) {
             CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
+        }
+    }
+
+    private func selectRuleset(_ ruleset: FuzhouRuleset) {
+        if ruleset.isFuzhou {
+            if !selection.isFuzhou { selection = lastFuzhouRules }
+        } else {
+            if selection.isFuzhou { lastFuzhouRules = selection }
+            selection = ruleset
         }
     }
 
@@ -214,9 +223,156 @@ struct RulesetPicker: View {
     }
 }
 
+@MainActor
+private extension FuzhouRuleset {
+    var catalogTitle: String { isFuzhou ? variantText("variant.fuzhou") : title }
+}
+
+struct FirstRulesetPicker: View {
+    let select: (FuzhouRuleset) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsCatalog = false
+    @State private var catalogChoice: FuzhouRuleset?
+    @State private var showsRecommendation = false
+
+    private struct FeaturedRuleset: Identifiable {
+        let ruleset: FuzhouRuleset
+        let detail: String
+        let tile: TileKind
+
+        var id: FuzhouRuleset { ruleset }
+    }
+
+    private static let featured: [[FeaturedRuleset]] = [
+        [
+            FeaturedRuleset(ruleset: .pureSuit, detail: "variant.first.fuzhouDetail", tile: TileKind(.circles, 5)),
+            FeaturedRuleset(ruleset: .hongKongClassical, detail: "variant.first.hongKongDetail", tile: TileKind(.dragon, 1)),
+        ],
+        [
+            FeaturedRuleset(ruleset: .sichuanBloodBattle, detail: "variant.first.sichuanDetail", tile: TileKind(.bamboo, 3)),
+            FeaturedRuleset(ruleset: .riichi, detail: "variant.first.riichiDetail", tile: TileKind(.characters, 8)),
+        ],
+    ]
+    private static let recommendation = FuzhouRuleset.hongKongClassical
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(variantText("variant.first.prompt"))
+                .font(TeaTheme.display)
+                .foregroundStyle(TeaTheme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("first-ruleset-prompt")
+
+            featuredRulesets
+
+            VStack(spacing: 10) {
+                actionRow(variantText("variant.first.browse"), icon: "magnifyingglass", emphasized: false) {
+                    showsCatalog = true
+                }
+                .accessibilityIdentifier("browse-first-rulesets")
+                actionRow(variantText("variant.first.newPlayer"), icon: "book", emphasized: true) {
+                    showsRecommendation = true
+                }
+                .accessibilityIdentifier("recommend-first-ruleset")
+            }
+        }
+        .fullScreenCover(isPresented: $showsCatalog, onDismiss: {
+            if let catalogChoice { select(catalogChoice) }
+        }) {
+            RulesetCatalog(selection: nil) { catalogChoice = $0 }
+        }
+        .alert(Self.recommendation.catalogTitle, isPresented: $showsRecommendation) {
+            Button(variantText("variant.first.useRecommendation")) { select(Self.recommendation) }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text(variantText("variant.first.recommendation"))
+        }
+    }
+
+    @ViewBuilder
+    private var featuredRulesets: some View {
+        if typeSize >= .xxxLarge {
+            VStack(spacing: 12) {
+                ForEach(Self.featured.flatMap { $0 }) { card($0) }
+            }
+        } else {
+            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                ForEach(Self.featured.indices, id: \.self) { index in
+                    GridRow {
+                        ForEach(Self.featured[index]) { card($0) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func card(_ option: FeaturedRuleset) -> some View {
+        Button { select(option.ruleset) } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(alignment: .top) {
+                    TileFace(kind: option.tile, gold: option.ruleset == .pureSuit)
+                        .frame(width: 31, height: 41)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(TeaTheme.brass)
+                        .padding(7)
+                        .background(TeaTheme.brass.opacity(0.09), in: Circle())
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(option.ruleset.catalogTitle)
+                        .font(.headline)
+                        .foregroundStyle(TeaTheme.ink)
+                    Text(variantText(option.detail))
+                        .font(.footnote)
+                        .foregroundStyle(TeaTheme.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .teaPanel()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(option.ruleset.catalogTitle)
+        .accessibilityValue(variantText(option.detail))
+        .accessibilityIdentifier("first-ruleset-\(option.ruleset.rawValue)")
+    }
+
+    private func actionRow(_ title: String, icon: String, emphasized: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(emphasized ? TeaTheme.brassInk : TeaTheme.brass)
+                    .frame(width: 32, height: 32)
+                    .background(emphasized ? TeaTheme.brass : TeaTheme.brass.opacity(0.09), in: Circle())
+                    .accessibilityHidden(true)
+                Text(title).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(TeaTheme.muted)
+                    .accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(TeaTheme.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .teaPanel(corner: TeaTheme.controlCorner, emphasized: emphasized)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct RulesetCatalog: View {
-    @Binding var selection: FuzhouRuleset
-    @Binding var lastFuzhouRules: FuzhouRuleset
+    let selection: FuzhouRuleset?
+    let select: (FuzhouRuleset) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @FocusState private var searchFocused: Bool
@@ -357,18 +513,13 @@ private struct RulesetCatalog: View {
     }
 
     private func choice(_ ruleset: FuzhouRuleset) -> some View {
-        let selected = ruleset.isFuzhou ? selection.isFuzhou : selection == ruleset
+        let selected = ruleset.isFuzhou ? selection?.isFuzhou == true : selection == ruleset
         return Button {
-            if ruleset.isFuzhou {
-                if !selection.isFuzhou { selection = lastFuzhouRules }
-            } else {
-                if selection.isFuzhou { lastFuzhouRules = selection }
-                selection = ruleset
-            }
+            select(ruleset)
             dismiss()
         } label: {
             HStack {
-                Text(ruleset.isFuzhou ? variantText("variant.fuzhou") : ruleset.title)
+                Text(ruleset.catalogTitle)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 if selected {
@@ -389,7 +540,13 @@ private struct RulesetCatalog: View {
 }
 
 #Preview("Mahjong ruleset catalog") {
-    RulesetCatalog(selection: .constant(.pureSuit), lastFuzhouRules: .constant(.pureSuit))
+    RulesetCatalog(selection: .pureSuit) { _ in }
+}
+
+#Preview("First Mahjong ruleset") {
+    FirstRulesetPicker { _ in }
+        .padding(TeaTheme.gutter)
+        .teaBackdrop()
 }
 
 struct RulesetDetailsButton: View {

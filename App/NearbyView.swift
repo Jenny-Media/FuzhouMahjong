@@ -8,17 +8,19 @@ import UIKit
 
 struct NearbyView: View {
     let session: NearbySession
+    let initialRuleset: FuzhouRuleset?
+    let customRulesetID: String
     @Environment(GameAccess.self) private var access
     @Environment(RulesetLibrary.self) private var rulesetLibrary
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var purchaseReason: AccessReason?
 
     @AppStorage(NearbyNickname.storageKey) private var nickname = ""
-    @AppStorage("nearby.ruleset") private var ruleset = FuzhouRuleset.pureSuit
-    @AppStorage("nearby.customRulesetID") private var customRulesetID = ""
     @Environment(\.openURL) private var openURL
     @State private var showsNicknameEditor = false
     @State private var showsHostSetup = false
+    @State private var hostRuleset: FuzhouRuleset?
+    @State private var draftCustomRulesetID = ""
     @State private var revealsSettledHands = false
     @State private var showsInvite = false
     @State private var showsScanner = false
@@ -103,25 +105,12 @@ struct NearbyView: View {
             NavigationStack {
                 ScrollView {
                     VStack(spacing: 16) {
-                        RulesetPicker(title: "新牌桌的玩法", selection: $ruleset, selectedCustomID: $customRulesetID)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Toggle("结算后公开手牌", isOn: $revealsSettledHands)
-                                .accessibilityIdentifier("room-reveal-hands-toggle")
-                            Text("开启后，每局结束时，同桌玩家都能查看公开的手牌。\(handReviewVersionRequirement)")
-                                .font(.footnote).foregroundStyle(TeaTheme.muted)
-                                .accessibilityIdentifier("room-hand-review-setup-note")
+                        if let selection = Binding($hostRuleset) {
+                            RulesetPicker(title: "新牌桌的玩法", selection: selection, selectedCustomID: $draftCustomRulesetID)
+                            hostTableOptions
+                        } else {
+                            FirstRulesetPicker { hostRuleset = $0 }
                         }
-                        .padding(12)
-                        .teaPanel()
-                        Button {
-                            let ruleset = ruleset.newTableSelection
-                            let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
-                            session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
-                                           revealsSettledHands: revealsSettledHands)
-                            showsHostSetup = false
-                        } label: { Text("确认创建").frame(maxWidth: .infinity) }
-                        .buttonStyle(TeaButtonStyle())
-                        .accessibilityIdentifier("confirm-host-create")
                     }
                     .padding(TeaTheme.gutter)
                     .frame(maxWidth: TeaTheme.contentWidth)
@@ -131,7 +120,12 @@ struct NearbyView: View {
                 .teaBackdrop()
                 .navigationTitle("创建牌桌")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { showsHostSetup = false } } }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("取消") { showsHostSetup = false }
+                            .accessibilityIdentifier("cancel-host-setup")
+                    }
+                }
             }
         }
         .sheet(isPresented: $showsInvite) {
@@ -467,6 +461,8 @@ struct NearbyView: View {
             Button {
                 session.beginLobbyChoice()
                 if access.authorizeHosting() {
+                    hostRuleset = initialRuleset
+                    draftCustomRulesetID = customRulesetID
                     revealsSettledHands = false
                     showsHostSetup = true
                 } else {
@@ -476,6 +472,28 @@ struct NearbyView: View {
             .buttonStyle(TeaButtonStyle(prominent: false))
             .accessibilityIdentifier("host-create")
         }
+    }
+
+    @ViewBuilder
+    private var hostTableOptions: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("结算后公开手牌", isOn: $revealsSettledHands)
+                .accessibilityIdentifier("room-reveal-hands-toggle")
+            Text("开启后，每局结束时，同桌玩家都能查看公开的手牌。\(handReviewVersionRequirement)")
+                .font(.footnote).foregroundStyle(TeaTheme.muted)
+                .accessibilityIdentifier("room-hand-review-setup-note")
+        }
+        .padding(12)
+        .teaPanel()
+        Button {
+            guard let ruleset = hostRuleset?.newTableSelection else { return }
+            let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: draftCustomRulesetID) : nil
+            session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
+                           revealsSettledHands: revealsSettledHands)
+            showsHostSetup = false
+        } label: { Text("确认创建").frame(maxWidth: .infinity) }
+        .buttonStyle(TeaButtonStyle())
+        .accessibilityIdentifier("confirm-host-create")
     }
 
     private var inviteRoom: DiscoveredRoom? {
