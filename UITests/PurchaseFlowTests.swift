@@ -551,6 +551,8 @@ final class PurchaseFlowTests: XCTestCase {
         capture("default-fuzhou-off-with-one-off-on")
         pinned.tap()
         assertBonus("0")
+        roundTripThroughSichuan()
+        assertBonus("0")
         bonus.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         assertBonus("1")
         app.buttons["start-solo-setup"].tap()

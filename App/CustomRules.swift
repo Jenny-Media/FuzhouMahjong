@@ -192,6 +192,7 @@ struct RulesetPicker: View {
         let usesPreset = selection.isFuzhou && library.preset(for: selectedCustomID) != nil
         return .gameWithDefault(defaultRuleset, selected: selection == defaultRuleset && !usesPreset) {
             if defaultRuleset.isFuzhou {
+                draftFuzhouRules = defaultRuleset
                 selection = defaultRuleset
                 selectedCustomID = ""
             } else {
