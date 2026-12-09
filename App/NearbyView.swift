@@ -10,6 +10,7 @@ struct NearbyView: View {
     let session: NearbySession
     let initialRuleset: FuzhouRuleset?
     let customRulesetID: String
+    let rememberedFuzhouRules: FuzhouRuleset
     @Environment(GameAccess.self) private var access
     @Environment(RulesetLibrary.self) private var rulesetLibrary
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -106,7 +107,8 @@ struct NearbyView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         if let selection = Binding($hostRuleset) {
-                            RulesetPicker(title: "新牌桌的玩法", selection: selection, selectedCustomID: $draftCustomRulesetID)
+                            RulesetPicker(title: "新牌桌的玩法", selection: selection, selectedCustomID: $draftCustomRulesetID,
+                                          rememberedFuzhouRules: rememberedFuzhouRules)
                             hostTableOptions
                         } else {
                             FirstRulesetPicker { hostRuleset = $0 }

@@ -124,12 +124,13 @@ struct RulesetPicker: View {
     let title: LocalizedStringKey
     @Binding var selection: FuzhouRuleset
     @Binding var selectedCustomID: String
+    let rememberedFuzhouRules: FuzhouRuleset
     @Environment(RulesetLibrary.self) private var library
     @State private var showsLibrary = false
     @State private var showsVariants = false
 
     @AppStorage(DefaultRulesetSetting.storageKey) private var defaultRuleset: FuzhouRuleset?
-    @State private var lastFuzhouRules = FuzhouRuleset.pureSuit
+    @State private var draftFuzhouRules: FuzhouRuleset?
 
     private var pureSuitBonus: Binding<Bool> {
         Binding(get: { selection == .pureSuit }, set: { selection = $0 ? .pureSuit : .oldThree })
@@ -175,18 +176,31 @@ struct RulesetPicker: View {
             if selection != selection.newTableSelection { selection = selection.newTableSelection }
         }
         .fullScreenCover(isPresented: $showsVariants) {
-            RulesetCatalog(selection: selection, purpose: .game(defaultRuleset: defaultRuleset), select: selectRuleset)
+            RulesetCatalog(selection: selection, purpose: catalogPurpose, select: selectRuleset)
         }
         .fullScreenCover(isPresented: $showsLibrary) {
             CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
         }
     }
 
+    private var catalogPurpose: RulesetCatalog.Purpose {
+        guard let defaultRuleset else { return .game }
+        let usesPreset = selection.isFuzhou && library.preset(for: selectedCustomID) != nil
+        return .gameWithDefault(defaultRuleset, selected: selection == defaultRuleset && !usesPreset) {
+            if defaultRuleset.isFuzhou {
+                selection = defaultRuleset
+                selectedCustomID = ""
+            } else {
+                selectRuleset(defaultRuleset)
+            }
+        }
+    }
+
     private func selectRuleset(_ ruleset: FuzhouRuleset) {
         if ruleset.isFuzhou {
-            if !selection.isFuzhou { selection = lastFuzhouRules }
+            if !selection.isFuzhou { selection = draftFuzhouRules ?? rememberedFuzhouRules }
         } else {
-            if selection.isFuzhou { lastFuzhouRules = selection }
+            if selection.isFuzhou { draftFuzhouRules = selection }
             selection = ruleset
         }
     }
@@ -227,6 +241,11 @@ struct RulesetPicker: View {
 @MainActor
 private extension FuzhouRuleset {
     var catalogTitle: String { isFuzhou ? variantText("variant.fuzhou") : title }
+
+    var defaultTitle: String {
+        guard isFuzhou else { return catalogTitle }
+        return "\(catalogTitle) · \(variantText(self == .oldThree ? "variant.default.bonusOff" : "variant.default.bonusOn"))"
+    }
 }
 
 struct FirstRulesetPicker: View {
@@ -281,7 +300,7 @@ struct FirstRulesetPicker: View {
         .fullScreenCover(isPresented: $showsCatalog, onDismiss: {
             if let catalogChoice { select(catalogChoice) }
         }) {
-            RulesetCatalog(selection: nil, purpose: .game(defaultRuleset: nil)) { catalogChoice = $0 }
+            RulesetCatalog(selection: nil, purpose: .game) { catalogChoice = $0 }
         }
         .alert(Self.recommendation.catalogTitle, isPresented: $showsRecommendation) {
             Button(variantText("variant.first.useRecommendation")) { select(Self.recommendation) }
@@ -377,7 +396,7 @@ struct DefaultRulesetSetting: View {
     @AppStorage(DefaultRulesetSetting.storageKey) private var ruleset: FuzhouRuleset?
     @State private var showsCatalog = false
 
-    private var selectedTitle: String { ruleset?.catalogTitle ?? variantText("variant.default.lastUsed") }
+    private var selectedTitle: String { ruleset?.defaultTitle ?? variantText("variant.default.lastUsed") }
 
     var body: some View {
         Button { showsCatalog = true } label: {
@@ -401,7 +420,8 @@ struct DefaultRulesetSetting: View {
 
 private struct RulesetCatalog: View {
     enum Purpose {
-        case game(defaultRuleset: FuzhouRuleset?)
+        case game
+        case gameWithDefault(FuzhouRuleset, selected: Bool, apply: () -> Void)
         case defaultSetting(useLastUsed: () -> Void)
     }
 
@@ -410,6 +430,7 @@ private struct RulesetCatalog: View {
     let select: (FuzhouRuleset) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
+    @State private var choosesFuzhouScoring = false
     @FocusState private var searchFocused: Bool
 
     private struct CatalogGroup: Identifiable {
@@ -539,6 +560,11 @@ private struct RulesetCatalog: View {
             .modifier(HingeSafeContent())
             .navigationTitle(catalogTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .confirmationDialog(variantText("variant.fuzhou"), isPresented: $choosesFuzhouScoring, titleVisibility: .visible) {
+                Button(variantText("variant.default.bonusOn")) { selectAndDismiss(.pureSuit) }
+                Button(variantText("variant.default.bonusOff")) { selectAndDismiss(.oldThree) }
+                Button("取消", role: .cancel) {}
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
@@ -549,7 +575,7 @@ private struct RulesetCatalog: View {
 
     private var catalogTitle: String {
         switch purpose {
-        case .game: variantText("variant.picker")
+        case .game, .gameWithDefault: variantText("variant.picker")
         case .defaultSetting: variantText("variant.default.title")
         }
     }
@@ -557,37 +583,49 @@ private struct RulesetCatalog: View {
     @ViewBuilder
     private var preferredChoices: some View {
         switch purpose {
-        case .game(let defaultRuleset?):
+        case .gameWithDefault(let ruleset, let selected, let apply):
             Section {
-                choice(defaultRuleset, identifier: "preferred-ruleset-choice")
+                choiceRow(ruleset.defaultTitle, selected: selected, identifier: "preferred-ruleset-choice") {
+                    apply()
+                    dismiss()
+                }
             } header: {
                 Text(variantText("variant.default.title"))
                     .textCase(nil)
             }
-        case .game(nil):
+        case .game:
             EmptyView()
         case .defaultSetting(let useLastUsed):
             Section {
                 choiceRow(variantText("variant.default.lastUsed"),
-                          selected: selection == nil, identifier: "default-ruleset-last-used",
-                          action: useLastUsed)
+                          selected: selection == nil, identifier: "default-ruleset-last-used") {
+                    useLastUsed()
+                    dismiss()
+                }
             }
         }
     }
 
-    private func choice(_ ruleset: FuzhouRuleset, identifier: String? = nil) -> some View {
+    private func choice(_ ruleset: FuzhouRuleset) -> some View {
         let selected = ruleset.isFuzhou ? selection?.isFuzhou == true : selection == ruleset
-        let rulesetIdentifier = ruleset.isFuzhou ? "choose-fuzhou-variant" : "choose-\(ruleset.rawValue)"
-        return choiceRow(ruleset.catalogTitle, selected: selected, identifier: identifier ?? rulesetIdentifier) {
-            select(ruleset)
+        let identifier = ruleset.isFuzhou ? "choose-fuzhou-variant" : "choose-\(ruleset.rawValue)"
+        return choiceRow(ruleset.catalogTitle, selected: selected, identifier: identifier) {
+            if ruleset.isFuzhou, case .defaultSetting = purpose {
+                searchFocused = false
+                choosesFuzhouScoring = true
+            } else {
+                selectAndDismiss(ruleset)
+            }
         }
     }
 
+    private func selectAndDismiss(_ ruleset: FuzhouRuleset) {
+        select(ruleset)
+        dismiss()
+    }
+
     private func choiceRow(_ title: String, selected: Bool, identifier: String, action: @escaping () -> Void) -> some View {
-        Button {
-            action()
-            dismiss()
-        } label: {
+        Button(action: action) {
             HStack {
                 Text(title)
                     .fixedSize(horizontal: false, vertical: true)
@@ -610,7 +648,7 @@ private struct RulesetCatalog: View {
 }
 
 #Preview("Mahjong ruleset catalog") {
-    RulesetCatalog(selection: .pureSuit, purpose: .game(defaultRuleset: .pureSuit)) { _ in }
+    RulesetCatalog(selection: .oldThree, purpose: .gameWithDefault(.oldThree, selected: true, apply: {})) { _ in }
 }
 
 #Preview("First Mahjong ruleset") {

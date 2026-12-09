@@ -96,20 +96,21 @@ private struct HomeView: View {
     private var savedHostRuleset: FuzhouRuleset? { hostRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
     private var soloFuzhouScoring: FuzhouRuleset? { fuzhouScoring(of: savedSoloRuleset) ?? savedSoloFuzhouScoring }
     private var hostFuzhouScoring: FuzhouRuleset? { fuzhouScoring(of: savedHostRuleset) ?? savedHostFuzhouScoring }
-    private var soloSetupRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedSoloRuleset, fuzhouScoring: soloFuzhouScoring) }
-    private var hostRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedHostRuleset, fuzhouScoring: hostFuzhouScoring) }
+    private var soloSetupRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedSoloRuleset) }
+    private var hostRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedHostRuleset) }
+    private var usesStandardFuzhouDefault: Bool { defaultRuleset?.isFuzhou == true }
     private var hasNoRulesetHistory: Bool {
         preferredRuleset == nil && savedSoloRuleset == nil && savedHostRuleset == nil &&
         customRulesetID.isEmpty && hostCustomRulesetID.isEmpty && !session.canResume && session.savedTableChoices.isEmpty
     }
     private var needsFirstRulesetChoice: Bool { defaultRuleset == nil && hasNoRulesetHistory }
 
-    private func setupRuleset(lastUsed: FuzhouRuleset?, fuzhouScoring: FuzhouRuleset?) -> FuzhouRuleset {
-        if let defaultRuleset {
-            let selection = defaultRuleset.isFuzhou ? (fuzhouScoring ?? defaultRuleset) : defaultRuleset
-            return selection.newTableSelection
-        }
-        return (lastUsed ?? preferredRuleset ?? .pureSuit).newTableSelection
+    private func setupRuleset(lastUsed: FuzhouRuleset?) -> FuzhouRuleset {
+        (defaultRuleset ?? lastUsed ?? preferredRuleset ?? .pureSuit).newTableSelection
+    }
+
+    private func setupFuzhouScoring(_ rememberedScoring: FuzhouRuleset?) -> FuzhouRuleset {
+        rememberedScoring ?? fuzhouScoring(of: preferredRuleset) ?? .pureSuit
     }
 
     private func fuzhouScoring(of ruleset: FuzhouRuleset?) -> FuzhouRuleset? {
@@ -149,7 +150,9 @@ private struct HomeView: View {
                 case .language:
                     LanguageChooser()
                 case .soloSetup:
-                    SoloSetup(ruleset: needsFirstRulesetChoice ? nil : soloSetupRuleset, customID: customRulesetID,
+                    SoloSetup(ruleset: needsFirstRulesetChoice ? nil : soloSetupRuleset,
+                              customID: usesStandardFuzhouDefault ? "" : customRulesetID,
+                              rememberedFuzhouRules: setupFuzhouScoring(soloFuzhouScoring),
                               replacesUnfinishedGame: session.table?.matchFinished == false,
                               offersGesturePractice: !session.canResume,
                               start: prepareSoloGame)
@@ -173,7 +176,8 @@ private struct HomeView: View {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby:
                     NearbyView(session: nearby, initialRuleset: needsFirstRulesetChoice ? nil : hostRuleset,
-                               customRulesetID: hostCustomRulesetID)
+                               customRulesetID: usesStandardFuzhouDefault ? "" : hostCustomRulesetID,
+                               rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring))
                 case .rules:
                     let guideRuleset = (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection
                     let houseRules = guideRuleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
@@ -430,6 +434,7 @@ private struct SoloSetup: View {
     @AppStorage("solo.gesturePracticeSeen") private var hasSeenGesturePractice = false
     @State var ruleset: FuzhouRuleset?
     @State var customID: String
+    let rememberedFuzhouRules: FuzhouRuleset
     let replacesUnfinishedGame: Bool
     let offersGesturePractice: Bool
     let start: (FuzhouRuleset, String) -> Bool
@@ -445,7 +450,8 @@ private struct SoloSetup: View {
                         if offersGesturePractice && !hasSeenGesturePractice {
                             practiceButton
                         }
-                        RulesetPicker(title: "选择规则", selection: selection, selectedCustomID: $customID)
+                        RulesetPicker(title: "选择规则", selection: selection, selectedCustomID: $customID,
+                                      rememberedFuzhouRules: rememberedFuzhouRules)
                         Button(action: requestStart) {
                             Text("开局").frame(maxWidth: .infinity)
                         }

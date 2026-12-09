@@ -384,7 +384,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(picker.value as? String, hongKongTitle)
     }
 
-    func testPinnedFuzhouKeepsLegacyScoringAfterOneOffGames() async throws {
+    func testRegionalPinKeepsFuzhouScoringAfterOneOffGames() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
@@ -392,7 +392,7 @@ final class PurchaseFlowTests: XCTestCase {
         let baseArguments = [
             "-app.language", "en", "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", "",
             "-solo.customRulesetID", "", "-nearby.customRulesetID", "", "-nearby.nickname", hostName,
-            "-table.defaultRuleset", FuzhouRuleset.pureSuit.rawValue,
+            "-table.defaultRuleset", FuzhouRuleset.taiwanese16.rawValue,
         ]
         let newGame = app.buttons["practice-entry"]
         let picker = app.buttons["variant-picker"]
@@ -407,7 +407,11 @@ final class PurchaseFlowTests: XCTestCase {
             create.tap()
         }
 
-        func assertFuzhouWithoutBonus() {
+        func assertRememberedFuzhouScoring() {
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertEqual(picker.value as? String, "Taiwanese 16-tile Mahjong")
+            picker.tap()
+            chooseRuleset(.pureSuit, searching: "Fuzhou", in: app)
             XCTAssertTrue(picker.waitForExistence(timeout: 5))
             XCTAssertEqual(picker.value as? String, "Fuzhou Mahjong")
             XCTAssertTrue(bonus.waitForExistence(timeout: 5))
@@ -425,7 +429,7 @@ final class PurchaseFlowTests: XCTestCase {
 
         XCTAssertTrue(newGame.waitForExistence(timeout: 6))
         newGame.tap()
-        assertFuzhouWithoutBonus()
+        assertRememberedFuzhouScoring()
         picker.tap()
         chooseRuleset(.sichuanBloodBattle, searching: "Sichuan", in: app)
         app.buttons["start-solo-setup"].tap()
@@ -434,7 +438,7 @@ final class PurchaseFlowTests: XCTestCase {
         back.tap()
 
         openHostSetup()
-        assertFuzhouWithoutBonus()
+        assertRememberedFuzhouScoring()
         picker.tap()
         chooseRuleset(.sichuanBloodBattle, searching: "Sichuan", in: app)
         let advertised = DispatchSemaphore(value: 0)
@@ -464,12 +468,108 @@ final class PurchaseFlowTests: XCTestCase {
         app.launchForTesting()
         XCTAssertTrue(newGame.waitForExistence(timeout: 6))
         newGame.tap()
-        assertFuzhouWithoutBonus()
+        assertRememberedFuzhouScoring()
         capture("pinned-fuzhou-solo-scoring")
         app.buttons["cancel-solo-setup"].tap()
         openHostSetup()
-        assertFuzhouWithoutBonus()
+        assertRememberedFuzhouScoring()
         capture("pinned-fuzhou-host-scoring")
+    }
+
+    func testExplicitFuzhouPinKeepsItsBonusAfterAOneOffOverride() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let preset = FuzhouHouseRules(name: "Family rules", flush: .wildcard)
+        let data = try JSONEncoder().encode([preset]).map { String(format: "%02x", $0) }.joined()
+        let arguments = [
+            "-app.language", "en", "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", "",
+            "-solo.ruleset", "pureSuit", "-nearby.ruleset", "pureSuit", "-table.custom-rulesets.v1", "<\(data)>",
+            "-solo.customRulesetID", preset.id.uuidString, "-nearby.customRulesetID", preset.id.uuidString,
+        ]
+        let setting = app.buttons["default-ruleset-setting"]
+        let picker = app.buttons["variant-picker"]
+        let bonus = app.switches["pure-suit-bonus"]
+        let newGame = app.buttons["practice-entry"]
+        let bonusOff = "Pure Suit Bonus off"
+        let bonusOn = "Pure Suit Bonus on"
+        let pinTitle = "Fuzhou Mahjong · \(bonusOff)"
+
+        func openDefaultSetting() {
+            app.buttons["home-more"].tap()
+            app.buttons["home-settings-entry"].tap()
+            XCTAssertTrue(setting.waitForExistence(timeout: 5))
+            setting.tap()
+        }
+
+        func assertBonus(_ value: String) {
+            XCTAssertTrue(bonus.waitForExistence(timeout: 5))
+            XCTAssertEqual(bonus.value as? String, value)
+        }
+
+        app.launchArguments = arguments
+        app.launchForTesting(preservingDefaultRuleset: true)
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        openDefaultSetting()
+        chooseRuleset(.pureSuit, searching: "Fuzhou", in: app)
+        let optOut = app.buttons[bonusOff]
+        XCTAssertTrue(optOut.waitForExistence(timeout: 5))
+        capture("default-fuzhou-bonus-options")
+        optOut.tap()
+        XCTAssertTrue(setting.waitForExistence(timeout: 5))
+        XCTAssertEqual(setting.value as? String, pinTitle)
+        app.buttons["Done"].tap()
+
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+
+        newGame.tap()
+        assertBonus("0")
+        bonus.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        assertBonus("1")
+        picker.tap()
+        let pinned = app.buttons["preferred-ruleset-choice"]
+        XCTAssertTrue(pinned.waitForExistence(timeout: 5))
+        XCTAssertEqual(pinned.label, pinTitle)
+        XCTAssertFalse(pinned.isSelected)
+        capture("default-fuzhou-off-with-one-off-on")
+        pinned.tap()
+        assertBonus("0")
+        bonus.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        assertBonus("1")
+        app.buttons["start-solo-setup"].tap()
+        XCTAssertTrue(app.buttons["skip-opening"].waitForExistence(timeout: 6))
+
+        app.terminate()
+        app.launchForTesting(preservingDefaultRuleset: true)
+        XCTAssertTrue(newGame.waitForExistence(timeout: 6))
+        newGame.tap()
+        assertBonus("0")
+        app.buttons["cancel-solo-setup"].tap()
+
+        app.buttons["nearby-entry"].tap()
+        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
+        let create = app.buttons["host-create"]
+        reveal(create, in: app)
+        create.tap()
+        assertBonus("0")
+        app.buttons["cancel-host-setup"].tap()
+        app.buttons["BackButton"].tap()
+
+        openDefaultSetting()
+        chooseRuleset(.pureSuit, searching: "Fuzhou", in: app)
+        let optIn = app.buttons[bonusOn]
+        XCTAssertTrue(optIn.waitForExistence(timeout: 5))
+        optIn.tap()
+        XCTAssertTrue(setting.waitForExistence(timeout: 5))
+        XCTAssertEqual(setting.value as? String, "Fuzhou Mahjong · \(bonusOn)")
+        setting.tap()
+        let useLast = app.buttons["default-ruleset-last-used"]
+        XCTAssertTrue(useLast.waitForExistence(timeout: 5))
+        useLast.tap()
+        XCTAssertTrue(setting.waitForExistence(timeout: 5))
+        XCTAssertEqual(setting.value as? String, "Last Used")
     }
 
     private func chooseRuleset(_ ruleset: FuzhouRuleset, searching keyword: String, in app: XCUIApplication) {
@@ -477,7 +577,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5)).tap()
         app.typeText(keyword)
-        let option = app.buttons["choose-\(ruleset.rawValue)"]
+        let option = app.buttons[ruleset.isFuzhou ? "choose-fuzhou-variant" : "choose-\(ruleset.rawValue)"]
         XCTAssertTrue(option.waitForExistence(timeout: 5))
         option.tap()
     }
