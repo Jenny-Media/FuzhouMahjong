@@ -63,6 +63,8 @@ private struct HomeView: View {
     @AppStorage("table.preferredRuleset") private var preferredRulesetID: String?
     @AppStorage("solo.ruleset") private var soloRulesetID: String?
     @AppStorage("nearby.ruleset") private var hostRulesetID: String?
+    @AppStorage("solo.fuzhouScoring") private var savedSoloFuzhouScoring: FuzhouRuleset?
+    @AppStorage("nearby.fuzhouScoring") private var savedHostFuzhouScoring: FuzhouRuleset?
     @AppStorage("solo.customRulesetID") private var customRulesetID = ""
     @AppStorage("nearby.customRulesetID") private var hostCustomRulesetID = ""
     @StateObject private var games = HomeGames()
@@ -92,21 +94,27 @@ private struct HomeView: View {
     private var preferredRuleset: FuzhouRuleset? { preferredRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
     private var savedSoloRuleset: FuzhouRuleset? { soloRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
     private var savedHostRuleset: FuzhouRuleset? { hostRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
-    private var soloSetupRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedSoloRuleset) }
-    private var hostRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedHostRuleset) }
+    private var soloFuzhouScoring: FuzhouRuleset? { fuzhouScoring(of: savedSoloRuleset) ?? savedSoloFuzhouScoring }
+    private var hostFuzhouScoring: FuzhouRuleset? { fuzhouScoring(of: savedHostRuleset) ?? savedHostFuzhouScoring }
+    private var soloSetupRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedSoloRuleset, fuzhouScoring: soloFuzhouScoring) }
+    private var hostRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedHostRuleset, fuzhouScoring: hostFuzhouScoring) }
     private var hasNoRulesetHistory: Bool {
         preferredRuleset == nil && savedSoloRuleset == nil && savedHostRuleset == nil &&
         customRulesetID.isEmpty && hostCustomRulesetID.isEmpty && !session.canResume && session.savedTableChoices.isEmpty
     }
     private var needsFirstRulesetChoice: Bool { defaultRuleset == nil && hasNoRulesetHistory }
 
-    private func setupRuleset(lastUsed: FuzhouRuleset?) -> FuzhouRuleset {
+    private func setupRuleset(lastUsed: FuzhouRuleset?, fuzhouScoring: FuzhouRuleset?) -> FuzhouRuleset {
         if let defaultRuleset {
-            // Selecting the Fuzhou family preserves this mode's standard scoring choice.
-            if defaultRuleset.isFuzhou, let lastUsed, lastUsed.isFuzhou { return lastUsed.newTableSelection }
-            return defaultRuleset.newTableSelection
+            let selection = defaultRuleset.isFuzhou ? (fuzhouScoring ?? defaultRuleset) : defaultRuleset
+            return selection.newTableSelection
         }
         return (lastUsed ?? preferredRuleset ?? .pureSuit).newTableSelection
+    }
+
+    private func fuzhouScoring(of ruleset: FuzhouRuleset?) -> FuzhouRuleset? {
+        guard let ruleset, ruleset.isFuzhou else { return nil }
+        return ruleset.newTableSelection
     }
 
     var body: some View {
@@ -336,6 +344,8 @@ private struct HomeView: View {
         let isFirstChoice = hasNoRulesetHistory
         guard session.startNew(ruleset: ruleset, houseRules: houseRules) else { return false }
         if isFirstChoice { preferredRulesetID = ruleset.rawValue }
+        // Preserve the previous Fuzhou choice before replacing the mode's last-used ruleset.
+        savedSoloFuzhouScoring = fuzhouScoring(of: ruleset) ?? soloFuzhouScoring
         soloRulesetID = ruleset.rawValue
         customRulesetID = savedPreset?.id.uuidString ?? ""
         opensSoloAfterSetup = true
@@ -344,6 +354,7 @@ private struct HomeView: View {
 
     private func rememberHostRuleset(_ ruleset: FuzhouRuleset, houseRules: FuzhouHouseRules?) {
         if hasNoRulesetHistory { preferredRulesetID = ruleset.rawValue }
+        savedHostFuzhouScoring = fuzhouScoring(of: ruleset) ?? hostFuzhouScoring
         hostRulesetID = ruleset.rawValue
         if ruleset.isFuzhou { hostCustomRulesetID = houseRules?.id.uuidString ?? "" }
     }
