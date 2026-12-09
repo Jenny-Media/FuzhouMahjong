@@ -133,7 +133,11 @@ struct RulesetPicker: View {
     @State private var draftFuzhouRules: FuzhouRuleset?
 
     private var pureSuitBonus: Binding<Bool> {
-        Binding(get: { selection == .pureSuit }, set: { selection = $0 ? .pureSuit : .oldThree })
+        Binding(get: { selection == .pureSuit }, set: { enabled in
+            let ruleset: FuzhouRuleset = enabled ? .pureSuit : .oldThree
+            draftFuzhouRules = ruleset
+            selection = ruleset
+        })
     }
 
     var body: some View {
@@ -200,7 +204,6 @@ struct RulesetPicker: View {
         if ruleset.isFuzhou {
             if !selection.isFuzhou { selection = draftFuzhouRules ?? rememberedFuzhouRules }
         } else {
-            if selection.isFuzhou { draftFuzhouRules = selection }
             selection = ruleset
         }
     }

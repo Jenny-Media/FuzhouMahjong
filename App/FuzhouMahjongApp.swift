@@ -343,15 +343,14 @@ private struct HomeView: View {
 
     private func prepareSoloGame(_ ruleset: FuzhouRuleset, _ customID: String) -> Bool {
         let ruleset = ruleset.newTableSelection
-        let savedPreset = rulesetLibrary.preset(for: customID)
-        let houseRules = ruleset.isFuzhou ? savedPreset : nil
+        let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customID) : nil
         let isFirstChoice = hasNoRulesetHistory
         guard session.startNew(ruleset: ruleset, houseRules: houseRules) else { return false }
         if isFirstChoice { preferredRulesetID = ruleset.rawValue }
         // Preserve the previous Fuzhou choice before replacing the mode's last-used ruleset.
         savedSoloFuzhouScoring = fuzhouScoring(of: ruleset) ?? soloFuzhouScoring
         soloRulesetID = ruleset.rawValue
-        customRulesetID = savedPreset?.id.uuidString ?? ""
+        if ruleset.isFuzhou { customRulesetID = houseRules?.id.uuidString ?? "" }
         opensSoloAfterSetup = true
         return true
     }
