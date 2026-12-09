@@ -59,9 +59,12 @@ private struct HomeView: View {
     @AppStorage(TileFaceStyle.storageKey) private var tileFaceStyle = TileFaceStyle.photoMatched
     @AppStorage(TileLabels.storageKey) private var tileLabels = TileLabels.automatic
     @AppStorage("table.boardStyle") private var boardStyle = BoardStyle.automatic
+    @AppStorage(DefaultRulesetSetting.storageKey) private var defaultRuleset: FuzhouRuleset?
     @AppStorage("table.preferredRuleset") private var preferredRulesetID: String?
     @AppStorage("solo.ruleset") private var soloRulesetID: String?
     @AppStorage("nearby.ruleset") private var hostRulesetID: String?
+    @AppStorage("solo.fuzhouScoring") private var savedSoloFuzhouScoring: FuzhouRuleset?
+    @AppStorage("nearby.fuzhouScoring") private var savedHostFuzhouScoring: FuzhouRuleset?
     @AppStorage("solo.customRulesetID") private var customRulesetID = ""
     @AppStorage("nearby.customRulesetID") private var hostCustomRulesetID = ""
     @StateObject private var games = HomeGames()
@@ -91,11 +94,28 @@ private struct HomeView: View {
     private var preferredRuleset: FuzhouRuleset? { preferredRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
     private var savedSoloRuleset: FuzhouRuleset? { soloRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
     private var savedHostRuleset: FuzhouRuleset? { hostRulesetID.flatMap(FuzhouRuleset.init(rawValue:)) }
-    private var ruleset: FuzhouRuleset { (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection }
-    private var hostRuleset: FuzhouRuleset { (savedHostRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection }
-    private var needsFirstRulesetChoice: Bool {
+    private var soloFuzhouScoring: FuzhouRuleset? { fuzhouScoring(of: savedSoloRuleset) ?? savedSoloFuzhouScoring }
+    private var hostFuzhouScoring: FuzhouRuleset? { fuzhouScoring(of: savedHostRuleset) ?? savedHostFuzhouScoring }
+    private var soloSetupRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedSoloRuleset) }
+    private var hostRuleset: FuzhouRuleset { setupRuleset(lastUsed: savedHostRuleset) }
+    private var usesStandardFuzhouDefault: Bool { defaultRuleset?.isFuzhou == true }
+    private var hasNoRulesetHistory: Bool {
         preferredRuleset == nil && savedSoloRuleset == nil && savedHostRuleset == nil &&
         customRulesetID.isEmpty && hostCustomRulesetID.isEmpty && !session.canResume && session.savedTableChoices.isEmpty
+    }
+    private var needsFirstRulesetChoice: Bool { defaultRuleset == nil && hasNoRulesetHistory }
+
+    private func setupRuleset(lastUsed: FuzhouRuleset?) -> FuzhouRuleset {
+        (defaultRuleset ?? lastUsed ?? preferredRuleset ?? .pureSuit).newTableSelection
+    }
+
+    private func setupFuzhouScoring(_ rememberedScoring: FuzhouRuleset?) -> FuzhouRuleset {
+        rememberedScoring ?? fuzhouScoring(of: preferredRuleset) ?? .pureSuit
+    }
+
+    private func fuzhouScoring(of ruleset: FuzhouRuleset?) -> FuzhouRuleset? {
+        guard let ruleset, ruleset.isFuzhou else { return nil }
+        return ruleset.newTableSelection
     }
 
     var body: some View {
@@ -130,7 +150,9 @@ private struct HomeView: View {
                 case .language:
                     LanguageChooser()
                 case .soloSetup:
-                    SoloSetup(ruleset: needsFirstRulesetChoice ? nil : ruleset, customID: customRulesetID,
+                    SoloSetup(ruleset: needsFirstRulesetChoice ? nil : soloSetupRuleset,
+                              customID: usesStandardFuzhouDefault ? "" : customRulesetID,
+                              rememberedFuzhouRules: setupFuzhouScoring(soloFuzhouScoring),
                               replacesUnfinishedGame: session.table?.matchFinished == false,
                               offersGesturePractice: !session.canResume,
                               start: prepareSoloGame)
@@ -154,8 +176,12 @@ private struct HomeView: View {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby:
                     NearbyView(session: nearby, initialRuleset: needsFirstRulesetChoice ? nil : hostRuleset,
-                               customRulesetID: hostCustomRulesetID)
-                case .rules: RuleGuide(ruleset: ruleset, houseRules: selectedHouseRules)
+                               customRulesetID: usesStandardFuzhouDefault ? "" : hostCustomRulesetID,
+                               rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring))
+                case .rules:
+                    let guideRuleset = (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection
+                    let houseRules = guideRuleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
+                    RuleGuide(ruleset: guideRuleset, houseRules: houseRules)
                 }
             }
         }
@@ -197,10 +223,6 @@ private struct HomeView: View {
             path = [.nearby]
             nearby.joinInvite(id, name: { NearbyNickname.storedName }, previewsRules: true)
         }
-    }
-
-    private var selectedHouseRules: FuzhouHouseRules? {
-        ruleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
     }
 
     private var home: some View {
@@ -321,19 +343,21 @@ private struct HomeView: View {
 
     private func prepareSoloGame(_ ruleset: FuzhouRuleset, _ customID: String) -> Bool {
         let ruleset = ruleset.newTableSelection
-        let savedPreset = rulesetLibrary.preset(for: customID)
-        let houseRules = ruleset.isFuzhou ? savedPreset : nil
-        let isFirstChoice = needsFirstRulesetChoice
+        let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: customID) : nil
+        let isFirstChoice = hasNoRulesetHistory
         guard session.startNew(ruleset: ruleset, houseRules: houseRules) else { return false }
         if isFirstChoice { preferredRulesetID = ruleset.rawValue }
+        // Preserve the previous Fuzhou choice before replacing the mode's last-used ruleset.
+        savedSoloFuzhouScoring = fuzhouScoring(of: ruleset) ?? soloFuzhouScoring
         soloRulesetID = ruleset.rawValue
-        customRulesetID = savedPreset?.id.uuidString ?? ""
+        if ruleset.isFuzhou { customRulesetID = houseRules?.id.uuidString ?? "" }
         opensSoloAfterSetup = true
         return true
     }
 
     private func rememberHostRuleset(_ ruleset: FuzhouRuleset, houseRules: FuzhouHouseRules?) {
-        if needsFirstRulesetChoice { preferredRulesetID = ruleset.rawValue }
+        if hasNoRulesetHistory { preferredRulesetID = ruleset.rawValue }
+        savedHostFuzhouScoring = fuzhouScoring(of: ruleset) ?? hostFuzhouScoring
         hostRulesetID = ruleset.rawValue
         if ruleset.isFuzhou { hostCustomRulesetID = houseRules?.id.uuidString ?? "" }
     }
@@ -409,6 +433,7 @@ private struct SoloSetup: View {
     @AppStorage("solo.gesturePracticeSeen") private var hasSeenGesturePractice = false
     @State var ruleset: FuzhouRuleset?
     @State var customID: String
+    let rememberedFuzhouRules: FuzhouRuleset
     let replacesUnfinishedGame: Bool
     let offersGesturePractice: Bool
     let start: (FuzhouRuleset, String) -> Bool
@@ -424,7 +449,8 @@ private struct SoloSetup: View {
                         if offersGesturePractice && !hasSeenGesturePractice {
                             practiceButton
                         }
-                        RulesetPicker(title: "选择规则", selection: selection, selectedCustomID: $customID)
+                        RulesetPicker(title: "选择规则", selection: selection, selectedCustomID: $customID,
+                                      rememberedFuzhouRules: rememberedFuzhouRules)
                         Button(action: requestStart) {
                             Text("开局").frame(maxWidth: .infinity)
                         }
@@ -558,6 +584,13 @@ struct SettingsView: View {
                     .accessibilityIdentifier("access-entry")
                 }
                 .listRowBackground(TeaTheme.surface)
+                Section {
+                    DefaultRulesetSetting()
+                } header: {
+                    Text(variantText("variant.default.gameplay"))
+                }
+                .listRowBackground(TeaTheme.surface)
+
                 AppearanceSettings(appearance: $appearance, boardStyle: $boardStyle,
                                    tileMaterial: tileMaterial, tileFaceStyle: $tileFaceStyle,
                                    tileLabels: $tileLabels, hapticsEnabled: hapticsEnabled)
