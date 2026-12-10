@@ -143,15 +143,18 @@ struct MeldGesturePractice: View {
         case .ready:
             GesturePracticeTileGroup(tiles: [sample.offered], label: localizedString("牌友打出的牌"))
         case .choosing(let selected):
-            let choices = HStack(spacing: 8) {
-                ForEach(sample.choices) { choice in
-                    choiceButton(choice, selected: choice.id == selected)
-                }
+            let choices = ForEach(sample.choices) { choice in
+                choiceButton(choice, selected: choice.id == selected)
             }
             ViewThatFits(in: .horizontal) {
-                choices.fixedSize(horizontal: true, vertical: false)
-                ScrollView(.horizontal) { choices }
-                    .scrollIndicators(.hidden)
+                if !typeSize.isAccessibilitySize {
+                    HStack(spacing: 8) { choices }.fixedSize(horizontal: true, vertical: false)
+                }
+                ScrollView {
+                    VStack(spacing: 6) { choices }
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
         case .pungClaimed:
             claimedTiles(.pung, label: localizedString("碰到的牌"))
@@ -182,7 +185,7 @@ struct MeldGesturePractice: View {
             step = .choosing(choice.id)
         } label: {
             VStack(spacing: 4) {
-                GesturePracticeTiles(tiles: tiles, width: 20, offeredTile: sample.offered)
+                GesturePracticeTiles(tiles: tiles, width: 32, offeredTile: sample.offered)
                 Text(typeSize.isAccessibilitySize && choice.id == .kong ? MeldKind.openKong.actionLabel : choice.title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(selected ? TeaTheme.brass : TeaTheme.ink)
