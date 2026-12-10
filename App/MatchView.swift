@@ -963,11 +963,15 @@ struct MatchView<Session: MatchSession>: View {
             if let preview, !previewInHandPane {
                 let beside = space.size.width > 540 && space.size.height < 300
                 let width = beside ? min(380, space.size.width * 0.46) : space.size.width
-                let layout = beside ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 6))
+                let spacing: CGFloat = 6
+                let layout = beside ? AnyLayout(HStackLayout(spacing: spacing)) : AnyLayout(VStackLayout(spacing: spacing))
+                // Leave room for the seat cards and the offered tile on short portrait tables.
+                let minimumFeltHeight = min(244, space.size.height * 0.7)
+                let pickerHeight = max(0, min(space.size.height * 0.56, space.size.height - minimumFeltHeight - spacing))
                 layout {
                     felt
                     actionPicker(preview, table: table, width: width, preferRows: false,
-                               maximumHeight: beside ? space.size.height : space.size.height * 0.56)
+                                 maximumHeight: beside ? space.size.height : pickerHeight)
                         .frame(width: width)
                         .layoutPriority(1)
                 }
@@ -1629,29 +1633,7 @@ struct MatchView<Session: MatchSession>: View {
 
     private func changshaKongRevealActions(_ table: TableState) -> some View {
         VStack(spacing: 4) {
-            HStack(spacing: 6) {
-                ForEach(table.kongRevealTiles ?? []) { tile in
-                    let move = Move.claimKongReveal(tile.id, .win)
-                    if table.moves.contains(move) {
-                        Button { send(move) } label: {
-                            HStack(spacing: 4) {
-                                TileFace(kind: tile.kind).frame(width: 25, height: 35)
-                                Text(localizedString("胡")).font(.subheadline.weight(.semibold))
-                            }
-                            .padding(.horizontal, 6)
-                            .frame(minHeight: TeaTheme.hitTarget)
-                            .teaPanel(corner: 8, emphasized: true)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(title(move, table: table))
-                        .accessibilityIdentifier("changsha-win-reveal-\(tile.id)")
-                    } else {
-                        TileFace(kind: tile.kind).frame(width: 25, height: 35)
-                            .accessibilityLabel(tile.kind.spokenName)
-                    }
-                }
-            }
-            .accessibilityIdentifier("changsha-kong-reveal")
+            changshaKongRevealTiles(table)
             if table.moves.contains(.pass) {
                 let melds = table.moves.filter { $0.meld != nil }
                 HStack(spacing: 4) {
@@ -1662,6 +1644,32 @@ struct MatchView<Session: MatchSession>: View {
                 }
             }
         }
+    }
+
+    private func changshaKongRevealTiles(_ table: TableState) -> some View {
+        HStack(spacing: 6) {
+            ForEach(table.kongRevealTiles ?? []) { tile in
+                let move = Move.claimKongReveal(tile.id, .win)
+                if table.moves.contains(move) {
+                    Button { send(move) } label: {
+                        HStack(spacing: 4) {
+                            TileFace(kind: tile.kind).frame(width: 25, height: 35)
+                            Text(localizedString("胡")).font(.subheadline.weight(.semibold))
+                        }
+                        .padding(.horizontal, 6)
+                        .frame(minHeight: TeaTheme.hitTarget)
+                        .teaPanel(corner: 8, emphasized: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(title(move, table: table))
+                    .accessibilityIdentifier("changsha-win-reveal-\(tile.id)")
+                } else {
+                    TileFace(kind: tile.kind).frame(width: 25, height: 35)
+                        .accessibilityLabel(tile.kind.spokenName)
+                }
+            }
+        }
+        .accessibilityIdentifier("changsha-kong-reveal")
     }
 
     private func exchangeActions(_ table: TableState) -> some View {
@@ -2179,11 +2187,13 @@ struct MatchView<Session: MatchSession>: View {
         return ActionPreviewPanel(maximumHeight: maximumHeight,
                                   identifier: chow ? "chow-picker-scroll" : "meld-picker-scroll") {
             previewHeading(heading, identifier: chow ? "chow-picker-heading" : "meld-picker-heading",
-                           table: table, showsWin: !chow, showsPass: !chow,
+                           table: table, showsWin: true,
                            closeTitle: localizedString("关闭牌组选择"), closeID: "cancel-meld-preview") {
                 if UIAccessibility.isVoiceOverRunning { pendingPreviewFocus = preview.origin }
                 meldPreview = nil
             }
+            if table.step == .kongReveal { changshaKongRevealTiles(table) }
+            alternatePreviewControls(preview, table: table)
             layout {
                 ForEach(Array(preview.options.enumerated()), id: \.element) { index, option in
                     let selected = preview.selected == option
@@ -2209,8 +2219,36 @@ struct MatchView<Session: MatchSession>: View {
         .onAppear { if UIAccessibility.isVoiceOverRunning { previewFocus = .heading } }
     }
 
+    @ViewBuilder
+    private func alternatePreviewControls(_ preview: MeldPreview, table: TableState) -> some View {
+        let melds = table.moves.filter { $0.meld != nil }
+        let alternatives = [MeldAction.pung, .kong, .chow].filter { action in
+            melds.contains { $0.meld?.kind.action == action && !preview.options.contains($0) }
+        }
+        let hasSideAction = table.moves.contains {
+            switch $0 {
+            case .extractNorth, .abortNineTerminals, .offerFei, .raiseFei, .redeemJoker: true
+            default: false
+            }
+        }
+        if !alternatives.isEmpty || hasSideAction {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+            layout {
+                ForEach(alternatives, id: \.self) { action in
+                    meldControl(melds, action: action, table: table)
+                }
+                if hasSideAction {
+                    sanmaActions(table, selected: nil)
+                    malaysianActions(table, selected: nil)
+                    redeemActions(table)
+                }
+            }
+        }
+    }
+
     private func previewHeading(_ title: String, identifier: String, table: TableState,
-                                showsWin: Bool, showsPass: Bool = true, closeTitle: String, closeID: String,
+                                showsWin: Bool, closeTitle: String, closeID: String,
                                 onClose: @escaping () -> Void) -> some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))
@@ -2223,7 +2261,7 @@ struct MatchView<Session: MatchSession>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 4) {
                 if showsWin, table.moves.contains(.win) { moveButton(.win, label: self.title(.win, table: table)) }
-                if showsPass, table.moves.contains(.pass) { moveButton(.pass, label: self.title(.pass, table: table)) }
+                if table.moves.contains(.pass) { moveButton(.pass, label: self.title(.pass, table: table)) }
                 closePreview(closeTitle, id: closeID, action: onClose)
             }
             .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .trailing)
@@ -2240,10 +2278,14 @@ struct MatchView<Session: MatchSession>: View {
         .accessibilityIdentifier(identifier)
     }
 
+    private func supplementTitle(_ move: Move, showsSealingChoice: Bool) -> String? {
+        guard showsSealingChoice, !move.sealsKong, move.meld?.kind.action == .kong else { return nil }
+        return variantText("variant.cs.supplement")
+    }
+
     private func meldChoiceTitle(_ move: Move, table: TableState, showsSealingChoice: Bool) -> String {
-        if showsSealingChoice, !move.sealsKong, move.meld?.kind.action == .kong,
+        if let label = supplementTitle(move, showsSealingChoice: showsSealingChoice),
            let tile = table.tiles(inMeld: move).first {
-            let label = variantText("variant.cs.supplement")
             let face = (table.meldFace(for: tile, move: move) ?? tile.kind).spokenName
             return localizedString("\(label) · \(face)")
         }
@@ -2252,14 +2294,17 @@ struct MatchView<Session: MatchSession>: View {
 
     private func meldConfirmTitle(_ move: Move, showsSealingChoice: Bool) -> String {
         if move.sealsKong { return localizedString("确认\(variantText("variant.cs.readyKong"))") }
-        switch move.meld?.kind {
+        if let supplement = supplementTitle(move, showsSealingChoice: showsSealingChoice) {
+            return localizedString("确认\(supplement)")
+        }
+        guard let kind = move.meld?.kind else { return localizedString("确认牌组") }
+        switch kind {
         case .pung: return localizedString("确认碰牌")
-        case .chow, .readyChow: return localizedString("确认吃牌")
-        case .openKong: return showsSealingChoice
-            ? localizedString("确认\(variantText("variant.cs.supplement"))") : localizedString("确认明杠")
+        case .chow: return localizedString("确认吃牌")
+        case .readyChow, .americanQuint, .americanSextet: return localizedString("确认\(kind.label)")
+        case .openKong: return localizedString("确认明杠")
         case .concealedKong: return localizedString("确认暗杠")
         case .addedKong: return localizedString("确认加杠")
-        default: return localizedString("确认牌组")
         }
     }
 
@@ -2285,14 +2330,17 @@ struct MatchView<Session: MatchSession>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(meldOfferedTile(move, table: table).map { offered in
-            let hand = table.tiles(inMeld: move).filter { $0.id != offered.id }
-                .map { meldTileName($0, move: move, table: table) }
-                .formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
-            return localizedString(.init("practice.chow.preview",
-                                         defaultValue: "牌友打出的牌是\(offered.kind.spokenName)。手牌是\(hand)。"))
-        } ?? "")
+        .accessibilityValue(meldPreviewDescription(for: move, table: table))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func meldPreviewDescription(for move: Move, table: TableState) -> String {
+        guard let offered = meldOfferedTile(move, table: table) else { return "" }
+        let hand = table.tiles(inMeld: move).filter { $0.id != offered.id }
+            .map { meldTileName($0, move: move, table: table) }
+            .formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+        return localizedString(.init("practice.chow.preview",
+                                     defaultValue: "牌友打出的牌是\(offered.kind.spokenName)。手牌是\(hand)。"))
     }
 
     private func meldOfferedTile(_ move: Move, table: TableState) -> Tile? {
@@ -2325,9 +2373,6 @@ struct MatchView<Session: MatchSession>: View {
     private func chowChoice(_ option: Move, selected: Bool, table: TableState, faceWidth: CGFloat,
                             usesRows: Bool, action: @escaping () -> Void) -> some View {
         let tiles = table.tiles(inMeld: option)
-        let offered = table.offeredTile
-        let hand = tiles.filter { $0.id != offered?.id }.map { meldTileName($0, move: option, table: table) }
-            .formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
         let ranks = tiles.map { String((table.meldFace(for: $0, move: option) ?? $0.kind).rank) }.joined(separator: "–")
         let checkmark = Image(systemName: "checkmark.circle.fill")
             .font(.body.weight(.bold)).foregroundStyle(TeaTheme.brass)
@@ -2365,10 +2410,7 @@ struct MatchView<Session: MatchSession>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title(option, table: table))
-        .accessibilityValue(offered.map { tile in
-            localizedString(.init("practice.chow.preview",
-                                  defaultValue: "牌友打出的牌是\(tile.kind.spokenName)。手牌是\(hand)。"))
-        } ?? "")
+        .accessibilityValue(meldPreviewDescription(for: option, table: table))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

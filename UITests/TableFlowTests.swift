@@ -1822,6 +1822,11 @@ final class TableFlowTests: XCTestCase {
             XCTAssertFalse(picker.frame.intersects(discard.frame))
             XCTAssertTrue(pass.isHittable)
             assertHighlighted(Set(ids), in: state.hand, app: app)
+            let chow = app.buttons["table-move-chow"]
+            XCTAssertTrue(chow.isHittable)
+            chow.tap()
+            XCTAssertEqual(confirm.label, "确认吃牌")
+            XCTAssertTrue(app.buttons["table-move-pung"].isHittable)
             app.buttons["cancel-meld-preview"].tap()
         }
 
