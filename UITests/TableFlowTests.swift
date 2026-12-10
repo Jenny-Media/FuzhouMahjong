@@ -1736,9 +1736,9 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(discard.waitForExistence(timeout: 5))
         XCTAssertTrue(discard.isEnabled)
         kong.tap()
-        XCTAssertFalse(discard.isEnabled)
+        XCTAssertTrue(!discard.exists || !discard.isEnabled)
         app.buttons["meld-option-1"].tap()
-        XCTAssertFalse(discard.isEnabled)
+        XCTAssertTrue(!discard.exists || !discard.isEnabled)
         XCTAssertFalse(drawnTile.isEnabled)
         assertHighlighted(Set(kongs[1]), in: table.hand, app: app)
 
@@ -1797,7 +1797,10 @@ final class TableFlowTests: XCTestCase {
             let before = anchors.map(\.frame)
             app.buttons["table-move-pung"].tap()
             XCTAssertTrue(app.buttons["confirm-meld"].waitForExistence(timeout: 5))
-            assertFrames(anchors.map(\.frame), match: before, labels: labels)
+            let picker = element("meld-picker-scroll", in: app)
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertFalse(picker.frame.intersects(discard.frame))
+            assertFrames([anchors[1].frame], match: [before[1]], labels: ["rack"])
             app.buttons["cancel-meld-preview"].tap()
             assertFrames(anchors.map(\.frame), match: before, labels: labels)
         }
@@ -1809,15 +1812,15 @@ final class TableFlowTests: XCTestCase {
         }
         let pungIDs = try rackIDs(for: .pung)
         let kongIDs = try rackIDs(for: .openKong)
-        let passFrame = pass.frame
         for (label, ids, count) in [("pung", pungIDs, 2), ("kong", kongIDs, 3)] {
             XCTAssertEqual(ids.count, count)
             app.buttons["table-move-\(label)"].tap()
             let confirm = app.buttons["confirm-meld"]
             XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-            assertContains(table.frame, actions.frame)
-            XCTAssertFalse(actions.frame.intersects(discard.frame))
-            assertFrames([pass.frame], match: [passFrame], labels: ["pass control"])
+            let picker = element("meld-picker-scroll", in: app)
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            XCTAssertFalse(picker.frame.intersects(discard.frame))
+            XCTAssertTrue(pass.isHittable)
             assertHighlighted(Set(ids), in: state.hand, app: app)
             app.buttons["cancel-meld-preview"].tap()
         }
@@ -1937,12 +1940,79 @@ final class TableFlowTests: XCTestCase {
         chow.tap()
         for posture in [FoldedPosture.book, .tabletop] {
             XCUIDevice.shared.orientation = posture.orientation
-            assertFoldedChowPlacement(in: app, posture: posture)
+            assertFoldedPickerPlacement(in: app, posture: posture)
             capture("folded-chow-" + posture.rawValue)
         }
         app.buttons["cancel-meld-preview"].tap()
         XCTAssertTrue(chow.waitForExistence(timeout: 5))
         XCTAssertTrue(rack.exists)
+    }
+
+    func testOneBambooKongShowsPungAndKongBeforeConfirming() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let (app, kongIDs) = try openOneBambooKongPreview()
+        let picker = element("meld-picker-scroll", in: app)
+        let rack = element("table-rack", in: app)
+        let discard = element("latest-discard", in: app)
+        XCTAssertTrue(picker.exists)
+        XCTAssertTrue(discard.label.contains("一条"), discard.label)
+        XCTAssertFalse(picker.frame.intersects(discard.frame))
+        XCTAssertFalse(picker.frame.intersects(rack.frame))
+        capture("one-bamboo-kong-iphone")
+        try confirmOneBambooKong(in: app, kongIDs: kongIDs)
+    }
+
+    func testFoldedDuoKeepsOneBambooKongInHandPane() throws {
+        continueAfterFailure = false
+        try setUpFoldedDuo()
+        let (app, kongIDs) = try openOneBambooKongPreview()
+        for posture in [FoldedPosture.book, .tabletop] {
+            XCUIDevice.shared.orientation = posture.orientation
+            capture("one-bamboo-kong-duo-\(posture.rawValue)")
+            assertFoldedPickerPlacement(in: app, posture: posture, pickerID: "meld-picker-scroll")
+            XCTAssertTrue(app.buttons["confirm-meld"].isHittable)
+        }
+        try confirmOneBambooKong(in: app, kongIDs: kongIDs)
+    }
+
+    private func openOneBambooKongPreview() throws -> (XCUIApplication, [Tile.ID]) {
+        var fixture = try match(seed: 106, after: 25)
+        XCTAssertTrue(fixture.apply(.discard(75), by: .north))
+        let table = fixture.table(for: .south)
+        XCTAssertEqual(table.offeredTile?.kind, TileKind(.bamboo, 1))
+        let kongIDs = try XCTUnwrap(table.moves.compactMap { move -> [Tile.ID]? in
+            if case .meld(.openKong, let ids) = move { return ids }
+            return nil
+        }.first)
+        let app = try launchSavedMatch(fixture, arguments: [
+            "-app.language", "zh-Hans", "-appearance.mode", "light", "-table.boardStyle", "jadeWalnut",
+            "-table.tileStyle", "porcelain", "-table.tileFaceStyle", "photoMatched", "-table.tileLabels", "off",
+        ])
+        let kong = app.buttons["table-move-kong"]
+        XCTAssertTrue(kong.waitForExistence(timeout: 5))
+        kong.tap()
+        let pungChoice = app.buttons["meld-option-0"]
+        let kongChoice = app.buttons["meld-option-1"]
+        let confirm = app.buttons["confirm-meld"]
+        XCTAssertTrue(kongChoice.waitForExistence(timeout: 5))
+        XCTAssertTrue(pungChoice.label.hasPrefix("碰"), pungChoice.label)
+        XCTAssertTrue(kongChoice.label.hasPrefix("明杠"), kongChoice.label)
+        XCTAssertGreaterThan(kongChoice.frame.height, 56)
+        XCTAssertTrue(kongChoice.isSelected)
+        XCTAssertEqual(confirm.label, "确认明杠")
+        pungChoice.tap()
+        XCTAssertEqual(confirm.label, "确认碰牌")
+        kongChoice.tap()
+        XCTAssertEqual(confirm.label, "确认明杠")
+        return (app, kongIDs)
+    }
+
+    private func confirmOneBambooKong(in app: XCUIApplication, kongIDs: [Tile.ID]) throws {
+        app.buttons["confirm-meld"].tap()
+        let id = try XCTUnwrap(kongIDs.min())
+        XCTAssertTrue(element("table-meld-\(id)", in: app).waitForExistence(timeout: 5))
+        for id in kongIDs { XCTAssertFalse(app.buttons["tile-\(id)"].exists) }
     }
 
     private enum FoldedPosture: String {
@@ -1970,38 +2040,39 @@ final class TableFlowTests: XCTestCase {
         #endif
     }
 
-    private func assertFoldedChowPlacement(in app: XCUIApplication, posture: FoldedPosture,
-                                           file: StaticString = #filePath, line: UInt = #line) {
-        // These two containers exist only when SwiftUI reports an active interior division.
+    private func assertFoldedPickerPlacement(in app: XCUIApplication, posture: FoldedPosture,
+                                            pickerID: String = "chow-picker-scroll",
+                                            file: StaticString = #filePath, line: UInt = #line) {
+        // These containers exist only when SwiftUI reports an active interior division.
         let table = element("table-region", in: app)
         let hand = element("hand-region", in: app)
+        let discard = table.descendants(matching: .any).matching(identifier: "latest-discard").firstMatch
+        let rack = hand.descendants(matching: .any).matching(identifier: "table-rack").firstMatch
+        let picker = hand.descendants(matching: .any).matching(identifier: pickerID).firstMatch
+
+        // The table container can report an accessibility frame wider than its rendered pane.
+        // Check where the discard and the controls players interact with actually sit.
         let split = NSPredicate { _, _ in
-            guard table.exists, hand.exists else { return false }
-            let board = table.frame
-            let rackPane = hand.frame
-            guard !board.isEmpty, !rackPane.isEmpty else { return false }
+            guard discard.exists, picker.exists, rack.exists else { return false }
+            let discardFrame = discard.frame
+            let controls = picker.frame.union(rack.frame)
+            guard !discardFrame.isEmpty, !controls.isEmpty else { return false }
             switch posture {
-            case .book:
-                return board.maxX < rackPane.minX && board.minY < rackPane.maxY && rackPane.minY < board.maxY
-            case .tabletop:
-                return board.maxY < rackPane.minY && board.minX < rackPane.maxX && rackPane.minX < board.maxX
+            case .book: return discardFrame.maxX < controls.minX
+            case .tabletop: return discardFrame.maxY < controls.minY
             }
         }
         guard XCTWaiter.wait(for: [expectation(for: split, evaluatedWith: app)], timeout: 5) == .completed else {
-            XCTFail("Expected separate table and hand panes in \(posture.rawValue) posture", file: file, line: line)
+            XCTFail("Expected the discard and hand controls in separate panes in \(posture.rawValue).",
+                    file: file, line: line)
             return
         }
+
         let window = app.windows.firstMatch.frame
-        let discard = table.descendants(matching: .any).matching(identifier: "latest-discard").firstMatch
-        let rack = hand.descendants(matching: .any).matching(identifier: "table-rack").firstMatch
-        let picker = hand.descendants(matching: .any).matching(identifier: "chow-picker-scroll").firstMatch
         for control in [discard, rack, picker] {
-            XCTAssertTrue(control.waitForExistence(timeout: 5), file: file, line: line)
             XCTAssertFalse(control.frame.isEmpty, control.identifier, file: file, line: line)
+            assertContains(window, control.frame, file: file, line: line)
         }
-        assertContains(window, table.frame, file: file, line: line)
-        assertContains(window, hand.frame, file: file, line: line)
-        assertContains(table.frame, discard.frame, file: file, line: line)
         assertContains(hand.frame, rack.frame, file: file, line: line)
         assertContains(hand.frame, picker.frame, file: file, line: line)
         XCTAssertLessThanOrEqual(picker.frame.maxY, rack.frame.minY, "Picker overlaps the rack", file: file, line: line)
