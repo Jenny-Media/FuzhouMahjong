@@ -440,7 +440,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             Button { inspectedSeat = seat } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(table.wind(for: seat).localizedWindName) · \(name(of: seat))").font(.subheadline.weight(.semibold))
-                    Text([role, bloodFlowWins(for: player), showsPublicTiles ? northCount(for: seat) : nil,
+                    Text([role, bloodFlowWins(for: player), showsPublicTiles ? table.northCount(for: seat) : nil,
                           table.dealer == seat ? localizedString("庄家") : nil,
                           localizedString("\(player.score)分")].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption.monospacedDigit()).foregroundStyle(board.ink)
@@ -975,11 +975,6 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private var concealedKongBacks: Set<Int> { table.ruleset.concealedKongBacks ?? [] }
 
-    private func northCount(for seat: Seat) -> String? {
-        guard let north = table.exposedNorthTiles?[seat], !north.isEmpty else { return nil }
-        return "\(variantText("variant.sanma.northTiles")) ×\(north.count)"
-    }
-
     private func bloodFlowWins(for player: TableState.Player) -> String? {
         guard let count = player.bloodFlowWinningTiles?.count, count > 0 else { return nil }
         return "\(variantText("variant.flow.wins")) \(count.formatted(.number.locale(GameLanguagePreference.shared.locale)))"
@@ -1055,6 +1050,8 @@ struct FoldedPublicTiles: View {
         let bonusTileWidth = bonusHeight * TileFace.artworkAspectRatio
         let northWidth = CGFloat(north.count) * (bonusTileWidth + 1)
         let hasFlowers = player.flowerCount > 0
+        let hasFlowerOrMeldCount = hasFlowers || player.meldCount > 0
+        let northCount = table.northCount(for: player.seat)
         let bonusGap: CGFloat = hasFlowers && !north.isEmpty ? 6 : 0
         let idealFlowerWidth = hasFlowers ? 14 + CGFloat(player.flowerCount) * (bonusTileWidth + 1) : 0
         let idealMeldWidth = CGFloat(tileCount) * 24 + meldGaps
@@ -1067,8 +1064,10 @@ struct FoldedPublicTiles: View {
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
 
         VStack(alignment: .leading, spacing: 4) {
-            if typeSize.isAccessibilitySize && (player.flowerCount > 0 || player.meldCount > 0) {
-                Text(table.publicTileCountSummary(for: player))
+            if typeSize.isAccessibilitySize && (hasFlowerOrMeldCount || northCount != nil) {
+                let counts = [hasFlowerOrMeldCount ? table.publicTileCountSummary(for: player) : nil, northCount]
+                    .compactMap { $0 }
+                Text(counts.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(board.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1097,14 +1096,15 @@ struct FoldedPublicTiles: View {
                             BoardFlowerStrip(table: table, player: player, owner: owner, highlightedFlowers: highlightedFlowers,
                                              width: flowersWidth, height: bonusHeight, fillsWidth: false)
                         }
-                        if !north.isEmpty {
+                        if let northCount {
                             HStack(spacing: 1) {
                                 ForEach(north) { tile in
                                     TileFace(kind: tile.kind).frame(width: bonusTileWidth, height: bonusHeight)
                                 }
                             }
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(variantText("variant.sanma.northTiles")) ×\(north.count)")
+                            .accessibilityLabel(northCount)
+                            .accessibilityHidden(typeSize.isAccessibilitySize)
                         }
                     }
                 }
@@ -1120,6 +1120,12 @@ struct FoldedPublicTiles: View {
 }
 
 extension TableState {
+    @MainActor
+    fileprivate func northCount(for seat: Seat) -> String? {
+        guard let north = exposedNorthTiles?[seat], !north.isEmpty else { return nil }
+        return "\(variantText("variant.sanma.northTiles")) ×\(north.count)"
+    }
+
     @MainActor
     fileprivate func publicTileCountSummary(for player: Player) -> String {
         if ruleset == .wuhan {
