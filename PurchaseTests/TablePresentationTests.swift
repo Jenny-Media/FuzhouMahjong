@@ -113,12 +113,16 @@ final class TablePresentationTests: XCTestCase {
             table.players[0].flowerCount = 1
             let onlyGold = OpeningDeal.Stage.afterDeal(at: table)
             XCTAssertEqual(onlyGold, [.revealGold(flowersShown: false)])
-            XCTAssertEqual(onlyGold.first?.presenting(table.players[0], indicatorFlowers: [flip.id]).exposedFlowers, [flip])
+            XCTAssertEqual(table.presentedPlayer(.east, opening: onlyGold.first)?.exposedFlowers, [flip])
             table.players[0].exposedFlowers = [flower, flip]
             table.players[0].flowerCount = 2
+            let shuffle = try XCTUnwrap(table.presentedPlayer(.east, opening: .shuffle(nil)))
+            XCTAssertEqual(shuffle.exposedFlowers, [])
+            XCTAssertEqual(shuffle.flowerCount, 0)
             let stages = OpeningDeal.Stage.afterDeal(at: table)
-            let visible = stages.map { $0.presenting(table.players[0], indicatorFlowers: [flip.id]).exposedFlowers ?? [] }
+            let visible = stages.map { table.presentedPlayer(.east, opening: $0)?.exposedFlowers ?? [] }
             XCTAssertEqual(visible, [indicators.revealsBeforeFlowers ? [flip] : [flower], [flower, flip]])
+            XCTAssertEqual(table.presentedPlayer(.east, opening: nil)?.exposedFlowers, [flower, flip])
         }
     }
 

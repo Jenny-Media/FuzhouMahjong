@@ -60,6 +60,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
     var showsDiscardStrip = true
     var scrollsInShortWindows = false
     var reservesActionSpace = true
+    var showsOwnPublicTiles = true
     let flyingDiscard: Tile.ID?
     let flyingClaim: Tile.ID?
     @Binding var inspectedSeat: Seat?
@@ -85,12 +86,6 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private func winnerBorderWidth(for seat: Seat) -> CGFloat {
         !reduceMotion && emphasizedWinner == seat ? 5 : 2.5
-    }
-
-    private func visiblePlayer(_ seat: Seat) -> TableState.Player? {
-        guard let player = table.players.first(where: { $0.seat == seat }) else { return nil }
-        let indicatorFlowers = table.ruleset.isFuzhou ? table.openingIndicatorCredits(for: seat) : []
-        return opening?.presenting(player, indicatorFlowers: indicatorFlowers) ?? player
     }
 
     private func inspectedHandCount(for player: TableState.Player) -> Int? {
@@ -151,7 +146,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        if let player = visiblePlayer(seat) {
+                        if let player = table.presentedPlayer(seat, opening: opening) {
                             let melds = table.displayedMelds(for: player)
                             Text("\(table.wind(for: seat).localizedWindName)风 · \(player.score)分")
                                 .font(.subheadline).foregroundStyle(TeaTheme.muted)
@@ -164,7 +159,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                                     .accessibilityIdentifier("inspected-rack-count")
                             }
                             if player.flowerCount > 0 {
-                                Text(bonusCountLabel(player)).font(.headline)
+                                Text(table.bonusCountLabel(for: player)).font(.headline)
                                 if let flowers = player.exposedFlowers, !flowers.isEmpty {
                                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
                                         ForEach(flowers) { tile in
@@ -434,17 +429,19 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     @ViewBuilder
     private func seatSummary(_ seat: Seat) -> some View {
-        if let player = visiblePlayer(seat) {
+        if let player = table.presentedPlayer(seat, opening: opening) {
             let won = table.result?.winner == seat || player.alreadyWon == true
             let acting = opening == nil && !paused && table.step == .turn && table.current == seat
             let role = won ? localizedString("本局赢家") : acting ? localizedString("当前回合") : nil
             let shape = RoundedRectangle(cornerRadius: 8)
-            let melds = table.displayedMelds(for: player)
+            let showsPublicTiles = seat != table.viewer || showsOwnPublicTiles
+            let melds = showsPublicTiles ? table.displayedMelds(for: player) : []
             let hiddenKongs = melds.indices.filter { melds[$0] == nil }
             Button { inspectedSeat = seat } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(table.wind(for: seat).localizedWindName) · \(name(of: seat))").font(.subheadline.weight(.semibold))
-                    Text([role, bloodFlowWins(for: player), northCount(for: seat), table.dealer == seat ? localizedString("庄家") : nil,
+                    Text([role, bloodFlowWins(for: player), showsPublicTiles ? table.northCount(for: seat) : nil,
+                          table.dealer == seat ? localizedString("庄家") : nil,
                           localizedString("\(player.score)分")].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption.monospacedDigit()).foregroundStyle(board.ink)
                     if let declaration = publicDeclaration(for: player) {
@@ -457,13 +454,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     } else if table.result == nil, seat != table.viewer {
                         Text(opening?.title ?? localizedString("手牌 \(table.concealedCount(for: player)) 张")).font(.caption)
                     }
-                    if table.result == nil, player.flowerCount > 0 || player.meldCount > 0 {
-                        if table.ruleset == .wuhan {
-                            let melds = player.meldCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
-                            Text("\(bonusCountLabel(player)) · \(variantText("variant.wh.melds")) \(melds)").font(.caption)
-                        } else {
-                            Text("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组").font(.caption)
-                        }
+                    if showsPublicTiles, table.result == nil, player.flowerCount > 0 || player.meldCount > 0 {
+                        Text(table.publicTileCountSummary(for: player)).font(.caption)
                     }
                     ForEach(hiddenKongs, id: \.self) { _ in
                         MeldTiles(meld: nil, width: 15)
@@ -587,7 +579,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     @ViewBuilder
     private func seatCard(_ seat: Seat, width: CGFloat, height: CGFloat, vertical: Bool = false) -> some View {
-        if let player = visiblePlayer(seat) {
+        if let player = table.presentedPlayer(seat, opening: opening) {
             let acting = opening == nil && !paused && table.step == .turn && table.current == seat
             let won = table.result?.winner == seat || player.alreadyWon == true
             let highlighted = acting || won
@@ -599,8 +591,11 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 .compactMap { $0 }
             let spokenSeat = localizedString("\(wind.localizedWindName)风，\(name)，\(player.score)分")
             let declaration = publicDeclaration(for: player)
-            let identityWidth = vertical ? width - 8 : min(tabletSeating ? 128 : 100, width * 0.49)
-            let meldWidth = max(0, vertical ? width - 8 : width - identityWidth - 12)
+            let showsPublicTiles = seat != table.viewer || showsOwnPublicTiles
+            let cardWidth = showsPublicTiles ? width : min(width, 112)
+            let cardHeight = showsPublicTiles ? height : min(height, TeaTheme.hitTarget)
+            let identityWidth = vertical || !showsPublicTiles ? cardWidth - 8 : min(tabletSeating ? 128 : 100, width * 0.49)
+            let meldWidth = showsPublicTiles ? max(0, vertical ? width - 8 : width - identityWidth - 12) : 0
             let layout = vertical
                 ? AnyLayout(VStackLayout(spacing: 4))
                 : AnyLayout(HStackLayout(spacing: 4))
@@ -642,10 +637,10 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 .accessibilityAction { inspectedSeat = seat }
 
                 let counts = OpponentRackCounts(player, at: table, pendingDraw: pendingDraw, reduceMotion: reduceMotion)
-                let melds = table.displayedMelds(for: player)
+                let melds = showsPublicTiles ? table.displayedMelds(for: player) : []
                 let declarationHeight: CGFloat = declaration == nil ? 0 : 14
                 let rackHeight = max(1, vertical ? height - (tabletSeating ? 46 : 40) - declarationHeight : height - 6)
-                let hasFlowers = player.flowerCount > 0
+                let hasFlowers = showsPublicTiles && player.flowerCount > 0
                 let flowerHeight = hasFlowers ? min(tabletSeating ? 23 : 19, rackHeight * 0.44) : 0
                 let groupHeight = max(0, rackHeight - (hasFlowers ? flowerHeight + 2 : 0))
                 let readyTiles = seat == table.viewer ? nil : table.revealedTenpaiHands?[seat]
@@ -694,12 +689,13 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                     .frame(width: meldWidth, height: groupHeight)
                     .transformAnchorPreference(key: TableAnchors.self, value: .bounds) { $0[.player(seat)] = $1 }
                     if hasFlowers {
-                        flowerStrip(player, width: meldWidth, height: flowerHeight + extraFlowerHeight)
+                        BoardFlowerStrip(table: table, player: player, owner: name, highlightedFlowers: highlightedFlowers,
+                                         width: meldWidth, height: flowerHeight + extraFlowerHeight)
                     }
                 }
                 .frame(width: meldWidth, height: rackHeight + extraFlowerHeight)
             }
-            .frame(width: width, height: height)
+            .frame(width: cardWidth, height: cardHeight)
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .background(board.seatSurface.opacity(highlighted ? 0.94 : 0.72), in: shape)
             .overlay {
@@ -713,50 +709,8 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                 if opening != nil { $0[.seatCard(seat)] = $1 }
             }
             .accessibilityElement(children: .contain)
+            .frame(width: width, height: height)
         }
-    }
-
-    private func flowerStrip(_ player: TableState.Player, width: CGFloat, height: CGFloat) -> some View {
-        let layout = FlowerStripLayout(player, highlighted: highlightedFlowers, width: width, height: height)
-        let owner = name(of: player.seat)
-        let flowerCount = bonusCountLabel(player)
-        let shown = layout.tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
-        return HStack(spacing: layout.spacing) {
-            Text(table.ruleset == .wuhan ? variantText("variant.wh.kongBadge") : localizedString("花"))
-                .frame(width: layout.labelWidth)
-            ForEach(layout.tiles) { flower in
-                TileFace(kind: flower.kind)
-                    .frame(width: layout.tileWidth, height: layout.tileWidth / TileFace.artworkAspectRatio)
-                    .overlay {
-                        if highlightedFlowers.contains(flower.id) {
-                            RoundedRectangle(cornerRadius: 2).strokeBorder(board.accent, lineWidth: 1.5)
-                        }
-                    }
-            }
-            if layout.hiddenCount > 0 {
-                Text(layout.tiles.isEmpty ? "\(layout.hiddenCount)" : "+\(layout.hiddenCount)")
-                    .frame(width: layout.countWidth)
-            }
-        }
-        .font(.system(size: 9, weight: .semibold, design: .monospaced))
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-        .foregroundStyle(board.ink)
-        .frame(width: width, height: height, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([owner, flowerCount, shown].filter { !$0.isEmpty }.joined(separator: "\n"))
-        .accessibilityIdentifier("seat-flowers-\(player.seat.id)")
-    }
-
-    private func bonusCountLabel(_ player: TableState.Player) -> String {
-        let key = switch table.ruleset {
-        case .singapore: "variant.sg.bonusTiles"
-        case .wuhan: "variant.wh.bonusKongs"
-        default: nil as String?
-        }
-        guard let key else { return localizedString("花牌 \(player.flowerCount) 张") }
-        let count = player.flowerCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
-        return "\(variantText(key)) · \(count)"
     }
 
     private func smallRack(count: Int, width: CGFloat) -> some View {
@@ -1021,11 +975,6 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
     private var concealedKongBacks: Set<Int> { table.ruleset.concealedKongBacks ?? [] }
 
-    private func northCount(for seat: Seat) -> String? {
-        guard let north = table.exposedNorthTiles?[seat], !north.isEmpty else { return nil }
-        return "\(variantText("variant.sanma.northTiles")) ×\(north.count)"
-    }
-
     private func bloodFlowWins(for player: TableState.Player) -> String? {
         guard let count = player.bloodFlowWinningTiles?.count, count > 0 else { return nil }
         return "\(variantText("variant.flow.wins")) \(count.formatted(.number.locale(GameLanguagePreference.shared.locale)))"
@@ -1037,7 +986,167 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
 
 }
 
+private struct BoardFlowerStrip: View {
+    let table: TableState
+    let player: TableState.Player
+    let owner: String
+    let highlightedFlowers: Set<Tile.ID>
+    let width: CGFloat
+    let height: CGFloat
+    var fillsWidth = true
+
+    @Environment(\.boardStyle) private var board
+
+    var body: some View {
+        let layout = FlowerStripLayout(player, highlighted: highlightedFlowers, width: width, height: height)
+        let flowerCount = table.bonusCountLabel(for: player)
+        let shown = layout.tiles.map(\.kind.spokenName).formatted(.list(type: .and).locale(GameLanguagePreference.shared.locale))
+        HStack(spacing: layout.spacing) {
+            Text(table.ruleset == .wuhan ? variantText("variant.wh.kongBadge") : localizedString("花"))
+                .frame(width: layout.labelWidth)
+            ForEach(layout.tiles) { flower in
+                TileFace(kind: flower.kind)
+                    .frame(width: layout.tileWidth, height: layout.tileWidth / TileFace.artworkAspectRatio)
+                    .overlay {
+                        if highlightedFlowers.contains(flower.id) {
+                            RoundedRectangle(cornerRadius: 2).strokeBorder(board.accent, lineWidth: 1.5)
+                        }
+                    }
+            }
+            if layout.hiddenCount > 0 {
+                Text(layout.tiles.isEmpty ? "\(layout.hiddenCount)" : "+\(layout.hiddenCount)")
+                    .frame(width: layout.countWidth)
+            }
+        }
+        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .foregroundStyle(board.ink)
+        .frame(width: fillsWidth ? width : nil, height: height, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([owner, flowerCount, shown].filter { !$0.isEmpty }.joined(separator: "\n"))
+        .accessibilityIdentifier("seat-flowers-\(player.seat.id)")
+    }
+}
+
+struct FoldedPublicTiles: View {
+    let table: TableState
+    let player: TableState.Player
+    let north: [Tile]
+    let highlightedFlowers: Set<Tile.ID>
+    let width: CGFloat
+    let flyingClaim: Tile.ID?
+
+    @Environment(\.boardStyle) private var board
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let melds = table.displayedMelds(for: player)
+        let tileCount = melds.reduce(0) { $0 + ($1?.tiles.count ?? 4) }
+        let contentWidth = max(0, width - 16)
+        let meldGaps = CGFloat(max(0, melds.count - 1)) * 6 + CGFloat(max(0, tileCount - melds.count))
+        let faceWidth = max(0, min(24, (contentWidth - meldGaps) / CGFloat(max(1, tileCount))))
+        let bonusHeight: CGFloat = 24
+        let bonusTileWidth = bonusHeight * TileFace.artworkAspectRatio
+        let northWidth = CGFloat(north.count) * (bonusTileWidth + 1)
+        let hasFlowers = player.flowerCount > 0
+        let hasFlowerOrMeldCount = hasFlowers || player.meldCount > 0
+        let northCount = table.northCount(for: player.seat)
+        let bonusGap: CGFloat = hasFlowers && !north.isEmpty ? 6 : 0
+        let idealFlowerWidth = hasFlowers ? 14 + CGFloat(player.flowerCount) * (bonusTileWidth + 1) : 0
+        let idealMeldWidth = CGFloat(tileCount) * 24 + meldGaps
+        let fitsOneRow = idealMeldWidth + 10 + idealFlowerWidth + bonusGap + northWidth <= contentWidth
+        let bonusWidth = max(0, contentWidth - (fitsOneRow ? idealMeldWidth + 10 : 0))
+        let flowersWidth = min(idealFlowerWidth, max(0, bonusWidth - northWidth - bonusGap))
+        let owner = localizedString("你")
+        let layout = fitsOneRow
+            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 10))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+
+        VStack(alignment: .leading, spacing: 4) {
+            if typeSize.isAccessibilitySize && (hasFlowerOrMeldCount || northCount != nil) {
+                let counts = [hasFlowerOrMeldCount ? table.publicTileCountSummary(for: player) : nil, northCount]
+                    .compactMap { $0 }
+                Text(counts.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(board.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: contentWidth, alignment: .leading)
+                    .accessibilityIdentifier("folded-public-tile-counts")
+            }
+            layout {
+                if !melds.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
+                            MeldTiles(meld: meld, width: faceWidth, showsLabel: false, spacing: 1,
+                                      concealedKongBacks: table.ruleset.concealedKongBacks ?? [],
+                                      redFiveIDs: Set(meld?.tiles.filter(table.isRedFive).map(\.id) ?? []),
+                                      tracksClaimLanding: true, flyingClaim: flyingClaim)
+                                .accessibilityIdentifier(meld.map { "table-meld-\($0.id)" }
+                                                         ?? "table-meld-concealed-\(player.seat.id)-\(index)")
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("\(owner)的牌组")
+                    .accessibilityIdentifier("seat-melds-\(player.seat.id)")
+                }
+                if hasFlowers || !north.isEmpty {
+                    HStack(spacing: 6) {
+                        if hasFlowers {
+                            BoardFlowerStrip(table: table, player: player, owner: owner, highlightedFlowers: highlightedFlowers,
+                                             width: flowersWidth, height: bonusHeight, fillsWidth: false)
+                        }
+                        if let northCount {
+                            HStack(spacing: 1) {
+                                ForEach(north) { tile in
+                                    TileFace(kind: tile.kind).frame(width: bonusTileWidth, height: bonusHeight)
+                                }
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(northCount)
+                            .accessibilityHidden(typeSize.isAccessibilitySize)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(board.seatSurface, in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("folded-public-tiles")
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 extension TableState {
+    @MainActor
+    fileprivate func northCount(for seat: Seat) -> String? {
+        guard let north = exposedNorthTiles?[seat], !north.isEmpty else { return nil }
+        return "\(variantText("variant.sanma.northTiles")) ×\(north.count)"
+    }
+
+    @MainActor
+    fileprivate func publicTileCountSummary(for player: Player) -> String {
+        if ruleset == .wuhan {
+            let melds = player.meldCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
+            return "\(bonusCountLabel(for: player)) · \(variantText("variant.wh.melds")) \(melds)"
+        }
+        return localizedString("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组")
+    }
+
+    @MainActor
+    fileprivate func bonusCountLabel(for player: Player) -> String {
+        let key = switch ruleset {
+        case .singapore: "variant.sg.bonusTiles"
+        case .wuhan: "variant.wh.bonusKongs"
+        default: nil as String?
+        }
+        guard let key else { return localizedString("花牌 \(player.flowerCount) 张") }
+        let count = player.flowerCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
+        return "\(variantText(key)) · \(count)"
+    }
+
     var recordedDiscardIDs: Set<Tile.ID> {
         Set((discardTimeline ?? []).map(\.id))
     }
@@ -1125,6 +1234,8 @@ struct MeldTiles: View {
     var spacing: CGFloat = 2
     var concealedKongBacks: Set<Int> = []
     var redFiveIDs: Set<Tile.ID> = []
+    var tracksClaimLanding = false
+    var flyingClaim: Tile.ID? = nil
 
     var body: some View {
         HStack(spacing: spacing) {
@@ -1140,6 +1251,10 @@ struct MeldTiles: View {
                         }
                     }
                     .frame(width: width, height: width * 1.34)
+                    .opacity(tile.id == flyingClaim ? 0 : 1)
+                    .anchorPreference(key: TableAnchors.self, value: .bounds) {
+                        tracksClaimLanding ? [.meldTile(tile.id): $0] : [:]
+                    }
                 }
             } else {
                 ForEach(0..<4) { _ in

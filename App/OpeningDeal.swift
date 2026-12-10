@@ -261,6 +261,13 @@ struct OpeningDeal: View {
 }
 
 extension TableState {
+    func presentedPlayer(_ seat: Seat, opening: OpeningDeal.Stage?) -> Player? {
+        guard let player = players.first(where: { $0.seat == seat }) else { return nil }
+        guard let opening else { return player }
+        let indicatorFlowers = ruleset.isFuzhou ? openingIndicatorCredits(for: seat) : []
+        return opening.presenting(player, indicatorFlowers: indicatorFlowers)
+    }
+
     func openingIndicatorCredits(for seat: Seat) -> [Tile.ID]? {
         // Legacy rules turn over a single tile. Only modern rules can credit skipped flips.
         seat == dealer && ruleset != .legacy ? openingIndicatorFlowerIDs : []
