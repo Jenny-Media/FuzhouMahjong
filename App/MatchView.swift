@@ -716,39 +716,13 @@ struct MatchView<Session: MatchSession>: View {
                         VStack(spacing: 6) {
                             header(table)
                             tableSurface(table, drawsOnBoard: false, revealInHandPane: table.result?.winner == table.viewer,
-                                         previewInHandPane: true)
+                                         usesSeparateHandPane: true)
                         }
                         .padding(TeaTheme.tableGutter)
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("table-region")
                     } secondary: {
-                        let preview = actionPreview(in: table)
-                        GeometryReader { panel in
-                            let singleRow = panel.size.width >= 600
-                            if let result = table.result, result.winner == table.viewer {
-                                WinningHandReveal(table: table, result: result, winner: table.viewer, name: localizedString("你"),
-                                                  width: panel.size.width)
-                                    .modifier(Felt(gameTable: true))
-                            } else {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    if let preview {
-                                        actionPicker(preview, table: table, width: panel.size.width,
-                                                   preferRows: !singleRow && panel.size.height > 430)
-                                            .layoutPriority(-1)
-                                    }
-                                    if !singleRow, preview == nil || table.drawn != nil {
-                                        drawSlot(table.drawn, table: table)
-                                            .frame(maxWidth: .infinity, alignment: .trailing)
-                                    }
-                                    rack(table, availableWidth: panel.size.width, landscape: singleRow)
-                                }
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                            }
-                        }
-                        .padding(TeaTheme.tableGutter)
-                        .accessibilityElement(children: .contain)
-                        // SwiftUI reuses the rack's accessibility container when it is the only child.
-                        .accessibilityIdentifier("hand-region", isEnabled: preview != nil)
+                        foldedHandPane(table)
                     }
                     .arrangementViewStyle(.split)
                 } else {
@@ -813,6 +787,64 @@ struct MatchView<Session: MatchSession>: View {
                 restrictedDiscard?.source = nil
             }
         }
+    }
+
+    @available(iOS 27.1, *)
+    private func foldedHandPane(_ table: TableState) -> some View {
+        let preview = actionPreview(in: table)
+        let player = table.presentedPlayer(table.viewer, opening: dealStage)
+        let north = table.exposedNorthTiles?[table.viewer] ?? []
+        let showsExposedTiles = player.map { $0.meldCount > 0 || $0.flowerCount > 0 || !north.isEmpty } ?? false
+        return GeometryReader { panel in
+            let singleRow = panel.size.width >= 600
+            let showsSeparateDraw = !singleRow && (preview == nil || table.drawn != nil)
+            if let result = table.result, result.winner == table.viewer {
+                WinningHandReveal(table: table, result: result, winner: table.viewer, name: localizedString("你"),
+                                  width: panel.size.width)
+                    .modifier(Felt(gameTable: true))
+            } else {
+                VStack(spacing: 6) {
+                    Group {
+                        if let preview {
+                            actionPicker(preview, table: table, width: panel.size.width,
+                                         preferRows: !singleRow && panel.size.height > 430)
+                        } else if table.result == nil {
+                            tableActions(table, showsResultActions: false, fitsHandPane: true)
+                        }
+                    }
+                    .layoutPriority(-1)
+                    if showsSeparateDraw || showsExposedTiles {
+                        let stacksDraw = typeSize.isAccessibilitySize && showsSeparateDraw && showsExposedTiles
+                        let layout = stacksDraw
+                            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4))
+                            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 6))
+                        layout {
+                            if showsExposedTiles, let player {
+                                FoldedPublicTiles(table: table, player: player, north: north,
+                                                  highlightedFlowers: flowerHighlights.tiles,
+                                                  width: max(0, panel.size.width - (showsSeparateDraw && !stacksDraw ? TeaTheme.hitTarget + 6 : 0)),
+                                                  flyingClaim: presentedClaimFlightID == claimFlight?.id ? claimFlight?.tile.id : nil)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { inspectedSeat = table.viewer }
+                                    .accessibilityAction(named: Text("查看这位玩家的亮牌")) { inspectedSeat = table.viewer }
+                            } else {
+                                Spacer(minLength: 0)
+                            }
+                            if showsSeparateDraw { drawSlot(table.drawn, table: table) }
+                        }
+                    }
+                    rack(table, availableWidth: panel.size.width, landscape: singleRow)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .accessibilityElement(children: .contain)
+                // The accessibility container can reuse the rack's identity when it's the only published child.
+                .accessibilityIdentifier("hand-region",
+                                         isEnabled: preview != nil || showsExposedTiles ||
+                                            (table.result == nil && showsLiveTableActions(table)) ||
+                                            (showsSeparateDraw && table.drawn != nil))
+            }
+        }
+        .padding(TeaTheme.tableGutter)
     }
 
     private func exposedFelt(in frame: CGRect, excluding controls: [CGRect]) -> Path {
@@ -940,8 +972,9 @@ struct MatchView<Session: MatchSession>: View {
     private func tableSurface(_ table: TableState, drawsOnBoard: Bool, showsResultActions: Bool = true,
                               revealInHandPane: Bool = false, tabletSeating: Bool = false,
                               showsDiscardStrip: Bool = true, scrollsInShortWindows: Bool = false,
-                              previewInHandPane: Bool = false) -> some View {
+                              usesSeparateHandPane: Bool = false) -> some View {
         let preview = actionPreview(in: table)
+        let showsLiveControls = !usesSeparateHandPane && preview == nil
         let felt = GeometryReader { surface in
             LiveTable(table: table, names: names, latest: table.latestDiscard ?? observedDiscard,
                       opening: dealStage, drawingFromReserve: drawFlight?.fromReserve, pendingDraw: drawCue?.seat,
@@ -949,18 +982,21 @@ struct MatchView<Session: MatchSession>: View {
                       paused: session.paused, size: surface.size, showsDrawDock: drawsOnBoard,
                       showsInlineResultActions: showsResultActions, revealInHandPane: revealInHandPane,
                       tabletSeating: tabletSeating, showsDiscardStrip: showsDiscardStrip,
-                      scrollsInShortWindows: scrollsInShortWindows, reservesActionSpace: preview == nil,
+                      scrollsInShortWindows: scrollsInShortWindows, reservesActionSpace: showsLiveControls,
+                      showsOwnPublicTiles: !usesSeparateHandPane || table.result?.winner == table.viewer,
                       flyingDiscard: reduceMotion ? nil : discardFlight?.tile.id,
                       flyingClaim: !reduceMotion && presentedClaimFlightID == claimFlight?.id ? claimFlight?.tile.id : nil,
                       inspectedSeat: $inspectedSeat, onOfferedTileFrame: rememberOfferedTileFrame,
                       onClaimAnimationUnavailable: { offeredTileFrame = nil }) {
-                if preview == nil { tableActions(table, showsResultActions: showsResultActions) }
+                if showsLiveControls || table.result != nil {
+                    tableActions(table, showsResultActions: showsResultActions)
+                }
             } drawDock: {
                 drawSlot(table.drawn, table: table)
             }
         }
         return GeometryReader { space in
-            if let preview, !previewInHandPane {
+            if let preview, !usesSeparateHandPane {
                 let beside = space.size.width > 540 && space.size.height < 300
                 let width = beside ? min(380, space.size.width * 0.46) : space.size.width
                 let spacing: CGFloat = 6
@@ -987,16 +1023,35 @@ struct MatchView<Session: MatchSession>: View {
         offeredTileFrame = OfferedTileFrame(round: table.roundNumber, tileID: id, bounds: bounds)
     }
 
+    private func showsLiveTableActions(_ table: TableState) -> Bool {
+        opening == nil && scenePhase == .active &&
+            (arranging || (!session.paused && session.moveStatus == nil && !table.moves.isEmpty))
+    }
+
     @ViewBuilder
-    private func tableActions(_ table: TableState, showsResultActions: Bool) -> some View {
+    private func turnControls(_ table: TableState) -> some View {
+        if arranging { arrangementControls }
+        else { actions(table) }
+    }
+
+    @ViewBuilder
+    private func tableActions(_ table: TableState, showsResultActions: Bool, fitsHandPane: Bool = false) -> some View {
         if let result = table.result {
             if showsResultActions { resultActions(table, result: result, fillsWidth: true) }
-        } else if opening == nil, scenePhase == .active,
-                  arranging || (!session.paused && session.moveStatus == nil && !table.moves.isEmpty) {
+        } else if showsLiveTableActions(table) {
             let responding = !arranging && (table.step == .claim || table.step == .opening || table.step == .exchangeTiles)
             Group {
-                if arranging { arrangementControls }
-                else { actions(table) }
+                if fitsHandPane {
+                    ViewThatFits(in: .horizontal) {
+                        turnControls(table).fixedSize(horizontal: true, vertical: false)
+                        ScrollView(.horizontal) {
+                            turnControls(table).fixedSize(horizontal: true, vertical: false)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    turnControls(table)
+                }
             }
             .padding(4)
             .teaPanel(corner: 14, emphasized: responding)

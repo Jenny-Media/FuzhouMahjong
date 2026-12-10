@@ -1956,7 +1956,8 @@ final class TableFlowTests: XCTestCase {
     func testOneBambooKongShowsPungAndKongBeforeConfirming() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
-        let (app, kongIDs) = try openOneBambooKongPreview()
+        let (app, kongIDs, _) = try launchOneBambooKongHand()
+        openOneBambooKongPreview(in: app)
         let picker = element("meld-picker-scroll", in: app)
         let rack = element("table-rack", in: app)
         let discard = element("latest-discard", in: app)
@@ -1971,17 +1972,62 @@ final class TableFlowTests: XCTestCase {
     func testFoldedDuoKeepsOneBambooKongInHandPane() throws {
         continueAfterFailure = false
         try setUpFoldedDuo()
-        let (app, kongIDs) = try openOneBambooKongPreview()
-        for posture in [FoldedPosture.book, .tabletop] {
+        let (app, kongIDs, startingMatch) = try launchOneBambooKongHand()
+        let rack = element("table-rack", in: app)
+        let postures: [FoldedPosture] = [.book, .tabletop]
+        for posture in postures {
             XCUIDevice.shared.orientation = posture.orientation
-            capture("one-bamboo-kong-duo-\(posture.rawValue)")
+            assertFoldedPickerPlacement(in: app, posture: posture, pickerID: "table-actions")
+            XCTAssertTrue(app.buttons["table-move-kong"].isHittable)
+            let rackFrame = rack.frame
+            capture("duo-actions-\(posture.rawValue)")
+            openOneBambooKongPreview(in: app)
             assertFoldedPickerPlacement(in: app, posture: posture, pickerID: "meld-picker-scroll")
+            assertFrames([rack.frame], match: [rackFrame], labels: ["rack"])
             XCTAssertTrue(app.buttons["confirm-meld"].isHittable)
+            capture("duo-picker-\(posture.rawValue)")
+            if posture == .book { app.buttons["cancel-meld-preview"].tap() }
         }
         try confirmOneBambooKong(in: app, kongIDs: kongIDs)
+
+        var afterKong = startingMatch
+        XCTAssertTrue(afterKong.apply(.meld(.openKong, kongIDs), by: .south))
+        for seat in Seat.allCases where afterKong.legalMoves(for: seat).contains(.pass) {
+            XCTAssertTrue(afterKong.apply(.pass, by: seat))
+        }
+        let drawID = try XCTUnwrap(afterKong.table(for: .south).drawn).id
+        let drawn = app.buttons["tile-\(drawID)"]
+        let hand = element("hand-region", in: app)
+        let board = element("table-region", in: app)
+        let meldID = "table-meld-\(try XCTUnwrap(kongIDs.min()))"
+        let flowerID = "seat-flowers-\(Seat.south.id)"
+        let discardAction = app.buttons["discard-action"]
+        let seat = board.descendants(matching: .any).matching(identifier: "seat-score-\(Seat.south.id)").firstMatch
+
+        for posture in postures.reversed() {
+            XCUIDevice.shared.orientation = posture.orientation
+            let ready = NSPredicate { _, _ in
+                guard drawn.isHittable, discardAction.isHittable, rack.exists, seat.exists else { return false }
+                switch posture {
+                case .book: return seat.frame.maxX < rack.frame.minX
+                case .tabletop: return seat.frame.maxY < rack.frame.minY
+                }
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: ready, evaluatedWith: app)], timeout: 5), .completed)
+            XCTAssertTrue(hand.buttons["tile-\(drawID)"].exists)
+            XCTAssertTrue(hand.buttons["discard-action"].exists)
+            XCTAssertTrue(hand.descendants(matching: .any).matching(identifier: meldID).firstMatch.exists)
+            XCTAssertFalse(board.descendants(matching: .any).matching(identifier: meldID).firstMatch.exists)
+            XCTAssertTrue(hand.descendants(matching: .any).matching(identifier: flowerID).firstMatch.exists)
+            XCTAssertFalse(board.descendants(matching: .any).matching(identifier: flowerID).firstMatch.exists)
+            XCTAssertTrue(board.descendants(matching: .any).matching(identifier: "seat-score-\(Seat.south.id)").firstMatch.exists)
+            capture("duo-replacement-\(posture.rawValue)")
+        }
+        discardAction.tap()
+        XCTAssertTrue(drawn.waitForNonExistence(timeout: 5))
     }
 
-    private func openOneBambooKongPreview() throws -> (XCUIApplication, [Tile.ID]) {
+    private func launchOneBambooKongHand() throws -> (XCUIApplication, [Tile.ID], FuzhouMatch) {
         var fixture = try match(seed: 106, after: 25)
         XCTAssertTrue(fixture.apply(.discard(75), by: .north))
         let table = fixture.table(for: .south)
@@ -1994,6 +2040,10 @@ final class TableFlowTests: XCTestCase {
             "-app.language", "zh-Hans", "-appearance.mode", "light", "-table.boardStyle", "jadeWalnut",
             "-table.tileStyle", "porcelain", "-table.tileFaceStyle", "photoMatched", "-table.tileLabels", "off",
         ])
+        return (app, kongIDs, fixture)
+    }
+
+    private func openOneBambooKongPreview(in app: XCUIApplication) {
         let kong = app.buttons["table-move-kong"]
         XCTAssertTrue(kong.waitForExistence(timeout: 5))
         kong.tap()
@@ -2010,7 +2060,6 @@ final class TableFlowTests: XCTestCase {
         XCTAssertEqual(confirm.label, "确认碰牌")
         kongChoice.tap()
         XCTAssertEqual(confirm.label, "确认明杠")
-        return (app, kongIDs)
     }
 
     private func confirmOneBambooKong(in app: XCUIApplication, kongIDs: [Tile.ID]) throws {
