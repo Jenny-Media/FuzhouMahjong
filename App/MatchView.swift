@@ -814,7 +814,9 @@ struct MatchView<Session: MatchSession>: View {
                     }
                     .layoutPriority(-1)
                     if showsSeparateDraw || showsExposedTiles {
-                        let stacksDraw = typeSize.isAccessibilitySize && showsSeparateDraw && showsExposedTiles
+                        // The localized draw caption extends beyond the tile's width.
+                        let stacksDraw = showsSeparateDraw && showsExposedTiles &&
+                            (table.drawn != nil || typeSize.isAccessibilitySize)
                         let layout = stacksDraw
                             ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4))
                             : AnyLayout(HStackLayout(alignment: .bottom, spacing: 6))

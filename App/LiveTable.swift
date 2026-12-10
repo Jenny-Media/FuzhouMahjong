@@ -455,12 +455,7 @@ struct LiveTable<Controls: View, DrawDock: View>: View {
                         Text(opening?.title ?? localizedString("手牌 \(table.concealedCount(for: player)) 张")).font(.caption)
                     }
                     if showsPublicTiles, table.result == nil, player.flowerCount > 0 || player.meldCount > 0 {
-                        if table.ruleset == .wuhan {
-                            let melds = player.meldCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
-                            Text("\(table.bonusCountLabel(for: player)) · \(variantText("variant.wh.melds")) \(melds)").font(.caption)
-                        } else {
-                            Text("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组").font(.caption)
-                        }
+                        Text(table.publicTileCountSummary(for: player)).font(.caption)
                     }
                     ForEach(hiddenKongs, id: \.self) { _ in
                         MeldTiles(meld: nil, width: 15)
@@ -1048,6 +1043,7 @@ struct FoldedPublicTiles: View {
     let flyingClaim: Tile.ID?
 
     @Environment(\.boardStyle) private var board
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let melds = table.displayedMelds(for: player)
@@ -1070,36 +1066,46 @@ struct FoldedPublicTiles: View {
             ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 10))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
 
-        layout {
-            if !melds.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
-                        MeldTiles(meld: meld, width: faceWidth, showsLabel: false, spacing: 1,
-                                  concealedKongBacks: table.ruleset.concealedKongBacks ?? [],
-                                  redFiveIDs: Set(meld?.tiles.filter(table.isRedFive).map(\.id) ?? []),
-                                  tracksClaimLanding: true, flyingClaim: flyingClaim)
-                            .accessibilityIdentifier(meld.map { "table-meld-\($0.id)" }
-                                                     ?? "table-meld-concealed-\(player.seat.id)-\(index)")
-                    }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("\(owner)的牌组")
-                .accessibilityIdentifier("seat-melds-\(player.seat.id)")
+        VStack(alignment: .leading, spacing: 4) {
+            if typeSize.isAccessibilitySize && (player.flowerCount > 0 || player.meldCount > 0) {
+                Text(table.publicTileCountSummary(for: player))
+                    .font(.caption)
+                    .foregroundStyle(board.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: contentWidth, alignment: .leading)
+                    .accessibilityIdentifier("folded-public-tile-counts")
             }
-            if hasFlowers || !north.isEmpty {
-                HStack(spacing: 6) {
-                    if hasFlowers {
-                        BoardFlowerStrip(table: table, player: player, owner: owner, highlightedFlowers: highlightedFlowers,
-                                         width: flowersWidth, height: bonusHeight, fillsWidth: false)
-                    }
-                    if !north.isEmpty {
-                        HStack(spacing: 1) {
-                            ForEach(north) { tile in
-                                TileFace(kind: tile.kind).frame(width: bonusTileWidth, height: bonusHeight)
-                            }
+            layout {
+                if !melds.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(Array(melds.enumerated()), id: \.offset) { index, meld in
+                            MeldTiles(meld: meld, width: faceWidth, showsLabel: false, spacing: 1,
+                                      concealedKongBacks: table.ruleset.concealedKongBacks ?? [],
+                                      redFiveIDs: Set(meld?.tiles.filter(table.isRedFive).map(\.id) ?? []),
+                                      tracksClaimLanding: true, flyingClaim: flyingClaim)
+                                .accessibilityIdentifier(meld.map { "table-meld-\($0.id)" }
+                                                         ?? "table-meld-concealed-\(player.seat.id)-\(index)")
                         }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(variantText("variant.sanma.northTiles")) ×\(north.count)")
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("\(owner)的牌组")
+                    .accessibilityIdentifier("seat-melds-\(player.seat.id)")
+                }
+                if hasFlowers || !north.isEmpty {
+                    HStack(spacing: 6) {
+                        if hasFlowers {
+                            BoardFlowerStrip(table: table, player: player, owner: owner, highlightedFlowers: highlightedFlowers,
+                                             width: flowersWidth, height: bonusHeight, fillsWidth: false)
+                        }
+                        if !north.isEmpty {
+                            HStack(spacing: 1) {
+                                ForEach(north) { tile in
+                                    TileFace(kind: tile.kind).frame(width: bonusTileWidth, height: bonusHeight)
+                                }
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("\(variantText("variant.sanma.northTiles")) ×\(north.count)")
+                        }
                     }
                 }
             }
@@ -1114,6 +1120,15 @@ struct FoldedPublicTiles: View {
 }
 
 extension TableState {
+    @MainActor
+    fileprivate func publicTileCountSummary(for player: Player) -> String {
+        if ruleset == .wuhan {
+            let melds = player.meldCount.formatted(.number.locale(GameLanguagePreference.shared.locale))
+            return "\(bonusCountLabel(for: player)) · \(variantText("variant.wh.melds")) \(melds)"
+        }
+        return localizedString("花牌 \(player.flowerCount) 张 · 牌组 \(player.meldCount) 组")
+    }
+
     @MainActor
     fileprivate func bonusCountLabel(for player: Player) -> String {
         let key = switch ruleset {
