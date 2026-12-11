@@ -147,8 +147,11 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 .text-link:hover { text-decoration-color: currentColor; }
 
 .hero-film {
+  position: relative;
   justify-self: center;
   width: min(100%, 23rem, max(16.5rem, 42svh));
+  border-radius: 1.5rem;
+  box-shadow: 0 0 0 1px #bc8d5d80, 0 1.4rem 3rem #030c0899, 0 0 6rem #2956405e;
 }
 .hero-film video {
   display: block;
@@ -156,11 +159,33 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   height: auto;
   aspect-ratio: 9 / 16;
   background: var(--deep);
-  border-radius: 1.5rem;
-  box-shadow: 0 0 0 1px #bc8d5d80, 0 1.4rem 3rem #030c0899, 0 0 6rem #2956405e;
+  border-radius: inherit;
 }
+.hero-film video[inert] { visibility: hidden; }
 .hero-film video:focus-visible { outline: 2px solid var(--brass); outline-offset: 5px; }
 .hero-film video:fullscreen { border-radius: 0; }
+.promo-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--deep) center / cover;
+  pointer-events: none;
+}
+.promo-cover button {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  border: 0;
+  font: inherit;
+  font-weight: 650;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.promo-cover button[hidden] { display: none; }
+.promo-cover button:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
 .modes { padding-block: 3.1rem 4rem; border-top: 1px solid var(--line); }
 .mode-grid {
   display: grid;
@@ -324,7 +349,11 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 }
 
 .picker { width: min(51%, 14rem); filter: drop-shadow(0 1.2rem 1rem #04100ab0); }
+.lesson-copy { container-type: inline-size; }
 .variant-links { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 1.4rem; margin-block: 1.4rem; }
+@container (max-width: 28ch) {
+  .variant-links { grid-template-columns: minmax(0, 1fr); }
+}
 .variant-links a {
   color: var(--text);
   line-height: 1.35;
@@ -339,7 +368,7 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 .variant-links a:hover, .variant-links [aria-hidden] { color: var(--brass); }
 @media (max-width: 47rem) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min-content, 1fr) auto;
     grid-template-areas: "title store" "title platform" "film film" "intro intro";
     min-height: 0;
     max-width: 32rem;
@@ -361,6 +390,10 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
     grid-area: platform;
     justify-self: center;
     align-self: start;
+    max-width: 8.25rem;
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.3;
     font-size: .73rem;
     letter-spacing: .02em;
   }
@@ -395,7 +428,6 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
     grid-template-areas: "title" "store" "platform" "film" "intro";
   }
   .hero h1 { text-align: center; margin-bottom: .5rem; }
-  .variant-links { grid-template-columns: minmax(0, 1fr); }
   main, .site-footer { overflow-wrap: anywhere; }
 }
 

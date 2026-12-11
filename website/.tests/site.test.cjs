@@ -17,8 +17,12 @@ async function openPage(t, options = {}) {
   return page;
 }
 
-test('large text leaves room for the picker and App Store badge', async t => {
-  const large = await chromium.launch({ args: ['--blink-settings=defaultFontSize=24'] });
+for (const setting of ['defaultFontSize=24', 'minimumFontSize=24', 'minimumFontSize=32']) {
+  test(setting + ' keeps homepage text clear of controls', t => checkLargeText(t, setting));
+}
+
+async function checkLargeText(t, setting) {
+  const large = await chromium.launch({ args: ['--blink-settings=' + setting] });
   t.after(() => large.close());
   const page = await large.newPage({ baseURL, reducedMotion: 'reduce' });
   for (const locale of ['/en/', '/es/']) {
@@ -32,13 +36,15 @@ test('large text leaves room for the picker and App Store badge', async t => {
         title.selectNodeContents(document.querySelector('h1'));
         return {
           brand: overlaps(box('.brand span'), box('.language-select')),
-          title: overlaps(title.getBoundingClientRect(), box('.app-store-badge img')),
+          badge: overlaps(title.getBoundingClientRect(), box('.app-store-badge img')),
+          platform: overlaps(title.getBoundingClientRect(), box('.availability')),
+          rules: Array.from(document.querySelectorAll('.variant-links a')).some(a => a.scrollWidth > a.clientWidth),
         };
       });
-      assert.deepEqual(collisions, { brand: false, title: false }, locale + ' at ' + width);
+      assert.deepEqual(collisions, { brand: false, badge: false, platform: false, rules: false }, locale + ' at ' + width);
     }
   }
-});
+}
 
 test('language links work when the script cannot load', async t => {
   const page = await openPage(t);
@@ -53,6 +59,41 @@ test('language links work when the script cannot load', async t => {
   }
 });
 
+test('a menu opened during load keeps the query and follows section changes', async t => {
+  const page = await openPage(t, { reducedMotion: 'reduce' });
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  await page.route('**/language.js', async route => { await ready; await route.continue(); }, { times: 1 });
+  await page.goto('/en/?ref=test#play', { waitUntil: 'commit' });
+  await page.locator('.language-fallback summary').click();
+  release();
+  await page.waitForLoadState('load');
+  const spanish = page.locator('.language-fallback a[lang="es"]');
+  assert.equal(await spanish.evaluate(a => a.search + a.hash), '?ref=test#play');
+  await page.locator('nav a[href="#pricing"]').click();
+  await spanish.click();
+  await page.waitForURL('/es/?ref=test#pricing');
+  assert.equal(await page.locator('section:target').getAttribute('id'), 'pricing');
+});
+
+test('a stopped language switch can be retried with the same option', async t => {
+  const page = await openPage(t);
+  await page.goto('/support/en/');
+  const picker = page.locator('.language-select');
+  const cdp = await page.context().newCDPSession(page);
+  await page.route('**/support/es/', async route => {
+    await cdp.send('Page.stopLoading');
+    await route.abort();
+  }, { times: 1 });
+  const stopped = page.waitForEvent('requestfailed', request => request.url().endsWith('/support/es/'));
+  await picker.selectOption('/support/es/');
+  await stopped;
+  assert.equal(await picker.inputValue(), '/support/en/');
+  await picker.selectOption('/support/es/');
+  await page.waitForURL('/support/es/');
+  assert.equal(await picker.inputValue(), '/support/es/');
+});
+
 test('each privacy anchor survives a switch to Simplified Chinese', async t => {
   const page = await openPage(t);
   for (const id of ['device', 'nearby', 'purchases', 'deletion', 'site', 'contact']) {
@@ -61,6 +102,26 @@ test('each privacy anchor survives a switch to Simplified Chinese', async t => {
     await page.waitForURL('/privacy/?ref=test#' + id);
     assert.equal(await page.locator('section:target').count(), 1, id);
   }
+});
+
+test('the poster stays visible during a slow request and a failed video can be retried in place', async t => {
+  const page = await openPage(t, { reducedMotion: 'no-preference' });
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  await page.route('**/*.mp4', async route => { await ready; await route.fulfill({ status: 503 }); }, { times: 1 });
+  await page.goto('/en/', { waitUntil: 'domcontentloaded' });
+  const cover = page.locator('.promo-cover');
+  await cover.waitFor();
+  assert.ok(await cover.evaluate(el => getComputedStyle(el).backgroundImage.includes(document.querySelector('video').poster)));
+  assert.ok(await cover.locator('button').isHidden());
+  release();
+  const retry = page.getByRole('button', { name: 'Retry video' });
+  await retry.waitFor();
+  assert.ok(await cover.isVisible());
+  await retry.click();
+  await page.waitForFunction(() => document.querySelector('video').currentTime > 0);
+  assert.ok(await cover.isHidden());
+  assert.equal(await page.locator('video').evaluate(v => v.muted && v.loop && !v.paused), true);
 });
 
 test('a pause before the first frame survives delayed player setup', async t => {
