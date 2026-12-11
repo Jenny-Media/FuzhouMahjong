@@ -211,7 +211,7 @@ def guide(slug, profile, locale):
   <a class="skip-link" href="#main">{copy['skip']}</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/{LOCALES[locale][0]}">
         <img src="/assets/icon.png" width="42" height="42" alt=""><span>{copy['brand']}</span>
       </a>
       <nav aria-label="{copy['nav']}">

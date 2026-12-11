@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://mj.jenny.media/</loc></url>
+  <url><loc>https://mj.jenny.media/zh-hant/</loc></url>
+  <url><loc>https://mj.jenny.media/en/</loc></url>
+  <url><loc>https://mj.jenny.media/es/</loc></url>
   <url><loc>https://mj.jenny.media/support/</loc></url>
   <url><loc>https://mj.jenny.media/privacy/</loc></url>
   <url><loc>https://mj.jenny.media/support/en/</loc></url>
