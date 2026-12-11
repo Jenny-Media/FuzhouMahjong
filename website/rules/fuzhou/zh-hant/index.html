@@ -14,6 +14,7 @@
   <link rel="alternate" hreflang="x-default" href="https://mj.jenny.media/rules/fuzhou/">
   <link rel="icon" type="image/png" href="/assets/icon.png">
   <link rel="stylesheet" href="/site.css">
+  <script defer src="/language.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -26,6 +27,20 @@
         <a href="/rules/zh-hant/" aria-current="location">麻將規則</a>
         <a href="/support/zh-hant/">使用說明</a>
       </nav>
+      <select class="language-select" aria-label="頁面語言" autocomplete="off">
+        <option value="/rules/fuzhou/" lang="zh-Hans">简体中文</option>
+        <option value="/rules/fuzhou/zh-hant/" lang="zh-Hant" selected>繁體中文</option>
+        <option value="/rules/fuzhou/en/" lang="en">English</option>
+        <option value="/rules/fuzhou/es/" lang="es">Español</option>
+      </select>
+      <noscript>
+        <details class="language-fallback">
+          <summary>頁面語言</summary>
+          <a href="/rules/fuzhou/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/fuzhou/en/" lang="en" hreflang="en">English</a>
+          <a href="/rules/fuzhou/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </noscript>
     </div>
   </header>
 
@@ -34,12 +49,6 @@
       <a class="rules-back" href="/rules/zh-hant/"><span aria-hidden="true">←</span> 麻將規則</a>
       <h1>福州麻將規則</h1>
       <p>本指南介紹遊戲內建的福州玩法，適用於新開的單人和附近牌局，也會說明可自訂的選項。接著打舊牌局時，仍按開局選定的規則打。</p>
-      <nav aria-label="頁面語言">
-        <a href="/rules/fuzhou/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/fuzhou/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" aria-current="page">繁體中文</a>
-        <a href="/rules/fuzhou/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/fuzhou/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
     <nav class="rules-outline" aria-label="本頁目錄">
       <a href="#basics">基本玩法</a>

@@ -14,6 +14,7 @@
   <link rel="alternate" hreflang="x-default" href="https://mj.jenny.media/rules/">
   <link rel="icon" type="image/png" href="/assets/icon.png">
   <link rel="stylesheet" href="/site.css">
+  <script defer src="/language.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -26,6 +27,20 @@
         <a href="/rules/" aria-current="page">麻将规则</a>
         <a href="/support/">支持</a>
       </nav>
+      <select class="language-select" aria-label="页面语言" autocomplete="off">
+        <option value="/rules/" lang="zh-Hans" selected>简体中文</option>
+        <option value="/rules/zh-hant/" lang="zh-Hant">繁體中文</option>
+        <option value="/rules/en/" lang="en">English</option>
+        <option value="/rules/es/" lang="es">Español</option>
+      </select>
+      <noscript>
+        <details class="language-fallback">
+          <summary>页面语言</summary>
+          <a href="/rules/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/en/" lang="en" hreflang="en">English</a>
+          <a href="/rules/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </noscript>
     </div>
   </header>
 
@@ -33,22 +48,7 @@
     <div class="article-header">
       <h1>麻将规则</h1>
       <p>查阅 29 种麻将的玩法、计分和牌例，其中 27 种可在同桌麻将 1.6 中游玩。</p>
-      <nav aria-label="页面语言">
-        <a href="/rules/" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a>
-        <a href="/rules/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
-    <section class="rules-catalog">
-      <h2>福州玩法</h2>
-      <div class="rules-directory">
-        <a class="rules-card" href="/rules/fuzhou/">
-          <h3>福州麻将 <span aria-hidden="true">→</span></h3>
-          <p>16 张手牌、补花和金牌。查看计分牌例与 QQ 游戏的规则差异。</p>
-        </a>
-      </div>
-    </section>
     <!-- generated:directory -->
     <section class="rules-catalog">
       <h2>常见玩法与竞赛规则</h2>
@@ -94,6 +94,10 @@
     <section class="rules-catalog">
       <h2>中国地方玩法</h2>
       <div class="rules-directory">
+        <a class="rules-card" href="/rules/fuzhou/">
+          <h3>福州麻将 <span aria-hidden="true">→</span></h3>
+          <p>16 张手牌、补花和金牌。查看计分牌例与 QQ 游戏的规则差异。</p>
+        </a>
         <a class="rules-card" href="/rules/hong-kong-16/">
           <h3>港式十六张麻将（港式台牌） <span aria-hidden="true">→</span></h3>
           <p>港式十六张新章使用五组一对，并有自己的听牌和番表。</p>

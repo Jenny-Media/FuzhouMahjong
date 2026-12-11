@@ -14,6 +14,7 @@
   <link rel="alternate" hreflang="x-default" href="https://mj.jenny.media/support/">
   <link rel="icon" type="image/png" href="/assets/icon-96.png">
   <link rel="stylesheet" href="/site.css">
+  <script defer src="/language.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -26,6 +27,20 @@
         <a href="/support/zh-hant/" aria-current="page">使用說明</a>
         <a href="/privacy/zh-hant/">隱私權政策</a>
       </nav>
+      <select class="language-select" aria-label="頁面語言" autocomplete="off">
+        <option value="/support/" lang="zh-Hans">简体中文</option>
+        <option value="/support/zh-hant/" lang="zh-Hant" selected>繁體中文</option>
+        <option value="/support/en/" lang="en">English</option>
+        <option value="/support/es/" lang="es">Español</option>
+      </select>
+      <noscript>
+        <details class="language-fallback">
+          <summary>頁面語言</summary>
+          <a href="/support/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/support/en/" lang="en" hreflang="en">English</a>
+          <a href="/support/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </noscript>
     </div>
   </header>
 
@@ -33,12 +48,6 @@
     <div class="article-header">
       <h1>使用說明</h1>
       <p>這裡可以查詢單人牌局、附近連線、玩法和恢復購買的常見問題。</p>
-      <nav aria-label="頁面語言">
-        <a href="/support/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/support/zh-hant/" lang="zh-Hant" hreflang="zh-Hant" aria-current="page">繁體中文</a>
-        <a href="/support/en/" lang="en" hreflang="en">English</a>
-        <a href="/support/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
     <article class="article">
       <section id="language">
@@ -60,11 +69,11 @@
         <h2>附近連線找不到牌桌，怎麼辦？</h2>
         <p>請靠近房主、開啟 Wi-Fi，並在 iOS「設定」中允許遊戲存取區域網路。免費試玩期間或已解鎖完整版的玩家可以「建立牌桌」，朋友可以從附近牌桌清單免費加入。</p>
         <p>也能掃描房主的邀請 QR Code，或輸入 4 碼邀請碼。掃描需要相機權限。中斷連線後可以重試，房主也可以讓電腦接替離線的玩家。</p>
-        <p>要加入福州以外玩法的牌桌，請先將 App 更新到最新版本。舊版可能找不到牌桌，也無法透過 QR Code 加入。</p>
+        <p>不必加入 Wi-Fi 網路。如果找不到牌桌或無法掃碼加入，請確認大家都已更新 App。舊版可能不支援房主選的玩法。</p>
       </section>
       <section id="rules">
         <h2>哪裡可以看玩法和計分？</h2>
-        <p>第一次開始單人牌局或開設附近牌桌時，遊戲會請你選擇玩法。開打前點「規則詳情」，就能查看所選的規則與計分。打福州麻將時，也可以點金牌看用金和搶金範例。</p>
+        <p>第一次開始單人牌局或開設附近牌桌時，遊戲會請你選擇玩法。開打前點「規則詳情」，就能查看所選的規則與計分。</p>
         <p><a class="rule-reference" href="/rules/zh-hant/">查看所有麻將規則</a>。</p>
       </section>
       <section id="purchases">

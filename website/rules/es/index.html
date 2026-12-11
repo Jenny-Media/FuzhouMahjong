@@ -14,6 +14,7 @@
   <link rel="alternate" hreflang="x-default" href="https://mj.jenny.media/rules/">
   <link rel="icon" type="image/png" href="/assets/icon.png">
   <link rel="stylesheet" href="/site.css">
+  <script defer src="/language.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Ir al contenido</a>
@@ -26,6 +27,20 @@
         <a href="/rules/es/" aria-current="page">Reglas del mahjong</a>
         <a href="/support/es/">Ayuda</a>
       </nav>
+      <select class="language-select" aria-label="Idioma de la página" autocomplete="off">
+        <option value="/rules/" lang="zh-Hans">简体中文</option>
+        <option value="/rules/zh-hant/" lang="zh-Hant">繁體中文</option>
+        <option value="/rules/en/" lang="en">English</option>
+        <option value="/rules/es/" lang="es" selected>Español</option>
+      </select>
+      <noscript>
+        <details class="language-fallback">
+          <summary>Idioma de la página</summary>
+          <a href="/rules/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/en/" lang="en" hreflang="en">English</a>
+        </details>
+      </noscript>
     </div>
   </header>
 
@@ -33,22 +48,7 @@
     <div class="article-header">
       <h1>Reglas del mahjong</h1>
       <p>Consulta las reglas, la puntuación y ejemplos de 29 modalidades. Puedes jugar a 27 de ellas en Mahjong en compañía 1.6.</p>
-      <nav aria-label="Idioma de la página">
-        <a href="/rules/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/es/" lang="es" hreflang="es" aria-current="page">Español</a>
-      </nav>
     </div>
-    <section class="rules-catalog">
-      <h2>Reglas de Fuzhou</h2>
-      <div class="rules-directory">
-        <a class="rules-card" href="/rules/fuzhou/es/">
-          <h3>Mahjong de Fuzhou <span aria-hidden="true">→</span></h3>
-          <p>Aprende a jugar con 16 fichas, a usar la ficha de oro y a puntuar. Consulta las diferencias con QQ Game.</p>
-        </a>
-      </div>
-    </section>
     <!-- generated:directory -->
     <section class="rules-catalog">
       <h2>Modalidades habituales y reglamentos de competición</h2>
@@ -94,6 +94,10 @@
     <section class="rules-catalog">
       <h2>Modalidades regionales de China</h2>
       <div class="rules-directory">
+        <a class="rules-card" href="/rules/fuzhou/es/">
+          <h3>Mahjong de Fuzhou <span aria-hidden="true">→</span></h3>
+          <p>Aprende a jugar con 16 fichas, a usar la ficha de oro y a puntuar. Consulta las diferencias con QQ Game.</p>
+        </a>
         <a class="rules-card" href="/rules/hong-kong-16/es/">
           <h3>Mahjong moderno de Hong Kong de 16 fichas <span aria-hidden="true">→</span></h3>
           <p>Cinco grupos y una pareja, con su propia declaración de espera y tabla de faan.</p>
