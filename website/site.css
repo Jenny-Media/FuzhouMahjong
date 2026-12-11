@@ -76,12 +76,9 @@ nav a:hover, nav a[aria-current] { color: var(--brass); }
 .language-select:hover { border-color: var(--brass-dark); }
 .language-select:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 .language-select option { background: var(--panel); }
-.language-fallback { color: var(--brass); }
-.language-fallback summary { cursor: pointer; }
+.language-fallback { color: var(--brass); max-width: 100%; }
+.language-fallback summary { cursor: pointer; padding-block: .55rem; }
 .language-fallback a { display: block; padding: .5rem; }
-@media (scripting: none) {
-  .language-select { display: none; }
-}
 @media (forced-colors: active) {
   .language-select { appearance: auto; background: none; padding-inline: .65rem; }
 }
@@ -311,7 +308,7 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 }
 @media (max-width: 31rem) {
   .header-inner { column-gap: .5rem; }
-  .brand { gap: .5rem; font-size: .94rem; white-space: normal; line-height: 1.22; min-width: 0; flex: 1; }
+  .brand { gap: .5rem; font-size: .94rem; white-space: normal; line-height: 1.22; min-width: min-content; flex: 1; }
   .brand span { text-wrap: balance; }
   .brand:lang(en) { font-size: .9rem; letter-spacing: -.02em; }
   .brand img { width: 2.15rem; }
@@ -386,6 +383,20 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 @media (max-width: 25rem) {
   .variant-links { gap: 0 .8rem; }
   .variant-links a:lang(es), .variant-links a:lang(en) { font-size: .92rem; }
+}
+
+/* Allow enlarged text to use the full row before it crowds the controls. */
+@media (max-width: 19rem) {
+  .header-inner, .home-header nav { justify-content: center; }
+  .brand { flex-basis: 100%; justify-content: center; }
+  .language-select { max-width: 100%; }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "store" "platform" "film" "intro";
+  }
+  .hero h1 { text-align: center; margin-bottom: .5rem; }
+  .variant-links { grid-template-columns: minmax(0, 1fr); }
+  main, .site-footer { overflow-wrap: anywhere; }
 }
 
 .variant-links small { display: block; margin-top: .28rem; color: var(--muted); font-size: .87rem; line-height: 1.48; font-weight: 400; }

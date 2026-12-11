@@ -1,9 +1,9 @@
 const promo = document.getElementById('promo');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Start only when the player is visible. Respect a manual pause or replay.
+// The native play event can precede both this script and the first decoded frame.
 promo.loop = !reducedMotion.matches;
-let autoStart = promo.loop;
+let autoStart = promo.loop && !promo.dataset.started && promo.currentTime === 0;
 function updatePlayback() {
   if (document.hidden || !inView) {
     if (!promo.paused) {

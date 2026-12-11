@@ -1,4 +1,5 @@
 const languageSelect = document.querySelector('.language-select');
+const languageLinks = document.querySelector('.language-fallback');
 
 languageSelect.addEventListener('change', () => {
   const destination = new URL(languageSelect.value, location.href);
@@ -11,3 +12,9 @@ languageSelect.addEventListener('change', () => {
 window.addEventListener('pageshow', () => {
   languageSelect.value = languageSelect.querySelector('[selected]').value;
 });
+
+// Leave the links in place if someone is already using them on a slow load.
+if (!languageLinks.open && !languageLinks.contains(document.activeElement)) {
+  languageLinks.hidden = true;
+  languageSelect.hidden = false;
+}

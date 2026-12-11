@@ -148,17 +148,15 @@ def language_picker(base, locale):
         selected = ' selected' if lang == locale else ''
         options.append(f'        <option value="{path}" lang="{lang}"{selected}>{name}</option>')
         if lang != locale:
-            links.append(f'          <a href="{path}" lang="{lang}" hreflang="{lang}">{name}</a>')
+            links.append(f'        <a href="{path}" lang="{lang}" hreflang="{lang}">{name}</a>')
     return '\n'.join([
-        f'      <select class="language-select" aria-label="{label}" autocomplete="off">',
+        f'      <select class="language-select" aria-label="{label}" autocomplete="off" hidden>',
         *options,
         '      </select>',
-        '      <noscript>',
-        '        <details class="language-fallback">',
-        f'          <summary>{label}</summary>',
+        '      <details class="language-fallback">',
+        f'        <summary>{label}</summary>',
         *links,
-        '        </details>',
-        '      </noscript>',
+        '      </details>',
     ])
 
 
