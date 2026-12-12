@@ -153,10 +153,12 @@ def language_picker(base, locale):
         f'      <select class="language-select" aria-label="{label}" autocomplete="off" hidden>',
         *options,
         '      </select>',
-        '      <details class="language-fallback">',
+        # A visitor can use these links before the external script arrives.
+        '      <details class="language-fallback" onclick="for (const a of this.querySelectorAll(\'a\')) a.href = a.pathname + location.search + location.hash">',
         f'        <summary>{label}</summary>',
         *links,
         '      </details>',
+        '      <script async src="/language.js"></script>',
     ])
 
 
@@ -218,7 +220,6 @@ def guide(slug, profile, locale):
 {alternate_links(slug)}
   <link rel="icon" type="image/png" href="/assets/icon.png">
   <link rel="stylesheet" href="/site.css">
-  <script defer src="/language.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">{copy['skip']}</a>

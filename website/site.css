@@ -151,6 +151,7 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   justify-self: center;
   width: min(100%, 23rem, max(16.5rem, 42svh));
   border-radius: 1.5rem;
+  background: var(--deep) center / cover;
   box-shadow: 0 0 0 1px #bc8d5d80, 0 1.4rem 3rem #030c0899, 0 0 6rem #2956405e;
 }
 .hero-film video {
@@ -158,20 +159,13 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   width: 100%;
   height: auto;
   aspect-ratio: 9 / 16;
-  background: var(--deep);
+  background: inherit;
   border-radius: inherit;
 }
 .hero-film video[inert] { visibility: hidden; }
 .hero-film video:focus-visible { outline: 2px solid var(--brass); outline-offset: 5px; }
-.hero-film video:fullscreen { border-radius: 0; }
-.promo-cover {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--deep) center / cover;
-  pointer-events: none;
-}
-.promo-cover button {
+.hero-film video:fullscreen { border-radius: 0; background: #000; }
+.promo-retry {
   position: absolute;
   bottom: 1.5rem;
   left: 50%;
@@ -181,11 +175,10 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   border: 0;
   font: inherit;
   font-weight: 650;
-  pointer-events: auto;
   cursor: pointer;
 }
-.promo-cover button[hidden] { display: none; }
-.promo-cover button:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
+.promo-retry[hidden] { display: none; }
+.promo-retry:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
 .modes { padding-block: 3.1rem 4rem; border-top: 1px solid var(--line); }
 .mode-grid {
   display: grid;
@@ -262,7 +255,11 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   border-bottom: 1px solid var(--line);
   padding-bottom: 1.65rem;
 }
-.article-header h1 { margin-bottom: .7rem; font-size: clamp(2.5rem, 6vw, 4.1rem); }
+.article-header h1 {
+  margin-bottom: .7rem;
+  font-size: clamp(2.5rem, 6vw, 4.1rem);
+  overflow-wrap: anywhere;
+}
 .article-header p { color: var(--muted); }
 .article-header .policy-date { font-size: .9rem; margin-top: .75rem; }
 .article section { padding-block: 1.55rem; border-bottom: 1px solid var(--line); }
@@ -414,6 +411,7 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 }
 
 @media (max-width: 25rem) {
+  .article-header h1 { font-size: clamp(2rem, 10vw, 2.5rem); }
   .variant-links { gap: 0 .8rem; }
   .variant-links a:lang(es), .variant-links a:lang(en) { font-size: .92rem; }
 }

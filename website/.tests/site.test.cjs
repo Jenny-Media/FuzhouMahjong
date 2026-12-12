@@ -46,6 +46,20 @@ async function checkLargeText(t, setting) {
   }
 }
 
+test('long Spanish headings fit on narrow screens and with larger default text', async t => {
+  for (const [width, size] of [[320, 16], [390, 20]]) {
+    const engine = await chromium.launch({ args: ['--blink-settings=defaultFontSize=' + size] });
+    try {
+      const page = await engine.newPage({ baseURL, viewport: { width, height: 844 } });
+      await page.goto('/rules/american/es/');
+      assert.equal(await page.locator('h1').evaluate(h => h.scrollWidth <= h.clientWidth), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    } finally {
+      await engine.close();
+    }
+  }
+});
+
 test('language links work when the script cannot load', async t => {
   const page = await openPage(t);
   await page.route('**/language.js', route => route.abort());
@@ -59,16 +73,40 @@ test('language links work when the script cannot load', async t => {
   }
 });
 
+test('switching before the picker script arrives keeps the query and current section', async t => {
+  const page = await openPage(t, { reducedMotion: 'reduce' });
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  await page.route('**/language.js', async route => { await ready; await route.continue(); }, { times: 1 });
+  try {
+    await page.goto('/en/?ref=test&ref=two', { waitUntil: 'commit' });
+    await page.locator('nav a[href="#pricing"]').click();
+    await page.locator('.language-fallback summary').click();
+    await page.locator('.language-fallback a[lang="es"]').click();
+    await page.waitForURL(url => url.pathname === '/es/');
+    assert.equal(page.url(), baseURL + '/es/?ref=test&ref=two#pricing');
+    assert.equal(await page.locator('section:target').getAttribute('id'), 'pricing');
+  } finally {
+    release();
+  }
+});
+
 test('a menu opened during load keeps the query and follows section changes', async t => {
   const page = await openPage(t, { reducedMotion: 'reduce' });
   let release;
   const ready = new Promise(resolve => { release = resolve; });
   await page.route('**/language.js', async route => { await ready; await route.continue(); }, { times: 1 });
   await page.goto('/en/?ref=test#play', { waitUntil: 'commit' });
-  await page.locator('.language-fallback summary').click();
+  const summary = page.locator('.language-fallback summary');
+  await summary.click();
   release();
   await page.waitForLoadState('load');
   const spanish = page.locator('.language-fallback a[lang="es"]');
+  assert.ok(await summary.evaluate(el => document.activeElement === el));
+  assert.ok(await spanish.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight;
+  }));
   assert.equal(await spanish.evaluate(a => a.search + a.hash), '?ref=test#play');
   await page.locator('nav a[href="#pricing"]').click();
   await spanish.click();
@@ -104,23 +142,40 @@ test('each privacy anchor survives a switch to Simplified Chinese', async t => {
   }
 });
 
-test('the poster stays visible during a slow request and a failed video can be retried in place', async t => {
+test('the loading poster stays behind native controls even when paused before the first frame', async t => {
   const page = await openPage(t, { reducedMotion: 'no-preference' });
   let release;
   const ready = new Promise(resolve => { release = resolve; });
-  await page.route('**/*.mp4', async route => { await ready; await route.fulfill({ status: 503 }); }, { times: 1 });
-  await page.goto('/en/', { waitUntil: 'domcontentloaded' });
-  const cover = page.locator('.promo-cover');
-  await cover.waitFor();
-  assert.ok(await cover.evaluate(el => getComputedStyle(el).backgroundImage.includes(document.querySelector('video').poster)));
-  assert.ok(await cover.locator('button').isHidden());
-  release();
+  await page.route('**/*.mp4', async route => { await ready; await route.continue(); });
+  try {
+    await page.goto('/en/', { waitUntil: 'domcontentloaded' });
+    const video = page.locator('video');
+    await page.waitForFunction(() => !document.querySelector('video').paused);
+    for (const pause of [false, true]) {
+      if (pause) await video.evaluate(v => v.pause());
+      assert.ok(await video.evaluate(v => v.controls && !v.inert && v.muted &&
+        v.readyState === 0 && getComputedStyle(v).backgroundImage.includes(v.poster)));
+    }
+  } finally {
+    release();
+  }
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
+  assert.ok(await page.locator('video').evaluate(v => v.paused && v.currentTime === 0 && v.muted));
+});
+
+test('a failed video keeps its poster and can be retried in place', async t => {
+  const page = await openPage(t, { reducedMotion: 'no-preference' });
+  await page.route('**/*.mp4', route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto('/en/');
   const retry = page.getByRole('button', { name: 'Retry video' });
   await retry.waitFor();
-  assert.ok(await cover.isVisible());
+  assert.ok(await retry.evaluate(button => {
+    const video = document.querySelector('video');
+    return video.inert && getComputedStyle(button.parentElement).backgroundImage.includes(video.poster);
+  }));
   await retry.click();
   await page.waitForFunction(() => document.querySelector('video').currentTime > 0);
-  assert.ok(await cover.isHidden());
+  assert.ok(await retry.isHidden());
   assert.equal(await page.locator('video').evaluate(v => v.muted && v.loop && !v.paused), true);
 });
 

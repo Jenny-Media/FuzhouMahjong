@@ -1,26 +1,22 @@
 const promo = document.getElementById('promo');
-const cover = document.querySelector('.promo-cover');
-const retry = cover.querySelector('button');
+const retry = document.querySelector('.promo-retry');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // The native play event can precede both this script and the first decoded frame.
 promo.loop = !reducedMotion.matches;
 let autoStart = promo.loop && !promo.dataset.started && promo.currentTime === 0;
 
-// WebKit can remove the native poster before the first frame arrives.
-cover.style.backgroundImage = `url("${promo.poster}")`;
-function updateCover() {
+// WebKit can retire the poster on play, before a frame exists. Keep it behind
+// the native controls even if playback pauses while the first frame loads.
+promo.parentElement.style.backgroundImage = `url("${promo.poster}")`;
+function updateFailure() {
   const failed = !!promo.error;
-  const loading = !promo.paused && promo.readyState < promo.HAVE_CURRENT_DATA;
-  cover.hidden = !failed && !loading;
   retry.hidden = !failed;
   promo.inert = failed;
   if (failed) autoStart = false;
 }
-for (const event of ['play', 'pause', 'loadeddata', 'playing', 'error']) {
-  promo.addEventListener(event, updateCover);
-}
-updateCover();
+promo.addEventListener('error', updateFailure);
+updateFailure();
 
 function playPromo() {
   // Autoplay policy can reject play(). Media failures fire the error event.
@@ -29,7 +25,7 @@ function playPromo() {
 
 retry.addEventListener('click', () => {
   promo.load();
-  updateCover();
+  updateFailure();
   promo.focus({ preventScroll: true });
   playPromo();
 });

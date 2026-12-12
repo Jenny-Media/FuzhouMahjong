@@ -15,7 +15,6 @@
   <link rel="alternate" hreflang="x-default" href="https://mj.jenny.media/rules/ningbo/">
   <link rel="icon" type="image/png" href="/assets/icon.png">
   <link rel="stylesheet" href="/site.css">
-  <script defer src="/language.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -34,12 +33,13 @@
         <option value="/rules/ningbo/en/" lang="en">English</option>
         <option value="/rules/ningbo/es/" lang="es">Español</option>
       </select>
-      <details class="language-fallback">
+      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>頁面語言</summary>
         <a href="/rules/ningbo/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
         <a href="/rules/ningbo/en/" lang="en" hreflang="en">English</a>
         <a href="/rules/ningbo/es/" lang="es" hreflang="es">Español</a>
       </details>
+      <script async src="/language.js"></script>
     </div>
   </header>
 

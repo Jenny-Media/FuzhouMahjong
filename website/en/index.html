@@ -15,7 +15,6 @@
   <link rel="icon" type="image/png" href="/assets/icon-96.png">
   <link rel="apple-touch-icon" href="/assets/icon.png">
   <link rel="stylesheet" href="/site.css">
-  <script defer src="/language.js"></script>
   <meta property="og:locale" content="en_US">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mahjong · Play Together">
@@ -45,12 +44,13 @@
         <option value="/en/" lang="en" selected>English</option>
         <option value="/es/" lang="es">Español</option>
       </select>
-      <details class="language-fallback">
+      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>Page language</summary>
         <a href="/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
         <a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
         <a href="/es/" lang="es" hreflang="es">Español</a>
       </details>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -71,9 +71,7 @@
                aria-label="Play together offline" aria-describedby="promo-summary">
           <a href="/assets/video/nearby-en.mp4">Watch video</a>
         </video>
-        <div class="promo-cover" hidden>
-          <button class="button" type="button" hidden>Retry video</button>
-        </div>
+        <button class="button promo-retry" type="button" hidden>Retry video</button>
         <p id="promo-summary" hidden>Turn on Wi-Fi without joining a network. Lin hosts a table and Alex joins for free. Lin discards the One of Characters, and Alex sees the same tile on the other phone.</p>
       </div>
     </section>
