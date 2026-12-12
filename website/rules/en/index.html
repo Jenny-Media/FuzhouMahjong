@@ -19,13 +19,29 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/en/">
         <img src="/assets/icon.png" width="42" height="42" alt=""><span>Mahjong · Play Together</span>
       </a>
       <nav aria-label="Main navigation">
         <a href="/rules/en/" aria-current="page">Mahjong Rules</a>
         <a href="/support/en/">Support</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Page language" autocomplete="off" hidden>
+          <option value="/rules/" lang="zh-Hans">简体中文</option>
+          <option value="/rules/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/en/" lang="en" selected>English</option>
+          <option value="/rules/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Page language · English">English</summary>
+          <a href="/rules/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -33,22 +49,7 @@
     <div class="article-header">
       <h1>Mahjong Rules</h1>
       <p>Find rules, scoring, and worked examples for 29 Mahjong variants. You can play 27 of them in Mahjong · Play Together 1.6.</p>
-      <nav aria-label="Page language">
-        <a href="/rules/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/en/" lang="en" hreflang="en" aria-current="page">English</a>
-        <a href="/rules/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
-    <section class="rules-catalog">
-      <h2>Fuzhou rules</h2>
-      <div class="rules-directory">
-        <a class="rules-card" href="/rules/fuzhou/en/">
-          <h3>Fuzhou Mahjong <span aria-hidden="true">→</span></h3>
-          <p>Learn the 16-tile game, see how gold tiles work, and compare scoring and play with QQ Game.</p>
-        </a>
-      </div>
-    </section>
     <!-- generated:directory -->
     <section class="rules-catalog">
       <h2>Common variants and competition rules</h2>
@@ -94,6 +95,10 @@
     <section class="rules-catalog">
       <h2>Regional Chinese variants</h2>
       <div class="rules-directory">
+        <a class="rules-card" href="/rules/fuzhou/en/">
+          <h3>Fuzhou Mahjong <span aria-hidden="true">→</span></h3>
+          <p>Learn the 16-tile game, see how gold tiles work, and compare scoring and play with QQ Game.</p>
+        </a>
         <a class="rules-card" href="/rules/hong-kong-16/en/">
           <h3>Hong Kong Modern 16-Tile Mahjong <span aria-hidden="true">→</span></h3>
           <p>A five-set game with its own ready-hand declarations and faan chart.</p>

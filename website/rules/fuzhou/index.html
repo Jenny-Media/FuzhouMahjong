@@ -26,6 +26,22 @@
         <a href="/rules/" aria-current="location">麻将规则</a>
         <a href="/support/">支持</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="页面语言" autocomplete="off" hidden>
+          <option value="/rules/fuzhou/" lang="zh-Hans" selected>简体中文</option>
+          <option value="/rules/fuzhou/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/fuzhou/en/" lang="en">English</option>
+          <option value="/rules/fuzhou/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="页面语言 · 简体中文">简体中文</summary>
+          <a href="/rules/fuzhou/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/fuzhou/en/" lang="en" hreflang="en">English</a>
+          <a href="/rules/fuzhou/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -34,12 +50,6 @@
       <a class="rules-back" href="/rules/"><span aria-hidden="true">←</span> 麻将规则</a>
       <h1>福州麻将规则</h1>
       <p>本指南介绍游戏内置的福州玩法，适用于新开的单机和附近牌局。文中也列出自订规则选项。继续旧牌局时，仍按开局选定的规则打。</p>
-      <nav aria-label="页面语言">
-        <a href="/rules/fuzhou/" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a>
-        <a href="/rules/fuzhou/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/fuzhou/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/fuzhou/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
     <nav class="rules-outline" aria-label="本页目录">
       <a href="#basics">基本玩法</a>

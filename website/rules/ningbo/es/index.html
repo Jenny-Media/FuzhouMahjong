@@ -20,13 +20,29 @@
   <a class="skip-link" href="#main">Saltar al contenido</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/es/">
         <img src="/assets/icon.png" width="42" height="42" alt=""><span>Mahjong en compañía</span>
       </a>
       <nav aria-label="Navegación principal">
         <a href="/rules/es/" aria-current="location">Reglas del mahjong</a>
         <a href="/support/es/">Ayuda</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Idioma de la página" autocomplete="off" hidden>
+          <option value="/rules/ningbo/" lang="zh-Hans">简体中文</option>
+          <option value="/rules/ningbo/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/ningbo/en/" lang="en">English</option>
+          <option value="/rules/ningbo/es/" lang="es" selected>Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Idioma de la página · Español">Español</summary>
+          <a href="/rules/ningbo/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/ningbo/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/ningbo/en/" lang="en" hreflang="en">English</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -36,12 +52,6 @@
       <h1>Mahjong de Ningbo</h1>
       <p>El comodín caishen ayuda a cerrar la mano. Varias reclamaciones al mismo rival pueden crear una obligación de pago.</p>
       <p>Puedes jugar a esta modalidad en Mahjong en compañía 1.6. La guía recoge la edición indicada abajo. Consulta los detalles para ver las reglas de la app. <a class="rule-reference" href="#sources">Edición de referencia</a> · 同城游 · 宁波麻将</p>
-      <nav aria-label="Idioma de la página">
-        <a href="/rules/ningbo/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/ningbo/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/ningbo/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/ningbo/es/" lang="es" hreflang="es" aria-current="page">Español</a>
-      </nav>
     </div>
     <nav class="rules-outline" aria-label="En esta página">
       <a href="#basics">Cómo se juega</a>

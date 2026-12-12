@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Support | Mahjong · Play Together</title>
-  <meta name="description" content="Help with saved games, playing nearby, Fuzhou rules, and restoring purchases.">
+  <meta name="description" content="Help with saved games, playing nearby, choosing rules, and restoring purchases.">
   <meta name="theme-color" content="#101d17">
   <link rel="canonical" href="https://mj.jenny.media/support/en/">
   <link rel="alternate" hreflang="zh-Hans" href="https://mj.jenny.media/support/">
@@ -19,26 +19,36 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/en/">
         <img src="/assets/icon-96.png" width="42" height="42" alt=""><span>Mahjong · Play Together</span>
       </a>
       <nav aria-label="Main navigation">
         <a href="/support/en/" aria-current="page">Support</a>
         <a href="/privacy/en/">Privacy Policy</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Page language" autocomplete="off" hidden>
+          <option value="/support/" lang="zh-Hans">简体中文</option>
+          <option value="/support/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/support/en/" lang="en" selected>English</option>
+          <option value="/support/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Page language · English">English</summary>
+          <a href="/support/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/support/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/support/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
   <main class="wrap article-wrap" id="main">
     <div class="article-header">
       <h1>Support</h1>
-      <p>Help with saved games, playing nearby, Fuzhou rules, and restoring purchases.</p>
-      <nav aria-label="Page language">
-        <a href="/support/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/support/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/support/en/" lang="en" hreflang="en" aria-current="page">English</a>
-        <a href="/support/es/" lang="es" hreflang="es">Español</a>
-      </nav>
+      <p>Help with saved games, playing nearby, choosing rules, and restoring purchases.</p>
     </div>
     <article class="article">
       <section id="language">
@@ -60,11 +70,11 @@
         <h2>Why can’t I find a nearby table?</h2>
         <p>Move closer to the host, turn on Wi-Fi, and allow Local Network access in iOS Settings. Players with an active trial or the full game can create a table. Friends can join free from the nearby table list.</p>
         <p>You can also scan the host’s QR code or enter their four-character invite code. Scanning requires camera access. If you lose the connection, you can retry. The host can also let a computer player take over.</p>
-        <p>For rulesets other than Fuzhou, update to the latest version of the app before joining. Older versions may not find the table or recognize its QR code.</p>
+        <p>You don’t need to join a Wi-Fi network. If the table is missing or the QR code doesn’t work, make sure everyone has updated the app. An older version may not support the host’s ruleset.</p>
       </section>
       <section id="rules">
         <h2>Where can I read the rules and scoring?</h2>
-        <p>The first time you start a solo game or host a nearby table, the app asks you to choose a ruleset. Open “Rule Details” before starting to check the rules and scoring. In Fuzhou Mahjong, you can also tap the gold tile during a hand for worked examples.</p>
+        <p>The first time you start a solo game or host a nearby table, the app asks you to choose a ruleset. Open “Rule Details” before starting to check the rules and scoring.</p>
         <p><a class="rule-reference" href="/rules/en/">Browse all Mahjong rules</a>.</p>
       </section>
       <section id="purchases">

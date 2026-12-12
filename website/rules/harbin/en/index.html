@@ -20,13 +20,29 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/en/">
         <img src="/assets/icon.png" width="42" height="42" alt=""><span>Mahjong · Play Together</span>
       </a>
       <nav aria-label="Main navigation">
         <a href="/rules/en/" aria-current="location">Mahjong Rules</a>
         <a href="/support/en/">Support</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Page language" autocomplete="off" hidden>
+          <option value="/rules/harbin/" lang="zh-Hans">简体中文</option>
+          <option value="/rules/harbin/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/harbin/en/" lang="en" selected>English</option>
+          <option value="/rules/harbin/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Page language · English">English</summary>
+          <a href="/rules/harbin/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/harbin/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/harbin/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -36,12 +52,6 @@
       <h1>Harbin Mahjong</h1>
       <p>Declare ready to see the bonus tile, and score special waits such as a closed wait.</p>
       <p>You can play this variant in Mahjong · Play Together 1.6. The guide covers the reference edition below. See Rule Details for the app’s rules. <a class="rule-reference" href="#sources">Reference edition</a> · JJ · 哈尔滨麻将</p>
-      <nav aria-label="Page language">
-        <a href="/rules/harbin/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/harbin/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/harbin/en/" lang="en" hreflang="en" aria-current="page">English</a>
-        <a href="/rules/harbin/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
     <nav class="rules-outline" aria-label="On this page">
       <a href="#basics">How to play</a>

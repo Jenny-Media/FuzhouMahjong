@@ -26,6 +26,22 @@
         <a href="/#play">玩法</a>
         <a href="/support/" aria-current="page">支持</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="页面语言" autocomplete="off" hidden>
+          <option value="/support/" lang="zh-Hans" selected>简体中文</option>
+          <option value="/support/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/support/en/" lang="en">English</option>
+          <option value="/support/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="页面语言 · 简体中文">简体中文</summary>
+          <a href="/support/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/support/en/" lang="en" hreflang="en">English</a>
+          <a href="/support/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -33,12 +49,6 @@
     <div class="article-header">
       <h1>使用帮助</h1>
       <p>关于单机、附近联机、玩法和恢复购买的常见问题。</p>
-      <nav aria-label="页面语言">
-        <a href="/support/" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a>
-        <a href="/support/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/support/en/" lang="en" hreflang="en">English</a>
-        <a href="/support/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
     <article class="article">
       <section id="language">
@@ -60,11 +70,11 @@
         <h2>附近联机找不到牌桌怎么办？</h2>
         <p>请大家靠近一些、打开 Wi-Fi，并在 iPhone 的「设置」里允许应用访问本地网络。有有效免费体验或已解锁完整版的玩家可以点「创建牌桌」。其他人再从附近牌桌列表加入。</p>
         <p>也可以扫描房主发来的邀请二维码，或输入 4 位邀请码。扫码需要相机权限。断线后可以重试连接，房主也可以让电脑接替断线的玩家。</p>
-        <p>参加福州以外玩法的牌桌前，请先把应用更新到最新版本。旧版可能找不到牌桌，也无法通过二维码加入。</p>
+        <p>不需要连上 Wi-Fi 网络。如果看不到牌桌或扫码加入失败，请确认大家都已更新应用。旧版本可能不支持房主选的玩法。</p>
       </section>
       <section id="rules">
         <h2>在哪里看玩法和计分？</h2>
-        <p>第一次开单机或创建附近牌桌时，系统会请你选择玩法。开局前点「规则详情」可查看所选玩法的规则与计分。福州玩法还可以在牌桌上点金牌看用金和抢金的示例。</p>
+        <p>第一次开单机或创建附近牌桌时，系统会请你选择玩法。开局前点「规则详情」可查看所选玩法的规则与计分。</p>
         <p><a class="rule-reference" href="/rules/">查看所有麻将规则</a>。</p>
       </section>
       <section id="purchases">

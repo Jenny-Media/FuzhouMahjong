@@ -27,6 +27,22 @@
         <a href="/rules/" aria-current="location">麻将规则</a>
         <a href="/support/">支持</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="页面语言" autocomplete="off" hidden>
+          <option value="/rules/singapore/" lang="zh-Hans" selected>简体中文</option>
+          <option value="/rules/singapore/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/singapore/en/" lang="en">English</option>
+          <option value="/rules/singapore/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="页面语言 · 简体中文">简体中文</summary>
+          <a href="/rules/singapore/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/singapore/en/" lang="en" hreflang="en">English</a>
+          <a href="/rules/singapore/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -36,12 +52,6 @@
       <h1>新加坡麻将</h1>
       <p>十三张手牌，另加猫、鼠等四张动物牌。</p>
       <p>此玩法可在同桌麻将 1.6 中游玩。下列版本供线下牌局参考，细节以游戏内说明为准。 <a class="rule-reference" href="#sources">参考版本</a> · SingaporeMahjong.com · Rules for Singapore Mahjong</p>
-      <nav aria-label="页面语言">
-        <a href="/rules/singapore/" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a>
-        <a href="/rules/singapore/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/singapore/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/singapore/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
     <nav class="rules-outline" aria-label="本页目录">
       <a href="#basics">基本玩法</a>

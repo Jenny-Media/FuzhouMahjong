@@ -19,13 +19,29 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/en/">
         <img src="/assets/icon-96.png" width="42" height="42" alt=""><span>Mahjong · Play Together</span>
       </a>
       <nav aria-label="Main navigation">
         <a href="/support/en/">Support</a>
         <a href="/privacy/en/" aria-current="page">Privacy Policy</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Page language" autocomplete="off" hidden>
+          <option value="/privacy/" lang="zh-Hans">简体中文</option>
+          <option value="/privacy/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/privacy/en/" lang="en" selected>English</option>
+          <option value="/privacy/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Page language · English">English</summary>
+          <a href="/privacy/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/privacy/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/privacy/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -34,12 +50,6 @@
       <h1>Privacy Policy</h1>
       <p>Mahjong · Play Together</p>
       <p class="policy-date"><time datetime="2026-11-18">Updated November 18, 2026</time></p>
-      <nav aria-label="Page language">
-        <a href="/privacy/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/privacy/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/privacy/en/" lang="en" hreflang="en" aria-current="page">English</a>
-        <a href="/privacy/es/" lang="es" hreflang="es">Español</a>
-      </nav>
     </div>
     <article class="article">
       <section id="device">

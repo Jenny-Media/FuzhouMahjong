@@ -19,13 +19,29 @@
   <a class="skip-link" href="#main">Ir al contenido</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/es/">
         <img src="/assets/icon.png" width="42" height="42" alt=""><span>Mahjong en compañía</span>
       </a>
       <nav aria-label="Navegación principal">
         <a href="/rules/es/" aria-current="location">Reglas del mahjong</a>
         <a href="/support/es/">Ayuda</a>
       </nav>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Idioma de la página" autocomplete="off" hidden>
+          <option value="/rules/fuzhou/" lang="zh-Hans">简体中文</option>
+          <option value="/rules/fuzhou/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/fuzhou/en/" lang="en">English</option>
+          <option value="/rules/fuzhou/es/" lang="es" selected>Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Idioma de la página · Español">Español</summary>
+          <a href="/rules/fuzhou/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/fuzhou/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/fuzhou/en/" lang="en" hreflang="en">English</a>
+        </details>
+      </div>
+      <script async src="/language.js"></script>
     </div>
   </header>
 
@@ -34,12 +50,6 @@
       <a class="rules-back" href="/rules/es/"><span aria-hidden="true">←</span> Reglas del mahjong</a>
       <h1>Reglas del mahjong de Fuzhou</h1>
       <p>Esta guía explica las reglas predefinidas de Fuzhou en la app, tanto en solitario como con jugadores cercanos. También indica qué puedes cambiar en las reglas de la casa. Si retomas una partida, se mantienen las reglas del inicio.</p>
-      <nav aria-label="Idioma de la página">
-        <a href="/rules/fuzhou/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/fuzhou/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/fuzhou/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/fuzhou/es/" lang="es" hreflang="es" aria-current="page">Español</a>
-      </nav>
     </div>
     <nav class="rules-outline" aria-label="En esta página">
       <a href="#basics">Cómo se juega</a>

@@ -140,12 +140,30 @@ def validate_walkthrough(slug, walkthrough):
         raise ValueError(f'Mismatched walkthrough step counts: {slug}')
 
 
-def languages(slug, locale):
-    links = []
-    for lang, (_, name) in LOCALES.items():
-        current = ' aria-current="page"' if lang == locale else ''
-        links.append(f'        <a href="{route(slug, lang)}" lang="{lang}" hreflang="{lang}"{current}>{name}</a>')
-    return '\n'.join(links)
+def language_picker(base, locale):
+    label = COPY[locale]['languages']
+    options, links = [], []
+    for lang, (suffix, name) in LOCALES.items():
+        path = f'{base}{suffix}'
+        selected = ' selected' if lang == locale else ''
+        options.append(f'          <option value="{path}" lang="{lang}"{selected}>{name}</option>')
+        if lang != locale:
+            links.append(f'          <a href="{path}" lang="{lang}" hreflang="{lang}">{name}</a>')
+    current = LOCALES[locale][1]
+    return '\n'.join([
+        '      <div class="language-picker">',
+        f'        <select class="language-select" aria-label="{label}" autocomplete="off" hidden>',
+        *options,
+        '        </select>',
+        # A visitor can use these links before the external script arrives.
+        '        <details class="language-fallback" onpointerdown="this.dataset.engaged = \'true\'"',
+        '                 onclick="for (const a of this.querySelectorAll(\'a\')) a.href = a.pathname + location.search + location.hash">',
+        f'          <summary aria-label="{label} · {current}">{current}</summary>',
+        *links,
+        '        </details>',
+        '      </div>',
+        '      <script async src="/language.js"></script>',
+    ])
 
 
 def alternate_links(slug):
@@ -211,13 +229,14 @@ def guide(slug, profile, locale):
   <a class="skip-link" href="#main">{copy['skip']}</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/{LOCALES[locale][0]}">
         <img src="/assets/icon.png" width="42" height="42" alt=""><span>{copy['brand']}</span>
       </a>
       <nav aria-label="{copy['nav']}">
         <a href="{directory}" aria-current="location">{copy['rules']}</a>
         <a href="{support}">{copy['support']}</a>
       </nav>
+{language_picker(route(slug, "zh-Hans"), locale)}
     </div>
   </header>
 
@@ -227,9 +246,6 @@ def guide(slug, profile, locale):
       <h1>{local['name']}</h1>
       <p>{local['summary']}</p>
       <p>{scope} <a class="rule-reference" href="#sources">{copy['edition']}</a> · {edition}</p>
-      <nav aria-label="{copy['languages']}">
-{languages(slug, locale)}
-      </nav>
     </div>
     <nav class="rules-outline" aria-label="{copy['outline']}">
 {outline}
@@ -278,9 +294,20 @@ def guide(slug, profile, locale):
 '''
 
 
+# The Fuzhou guide is hand-authored, but its card belongs with the other regional games.
+FUZHOU_CARD = {
+    'zh-Hans': {'name': '福州麻将', 'summary': '16 张手牌、补花和金牌。查看计分牌例与 QQ 游戏的规则差异。'},
+    'zh-Hant': {'name': '福州麻將', 'summary': '16 張手牌、補花和金牌。查看計分牌例與 QQ 遊戲的規則差異。'},
+    'en': {'name': 'Fuzhou Mahjong', 'summary': 'Learn the 16-tile game, see how gold tiles work, and compare scoring and play with QQ Game.'},
+    'es': {'name': 'Mahjong de Fuzhou', 'summary': 'Aprende a jugar con 16 fichas, a usar la ficha de oro y a puntuar. Consulta las diferencias con QQ Game.'},
+}
+
+
 def catalog_sections(groups, locale):
     blocks = []
-    for group, heading in zip(groups, COPY[locale]['guides'], strict=True):
+    for name, group, heading in zip(PROFILE_FILES, groups, COPY[locale]['guides'], strict=True):
+        if name == 'china':
+            group = {'fuzhou': FUZHOU_CARD, **group}
         cards = []
         for slug, profile in group.items():
             title = escape(profile[locale]['name'])
