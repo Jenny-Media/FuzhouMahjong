@@ -33,7 +33,8 @@
         <option value="/rules/guangdong-push-down/en/" lang="en">English</option>
         <option value="/rules/guangdong-push-down/es/" lang="es">Español</option>
       </select>
-      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>页面语言</summary>
         <a href="/rules/guangdong-push-down/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
         <a href="/rules/guangdong-push-down/en/" lang="en" hreflang="en">English</a>

@@ -22,8 +22,9 @@ languageSelect.addEventListener('change', () => {
 // Back and Forward can restore a previous selection from the page cache.
 window.addEventListener('pageshow', restoreLanguage);
 
-// Leave the links in place if someone is already using them on a slow load.
-if (!languageLinks.open && !languageLinks.contains(document.activeElement)) {
+// Touch focus and the synthetic click can both arrive after the finger lifts.
+// Keep the original target in place once a pointer has landed on the links.
+if (!languageLinks.dataset.engaged && !languageLinks.open && !languageLinks.contains(document.activeElement)) {
   languageLinks.hidden = true;
   languageSelect.hidden = false;
 } else {

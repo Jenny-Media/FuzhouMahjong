@@ -44,7 +44,8 @@
         <option value="/en/" lang="en" selected>English</option>
         <option value="/es/" lang="es">Español</option>
       </select>
-      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>Page language</summary>
         <a href="/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
         <a href="/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
@@ -64,7 +65,7 @@
           <img src="/assets/app-store-badge-en-us.svg" width="120" height="40" alt="Download Mahjong · Play Together on the App Store">
         </a>
       </div>
-      <div class="hero-film">
+      <div class="hero-film" style="background-image: url('/assets/video/nearby-en.webp')">
         <video id="promo" muted playsinline controls preload="none" width="720" height="1280"
                onplay="this.dataset.started = 'true'"
                src="/assets/video/nearby-en.mp4" poster="/assets/video/nearby-en.webp"

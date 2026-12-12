@@ -114,6 +114,31 @@ test('a menu opened during load keeps the query and follows section changes', as
   assert.equal(await page.locator('section:target').getAttribute('id'), 'pricing');
 });
 
+test('loading the picker during a touch keeps the language menu under the finger', async t => {
+  const engine = await chromium.launch({ args: ['--blink-settings=minimumFontSize=24'] });
+  t.after(() => engine.close());
+  const page = await engine.newPage({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(5000);
+  const cdp = await page.context().newCDPSession(page);
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  await page.route('**/language.js', async route => { await ready; await route.continue(); }, { times: 1 });
+  const path = '/support/es/?ref=help';
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  const summary = page.locator('.language-fallback summary');
+  const { x, y, width, height } = await summary.boundingBox();
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
+  });
+  release();
+  await page.waitForLoadState('load');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.locator('.language-fallback[open]').waitFor();
+  assert.equal(page.url(), baseURL + path);
+  await page.locator('.language-fallback a[lang="en"]').tap();
+  await page.waitForURL('/support/en/?ref=help');
+});
+
 test('a stopped language switch can be retried with the same option', async t => {
   const page = await openPage(t);
   await page.goto('/support/en/');
@@ -161,6 +186,63 @@ test('the loading poster stays behind native controls even when paused before th
   }
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
   assert.ok(await page.locator('video').evaluate(v => v.paused && v.currentTime === 0 && v.muted));
+});
+
+test('each poster is behind the controls before either the player script or first frame arrives', async t => {
+  const page = await openPage(t);
+  for (const path of ['/', '/zh-hant/', '/en/', '/es/']) {
+    let release;
+    const ready = new Promise(resolve => { release = resolve; });
+    const delay = async route => { await ready; await route.continue(); };
+    await page.route('**/promo.js', delay, { times: 1 });
+    await page.route('**/*.mp4', delay, { times: 1 });
+    try {
+      await page.goto(path, { waitUntil: 'commit' });
+      const player = page.locator('video');
+      await player.evaluate(v => {
+        v.play().catch(() => {}); // Pausing while buffering cancels play().
+      });
+      await page.waitForFunction(() => !document.querySelector('video').paused);
+      for (const pause of [false, true]) {
+        if (pause) await player.evaluate(v => v.pause());
+        assert.ok(await player.evaluate(v => v.controls && v.readyState === 0 &&
+          getComputedStyle(v).backgroundImage.includes(v.poster)), path);
+      }
+    } finally {
+      release();
+    }
+    await page.waitForLoadState('load');
+    assert.ok(await page.locator('video').evaluate(v => v.paused && v.currentTime === 0), path);
+  }
+});
+
+test('Space cannot restart a manually paused video offscreen or on return', async t => {
+  const page = await openPage(t, { reducedMotion: 'no-preference' });
+  await page.goto('/en/');
+  const video = page.locator('video');
+  await page.waitForFunction(() => document.querySelector('video').currentTime > 0);
+  await video.click();
+  assert.ok(await video.evaluate(v => v.paused && document.activeElement === v));
+  const settle = () => page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await settle();
+  assert.ok(await video.evaluate(v => v.getBoundingClientRect().bottom < 0 && document.activeElement === v));
+  const pausedAt = await video.evaluate(v => v.currentTime);
+  await page.keyboard.press('Space');
+  await settle();
+  assert.ok(await video.evaluate(v => v.paused), 'video restarted outside the viewport');
+  assert.equal(await video.evaluate(v => v.currentTime), pausedAt, 'Space advanced the hidden video');
+  // A play request that bypasses the keyboard must also leave it paused.
+  await video.evaluate(v => { v.play().catch(() => {}); });
+  await settle();
+  assert.ok(await video.evaluate(v => v.paused), 'player accepted an offscreen play request');
+  await page.evaluate(() => scrollTo(0, 0));
+  await settle();
+  assert.ok(await video.evaluate(v => v.paused), 'scrolling back lost the manual pause');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => !document.querySelector('video').paused);
 });
 
 test('a failed video keeps its poster and can be retried in place', async t => {

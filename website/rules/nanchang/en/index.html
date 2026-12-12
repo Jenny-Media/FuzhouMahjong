@@ -33,7 +33,8 @@
         <option value="/rules/nanchang/en/" lang="en" selected>English</option>
         <option value="/rules/nanchang/es/" lang="es">Español</option>
       </select>
-      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>Page language</summary>
         <a href="/rules/nanchang/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
         <a href="/rules/nanchang/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>

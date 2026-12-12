@@ -6,9 +6,6 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 promo.loop = !reducedMotion.matches;
 let autoStart = promo.loop && !promo.dataset.started && promo.currentTime === 0;
 
-// WebKit can retire the poster on play, before a frame exists. Keep it behind
-// the native controls even if playback pauses while the first frame loads.
-promo.parentElement.style.backgroundImage = `url("${promo.poster}")`;
 function updateFailure() {
   const failed = !!promo.error;
   retry.hidden = !failed;
@@ -30,25 +27,40 @@ retry.addEventListener('click', () => {
   playPromo();
 });
 
+// The first intersection report may arrive after an early press of Play.
+let inView = null;
+function isOffscreen() {
+  return document.hidden || inView === false;
+}
+
 function updatePlayback() {
-  if (document.hidden || !inView) {
+  if (isOffscreen()) {
     if (!promo.paused) {
       autoStart = promo.muted && !reducedMotion.matches;
       promo.pause();
     }
-  } else if (autoStart && !reducedMotion.matches) {
+  } else if (inView && autoStart && !reducedMotion.matches) {
     autoStart = false;
     playPromo();
   }
 }
 
-let inView = false;
 const observer = new IntersectionObserver(([entry]) => {
   inView = entry.isIntersecting;
   updatePlayback();
 });
 observer.observe(promo);
 document.addEventListener('visibilitychange', updatePlayback);
+// Intercept Space before a focused native control can advance the video.
+promo.addEventListener('keydown', event => {
+  if (event.key === ' ' && isOffscreen()) event.preventDefault();
+}, { capture: true });
+
+// Other playback requests must also respect visibility and keep the previous
+// decision about whether to resume when the player scrolls back into view.
+promo.addEventListener('play', () => {
+  if (isOffscreen()) promo.pause();
+});
 reducedMotion.addEventListener('change', () => {
   promo.loop = !reducedMotion.matches;
   if (reducedMotion.matches) {

@@ -159,6 +159,7 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   width: 100%;
   height: auto;
   aspect-ratio: 9 / 16;
+  /* WebKit can hide the native poster before the first frame or script arrives. */
   background: inherit;
   border-radius: inherit;
 }

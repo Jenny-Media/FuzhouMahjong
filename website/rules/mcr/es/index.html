@@ -33,7 +33,8 @@
         <option value="/rules/mcr/en/" lang="en">English</option>
         <option value="/rules/mcr/es/" lang="es" selected>Español</option>
       </select>
-      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>Idioma de la página</summary>
         <a href="/rules/mcr/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
         <a href="/rules/mcr/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>

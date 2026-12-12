@@ -154,7 +154,8 @@ def language_picker(base, locale):
         *options,
         '      </select>',
         # A visitor can use these links before the external script arrives.
-        '      <details class="language-fallback" onclick="for (const a of this.querySelectorAll(\'a\')) a.href = a.pathname + location.search + location.hash">',
+        '      <details class="language-fallback" onpointerdown="this.dataset.engaged = \'true\'"',
+        '               onclick="for (const a of this.querySelectorAll(\'a\')) a.href = a.pathname + location.search + location.hash">',
         f'        <summary>{label}</summary>',
         *links,
         '      </details>',

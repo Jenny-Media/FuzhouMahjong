@@ -32,7 +32,8 @@
         <option value="/rules/en/" lang="en">English</option>
         <option value="/rules/es/" lang="es">Español</option>
       </select>
-      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>頁面語言</summary>
         <a href="/rules/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
         <a href="/rules/en/" lang="en" hreflang="en">English</a>

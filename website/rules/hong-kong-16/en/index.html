@@ -33,7 +33,8 @@
         <option value="/rules/hong-kong-16/en/" lang="en" selected>English</option>
         <option value="/rules/hong-kong-16/es/" lang="es">Español</option>
       </select>
-      <details class="language-fallback" onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
         <summary>Page language</summary>
         <a href="/rules/hong-kong-16/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
         <a href="/rules/hong-kong-16/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
