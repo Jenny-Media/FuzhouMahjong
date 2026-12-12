@@ -55,11 +55,14 @@ nav a {
 }
 nav a:hover, nav a[aria-current] { color: var(--brass); }
 
-/* Use the platform's own menu for touch and keyboard selection. */
-.language-select {
+/* Both controls size the same grid cell, so loading the native picker cannot
+   move a navigation link under a finger. Only the visible control is interactive. */
+.language-picker { display: grid; flex: none; max-width: 100%; }
+.language-picker > * { grid-area: 1 / 1; min-width: 0; }
+.language-picker > [hidden] { display: block; visibility: hidden; }
+.language-select, .language-fallback summary {
   appearance: none;
   cursor: pointer;
-  flex: none;
   min-height: 2.75rem;
   padding: .45rem 2rem .45rem 2.35rem;
   border-radius: 1.5rem;
@@ -73,12 +76,13 @@ nav a:hover, nav a[aria-current] { color: var(--brass); }
   font-size: 1rem;
   line-height: 1.25;
 }
-.language-select:hover { border-color: var(--brass-dark); }
-.language-select:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.language-select:hover, .language-fallback summary:hover { border-color: var(--brass-dark); }
+.language-select:focus-visible, .language-fallback summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 .language-select option { background: var(--panel); }
-.language-fallback { color: var(--brass); max-width: 100%; }
-.language-fallback summary { cursor: pointer; padding-block: .55rem; }
-.language-fallback a { display: block; padding: .5rem; }
+.language-fallback summary { display: flex; align-items: center; }
+.language-fallback summary::-webkit-details-marker { display: none; }
+.language-fallback:not([open]) a { display: none; }
+.language-fallback a { display: block; padding: .5rem; color: var(--brass); }
 @media (forced-colors: active) {
   .language-select { appearance: auto; background: none; padding-inline: .65rem; }
 }
@@ -335,7 +339,7 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   .brand span { text-wrap: balance; }
   .brand:lang(en) { font-size: .9rem; letter-spacing: -.02em; }
   .brand img { width: 2.15rem; }
-  .language-select { padding-inline: 2rem 1.65rem; background-position: left .55rem center, right .6rem center; }
+  .language-select, .language-fallback summary { padding-inline: 2rem 1.65rem; background-position: left .55rem center, right .6rem center; }
   .header-inner nav a { font-size: .82rem; }
   .home-header nav { column-gap: .5rem; }
   .mode-grid { grid-template-columns: 1fr; margin-top: 1.15rem; }
@@ -421,7 +425,10 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 @media (max-width: 19rem) {
   .header-inner, .home-header nav { justify-content: center; }
   .brand { flex-basis: 100%; justify-content: center; }
-  .language-select { max-width: 100%; }
+  .language-select, .language-fallback summary {
+    padding-inline: 1.9rem 1.4rem;
+    background-position: left .45rem center, right .4rem center;
+  }
   .hero {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "title" "store" "platform" "film" "intro";

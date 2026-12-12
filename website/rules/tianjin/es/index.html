@@ -27,19 +27,21 @@
         <a href="/rules/es/" aria-current="location">Reglas del mahjong</a>
         <a href="/support/es/">Ayuda</a>
       </nav>
-      <select class="language-select" aria-label="Idioma de la página" autocomplete="off" hidden>
-        <option value="/rules/tianjin/" lang="zh-Hans">简体中文</option>
-        <option value="/rules/tianjin/zh-hant/" lang="zh-Hant">繁體中文</option>
-        <option value="/rules/tianjin/en/" lang="en">English</option>
-        <option value="/rules/tianjin/es/" lang="es" selected>Español</option>
-      </select>
-      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
-               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
-        <summary>Idioma de la página</summary>
-        <a href="/rules/tianjin/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/tianjin/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/tianjin/en/" lang="en" hreflang="en">English</a>
-      </details>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Idioma de la página" autocomplete="off" hidden>
+          <option value="/rules/tianjin/" lang="zh-Hans">简体中文</option>
+          <option value="/rules/tianjin/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/tianjin/en/" lang="en">English</option>
+          <option value="/rules/tianjin/es/" lang="es" selected>Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Idioma de la página · Español">Español</summary>
+          <a href="/rules/tianjin/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/tianjin/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/tianjin/en/" lang="en" hreflang="en">English</a>
+        </details>
+      </div>
       <script async src="/language.js"></script>
     </div>
   </header>

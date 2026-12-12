@@ -27,19 +27,21 @@
         <a href="/rules/en/" aria-current="location">Mahjong Rules</a>
         <a href="/support/en/">Support</a>
       </nav>
-      <select class="language-select" aria-label="Page language" autocomplete="off" hidden>
-        <option value="/rules/vietnamese-classical/" lang="zh-Hans">简体中文</option>
-        <option value="/rules/vietnamese-classical/zh-hant/" lang="zh-Hant">繁體中文</option>
-        <option value="/rules/vietnamese-classical/en/" lang="en" selected>English</option>
-        <option value="/rules/vietnamese-classical/es/" lang="es">Español</option>
-      </select>
-      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
-               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
-        <summary>Page language</summary>
-        <a href="/rules/vietnamese-classical/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/vietnamese-classical/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/rules/vietnamese-classical/es/" lang="es" hreflang="es">Español</a>
-      </details>
+      <div class="language-picker">
+        <select class="language-select" aria-label="Page language" autocomplete="off" hidden>
+          <option value="/rules/vietnamese-classical/" lang="zh-Hans">简体中文</option>
+          <option value="/rules/vietnamese-classical/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/rules/vietnamese-classical/en/" lang="en" selected>English</option>
+          <option value="/rules/vietnamese-classical/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="Page language · English">English</summary>
+          <a href="/rules/vietnamese-classical/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/vietnamese-classical/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/rules/vietnamese-classical/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
       <script async src="/language.js"></script>
     </div>
   </header>

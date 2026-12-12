@@ -27,19 +27,21 @@
         <a href="/rules/zh-hant/" aria-current="location">麻將規則</a>
         <a href="/support/zh-hant/">支援</a>
       </nav>
-      <select class="language-select" aria-label="頁面語言" autocomplete="off" hidden>
-        <option value="/rules/dutch-nts/" lang="zh-Hans">简体中文</option>
-        <option value="/rules/dutch-nts/zh-hant/" lang="zh-Hant" selected>繁體中文</option>
-        <option value="/rules/dutch-nts/en/" lang="en">English</option>
-        <option value="/rules/dutch-nts/es/" lang="es">Español</option>
-      </select>
-      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
-               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
-        <summary>頁面語言</summary>
-        <a href="/rules/dutch-nts/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
-        <a href="/rules/dutch-nts/en/" lang="en" hreflang="en">English</a>
-        <a href="/rules/dutch-nts/es/" lang="es" hreflang="es">Español</a>
-      </details>
+      <div class="language-picker">
+        <select class="language-select" aria-label="頁面語言" autocomplete="off" hidden>
+          <option value="/rules/dutch-nts/" lang="zh-Hans">简体中文</option>
+          <option value="/rules/dutch-nts/zh-hant/" lang="zh-Hant" selected>繁體中文</option>
+          <option value="/rules/dutch-nts/en/" lang="en">English</option>
+          <option value="/rules/dutch-nts/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="頁面語言 · 繁體中文">繁體中文</summary>
+          <a href="/rules/dutch-nts/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+          <a href="/rules/dutch-nts/en/" lang="en" hreflang="en">English</a>
+          <a href="/rules/dutch-nts/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
       <script async src="/language.js"></script>
     </div>
   </header>

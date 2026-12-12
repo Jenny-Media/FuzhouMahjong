@@ -114,29 +114,52 @@ test('a menu opened during load keeps the query and follows section changes', as
   assert.equal(await page.locator('section:target').getAttribute('id'), 'pricing');
 });
 
-test('loading the picker during a touch keeps the language menu under the finger', async t => {
-  const engine = await chromium.launch({ args: ['--blink-settings=minimumFontSize=24'] });
+async function loadPickerDuringTap(t, path, selector, viewportWidth, minimumFontSize) {
+  const engine = await chromium.launch({ args: ['--blink-settings=minimumFontSize=' + minimumFontSize] });
   t.after(() => engine.close());
-  const page = await engine.newPage({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
+  const page = await engine.newPage({
+    baseURL, isMobile: true, hasTouch: true, viewport: { width: viewportWidth, height: 844 },
+  });
   page.setDefaultTimeout(5000);
   const cdp = await page.context().newCDPSession(page);
   let release;
   const ready = new Promise(resolve => { release = resolve; });
   await page.route('**/language.js', async route => { await ready; await route.continue(); }, { times: 1 });
-  const path = '/support/es/?ref=help';
   await page.goto(path, { waitUntil: 'domcontentloaded' });
-  const summary = page.locator('.language-fallback summary');
-  const { x, y, width, height } = await summary.boundingBox();
+  // Wait for the initial styled layout while the picker script is still held.
+  await page.waitForFunction(() => !!document.querySelector('link[rel="stylesheet"]').sheet);
+  const target = page.locator(selector);
+  const before = await target.boundingBox();
+  const { x, y, width, height } = before;
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
   });
   release();
   await page.waitForLoadState('load');
+  const after = await target.boundingBox();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.deepEqual(after, before, 'the original tap target moved while the picker loaded');
+  return page;
+}
+
+test('loading the picker during a touch keeps the language menu under the finger', async t => {
+  const path = '/support/es/?ref=help';
+  const page = await loadPickerDuringTap(t, path, '.language-fallback summary', 390, 24);
   await page.locator('.language-fallback[open]').waitFor();
   assert.equal(page.url(), baseURL + path);
   await page.locator('.language-fallback a[lang="en"]').tap();
   await page.waitForURL('/support/en/?ref=help');
+});
+
+test('with enlarged text, loading the picker keeps the nearby play link in place', async t => {
+  const page = await loadPickerDuringTap(t, '/es/?ref=qa', 'header a[href="#play"]', 390, 24);
+  await page.waitForURL('/es/?ref=qa#play');
+  assert.ok(await page.locator('.language-select').isVisible());
+});
+
+test('with enlarged text, loading the picker keeps the rules link in place', async t => {
+  const page = await loadPickerDuringTap(t, '/rules/riichi/es/', 'header a[href="/rules/es/"]', 320, 32);
+  await page.waitForURL('/rules/es/');
 });
 
 test('a stopped language switch can be retried with the same option', async t => {

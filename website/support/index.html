@@ -26,19 +26,21 @@
         <a href="/#play">玩法</a>
         <a href="/support/" aria-current="page">支持</a>
       </nav>
-      <select class="language-select" aria-label="页面语言" autocomplete="off" hidden>
-        <option value="/support/" lang="zh-Hans" selected>简体中文</option>
-        <option value="/support/zh-hant/" lang="zh-Hant">繁體中文</option>
-        <option value="/support/en/" lang="en">English</option>
-        <option value="/support/es/" lang="es">Español</option>
-      </select>
-      <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
-               onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
-        <summary>页面语言</summary>
-        <a href="/support/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
-        <a href="/support/en/" lang="en" hreflang="en">English</a>
-        <a href="/support/es/" lang="es" hreflang="es">Español</a>
-      </details>
+      <div class="language-picker">
+        <select class="language-select" aria-label="页面语言" autocomplete="off" hidden>
+          <option value="/support/" lang="zh-Hans" selected>简体中文</option>
+          <option value="/support/zh-hant/" lang="zh-Hant">繁體中文</option>
+          <option value="/support/en/" lang="en">English</option>
+          <option value="/support/es/" lang="es">Español</option>
+        </select>
+        <details class="language-fallback" onpointerdown="this.dataset.engaged = 'true'"
+                 onclick="for (const a of this.querySelectorAll('a')) a.href = a.pathname + location.search + location.hash">
+          <summary aria-label="页面语言 · 简体中文">简体中文</summary>
+          <a href="/support/zh-hant/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+          <a href="/support/en/" lang="en" hreflang="en">English</a>
+          <a href="/support/es/" lang="es" hreflang="es">Español</a>
+        </details>
+      </div>
       <script async src="/language.js"></script>
     </div>
   </header>

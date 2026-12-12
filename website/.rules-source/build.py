@@ -146,19 +146,22 @@ def language_picker(base, locale):
     for lang, (suffix, name) in LOCALES.items():
         path = f'{base}{suffix}'
         selected = ' selected' if lang == locale else ''
-        options.append(f'        <option value="{path}" lang="{lang}"{selected}>{name}</option>')
+        options.append(f'          <option value="{path}" lang="{lang}"{selected}>{name}</option>')
         if lang != locale:
-            links.append(f'        <a href="{path}" lang="{lang}" hreflang="{lang}">{name}</a>')
+            links.append(f'          <a href="{path}" lang="{lang}" hreflang="{lang}">{name}</a>')
+    current = LOCALES[locale][1]
     return '\n'.join([
-        f'      <select class="language-select" aria-label="{label}" autocomplete="off" hidden>',
+        '      <div class="language-picker">',
+        f'        <select class="language-select" aria-label="{label}" autocomplete="off" hidden>',
         *options,
-        '      </select>',
+        '        </select>',
         # A visitor can use these links before the external script arrives.
-        '      <details class="language-fallback" onpointerdown="this.dataset.engaged = \'true\'"',
-        '               onclick="for (const a of this.querySelectorAll(\'a\')) a.href = a.pathname + location.search + location.hash">',
-        f'        <summary>{label}</summary>',
+        '        <details class="language-fallback" onpointerdown="this.dataset.engaged = \'true\'"',
+        '                 onclick="for (const a of this.querySelectorAll(\'a\')) a.href = a.pathname + location.search + location.hash">',
+        f'          <summary aria-label="{label} · {current}">{current}</summary>',
         *links,
-        '      </details>',
+        '        </details>',
+        '      </div>',
         '      <script async src="/language.js"></script>',
     ])
 
