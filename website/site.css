@@ -54,6 +54,7 @@ nav a {
   font-size: .91rem;
 }
 nav a:hover, nav a[aria-current] { color: var(--brass); }
+nav a[aria-current] { text-decoration: underline; text-underline-offset: .25em; }
 
 /* Both controls size the same grid cell, so loading the native picker cannot
    move a navigation link under a finger. Only the visible control is interactive. */
