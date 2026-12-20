@@ -50,6 +50,7 @@ targets:
         CURRENT_PROJECT_VERSION: '1'
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: AppInfo.plist
       properties:

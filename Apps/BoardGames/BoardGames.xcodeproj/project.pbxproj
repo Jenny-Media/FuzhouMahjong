@@ -31,10 +31,12 @@
 		41603AAF30C426D9E98BFB98 /* GomokuReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DF12825A712C6375DCE4CC9 /* GomokuReplay.swift */; };
 		435E2FEFA8D40D34D420F90D /* GomokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = AEB608E302F166C346ACE377 /* GomokuCore */; };
 		43F1F7B51885C333541627FB /* BoardGames.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 3145087AC1F3A5D7161072D0 /* BoardGames.storekit */; };
+		4922B9D35D97D5B161E5A036 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0360A2E6D34AB6CEFC30A65E /* Assets.xcassets */; };
 		4AAC4CF4066C870F7102EBA8 /* BoardKit in Frameworks */ = {isa = PBXBuildFile; productRef = DAC74B26806187EDF1C0533A /* BoardKit */; };
 		4E1536BF322011C00C55060C /* JunqiSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65EACA7D5283095BC14C0E01 /* JunqiSurface.swift */; };
 		504C1FB98B21EA05C6BB9807 /* BoardRound.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAAFF4C88D924F99467605FA /* BoardRound.swift */; };
 		52C335DFCEDC1177787EF12D /* GomokuFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46B729C6EE8FDC2DB21A5FB6 /* GomokuFlowTests.swift */; };
+		5838CCDE46180CB94705952C /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F3C811508939A155A93F263A /* InfoPlist.xcstrings */; };
 		587D102B4194E18146302DD8 /* BoardPractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EC45CD396013B054FBB75B /* BoardPractice.swift */; };
 		5A881E93FA83E1D2F14D04A0 /* BoardPurchaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BB610BD80DE9BCF34E6FEB /* BoardPurchaseView.swift */; };
 		5D3A41DB4F99CB574667F5CA /* BoardLobby.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F3C9FF1A5A853D641C9201D /* BoardLobby.swift */; };
@@ -111,6 +113,7 @@
 
 /* Begin PBXFileReference section */
 		02D2CBB0FC4BEC5EEA953053 /* PlayTogetherUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherUI; path = ../../Packages/PlayTogetherUI; sourceTree = SOURCE_ROOT; };
+		0360A2E6D34AB6CEFC30A65E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		04E9CECBDB979F876F7AD63A /* GomokuMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuMatchTests.swift; sourceTree = "<group>"; };
 		07FF4D1200340A2FAC8CD096 /* BoardPurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPurchaseTests.swift; sourceTree = "<group>"; };
 		0862C7DEC6B575D1CF74D849 /* NearbyChessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyChessTests.swift; sourceTree = "<group>"; };
@@ -169,6 +172,7 @@
 		D234DC8777ADD0DCCC46066C /* StarStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarStatus.swift; sourceTree = "<group>"; };
 		E1484E39EC01A89A6CDF926F /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		E9705992C4F20E1598715300 /* ChessArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessArtwork.swift; sourceTree = "<group>"; };
+		F3C811508939A155A93F263A /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		F64FFFAB3E5167807EECDA6F /* GroupSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupSetup.swift; sourceTree = "<group>"; };
 		F7602E9741944E9FE71854D8 /* XiangqiStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XiangqiStatus.swift; sourceTree = "<group>"; };
 		FA7EC26952FB29C1B05A790D /* ChessSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessSelectionTests.swift; sourceTree = "<group>"; };
@@ -322,6 +326,8 @@
 		CE0A313421C585AA5F4CEBE7 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				0360A2E6D34AB6CEFC30A65E /* Assets.xcassets */,
+				F3C811508939A155A93F263A /* InfoPlist.xcstrings */,
 				E1484E39EC01A89A6CDF926F /* Localizable.xcstrings */,
 			);
 			path = Resources;
@@ -521,6 +527,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4922B9D35D97D5B161E5A036 /* Assets.xcassets in Resources */,
+				5838CCDE46180CB94705952C /* InfoPlist.xcstrings in Resources */,
 				F640C3D7F2AAFF82364DE1DF /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
