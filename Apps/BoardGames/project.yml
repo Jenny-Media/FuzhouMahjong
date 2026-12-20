@@ -79,3 +79,12 @@ schemes:
         - path: BoardGames.xctestplan
           defaultPlan: true
       targets: [BoardGamesTests, BoardGamesUITests]
+  BoardGamesCI:
+    build:
+      targets:
+        BoardGames: [test]
+    test:
+      targets:
+        - name: BoardGamesTests
+        - package: GomokuCore/GomokuCoreTests
+        - package: PlayTogetherKit/PlayTogetherKitTests
