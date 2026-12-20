@@ -22,7 +22,10 @@ final class JunqiFlowTests: XCTestCase {
         app.buttons["review-board"].tap()
         let previous = app.buttons["replay-previous"]
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
-        XCTAssertEqual(first.frame.midX < app.frame.midX, flippedToLeft)
+        let replay = app.otherElements["junqi-replay-board"]
+        let replayPiece = replay.buttons["jq-point-30"]
+        XCTAssertTrue(replayPiece.waitForExistence(timeout: 5))
+        XCTAssertEqual(replayPiece.frame.midX < replay.frame.midX, flippedToLeft)
         previous.tap()
         XCTAssertFalse(previous.isEnabled)
         capture("junqi-replay")

@@ -200,6 +200,8 @@ struct JunqiReplay: View {
                 let position = JunqiDisplay(view: frame)
                 VStack {
                     JunqiRailBoard(position: position, flipped: flipped) { _ in }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("junqi-replay-board")
                     ReplayControls(replay: $replay, previous: "上一手", next: "下一手") { count, _ in
                         Text("第 \(count) 手").font(.headline)
                         if let battle = position.battle { Text(battle).font(.subheadline) }
