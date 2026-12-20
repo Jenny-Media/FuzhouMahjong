@@ -1,0 +1,92 @@
+# Mahjong regression checks
+
+## Frozen inputs
+
+The reference is `2c20e233fe39a61d298f0d91d5cbaabdb9fca56e` on `main`, version 1.6.0 (76).
+Keep `FuzhouMahjong.xcodeproj` at the repository root. The release scheme is
+`FuzhouMahjong`, with bundle ID `media.jenny.FuzhouMahjong` and team `5736QK4NZX`.
+Use the existing container, seat archive and saved games. Both `.trial14` and
+`.lifetime` are product suffixes of that bundle ID. Keep Bonjour `_fuzhou._tcp`,
+the first four characters of the room UUID and both invitation URLs
+(`fuzhou-mahjong://join/<UUID>` and `fuzhou-mahjong://join-regional/<UUID>`).
+
+Live Xcode Cloud start conditions, next build number and internal TestFlight group
+membership are pending an authenticated check of the existing product. Record
+scheme, branch, file conditions, test actions, distribution and group before any
+workflow edit. Build 76 above comes from the source tree.
+
+## Repeat locally
+
+Use XcodeGen and an Xcode version with the required runtimes. Keep each device
+reserved for its run. Use the same idle QA simulator UUID for each pair of captures,
+one destination at a time. Give each side a distinct QA bundle suffix and build
+directory. Set `SIM`, `SUFFIX` (including a leading dot) and `OUTPUT` first.
+
+```sh
+QA/check_mahjong_ui.py
+swift test
+xcodebuild -project FuzhouMahjong.xcodeproj -scheme FuzhouMahjongCI \
+  -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath "$OUTPUT/build" \
+  -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+  VALIDATION_BUNDLE_SUFFIX="$SUFFIX" -resultBundlePath "$OUTPUT/ci.xcresult" test
+```
+
+The guard compares app source, assets, localizations, plist, build inputs and
+launch settings with the pinned Git object. Fetch the reference in a shallow
+checkout. Run the package tests separately for each local dependency.
+
+The original Swift package passed 285 tests (226 rules, 11 access, 48 nearby).
+After adding the cases below, SwiftPM and the new simulator CI scheme each passed
+287 tests (226, 11, 50). A temporary `XCTFail` in an isolated copy of
+`FuzhouAccessTests` produced one assertion failure and xcodebuild exit 65 through
+this scheme. The failing probe is absent from the working tree.
+
+| Scenario | XCTest method |
+| --- | --- |
+| Resume a saved hand with the original settlement rule | `testCustomDiscardSettlementCanChargeAllThreeOpponents` |
+| Three seats, rejected invitation and seat recovery | `testSanmaGuestKeepsTheLastSeatAfterDecliningAnotherTableAndReconnecting` |
+| Four peers over encrypted sockets | `testFourClientsPlayAndReconnectAcrossRealEncryptedSockets` |
+| Recover a reserved seat and then leave | `testFreshGuestReturnsToTheSameSeatAndForgetsItOnDeparture` |
+| Interrupted simultaneous decisions | `testLostReceiptKeepsACommittedMissingSuitPrivateUntilEveryoneChooses` |
+| Timeout and stale submissions | `testTimedOutGuestWaitsForFreshTableBeforeSubmittingAgain` |
+
+## UI and local purchases
+
+Use `FuzhouMahjongPurchases` with the `Purchases` test plan. It alone attaches
+`PurchaseTests/FuzhouMahjong.storekit`. Exercise the `FuzhouPurchasesTests` target
+separately. For focused captures add one `-only-testing:FuzhouPurchaseFlowTests/Class/method`
+argument for each method on the selected device.
+
+| Device (iOS/iPadOS 27.3) | Class | Methods |
+| --- | --- | --- |
+| iPhone 17e | PurchaseFlowTests | `testGuestsSeeJoiningFirstAndHostingHasItsOwnSetup`, `testHomeSetupSettingsAndPurchaseUseSelectedAppLanguage` |
+| iPhone 17e | TableFlowTests | `testThreeBambooChowChoicesShowSelectedRunAndClaimIt`, `testSpanishThreeBambooChowChoicesWithNumbersAndSymbolsOnBlackLacquer`, `testScorecardAddressesThePlayerWhoPaysForTheirDiscard` |
+| iPhone Duo | TableFlowTests | `testFoldedDuoKeepsChowPickerInHandPaneAcrossRotation`, `testFoldedDuoKeepsOneBambooKongInHandPane` |
+| iPad Pro 13-inch (M5) | TableFlowTests | `testLandscapeIPadShowsScoresAndRecentDiscardsBesideTheLiveTable` |
+
+The original phone tests assumed a missing destination could be joined and
+sampled the previous StoreKit state. The existing app keeps the switch disabled
+until rules can be previewed. Test staying, explicit departure and cancellation
+from the lobby. Use the same updated `UITests/PurchaseFlowTests.swift` on both
+sides, including the local catalog and allowance waits. Leave the reference app
+and its packages unchanged. Keep test order, language, appearance, device posture,
+entitlements and fixture data consistent.
+
+```sh
+xcodebuild -project FuzhouMahjong.xcodeproj -scheme FuzhouMahjongPurchases \
+  -testPlan Purchases -destination "platform=iOS Simulator,id=$SIM" \
+  -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+  -derivedDataPath "$OUTPUT/build" VALIDATION_BUNDLE_SUFFIX="$SUFFIX" \
+  -resultBundlePath "$OUTPUT/ui.xcresult" "$@" test
+xcrun xcresulttool export attachments --path "$OUTPUT/ui.xcresult" \
+  --output-path "$OUTPUT/screens"
+swift QA/CompareMahjongCaptures.swift "$REFERENCE/screens" -- "$OUTPUT/screens"
+```
+
+Expect 15 phone, 8 Duo and 2 iPad named frames. Check the counts and test results
+as well as the comparison. The tool compares decoded sRGB pixels, includes system
+chrome, flags missing frames and fails on any difference. Inspect each flagged pair.
+Record system time, transient indicators or other fixture differences separately.
+Repeat with matched state for any ambiguous result. Stop on a change to an app
+control, label, layout, asset, navigation path, action or accessibility behavior.
+Check an actual hand, invitations and reconnection on physical devices before release.

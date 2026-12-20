@@ -95,6 +95,15 @@ targets:
         SWIFT_VERSION: '6.0'
         TEST_TARGET_NAME: FuzhouMahjong
 schemes:
+  FuzhouMahjongCI:
+    build:
+      targets:
+        FuzhouMahjong: [test]
+    test:
+      targets:
+        - package: FuzhouCore/FuzhouCoreTests
+        - package: FuzhouCore/FuzhouAccessTests
+        - package: FuzhouCore/FuzhouNearbyTests
   FuzhouMahjongPurchases:
     build:
       targets:
