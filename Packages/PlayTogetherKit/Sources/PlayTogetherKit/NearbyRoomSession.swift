@@ -39,7 +39,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
     public private(set) var hostRoom: GameRoom<Game>?
     public var isHost: Bool { hostRoom != nil }
     public var pendingAction: Bool { pendingID != nil }
-    public var canRetry: Bool { status == .failed && error == .disconnected }
+    public var canRetry: Bool { status == .failed && (isHost ? !backgrounded : error == .disconnected) }
     public var replacementRequests: [NearbyReplacementRequest] {
         waiting.map { NearbyReplacementRequest(id: $0.key, name: $0.value.name) }
     }
@@ -49,6 +49,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
     private let service: NearbyService
     private let gameID: String
     private let retryLimit: Int
+    private let receiptTimeout: Duration
     private let listener = NearbyListener()
     private let browser: NearbyBrowser
 
@@ -68,17 +69,20 @@ public final class NearbyRoomSession<Game: RoomGame> {
     @ObservationIgnored private var listening = false
     @ObservationIgnored private(set) var peers: [UUID: NearbyChannel] = [:]
     @ObservationIgnored private var reservation: Reservation?
-    @ObservationIgnored private var guest: NearbyChannel?
+    @ObservationIgnored private(set) var guest: NearbyChannel?
     @ObservationIgnored private var retry: Task<Void, Never>?
+    @ObservationIgnored private var receiptDeadline: Task<Void, Never>?
     @ObservationIgnored private var attempts = 0
     @ObservationIgnored private var backgrounded = false
     private var pendingID: UUID?
     private var waiting: [UUID: (name: String, token: UUID)] = [:]
 
-    public init(service: NearbyService, gameID: String, retryLimit: Int = 5) {
+    public init(service: NearbyService, gameID: String, retryLimit: Int = 5,
+                receiptTimeout: Duration = .seconds(8)) {
         self.service = service
         self.gameID = gameID
         self.retryLimit = max(1, retryLimit)
+        self.receiptTimeout = receiptTimeout
         browser = NearbyBrowser(service: service)
     }
 
@@ -146,25 +150,38 @@ public final class NearbyRoomSession<Game: RoomGame> {
         return service.advertisement(from: hosting.record, endpoint: .hostPort(host: "127.0.0.1", port: port))
     }
 
-    /// A listener may need to bind a fresh port after an interface disappears.
-    func restartListener() throws {
-        guard let hosting, let hostRoom else { throw NearbyRoomError.unavailable }
+    private func restartListener() throws {
+        guard !backgrounded, let hosting, let hostRoom else { throw NearbyRoomError.unavailable }
         listener.cancel()
         listening = false
         try listener.start(service: service, room: hostRoom.id, key: hosting.key,
                            advertisement: hosting.advertise ? hosting.record : nil) { [weak self] state in
-            guard let self else { return }
-            switch state {
-            case .ready, .advertised: listening = true; status = .hosting; error = nil
-            case .waiting: listening = false; error = .unavailable
-            case .failed: listening = false; status = .failed; error = .unavailable
-            }
+            self?.listenerChanged(state)
         } accept: { [weak self] channel in
             guard let self else { channel.close(); return }
             peers[channel.id] = channel
             channel.received = { [weak self] peer, bytes in self?.receiveRequest(bytes, from: peer) }
             channel.ended = { [weak self] peer in self?.disconnected(peer) }
             channel.start()
+        }
+    }
+
+    func listenerChanged(_ state: NearbyListener.State) {
+        guard isHost, !backgrounded else { return }
+        switch state {
+        case .ready, .advertised: listening = true; status = .hosting; error = nil
+        case .waiting: listening = false; error = .unavailable
+        case .failed: listening = false; status = .failed; error = .unavailable
+        }
+    }
+
+    private func resumeHost() {
+        do {
+            try restartListener()
+            status = .hosting
+            error = nil
+        } catch {
+            listenerChanged(.failed)
         }
     }
 
@@ -282,7 +299,24 @@ public final class NearbyRoomSession<Game: RoomGame> {
                 pendingID = nil
                 throw NearbyRoomError.disconnected
             }
+            expectReceipt(action.id, from: guest)
         }
+    }
+
+    private func expectReceipt(_ id: UUID, from channel: NearbyChannel) {
+        cancelReceiptDeadline()
+        let timeout = receiptTimeout
+        receiptDeadline = Task { [weak self, weak channel] in
+            do { try await Task.sleep(for: timeout) } catch { return }
+            guard let self, let channel, guest === channel, pendingID == id else { return }
+            // Rejoin and read the last receipt. Never replay a move whose outcome is unknown.
+            channel.close()
+        }
+    }
+
+    private func cancelReceiptDeadline() {
+        receiptDeadline?.cancel()
+        receiptDeadline = nil
     }
 
     /// Reuse a saved token only for the original room and trusted host key.
@@ -313,6 +347,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         channel.received = { [weak self] peer, bytes in self?.receiveReply(bytes, from: peer) }
         channel.ended = { [weak self] peer in
             guard let self, guest === peer else { return }
+            cancelReceiptDeadline()
             guest = nil
             scheduleReconnect()
         }
@@ -355,6 +390,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
                 error = pendingAction ? .moveRejected : nil
                 pendingID = nil
             }
+            if !pendingAction { cancelReceiptDeadline() }
             snapshot = view
             status = .joined
         }
@@ -397,6 +433,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     public func retryConnection() {
         guard canRetry else { return }
+        if isHost { resumeHost(); return }
         attempts = 0
         status = .reconnecting
         if case .service = reservation?.room.endpoint { search() }
@@ -412,16 +449,29 @@ public final class NearbyRoomSession<Game: RoomGame> {
     public func background() {
         backgrounded = true
         browser.cancel()
-        if reservation != nil, !canRetry {
+        if isHost {
+            // Suspend discovery and sockets, keeping the live game, reservations and original host key.
+            listener.cancel()
+            listening = false
+            let closing = peers
+            peers.removeAll()
+            waiting.removeAll()
+            for (id, peer) in closing {
+                hostRoom?.disconnect(id)
+                peer.close()
+            }
+            snapshot = hostRoom?.hostSnapshot
+        } else if reservation != nil, !canRetry {
             closeGuest()
             status = .reconnecting
         }
     }
 
     public func foreground() {
+        let wasBackgrounded = backgrounded
         backgrounded = false
-        if isHost, status == .failed {
-            do { try restartListener() } catch { self.error = .unavailable }
+        if isHost, wasBackgrounded || status == .failed {
+            resumeHost()
         } else if status == .browsing {
             search()
         } else if status == .reconnecting {
@@ -431,6 +481,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
     }
 
     private func closeGuest() {
+        cancelReceiptDeadline()
         retry?.cancel()
         retry = nil
         let old = guest
