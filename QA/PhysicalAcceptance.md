@@ -5,6 +5,9 @@ Mahjong builds see [the live history](CloudRouting.md#actual-runs-before-migrati
 for each candidate. Keep [simulator and loopback evidence](PlayTogetherMilestone.md)
 separate. A pass requires the observed outcome on the named devices.
 
+Before the physical run, [exercise host recovery in separate simulator
+processes](HostRelaunch.md). Keep that evidence under automation.
+
 ## Candidate record
 
 | Product and scheme | Bundle ID before any QA suffix | Example release tag |
@@ -23,6 +26,27 @@ versions. Give each run an ID and repeat rows for every device and rerun.
 Use approved test devices and accounts. Keep personal saves intact. For
 Mahjong upgrade coverage use a disposable test save and matching bundle
 identity across versions. A separate QA install cannot prove an upgrade.
+
+### First Board Games and Card Games device runs
+
+For a development-only dry run, first verify which bundle suffix can
+be signed with the existing development setup. Keep the approved suffix
+fixed through the restart. On the host use the Debug Run action of
+`BoardGamesPurchases` or `CardGamesPurchases` with its corresponding
+`PurchaseTests/*.storekit` file. Confirm the local test environment
+before activating the fixture. Use a separate free guest with no unlock.
+An app installed outside that Run action may have no products available.
+Mark the run as a local fixture even when it runs on real hardware.
+
+Compare the host's room code before and after recovery. Have the free
+guest interrupt play without tapping Leave. On reconnect, check their
+original position and the host's ability to continue. A full room should
+disable switching from another active game. When an original player is
+offline the preview should say that only returning players may rejoin.
+If the host deliberately opens the seat, the preview should indicate that a
+replacement needs approval. Before approving a replacement in a private
+game, read the room seat, game position and nickname on the host's screen.
+Test this last step only with disposable game positions.
 
 ## Offline run
 
@@ -81,6 +105,11 @@ purchase terms, reviewer notes, TestFlight instructions, support and privacy
 URLs. Start with [Mahjong’s locale list](../AppStore/Localization/README.md),
 [support](https://mj.jenny.media/support/) and [privacy](https://mj.jenny.media/privacy/).
 Record separate approved URLs and materials for Board Games and Card Games.
+
+The [Board Games](BoardGamesStoreDraft.md) and [Big Two](CardGamesStoreDraft.md)
+drafts cover the five proposed storefront locales, tester instructions and
+gallery shots. Treat names, access terms and screenshots as proposals.
+Use [the support checklist](SupportReadiness.md) before entering any new URL.
 
 Tag the exact approved commit independently per product. Keep App Review
 and publication as separate decisions. If a regression appears, hold that
