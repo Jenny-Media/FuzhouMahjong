@@ -1,0 +1,21 @@
+{
+  "configurations": [
+    {
+      "id": "273FEA3B-C36C-40B0-9157-EEE838A14802",
+      "name": "Board Games",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:BoardGames.xcodeproj",
+        "identifier": "09B2322782A54CBFBE26DA6B",
+        "name": "BoardGamesTests"
+      },
+      "parallelizable": false
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,20 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "同桌棋院": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board Games · Play Together" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegos de mesa en compañía" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同桌棋院" } }
+      }
+    },
+    "棋局 %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Room %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sala %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋局 %@" } }
+      }
+    }
+  },
+  "version": "1.0"
+}
