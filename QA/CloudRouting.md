@@ -71,7 +71,7 @@ moves. Each product runs once per event.
 | `Apps/CardGames/`, `Games/Card/`, `Packages/CardKit/` | CardGames |
 | `Packages/PlayTogetherUI/` | BoardGames, CardGames |
 | `Packages/PlayTogetherKit/`, `Packages/PlayTogetherAccess/`, `PlayTogether.xcworkspace/`, shared `ci_scripts/` and `scripts/` | All three |
-| Website, Markdown, docs, artwork sources, store and TestFlight notes, local QA | None |
+| `website/`, `Sites/BoardGames/`, Markdown, docs, artwork sources, store and TestFlight notes, local QA | None |
 
 Directory rules include manifests, test plans, projects, shared schemes,
 resources and tests. The root Swift package is a Mahjong dependency.

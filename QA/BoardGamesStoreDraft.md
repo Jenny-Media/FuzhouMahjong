@@ -1,11 +1,13 @@
 # Board Games store and tester copy · #71
 
-**Local draft only.** Names and access terms are provisional. Confirm the final products, eligibility, translations and device behavior before use. These notes record no real purchases, trial activations, physical tests, uploads or approvals.
+**Local draft.** The [release checklist](BoardGamesRelease.md) tracks the live app and approvals. Verify the links before adding them to the listing. The 14-day trial is free and the US lifetime price is $4.99. Use StoreKit's local price in the app.
 
-| Link | All five locales |
-| --- | --- |
-| Support URL | Pending |
-| Privacy policy URL | Pending |
+| Locale | Support | Privacy |
+| --- | --- | --- |
+| zh-Hans | https://board.jenny.media/support/ | https://board.jenny.media/privacy/ |
+| zh-Hant | https://board.jenny.media/support/zh-hant/ | https://board.jenny.media/privacy/zh-hant/ |
+| en-US | https://board.jenny.media/support/en/ | https://board.jenny.media/privacy/en/ |
+| es-ES and es-MX | https://board.jenny.media/support/es/ | https://board.jenny.media/privacy/es/ |
 
 Use each access paragraph at the end of its description. Keep the tester copy separate for TestFlight. The two Spanish listings share the app’s Spanish interface.
 

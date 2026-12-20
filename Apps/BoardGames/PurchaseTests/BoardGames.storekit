@@ -9,7 +9,7 @@
       "localizations": [
         {
           "description": "Host games and play the computer without limits for 14 days.",
-          "displayName": "14-Day Free Trial",
+          "displayName": "14-day Trial",
           "locale": "en_US"
         },
         {
@@ -33,7 +33,7 @@
       "type": "NonConsumable"
     },
     {
-      "displayPrice": "0.99",
+      "displayPrice": "4.99",
       "familyShareable": false,
       "internalID": "8E778FD8-3D94-4D21-B62D-148AC4AA439B",
       "localizations": [

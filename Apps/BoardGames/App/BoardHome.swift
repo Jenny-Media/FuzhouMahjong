@@ -3,12 +3,27 @@ import JunqiCore
 import PlayTogetherUI
 import SwiftUI
 
+enum BoardWebsite: String, CaseIterable {
+    case support, privacy
+
+    func url(for language: GameLanguage) -> URL {
+        let suffix: String = switch language {
+        case .simplified: ""
+        case .traditional: "zh-hant/"
+        case .english: "en/"
+        case .spanish: "es/"
+        }
+        return URL(string: "https://board.jenny.media/\(rawValue)/\(suffix)")!
+    }
+}
+
 struct BoardHome: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
     @Binding var variant: JunqiVariant
     @State private var showRules = false
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.locale) private var locale
     @AppStorage("chess.difficulty") private var difficulty = ChessDifficulty.medium
     @AppStorage("board.sounds") private var sounds = true
     let savedSeats: Int?
@@ -50,6 +65,7 @@ struct BoardHome: View {
                                 .font(.subheadline)
                                 .frame(minHeight: 44)
                                 .accessibilityIdentifier("board-sounds")
+                            websiteLinks
                         }
                         .frame(maxWidth: wide ? 400 : .infinity)
                     }
@@ -80,6 +96,21 @@ struct BoardHome: View {
             .presentationDetents([.medium, .large])
         }
         .onOpenURL { _ in showRules = false }
+    }
+
+    private var websiteLinks: some View {
+        let language = GameLanguage(rawValue: locale.identifier) ?? .current
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0))
+                                                 : AnyLayout(HStackLayout(spacing: 20))
+        return layout {
+            Link("帮助与支持", destination: BoardWebsite.support.url(for: language))
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("board-support")
+            Link("隐私政策", destination: BoardWebsite.privacy.url(for: language))
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("board-privacy")
+        }
+        .font(.footnote)
     }
 
     private var shelf: some View {

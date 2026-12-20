@@ -26,16 +26,22 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 
 ## 2. Create this app and its purchases
 
-- [ ] Register explicit iOS ID `media.jenny.BoardGames` with In-App Purchase
-  and verify automatic signing for Jenny Media LLC, iPhone and iPad.
-- [ ] Create the App Store Connect record. Use 同桌棋院, Board Games · Play
-  Together, version 1.0.0. Record the Apple ID and verify the selected team.
+- [x] Registered the explicit ID `media.jenny.BoardGames` with In-App Purchase
+  for Jenny Media LLC on 2026-12-20. Verified the Apple Developer entry.
+- [ ] Verify automatic signing on the iOS release archive for iPhone and iPad.
+- [x] Created [同桌棋院 6849987616](https://appstoreconnect.apple.com/apps/6849987616/distribution/ios/version/inflight),
+  Simplified Chinese primary, limited access, SKU matching the bundle ID.
+  Saved 1.0.0 and verified manual release. Localize as Board Games · Play Together.
 - [ ] Set the app free, all eligible storefronts except China mainland.
   Confirm paid agreement status, regional price equivalents and territories.
 - [ ] Configure two non-consumables, `media.jenny.BoardGames.trial14` for
   a free 14-day trial without renewal, and `media.jenny.BoardGames.lifetime`
   for USD 4.99. Verify localized names, descriptions and review images.
-- [ ] Match the local Board Games fixture to USD 4.99. Verify joining,
+- [x] Matched the US fixture to USD 4.99. On 2026-12-20 iPhone 17e
+  boardplay-phone-boards-betaCI01 passed 182 tests. The separate
+  boards-betaPay01 passed all four local StoreKit tests including exact price,
+  restoring an expired trial, refund handling and free guest reconnection.
+- [ ] Verify in the Apple sandbox that joining,
   rejoining and pass-and-play stay free, two new computer games per day,
   trial or lifetime for hosting and unlimited practice.
 - [ ] Configure Board Games CI and release separately. Test with BoardGamesCI,
@@ -51,8 +57,9 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
   DNS, HTTPS, mobile layouts and all links. Keep mj.jenny.media unchanged.
 - [ ] Add the product to Games & play on https://jenny.media/en/apps/ and
   localized pages. Use the product page until a public store link exists.
-- [ ] Check data flows and required-reason APIs. Add Board Games privacy
-  manifest and localized in-app links. Verify them in the release bundle.
+- [x] Added the app-only UserDefaults declaration (CA92.1) and localized
+  help and privacy links. Eight URL variations covered in the app tests.
+- [ ] Check data flows and verify declarations and links in the release bundle.
 
 ## 4. TestFlight milestone
 

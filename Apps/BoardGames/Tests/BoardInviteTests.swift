@@ -1,7 +1,19 @@
 import XCTest
+import PlayTogetherUI
 @testable import BoardGames
 
 final class BoardInviteTests: XCTestCase {
+    func testWebsiteUsesTheChosenGameLanguage() {
+        let paths: [GameLanguage: String] = [.simplified: "", .traditional: "zh-hant/",
+                                             .english: "en/", .spanish: "es/"]
+        for language in GameLanguage.allCases {
+            for page in BoardWebsite.allCases {
+                XCTAssertEqual(page.url(for: language).absoluteString,
+                               "https://board.jenny.media/\(page.rawValue)/\(paths[language]!)")
+            }
+        }
+    }
+
     func testPublicInvitationRoundTrips() throws {
         let id = UUID()
         let address = BoardInvite.url(for: id)

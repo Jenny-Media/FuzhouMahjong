@@ -21,7 +21,7 @@ CURRENT = {
     BOARD: ("Apps/BoardGames/", "Games/Board/", "Packages/BoardKit/") + SHARED + UI,
     CARD: ("Apps/CardGames/", "Games/Card/", "Packages/CardKit/") + SHARED + UI,
 }
-IGNORED = ("website/", "docs/", "Docs/", "AppStore/", "Artwork/", "TestFlight/", "QA/")
+IGNORED = ("website/", "Sites/BoardGames/", "docs/", "Docs/", "AppStore/", "Artwork/", "TestFlight/", "QA/")
 
 
 def workflows(products, event):
@@ -152,6 +152,13 @@ def self_test():
                      "Apps/CardGames/project.yml", "Packages/PlayTogetherUI/Package.swift"]
             self.check_routes(paths, [BOARD, CARD, MAHJONG])
             self.check_routes(paths, [], branch="release")
+
+        def test_board_site_is_independent(self):
+            site = ["Sites/BoardGames/build.mjs", "Sites/BoardGames/vercel.json",
+                    "Sites/BoardGames/assets/icon.png"]
+            self.check_routes(site, [])
+            self.check_routes(site + ["Apps/BoardGames/App/BoardHome.swift"], [BOARD])
+            self.check_routes(site + ["App/ContentView.swift"], [MAHJONG])
 
         def test_docs_only(self):
             self.check_routes(["website/package.json", "docs/design.txt", "Games/Board/Gomoku/README.md",

@@ -1,6 +1,20 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "帮助与支持": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Help & Support" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ayuda y soporte" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "說明與支援" } }
+      }
+    },
+    "隐私政策": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Privacy Policy" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Política de privacidad" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "隱私權政策" } }
+      }
+    },
     "游戏语言": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Game language" } },

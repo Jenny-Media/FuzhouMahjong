@@ -24,6 +24,8 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(chess.waitForExistence(timeout: 5))
         XCTAssertEqual(chess.label, "國際象棋")
         XCTAssertTrue(nearby.label.contains("附近對弈"))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-support").firstMatch.label, "說明與支援")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-privacy").firstMatch.label, "隱私權政策")
         capture("board-home-zh-Hant")
         nearby.tap()
         let host = app.buttons["nearby-host"]
@@ -44,6 +46,7 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(simplified.waitForNonExistence(timeout: 5))
         XCTAssertEqual(chess.label, "国际象棋")
         XCTAssertTrue(nearby.label.contains("附近对弈"))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-privacy").firstMatch.label, "隐私政策")
         capture("board-home-zh-Hans")
         app.buttons["board-rules"].tap()
         XCTAssertTrue(app.buttons["关闭"].waitForExistence(timeout: 5))

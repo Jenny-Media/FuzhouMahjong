@@ -56,7 +56,7 @@ final class BoardPurchaseTests: XCTestCase {
         XCTAssertEqual(trial.type, .nonConsumable)
         XCTAssertEqual(lifetime.type, .nonConsumable)
         XCTAssertEqual(trial.price, 0)
-        XCTAssertGreaterThan(lifetime.price, 0)
+        XCTAssertEqual(lifetime.price, Decimal(499) / 100)
         XCTAssertFalse(lifetime.displayPrice.isEmpty)
         XCTAssertTrue(session.allTransactions().isEmpty)
     }
