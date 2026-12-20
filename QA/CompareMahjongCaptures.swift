@@ -96,6 +96,24 @@ private struct Pixels {
     }
 }
 
+// Diagnostic only. The strict comparison below counts every pixel, including
+// these regions. XCTest stores rotated iPad and Duo images in portrait order.
+private func systemRegion(_ name: String, _ image: Pixels, x: Int, y: Int) -> Bool {
+    switch (image.width, image.height) {
+    case (1170, 2532) where scenes["phone"]!.contains(name):
+        return y < 118 || y > 2490
+    case (2064, 2752) where scenes["pad"]!.contains(name):
+        if name == "tablet-landscape-overview" {
+            return x > 2010 || ((15...25).contains(x) && (1031...1720).contains(y))
+        }
+        return y < 50 || ((717...1346).contains(x) && (2726...2736).contains(y))
+    case (2006, 2852) where scenes["duo"]!.contains(name):
+        return name.hasSuffix("-book") ? x < 235 && y < 395 : x > 1600 && y < 227
+    default:
+        return false
+    }
+}
+
 private func compare(_ original: [String: URL], _ candidate: [String: URL]) throws -> Int {
     var differences = 0
     for key in Set(original.keys).union(candidate.keys).sorted() {
@@ -110,7 +128,9 @@ private func compare(_ original: [String: URL], _ candidate: [String: URL]) thro
             differences += 1
             continue
         }
+        let name = key.split(separator: "/").last.map(String.init) ?? ""
         var count = 0, left = a.width, top = a.height, right = 0, bottom = 0
+        var outside = 0, maxDelta = 0
         for index in a.data.indices where a.data[index] != b.data[index] {
             let x = index % a.width, y = index / a.width
             count += 1
@@ -118,11 +138,19 @@ private func compare(_ original: [String: URL], _ candidate: [String: URL]) thro
             right = max(right, x)
             top = min(top, y)
             bottom = max(bottom, y)
+            if !systemRegion(name, a, x: x, y: y) {
+                outside += 1
+                for shift in [0, 8, 16, 24] {
+                    let before = Int((a.data[index] >> shift) & 255)
+                    let after = Int((b.data[index] >> shift) & 255)
+                    maxDelta = max(maxDelta, abs(before - after))
+                }
+            }
         }
-        let name = key.split(separator: "/").last ?? ""
         if count > 0 {
             differences += 1
-            print(name, count, "changed pixels x=\(left)...\(right) y=\(top)...\(bottom)", first.path, second.path)
+            print(name, count, "changed pixels x=\(left)...\(right) y=\(top)...\(bottom)",
+                  "outsideSystemRegions=\(outside) maxChannelDelta=\(maxDelta)", first.path, second.path)
         } else {
             print(name, "identical")
         }

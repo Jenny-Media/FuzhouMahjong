@@ -97,7 +97,15 @@ both sides. It rejects missing, renamed or duplicate frames even if both runs
 skipped the same test. Each device suite must come from one distinct simulator
 and match the other run by UUID, test and scene. Check the test results too.
 The tool compares decoded sRGB pixels including system chrome and fails on
-any difference. Inspect each flagged pair.
+any difference. Inspect each flagged pair. For the pinned 17e, Duo and
+iPad screenshots, the diagnostic fields count pixels outside the known
+regions for the clock, system indicators and home bar and give the largest
+channel difference there on a 0–255 scale. These bounds are specific to
+the stored orientation and pixel dimensions. They never change the exit
+code. Include the system regions when reviewing the full images. On the
+2064 × 2752 iPad exports the centered home indicator can fade out. Its
+11-pixel thickness lies at y 2726–2736 in portrait and x 15–25 in the
+stored, rotated landscape frame.
 Record system time, transient indicators or other fixture differences separately.
 Repeat with matched state for any ambiguous result. Stop on a change to an app
 control, label, layout, asset, navigation path, action or accessibility behavior.
