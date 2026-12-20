@@ -3,11 +3,12 @@ import JunqiCore
 import SwiftUI
 
 /// Drafts stay on this device. The session receives only a completed deployment
-/// or a confirmed move. All displayed positions come from this player's view.
+/// or a legal move. All displayed positions come from this player's view.
 struct JunqiTableContent: View {
     let view: JunqiView
     let canAct: Bool
     var flipped = false
+    var queuedPoint: Int? = nil
     @Binding var draft: JunqiDraft?
     let submit: (JunqiMove) -> Void
 
@@ -40,7 +41,11 @@ struct JunqiTableContent: View {
 
     private func content(_ position: JunqiDisplay) -> some View {
         VStack(spacing: 10) {
-            JunqiRailBoard(position: position, flipped: flipped) { tap($0, in: position) }
+            JunqiRailBoard(position: position, flipped: flipped, queuedPoint: queuedPoint, drop: { from, to in
+                apply(position.action(at: to, dragging: from))
+            }) { point in
+                apply(position.action(at: point))
+            }
             if let battle = position.battle {
                 Text(battle).font(.headline).accessibilityIdentifier("jq-battle")
             }
@@ -76,29 +81,28 @@ struct JunqiTableContent: View {
         .controlSize(.large)
     }
 
-    private func tap(_ point: Int, in position: JunqiDisplay) {
-        guard canAct, position.enabled(point) else { return }
-        if let draft, editingSeat == draft.seat, let origin = pick.origin,
-           let swap = draft.exchanging(origin, point, on: position.board) {
-            self.draft = swap
+    private func apply(_ action: JunqiInput?) {
+        guard canAct, phase == .active, let action else { return }
+        switch action {
+        case .select(let origin):
+            pick = JunqiPick(origin: origin)
+        case .swap(let next):
+            draft = next
             pick = JunqiPick()
-        } else if position.targets.contains(point) || view.canFlip(point) {
-            let source = position.targets.contains(point) ? pick.origin : nil
-            let preview = JunqiPick(origin: source, destination: point)
-            if pick == preview {
-                pick = JunqiPick()
-                if let source { submit(.move(from: source, to: point)) }
-                else { submit(.flip(point)) }
-            } else {
-                pick = preview
-            }
-        } else {
-            pick = JunqiPick(origin: pick.origin == point ? nil : point)
+        case .play(let move):
+            pick = JunqiPick()
+            submit(move)
         }
     }
 }
 
-struct JunqiDraft {
+enum JunqiInput: Equatable {
+    case select(Int?)
+    case swap(JunqiDraft)
+    case play(JunqiMove)
+}
+
+struct JunqiDraft: Equatable {
     let seat: Int
     var ranks: [JunqiRank]
 
@@ -114,7 +118,6 @@ struct JunqiDraft {
 
 struct JunqiPick: Equatable {
     var origin: Int?
-    var destination: Int?
 }
 
 /// Both VoiceOver and the drawing use the same local projection.
@@ -123,11 +126,12 @@ struct JunqiDisplay {
     let viewer: Int?
     let pick: JunqiPick
     let deploying: Bool
-    let targets: Set<Int>
+    private(set) var targets: Set<Int> = []
     let pieces: [JunqiPiece?]
     let event: JunqiEvent?
     private let active: Int?
-    private let flip: Bool
+    private let view: JunqiView
+    private let draft: JunqiDraft?
 
     init(view: JunqiView, draft: JunqiDraft? = nil, pick: JunqiPick = .init(), canAct: Bool = false) {
         let board = view.board
@@ -136,7 +140,8 @@ struct JunqiDisplay {
         deploying = view.deploying
         active = canAct && view.viewer == view.turn ? view.turn : nil
         event = view.lastMove
-        flip = view.variant == .flip
+        self.view = view
+        self.draft = draft
         self.pick = canAct ? pick : JunqiPick()
         var pieces = view.pieces
         if deploying, let draft, draft.seat == view.viewer, draft.seat == view.turn {
@@ -144,13 +149,9 @@ struct JunqiDisplay {
             for (point, rank) in zip(home, draft.ranks) where pieces.indices.contains(point) {
                 pieces[point] = JunqiPiece(owner: draft.seat, rank: rank)
             }
-            if let source = pick.origin {
-                targets = Set(home.filter { draft.exchanging(source, $0, on: board) != nil })
-            } else { targets = [] }
-        } else if canAct, let source = pick.origin, !deploying {
-            targets = Set(view.targets(from: source))
-        } else { targets = [] }
+        }
         self.pieces = pieces
+        if let source = self.pick.origin { targets = destinations(from: source) }
     }
 
     func enabled(_ point: Int) -> Bool {
@@ -158,16 +159,46 @@ struct JunqiDisplay {
         if targets.contains(point) { return true }
         guard pieces.indices.contains(point), let piece = pieces[point] else { return false }
         if deploying { return active == viewer && piece.owner == active && piece.rank != nil }
-        return piece.owner == active || (flip && piece.owner == nil)
+        return piece.owner == active || view.canFlip(point)
+    }
+
+    func canDrag(_ source: Int) -> Bool {
+        guard let active, pieces.indices.contains(source) else { return false }
+        return pieces[source]?.owner == active
+    }
+
+    func destinations(from source: Int) -> Set<Int> {
+        guard canDrag(source) else { return [] }
+        if deploying {
+            guard let draft, draft.seat == active else { return [] }
+            return Set(board.home(for: draft.seat).filter { draft.exchanging(source, $0, on: board) != nil })
+        }
+        return Set(view.targets(from: source))
+    }
+
+    /// Invalid drops never select, reveal a covered piece or submit a partial setup.
+    func action(at point: Int, dragging source: Int? = nil) -> JunqiInput? {
+        guard active != nil else { return nil }
+        if let from = source ?? pick.origin, canDrag(from) {
+            let legal = source == nil ? targets : destinations(from: from)
+            if legal.contains(point) {
+                if deploying {
+                    guard let next = draft?.exchanging(from, point, on: board) else { return nil }
+                    return .swap(next)
+                }
+                return .play(.move(from: from, to: point))
+            }
+        }
+        guard source == nil, enabled(point) else { return nil }
+        if view.canFlip(point) { return .play(.flip(point)) }
+        return .select(pick.origin == point ? nil : point)
     }
 
     var hint: LocalizedStringKey {
         if deploying { return "点击两枚棋子交换位置，确认后完成布阵。" }
-        if pick.origin == nil {
-            if pick.destination != nil { return "再点一次翻开棋子。" }
-            if flip { return "轻点暗子两次翻棋，或选择己方棋子。" }
-        } else if targets.isEmpty { return "这枚棋子暂时不能移动。" }
-        return "选择棋子，轻点目标两次走棋"
+        if pick.origin != nil && targets.isEmpty { return "这枚棋子暂时不能移动。" }
+        if view.variant == .flip && pick.origin == nil { return "轻点暗子翻棋，或拖动己方棋子。" }
+        return "轻点棋子再点目标，或直接拖动。"
     }
 
     var battle: LocalizedStringKey? {

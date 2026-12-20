@@ -33,14 +33,13 @@ Moves always use the original `StarPoint` coordinates.
 3. A step ends the route. After each jump, stop or jump again with the
    same marble. The direction may change. The origin and earlier landings
    cannot be revisited. Long jumps and mixed step and jump routes are illegal.
-4. Confirm the route to move. For example, the opening jump from
+4. Tap the landing or drag the marble there. For example, the opening jump from
    `(-4, 6)` over `(-4, 5)` to `(-4, 4)` has two points in its path,
    the origin and the landing.
 
-Keep `StarSelection` on the selecting device. A tap on a previous landing
-shortens the route to that landing. A tap on the original marble cancels
-the preview. The player can also step back one landing or choose another
-marble. Clear the preview on seat, turn, board or connection changes.
+Keep `StarSelection` on the selecting device. Mark every reachable hole,
+using a shortest legal route for each destination. A tap on the original
+marble cancels the selection. Clear it on seat, turn, board or connection changes.
 Submit one `StarMove` containing the complete path. The host verifies the
 acting seat and every segment before changing the board. Undo reverses a
 whole route. The surrounding room manages consent for undo and draws.

@@ -4,11 +4,41 @@ import GomokuCore
 import JunqiCore
 import PlayTogetherAccess
 import PlayTogetherKit
+import PlayTogetherUI
 import XCTest
 import XiangqiCore
 @testable import BoardGames
 
 final class BoardRoundTests: XCTestCase {
+    func testUndoDeadlineAndTurnChangePreventLateOrDuplicateSubmissions() {
+        let start = ContinuousClock.now
+        let pending = MoveWindow("place", context: "room-1:seat-0:revision-7", now: start)
+        let end = start + .milliseconds(2_500)
+        XCTAssertTrue(pending.canUndo(at: end - .milliseconds(1)))
+        XCTAssertFalse(pending.canUndo(at: end))
+        var slot = Optional(pending)
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: start))
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: UUID(), context: pending.context, now: end))
+        XCTAssertEqual(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: end), "place")
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: end))
+        for changed in ["room-2:seat-0:revision-7", "room-1:seat-1:revision-8", nil] {
+            slot = pending
+            XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: changed, now: end))
+            XCTAssertNil(slot)
+        }
+    }
+
+    func testOnlyPublicValidMovesPreviewWithoutChangingAuthoritativeBoard() throws {
+        let view = BoardTitle.gomoku.newRound().view(for: 0)
+        let move = BoardMove.gomoku(.place(.init(row: 7, column: 7)))
+        let preview = try XCTUnwrap(view.preview(move))
+        XCTAssertEqual(view.moveCount, 0)
+        XCTAssertEqual(preview.moveCount, 1)
+        XCTAssertNil(preview.preview(move))
+        let hidden = BoardTitle.junqi.newRound().view(for: 0)
+        XCTAssertNil(hidden.preview(.junqi(.flip(0))))
+    }
+
     func testMoveCueOnlySoundsForOneNewLiveMove() throws {
         var game = BoardTitle.gomoku.newRound()
         func cue(live: Bool = true) -> BoardMoveCue {

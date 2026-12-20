@@ -10,10 +10,21 @@ final class JunqiFlowTests: XCTestCase {
         XCTAssertTrue(first.isEnabled)
         let next = app.descendants(matching: .any).matching(identifier: "junqi-turn").firstMatch
         let original = next.label
+        let hidden = first.value as? String
+        let undo = app.buttons["quick-undo"]
         first.tap()
-        capture("junqi-preview")
+        // Tap immediately while the move is private. Polling for the button
+        // first can consume much of the 2.5 second undo window.
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(next.label, original)
+        XCTAssertEqual(first.value as? String, hidden)
+        XCTAssertFalse(app.buttons["review-board"].isEnabled)
         first.tap()
-        XCTAssertNotEqual(next.label, original)
+        let changed = expectation(for: NSPredicate(format: "label != %@", original), evaluatedWith: next)
+        wait(for: [changed], timeout: 9)
+        XCTAssertFalse(undo.exists)
+        XCTAssertNotEqual(first.value as? String, hidden)
         capture("junqi-flip")
         let startedOnLeft = first.frame.midX < app.frame.midX
         app.buttons["flip-board"].tap()
@@ -52,11 +63,16 @@ final class JunqiFlowTests: XCTestCase {
         let row = (30...34).map { app.buttons["jq-point-\($0)"] }
         let before = row.map { $0.value as? String }
         let other = row.indices.dropFirst().first { before[$0] != before[0] }
-        if let other {
-            row[0].tap()
-            row[other].tap()
-            XCTAssertEqual(row[0].value as? String, before[other])
-        }
+        guard let other else { return XCTFail("The front line must contain distinct ranks") }
+        row[0].press(forDuration: 0.2, thenDragTo: row[other])
+        XCTAssertEqual(row[0].value as? String, before[other])
+        XCTAssertEqual(row[other].value as? String, before[0])
+        XCTAssertTrue(deploy.isEnabled)
+        row[0].tap()
+        row[other].tap()
+        XCTAssertEqual(row.map { $0.value as? String }, before)
+        row[0].press(forDuration: 0.2, thenDragTo: row[other])
+        XCTAssertEqual(row[0].value as? String, before[other])
         let arranged = row.map { $0.value as? String }
         XCTAssertTrue(arranged.allSatisfy { $0 != nil })
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -79,6 +95,26 @@ final class JunqiFlowTests: XCTestCase {
         XCTAssertTrue(resign.waitForExistence(timeout: 5))
         XCTAssertFalse(deploy.exists)
         XCTAssertFalse(app.buttons["undo-move"].exists)
+
+        // The two front corners are joined by a rail. Both armies have
+        // mobile pieces here and the defender's rank is still hidden.
+        let from = app.buttons["jq-point-30"]
+        let target = app.buttons["jq-point-25"]
+        let undo = app.buttons["quick-undo"]
+        let hidden = target.value as? String
+        from.press(forDuration: 0.2, thenDragTo: target)
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(target.value as? String, hidden)
+        XCTAssertFalse(app.buttons["review-board"].isEnabled)
+        XCTAssertTrue(from.isEnabled)
+        from.tap()
+        target.tap()
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(target.value as? String, hidden)
+        XCTAssertFalse(app.buttons["review-board"].isEnabled)
+        XCTAssertTrue(from.isEnabled)
     }
 
     private func launch() -> XCUIApplication {
@@ -87,9 +123,10 @@ final class JunqiFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
         app.launch()
-        let junqi = app.segmentedControls.buttons["军棋"]
+        let junqi = app.buttons["choose-junqi"]
         XCTAssertTrue(junqi.waitForExistence(timeout: 8))
         junqi.tap()
+        XCTAssertTrue(app.staticTexts["军棋"].waitForExistence(timeout: 5))
         capture("junqi-home")
         return app
     }

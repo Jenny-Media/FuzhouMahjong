@@ -12,14 +12,25 @@ Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
 
 ## Play a hand
 
+Choose 简体中文, 繁體中文, English or Español on first launch. Use the globe
+on the home screen to change the language independently of Board Games
+and the device.
+
 Start Big Two practice against three computers or invite two to four
 people including the host. The host chooses how many human seats to
 reserve. Computers fill the rest. The [rules and scoring](../../Games/Card/BigTwo/README.md)
 are available from home, the lobby and the table. Every seat starts with
 13 cards. The first play must include 3♦.
 
-Tap cards to select them. Hint suggests a legal combination or a pass.
-Confirm to play. Select one card and use the sorting menu or VoiceOver
+Drag a single card onto the table to play it. For a combination, tap the
+cards to select them and drag any selected card to the table, or tap Play.
+An invalid drop leaves the hand unchanged. Hint suggests a legal play or pass.
+Use Quick Undo within 2.5 seconds, or 5 with VoiceOver, to cancel a play
+or pass. The game only sends it after that window. Back, leaving the
+foreground or a room revision change cancels an unsent play. On a folded
+display only the private pane shows the pending card faces.
+
+Select one card and use the sorting menu or VoiceOver
 actions to move it. The selection and order stay on this device. Each
 guest sees only their own hand, public plays, scores and remaining counts.
 

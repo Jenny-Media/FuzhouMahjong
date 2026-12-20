@@ -9,7 +9,14 @@ struct GomokuBoard: View {
     let place: (GomokuPoint) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selection = BoardSelection<GomokuPoint>()
+    @Environment(\.scenePhase) private var phase
+    @State private var drag: BoardDrag?
+
+    private var preview: GomokuPoint? {
+        guard let target = drag?.target else { return nil }
+        let point = GomokuPoint(row: target.row, column: target.column)
+        return game.canPlace(at: point) ? point : nil
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -29,25 +36,24 @@ struct GomokuBoard: View {
             }
             .frame(width: side, height: side)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-            .onChange(of: proxy.size) { selection.cancel() }
+            .onChange(of: proxy.size) { drag = nil }
         }
         .aspectRatio(1, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
-        .onChange(of: game) { selection.cancel() }
-        .onChange(of: enabled) { selection.cancel() }
-        .onChange(of: flipped) { selection.cancel() }
-        .sensoryFeedback(.selection, trigger: selection.preview) { _, new in new != nil }
+        .onChange(of: game) { drag = nil }
+        .onChange(of: enabled) { drag = nil }
+        .onChange(of: flipped) { drag = nil }
+        .onChange(of: phase) { drag = nil }
+        .sensoryFeedback(.selection, trigger: preview) { _, new in new != nil }
         .sensoryFeedback(.impact(weight: .light), trigger: game.moves.count) { old, new in new > old }
     }
 
     private func intersection(_ point: GomokuPoint, grid: BoardGrid) -> some View {
         let target = grid.hitTarget(point.boardPoint)
-        let canPlace = enabled && game.canPlace(at: point)
-        let selected = point == selection.preview
+        let canPlace = enabled && phase == .active && game.canPlace(at: point)
+        let selected = point == preview
         return Button {
-            if let confirmed = selection.tap(point, allowed: canPlace) {
-                place(confirmed)
-            }
+            if canPlace && drag == nil { place(point) }
         } label: {
             Color.clear
                 .frame(width: target.width, height: target.height)
@@ -59,13 +65,18 @@ struct GomokuBoard: View {
         .accessibilityLabel(Text("第 \(point.row + 1) 行，第 \(point.column + 1) 列"))
         .accessibilityValue(value(at: point))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(canPlace ? (selected ? Text("轻点两下确认落子") : Text("轻点两下选择位置")) : Text(""))
+        .accessibilityHint(canPlace ? Text("轻点两下落子") : Text(""))
+        .boardDragSource(point.boardPoint, grid: grid, enabled: canPlace, drag: $drag) { target in
+            let drop = GomokuPoint(row: target.row, column: target.column)
+            guard enabled, phase == .active, game.canPlace(at: drop) else { return }
+            place(drop)
+        }
         .position(x: target.midX, y: target.midY)
     }
 
     private func value(at point: GomokuPoint) -> Text {
         guard let stone = game.stone(at: point) else {
-            if point == selection.preview {
+            if point == preview {
                 return game.turn == .black ? Text("准备落黑子") : Text("准备落白子")
             }
             return Text("空位")
@@ -105,7 +116,10 @@ struct GomokuBoard: View {
                     .position(grid.center(last.boardPoint))
                     .id(last)
             }
-            if enabled, let preview = selection.preview, let turn = game.turn, game.canPlace(at: preview) {
+            if enabled, let drag, let preview, let turn = game.turn {
+                Stone(stone: turn, diameter: step)
+                    .opacity(0.9)
+                    .position(drag.liftedLocation(in: grid))
                 Stone(stone: turn, diameter: step * 0.80)
                     .opacity(0.58)
                     .overlay {
@@ -120,7 +134,6 @@ struct GomokuBoard: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: game.moves.count)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: selection.preview)
     }
 }
 

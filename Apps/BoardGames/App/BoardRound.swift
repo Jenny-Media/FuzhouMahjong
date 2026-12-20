@@ -217,6 +217,27 @@ extension BoardPosition {
         }
     }
 
+    /// Compute only the player's own provisional board. Do not use the host's
+    /// private state, especially for an unrevealed Junqi piece or battle.
+    func preview(_ move: BoardMove) -> BoardPosition? {
+        guard let seat = activeSeat else { return nil }
+        do {
+            switch (self, move) {
+            case (.gomoku(let view), .gomoku(.place(let point))):
+                var board = view.board
+                guard let stone = board.turn, board.place(point, by: stone) else { return nil }
+                return .gomoku(.init(board: board, proposal: nil))
+            case (.chess(var match), .chess(.play(let step))):
+                try match.apply(.play(step), by: seat)
+                return .chess(match)
+            case (.xiangqi(var match), .xiangqi(.play(let step))):
+                try match.apply(.play(step), by: seat)
+                return .xiangqi(match)
+            default: return nil
+            }
+        } catch { return nil }
+    }
+
     var moveCount: Int {
         switch self {
         case .gomoku(let view): view.board.moves.count

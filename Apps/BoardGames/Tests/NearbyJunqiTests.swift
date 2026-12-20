@@ -5,6 +5,65 @@ import XCTest
 @testable import BoardGames
 
 final class NearbyJunqiTests: XCTestCase {
+    func testOneTapFlipAndInvalidDropsDoNotRevealOtherPieces() {
+        let game = JunqiGame(variant: .flip)
+        let view = game.view(for: 0)
+        let display = JunqiDisplay(view: view, canAct: true)
+        XCTAssertEqual(display.action(at: 30), .play(.flip(30)))
+        XCTAssertNil(display.action(at: 30, dragging: 31))
+        XCTAssertNil(display.action(at: -1, dragging: 30))
+        XCTAssertNil(JunqiDisplay(view: view).action(at: 30))
+        XCTAssertNil(JunqiDisplay(view: game.view(for: 1), canAct: true).action(at: 30))
+    }
+
+    func testPrivateSetupAndDirectPlayShareTapAndDragValidation() throws {
+        for variant in [JunqiVariant.hidden, .teamHidden] {
+            var game = JunqiGame(variant: variant)
+            let board = JunqiBoard(variant: variant)
+            let home = board.home(for: 0)
+            let draft = JunqiDraft(seat: 0, ranks: board.deployment(for: 0))
+            let view = game.view(for: 0)
+            let setup = JunqiDisplay(view: view, draft: draft, canAct: true)
+            let source = try XCTUnwrap(home.last)
+            let target = try XCTUnwrap(home.suffix(5).first { setup.pieces[$0]?.rank != setup.pieces[source]?.rank })
+            let swapped = try XCTUnwrap(draft.exchanging(source, target, on: board))
+            XCTAssertEqual(setup.action(at: source), .select(source))
+            XCTAssertEqual(setup.action(at: target, dragging: source), .swap(swapped))
+            let selected = JunqiDisplay(view: view, draft: draft, pick: .init(origin: source), canAct: true)
+            XCTAssertEqual(selected.action(at: target), .swap(swapped))
+            XCTAssertNil(setup.action(at: source, dragging: source))
+            let flag = try XCTUnwrap(home.first { setup.pieces[$0]?.rank == .flag })
+            XCTAssertNil(setup.action(at: target, dragging: flag))
+            XCTAssertTrue(game.view(for: 1).pieces.compactMap { $0?.rank }.isEmpty)
+
+            for seat in 0..<game.seatCount {
+                let ranks = seat == 0 ? swapped.ranks : board.deployment(for: seat)
+                XCTAssertTrue(game.play(.deploy(ranks), by: seat))
+            }
+            let live = game.view(for: 0)
+            let from = try XCTUnwrap(home.first { !live.targets(from: $0).isEmpty })
+            let to = try XCTUnwrap(live.targets(from: from).first)
+            let drag = JunqiDisplay(view: live, canAct: true)
+            let tap = JunqiDisplay(view: live, pick: .init(origin: from), canAct: true)
+            let move = JunqiMove.move(from: from, to: to)
+            XCTAssertEqual(drag.action(at: to, dragging: from), .play(move))
+            XCTAssertEqual(tap.action(at: to), .play(move))
+            XCTAssertNil(drag.action(at: -1, dragging: from))
+            XCTAssertNil(JunqiDisplay(view: live).action(at: to, dragging: from))
+            for seat in 0..<game.seatCount {
+                for flip in [0, 2] {
+                    let grid = JunqiGrid(board: board, size: CGSize(width: 354, height: 492),
+                                         rotation: board.rotation(for: seat) + flip)
+                    XCTAssertEqual(grid.hitTest(grid.center(from)), from)
+                    XCTAssertEqual(grid.hitTest(grid.center(to)), to)
+                    XCTAssertNil(grid.hitTest(.zero))
+                }
+            }
+            XCTAssertTrue(game.play(move, by: 0))
+            XCTAssertEqual(game.moveCount, 1)
+        }
+    }
+
     func testPreviewsAndSavedPracticesIdentifyTheVariant() throws {
         for variant in JunqiVariant.allCases {
             let setup = GroupSetup(.junqi, variant: variant)

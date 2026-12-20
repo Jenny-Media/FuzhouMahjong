@@ -6,7 +6,7 @@ import SwiftUI
 
 extension BoardNickname {
     static func label(for member: RoomSeat, among seats: [RoomSeat]) -> String {
-        let number = String(localized: "房间座位 \(member.id + 1)")
+        let number = GameLanguage.text("房间座位 \(member.id + 1)")
         guard let name = member.name, !name.isEmpty else { return number }
         guard seats.contains(where: { $0.id != member.id && $0.name == name }) else { return name }
         return "\(number) · \(name)"

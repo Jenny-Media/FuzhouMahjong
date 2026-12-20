@@ -59,6 +59,80 @@ final class CardFlowTests: XCTestCase {
         }
     }
 
+    func testFirstLaunchAndCardLanguageChange() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "--isolated-practice", "--test-language", UUID().uuidString]
+        app.launch()
+        let traditional = app.buttons["language-zh-Hant"]
+        XCTAssertTrue(traditional.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["language-en"].exists)
+        XCTAssertTrue(app.buttons["language-es"].exists)
+        XCTAssertFalse(app.buttons["card-practice"].exists)
+        capture("cards-language")
+        traditional.tap()
+        XCTAssertTrue(app.staticTexts["同桌紙牌"].waitForExistence(timeout: 5))
+        app.buttons["card-nearby"].tap()
+        let host = app.buttons["nearby-host"]
+        XCTAssertTrue(host.waitForExistence(timeout: 6))
+        XCTAssertTrue(host.label.contains("建立牌局"), host.label)
+        app.buttons["card-leave-lobby"].tap()
+        app.buttons["card-practice"].tap()
+        let opponent = app.descendants(matching: .any).matching(identifier: "bigtwo-seat-1").firstMatch
+        XCTAssertTrue(opponent.waitForExistence(timeout: 6))
+        XCTAssertTrue(opponent.label.contains("電腦 1"), opponent.label)
+        app.buttons["card-leave"].tap()
+        app.buttons["game-language"].tap()
+        let simplified = app.buttons["language-zh-Hans"]
+        XCTAssertTrue(simplified.waitForExistence(timeout: 5))
+        XCTAssertTrue(traditional.isSelected)
+        simplified.tap()
+        XCTAssertTrue(app.staticTexts["同桌纸牌"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["同桌纸牌"].waitForExistence(timeout: 8))
+        XCTAssertFalse(simplified.exists)
+    }
+
+    func testDragOpeningCardUndoAndDropSelectedPair() {
+        let app = launch(arguments: ["--opening-pair"])
+        app.buttons["card-practice"].tap()
+        let drop = app.staticTexts["bigtwo-drop-zone"]
+        XCTAssertTrue(drop.waitForExistence(timeout: 8))
+        let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bigtwo-card-'"))
+        let initial = cards.allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(initial.count, 13)
+        let diamond = app.buttons["bigtwo-card-2"]
+        let club = app.buttons["bigtwo-card-15"]
+        let undo = app.buttons["quick-undo"]
+        let play = app.buttons["bigtwo-play"]
+        app.buttons["bigtwo-card-3"].press(forDuration: 0.25, thenDragTo: drop)
+        XCTAssertFalse(undo.exists)
+        XCTAssertEqual(cards.allElementsBoundByIndex.map(\.identifier), initial)
+        XCTAssertFalse(play.isEnabled)
+        diamond.press(forDuration: 0.25, thenDragTo: drop)
+        XCTAssertTrue(undo.waitForExistence(timeout: 2))
+        undo.tap()
+        XCTAssertTrue(drop.waitForExistence(timeout: 5))
+        XCTAssertEqual(cards.allElementsBoundByIndex.map(\.identifier), initial)
+        XCTAssertFalse(play.isEnabled)
+
+        diamond.tap()
+        club.tap()
+        XCTAssertTrue(diamond.isSelected && club.isSelected)
+        XCTAssertTrue(play.isEnabled)
+        capture("cards-selected-pair")
+        club.press(forDuration: 0.25, thenDragTo: drop)
+        XCTAssertTrue(undo.waitForExistence(timeout: 2))
+        capture("cards-quick-undo")
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 6))
+        XCTAssertTrue(diamond.waitForNonExistence(timeout: 5))
+        let remaining = initial.filter { $0 != "bigtwo-card-2" && $0 != "bigtwo-card-15" }
+        XCTAssertEqual(cards.allElementsBoundByIndex.map(\.identifier), remaining)
+    }
+
     func testFoldSeparatesTheTrickFromThePrivateHand() throws {
         #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
         guard #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge else {
@@ -70,7 +144,7 @@ final class CardFlowTests: XCTestCase {
             XCUIDevice.shared.orientation = orientation
             XCUIDevice.shared.hinge?.angle = angle
         }
-        let app = launch()
+        let app = launch(arguments: ["--opening-pair"])
         app.buttons["card-practice"].tap()
         hinge.angle = .pi / 2
         for book in [true, false] {
@@ -87,6 +161,18 @@ final class CardFlowTests: XCTestCase {
             }, evaluatedWith: app)
             wait(for: [separated], timeout: 8)
             capture(book ? "cards-book" : "cards-tabletop")
+            if !book {
+                let drop = app.staticTexts["bigtwo-drop-zone"]
+                let diamond = app.buttons["bigtwo-card-2"]
+                let pending = app.staticTexts["bigtwo-pending"]
+                let midY = app.frame.midY
+                XCTAssertTrue(drop.isHittable)
+                diamond.press(forDuration: 0.25, thenDragTo: drop)
+                XCTAssertTrue(pending.exists)
+                XCTAssertGreaterThan(pending.frame.minY, midY)
+                capture("cards-tabletop-pending")
+                XCTAssertTrue(diamond.waitForNonExistence(timeout: 6))
+            }
         }
         #else
         throw XCTSkip("Requires simulator hinge support")
@@ -130,11 +216,12 @@ final class CardFlowTests: XCTestCase {
         capture("cards-resume")
     }
 
-    private func launch(_ language: String = "zh-Hans") -> XCUIApplication {
+    private func launch(_ language: String = "zh-Hans", arguments: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", "zh_CN", "--isolated-practice"]
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", "zh_CN",
+                               "--isolated-practice"] + arguments
         app.launch()
         XCTAssertTrue(app.buttons["card-nearby"].waitForExistence(timeout: 8))
         return app

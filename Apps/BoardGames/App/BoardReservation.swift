@@ -10,7 +10,7 @@ enum BoardNickname {
             guard result.utf8.count + character.utf8.count <= 240 else { break }
             result.append(character)
         }
-        return result.isEmpty ? String(localized: "棋友") : result
+        return result.isEmpty ? GameLanguage.text("棋友") : result
     }
 }
 

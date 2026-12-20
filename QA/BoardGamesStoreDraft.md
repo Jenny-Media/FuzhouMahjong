@@ -81,7 +81,7 @@ Use each access paragraph at the end of its description. Keep the tester copy se
 
 ## App Review notes · draft
 
-1. No app account is required. On one device, select Gomoku and tap **Pass and Play**. Tap an empty intersection to preview a stone, then tap it again to place it. Take turns until one player makes a line of five. Open **Replay** or choose **Play Again**.
+1. No app account is required. Choose a game language on first launch. Select Gomoku and tap **Pass and Play**. Tap an empty intersection once or drag to it and lift. Try **Undo** within 2.5 seconds. Take turns until one player makes a line of five. Open **Replay** or choose **Play Again**.
 2. For practice, choose Chess, select a difficulty and tap **Play vs. Computer**. Make a move, leave, then return to the same game to resume. The daily allowance covers two new practice games across all five titles. Open **Full access** for the trial, one-time unlock and **Restore Purchases**. Only eligible accounts see the trial offer.
 3. For nearby play, enable Wi-Fi on two devices and allow Local Network access. On the host, activate full access through the review purchase environment while online. Choose **Gomoku → Play Nearby → Host a Game**. On the free guest device, open **Play Nearby** and select the host, enter its four-character code or scan its QR code inside the app. Only scanning needs camera access. Tap **Start Game** on the host once the guest has joined.
 
@@ -91,8 +91,8 @@ Capture real gameplay for each storefront on supported iPhone and iPad layouts. 
 
 | Order | Shot |
 | --- | --- |
-| 1 | Gomoku midgame with four stones in a row and the fifth placement previewed. |
-| 2 | Four-player Chinese Checkers with a multi-jump route selected before confirmation. |
+| 1 | Gomoku midgame with four stones in a row and the fifth placement being dragged. |
+| 2 | Four-player Chinese Checkers with a multi-jump route visible while dragging. |
 | 3 | Nearby Xiangqi from one player’s side with a selected piece and legal destinations. |
 | 4 | Junqi in Hidden mode after setup, with the opponent’s ranks concealed. |
 | 5 | Chess at the promotion choice, showing the four replacement pieces. |

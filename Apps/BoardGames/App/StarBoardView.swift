@@ -2,57 +2,84 @@ import BoardKit
 import StarCore
 import SwiftUI
 
-/// The route stays in unrotated board coordinates on this device. Only the
-/// confirmation control sends a move to the table.
+/// An adjacent step ends the turn. Jumps leave the rest of the board
+/// unchanged, so the first legal path to each hole is a shortest route.
+struct StarRoutes {
+    private(set) var moves: [StarPoint: StarMove] = [:]
+
+    init(from origin: StarPoint?, in game: StarGame) {
+        guard let origin, let turn = game.turn, game.piece(at: origin) == turn else { return }
+        var queue = [[origin]]
+        var index = 0
+        while index < queue.count {
+            let path = queue[index]
+            index += 1
+            for next in game.legalDestinations(after: path) where moves[next] == nil {
+                let route = path + [next]
+                moves[next] = StarMove(path: route)
+                queue.append(route)
+            }
+        }
+    }
+}
+
 struct StarBoardView: View {
     let game: StarGame
     let orientation: Int
     let allowsInput: Bool
     @Binding var selection: StarSelection
+    var queuedMove: StarMove? = nil
     var showsCampNumbers = true
+    var play: (StarMove) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+    @Namespace private var boardSpace
+    @GestureState private var drag: Drag? = nil
 
-    private var preview: [StarPoint] { allowsInput ? selection.path : [] }
-    private var last: [StarPoint] { preview.isEmpty ? game.lastMove?.path ?? [] : [] }
+    private struct Drag {
+        let origin: StarPoint
+        let routes: StarRoutes
+        var location: CGPoint
+    }
 
     var body: some View {
         GeometryReader { geometry in
             let grid = StarBoard(size: geometry.size, clockwiseSteps: orientation)
-            let choices = Set(preview.isEmpty ? [] : game.legalDestinations(after: preview))
+            let origin = allowsInput ? drag?.origin ?? selection.path.first : nil
+            let routes = allowsInput ? drag?.routes ?? StarRoutes(from: origin, in: game) : StarRoutes(from: nil, in: game)
+            let hovered = drag.flatMap { grid.hitTest($0.location) }.flatMap { routes.moves[$0] }
+            let preview = queuedMove?.path ?? hovered?.path ?? origin.map { [$0] } ?? []
+            let last = preview.isEmpty ? game.lastMove?.path ?? [] : []
             ZStack {
                 StarSurface(grid: grid, orientation: orientation, game: game, showsCampNumbers: showsCampNumbers)
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
-                trace(grid)
+                trace(grid, points: preview.isEmpty ? last : preview, previous: preview.isEmpty)
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
                 ForEach(StarPoint.all, id: \.self) { point in
-                    let cell = StarCell(point: point, owner: game.piece(at: point),
+                    let move = routes.moves[point]
+                    let owner = point == queuedMove?.path.last ? game.turn : game.piece(at: point)
+                    let cell = StarCell(point: point, owner: owner,
                                         active: allowsInput ? game.turn : nil,
-                                        choice: choices.contains(point), path: preview, last: last)
+                                        steps: move.map { $0.path.count - 1 }, path: preview, last: last)
                     cell.artwork(step: grid.step)
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: preview)
+                        .opacity(drag?.origin == point ? 0.35 : 1)
+                        .animation(reduceMotion || drag != nil ? nil : .easeOut(duration: 0.12), value: preview)
                         .position(grid.center(point))
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
-                    if cell.visible {
-                        Button {
-                            guard allowsInput, cell.enabled else { return }
-                            selection.tap(point, in: game)
-                        } label: {
-                            Color.clear.frame(width: grid.step, height: grid.step).contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!cell.enabled)
-                        .accessibilityIdentifier("star-point-\(point.q)-\(point.r)")
-                        .accessibilityLabel(cell.label(orientation: orientation))
-                        .accessibilityValue(cell.value)
-                        .accessibilityHint(cell.hint)
-                        .accessibilityAddTraits(cell.selected ? .isSelected : [])
-                        .position(grid.center(point))
-                    }
+                    if cell.visible { button(for: cell, move: move, grid: grid) }
+                }
+                if let drag, let seat = game.turn, allowsInput {
+                    StarMark.forSeat(seat).marble(grid.step * 0.94)
+                        .position(x: drag.location.x, y: drag.location.y - grid.step)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
+            .coordinateSpace(name: boardSpace)
+            .id(orientation).id(geometry.size.width).id(geometry.size.height)
             .onChange(of: geometry.size) { selection.cancel() }
         }
         .aspectRatio(13 / (8 * CGFloat(3).squareRoot() + 1), contentMode: .fit)
@@ -60,19 +87,63 @@ struct StarBoardView: View {
         .onChange(of: game) { selection.cancel() }
         .onChange(of: allowsInput) { selection.cancel() }
         .onChange(of: orientation) { selection.cancel() }
-        .sensoryFeedback(.selection, trigger: preview) { _, new in !new.isEmpty }
+        .onChange(of: phase) { selection.cancel() }
+        .sensoryFeedback(.selection, trigger: selection.path) { _, path in !path.isEmpty }
+    }
+
+    @ViewBuilder private func button(for cell: StarCell, move: StarMove?, grid: StarBoard) -> some View {
+        let point = cell.point
+        let button = Button {
+            guard allowsInput, cell.enabled, drag == nil else { return }
+            if let move { submit(move) } else { selection.tap(point, in: game) }
+        } label: {
+            Color.clear.frame(width: grid.step, height: grid.step).contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!cell.enabled)
+        .accessibilityIdentifier("star-point-\(point.q)-\(point.r)")
+        .accessibilityLabel(cell.label(orientation: orientation))
+        .accessibilityValue(cell.value)
+        .accessibilityHint(cell.hint)
+        .accessibilityAddTraits(cell.selected ? .isSelected : [])
+        if cell.enabled && cell.owner != nil {
+            button.highPriorityGesture(dragPiece(point, grid: grid))
+                .position(grid.center(point))
+        } else {
+            button.position(grid.center(point))
+        }
+    }
+
+    private func dragPiece(_ point: StarPoint, grid: StarBoard) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .named(boardSpace))
+            .updating($drag) { value, state, _ in
+                if state == nil {
+                    state = Drag(origin: point, routes: StarRoutes(from: point, in: game), location: value.location)
+                }
+                state?.location = value.location
+            }
+            .onEnded { value in
+                guard let target = grid.hitTest(value.location),
+                      let move = StarRoutes(from: point, in: game).moves[target] else { return }
+                submit(move)
+            }
+    }
+
+    private func submit(_ move: StarMove) {
+        guard allowsInput, phase == .active, game.isLegal(move) else { return }
+        selection.cancel()
+        play(move)
     }
 
     /// The path is drawn under occupied holes so pieces jumped over remain legible.
-    @ViewBuilder private func trace(_ grid: StarBoard) -> some View {
-        let points = preview.isEmpty ? last : preview
+    @ViewBuilder private func trace(_ grid: StarBoard, points: [StarPoint], previous: Bool) -> some View {
         if let start = points.first, points.count > 1 {
             let route = Path { path in
                 path.move(to: grid.center(start))
                 for point in points.dropFirst() { path.addLine(to: grid.center(point)) }
             }
             let step = grid.step
-            if preview.isEmpty {
+            if previous {
                 route.stroke(StarInk.previous, style: StrokeStyle(lineWidth: step * 0.07, lineCap: .round,
                                                                  dash: [step * 0.10, step * 0.12]))
             } else {
@@ -87,17 +158,13 @@ struct StarRouteControls: View {
     let game: StarGame
     let allowsInput: Bool
     @Binding var selection: StarSelection
-    let confirm: (StarMove) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var instruction: Text {
-        guard !selection.path.isEmpty else { return Text("选择自己的棋子，再轻点落点。") }
-        let canContinue = !game.legalDestinations(after: selection.path).isEmpty
-        if selection.path.count == 1 {
-            return canContinue ? Text("轻点标记的落点。") : Text("这枚棋子暂时不能移动。")
-        }
-        let count = selection.path.count - 1
-        return canContinue ? Text("已选 \(count) 步，可继续连跳或确认。") : Text("已选 \(count) 步，请确认走棋。")
+        guard let origin = selection.path.first else { return Text("轻点棋子再点落点，或直接拖动。") }
+        let moves = StarRoutes(from: origin, in: game).moves
+        if moves.isEmpty { return Text("这枚棋子暂时不能移动。") }
+        if moves.values.contains(where: { $0.path.count > 2 }) { return Text("轻点落点，可直接连跳。") }
+        return Text("轻点标记的落点。")
     }
 
     var body: some View {
@@ -111,34 +178,6 @@ struct StarRouteControls: View {
                 .accessibilityElement(children: .combine)
                 instruction.font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     .accessibilityIdentifier("star-instruction")
-                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: 10))
-                layout {
-                    HStack(spacing: 8) {
-                        Button { selection.cancel() } label: {
-                            Label("取消路线", systemImage: "xmark").labelStyle(.iconOnly)
-                                .frame(minWidth: 24, minHeight: 30)
-                        }
-                        .disabled(selection.path.isEmpty)
-                        .accessibilityIdentifier("star-clear")
-                        Button { selection.stepBack() } label: {
-                            Label("退回一步", systemImage: "arrow.uturn.backward").labelStyle(.iconOnly)
-                                .frame(minWidth: 24, minHeight: 30)
-                        }
-                        .disabled(selection.path.count < 2)
-                        .accessibilityIdentifier("star-step-back")
-                    }
-                    .buttonStyle(.bordered)
-                    Button {
-                        guard allowsInput, let move = selection.move, game.isLegal(move) else { return }
-                        selection.cancel()
-                        confirm(move)
-                    } label: {
-                        Label("确认走棋", systemImage: "checkmark").frame(minHeight: 30)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(selection.move.map { game.isLegal($0) } != true)
-                    .accessibilityIdentifier("star-confirm")
-                }
             }
         }
     }
@@ -198,7 +237,8 @@ private struct StarCell {
     let point: StarPoint
     let owner: Int?
     let active: Int?
-    let choice: Bool
+    let steps: Int?
+    private var choice: Bool { steps != nil }
     let path: [StarPoint]
     let last: [StarPoint]
 
@@ -224,11 +264,11 @@ private struct StarCell {
     var hint: Text {
         guard enabled else { return Text(verbatim: "") }
         if first { return Text("轻点两下取消选择") }
-        if landing != nil { return Text("轻点两下退回此处") }
-        return choice ? Text("轻点两下添加落点") : Text("轻点两下选择棋子")
+        return choice ? Text("轻点两下走到这里") : Text("轻点两下选择棋子")
     }
 
     var value: Text {
+        if let steps, steps > 1 { return Text("连跳 \(steps) 步") }
         if choice { return Text("可选落点") }
         if last.first == point { return Text("上一手起点") }
         if let landing, landing > 0 { return Text("路线第 \(landing) 步") }
@@ -239,11 +279,18 @@ private struct StarCell {
 
     func artwork(step: CGFloat) -> some View {
         ZStack {
-            if choice {
+            if let steps, steps > 1 || preview {
+                Circle().fill(StarInk.focus)
+                    .overlay {
+                        Text(verbatim: String(steps))
+                            .font(.system(size: step * 0.37, weight: .bold)).foregroundStyle(.white)
+                    }
+                    .frame(width: step * 0.66, height: step * 0.66)
+            } else if choice {
                 Circle().fill(StarInk.focus)
                     .overlay { Circle().stroke(.white, lineWidth: step * 0.07) }
                     .frame(width: step * 0.46, height: step * 0.46)
-            } else if let seat = preview ? active : owner {
+            } else if let seat = owner {
                 StarMark.forSeat(seat).marble(step * 0.77)
                     .opacity(first && path.count > 1 ? 0.45 : 1)
             } else if let landing {

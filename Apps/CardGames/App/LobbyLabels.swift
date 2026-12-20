@@ -30,7 +30,7 @@ struct VacancyControls: View {
 }
 
 func cardLobbyLabel(_ label: LobbyLabel) -> LocalizedStringResource {
-    switch label {
+    var resource: LocalizedStringResource = switch label {
     case .nickname: "你的昵称"
     case .nicknamePlaceholder: "牌友"
     case .host: "创建牌局"
@@ -93,4 +93,6 @@ func cardLobbyLabel(_ label: LobbyLabel) -> LocalizedStringResource {
     case .cameraUnavailable: "无法使用相机"
     case .cameraUnavailableHint: "请返回并输入好友的邀请码加入牌局。"
     }
+    resource.locale = GameLanguage.current.locale
+    return resource
 }

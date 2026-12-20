@@ -6,17 +6,16 @@ import SwiftUI
 /// legal move can be submitted, even if the position changes during a choice.
 struct ChessSelection: Equatable {
     private(set) var origin: ChessPoint?
-    private var target = BoardSelection<ChessPoint>()
     private(set) var promotionChoices: [ChessMove] = []
-    var destination: ChessPoint? { target.preview ?? promotionChoices.first?.to }
+    var destination: ChessPoint? { promotionChoices.first?.to }
 
     mutating func cancel() { self = Self() }
 
     /// Call only for a legal destination of the selected piece. En passant
     /// captures a pawn on an adjacent square while landing on an empty one.
-    func captures(at point: ChessPoint, in game: ChessGame) -> Bool {
+    func captures(at point: ChessPoint, from source: ChessPoint? = nil, in game: ChessGame) -> Bool {
         if game.piece(at: point) != nil { return true }
-        guard let origin, game.piece(at: origin)?.kind == .pawn else { return false }
+        guard let from = source ?? origin, game.piece(at: from)?.kind == .pawn else { return false }
         return game.enPassantTarget == point
     }
 
@@ -25,17 +24,21 @@ struct ChessSelection: Equatable {
         guard promotionChoices.isEmpty else { return nil }
         if game.piece(at: point)?.side == turn {
             origin = origin == point ? nil : point
-            target.cancel()
             return nil
         }
         guard let origin else { return nil }
-        let choices = game.legalMoves(from: origin).filter { $0.to == point }
-        guard target.tap(point, allowed: !choices.isEmpty) != nil else { return nil }
+        return drop(from: origin, to: point, in: game)
+    }
+
+    mutating func drop(from source: ChessPoint, to point: ChessPoint, in game: ChessGame) -> ChessMove? {
+        guard promotionChoices.isEmpty else { return nil }
+        cancel()
+        let choices = game.legalMoves(from: source).filter { $0.to == point }
         if choices.first?.promotion != nil {
+            origin = source
             promotionChoices = choices
             return nil
         }
-        cancel()
         return choices.first
     }
 
@@ -55,6 +58,12 @@ struct ChessBoard: View {
     let play: (ChessMove) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
+    @State private var drag: BoardDrag?
+
+    private func cancelInput() {
+        drag = nil
+        selection.cancel()
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -62,7 +71,8 @@ struct ChessBoard: View {
             let boardSize = side * 8 / 8.64
             let grid = BoardGrid(rows: 8, columns: 8, style: .squares,
                                  size: CGSize(width: boardSize, height: boardSize), flipped: flipped)
-            let origin = allowsInput ? selection.origin : nil
+            let origin = allowsInput ? (drag.map { ChessPoint($0.source) } ?? selection.origin) : nil
+            let target = drag?.target.map { ChessPoint($0) } ?? selection.destination
             let legal = origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
             let checked = game.checkedSide
             ZStack {
@@ -71,10 +81,18 @@ struct ChessBoard: View {
                     let cell = ChessCell(
                         point: square, piece: game.piece(at: square), checkedSide: checked,
                         last: game.lastMove, origin: origin, legal: legal.contains(square),
-                        capture: legal.contains(square) && selection.captures(at: square, in: game),
-                        immobile: legal.isEmpty, preview: allowsInput && selection.destination == square
+                        capture: legal.contains(square) && selection.captures(at: square, from: origin, in: game),
+                        immobile: legal.isEmpty, preview: target == square && legal.contains(square)
                     )
                     squareView(cell, grid: grid)
+                }
+                if let drag, let origin, let piece = game.piece(at: origin), target != nil {
+                    ChessToken(piece: piece)
+                        .frame(width: grid.step, height: grid.step)
+                        .opacity(0.82)
+                        .position(drag.liftedLocation(in: grid))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
             .frame(width: boardSize, height: boardSize)
@@ -85,17 +103,18 @@ struct ChessBoard: View {
                     .allowsHitTesting(false)
             }
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-            .onChange(of: proxy.size) { selection.cancel() }
+            .onChange(of: proxy.size) { cancelInput() }
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chess-board")
         .environment(\.layoutDirection, .leftToRight)
-        .onChange(of: phase) { selection.cancel() }
-        .onChange(of: game) { selection.cancel() }
-        .onChange(of: allowsInput) { selection.cancel() }
-        .onChange(of: flipped) { selection.cancel() }
+        .onChange(of: phase) { cancelInput() }
+        .onChange(of: game) { cancelInput() }
+        .onChange(of: allowsInput) { cancelInput() }
+        .onChange(of: flipped) { cancelInput() }
         .sensoryFeedback(.selection, trigger: selection) { _, next in next.origin != nil }
+        .sensoryFeedback(.selection, trigger: drag?.source) { _, next in next != nil }
         .sheet(isPresented: Binding(
             get: { allowsInput && !selection.promotionChoices.isEmpty },
             set: { if !$0 { selection.cancel() } }
@@ -104,16 +123,19 @@ struct ChessBoard: View {
 
     @ViewBuilder private func squareView(_ cell: ChessCell, grid: BoardGrid) -> some View {
         let point = cell.point
-        let area = grid.hitTarget(BoardPoint(row: point.row, column: point.column))
-        let enabled = allowsInput && game.turn != nil && (cell.legal || cell.piece?.side == game.turn)
+        let position = BoardPoint(row: point.row, column: point.column)
+        let area = grid.hitTarget(position)
+        let own = game.turn != nil && cell.piece?.side == game.turn
+        let enabled = allowsInput && phase == .active && selection.promotionChoices.isEmpty && (cell.legal || own)
         cell.artwork(step: grid.step)
             .frame(width: grid.step, height: grid.step)
+            .opacity(drag?.source == position ? 0.45 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selection)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             .position(x: area.midX, y: area.midY)
         Button {
-            guard enabled else { return }
+            guard enabled, drag == nil else { return }
             if let move = selection.tap(point, in: game) { play(move) }
         } label: {
             Color.clear.frame(width: area.width, height: area.height).contentShape(Rectangle())
@@ -126,6 +148,11 @@ struct ChessBoard: View {
         .accessibilityHint(enabled ? cell.hint : Text(""))
         .accessibilityAddTraits(cell.selected || cell.preview ? .isSelected : [])
         .accessibilityHidden(cell.piece == nil && !cell.legal && !cell.lastFrom)
+        .boardDragSource(position, grid: grid, enabled: enabled && own, drag: $drag) { target in
+            guard allowsInput, phase == .active,
+                  let move = selection.drop(from: point, to: ChessPoint(target), in: game) else { return }
+            play(move)
+        }
         .position(x: area.midX, y: area.midY)
     }
 
@@ -161,6 +188,8 @@ struct ChessBoard: View {
 }
 
 extension ChessPoint {
+    fileprivate init(_ point: BoardPoint) { self.init(row: point.row, column: point.column) }
+
     static let files = ["a", "b", "c", "d", "e", "f", "g", "h"]
     var notation: String {
         guard Self.files.indices.contains(column), (0..<8).contains(row) else { return "–" }
@@ -185,8 +214,7 @@ private struct ChessCell {
 
     var hint: Text {
         if selected { return Text("轻点两下取消选择") }
-        if preview { return Text("轻点两下确认走棋") }
-        if legal { return capture ? Text("轻点两下预览吃子") : Text("轻点两下预览走法") }
+        if legal { return capture ? Text("轻点两下吃子") : Text("轻点两下走棋") }
         return Text("轻点两下选择棋子")
     }
 

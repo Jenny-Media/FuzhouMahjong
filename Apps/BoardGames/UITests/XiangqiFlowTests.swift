@@ -8,9 +8,10 @@ final class XiangqiFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
         app.launch()
-        let xiangqi = app.segmentedControls.buttons["中国象棋"]
+        let xiangqi = app.buttons["choose-xiangqi"]
         XCTAssertTrue(xiangqi.waitForExistence(timeout: 8))
         xiangqi.tap()
+        XCTAssertTrue(app.staticTexts["中国象棋"].waitForExistence(timeout: 5))
         capture("xiangqi-home")
         app.buttons["mode-" + mode].tap()
         XCTAssertTrue(app.staticTexts["xiangqi-turn"].waitForExistence(timeout: 5))
@@ -24,8 +25,6 @@ final class XiangqiFlowTests: XCTestCase {
         XCTAssertTrue(pawn.isSelected)
         let cell = app.buttons["xq-point-5-4"]
         XCTAssertTrue(cell.isEnabled)
-        cell.tap()
-        XCTAssertTrue(cell.isSelected)
         capture("xiangqi-preview")
         cell.tap()
     }
@@ -67,7 +66,14 @@ final class XiangqiFlowTests: XCTestCase {
     func testPracticeResumeAndUndo() {
         let app = open("computer")
         let turn = app.staticTexts["xiangqi-turn"].label
-        soldier(app)
+        let pawn = app.buttons["xq-point-6-4"]
+        let start = pawn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // A sideways move before crossing the river is illegal.
+        start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: pawn.frame.width, dy: 0)))
+        XCTAssertFalse(app.buttons["review-board"].isEnabled)
+        XCTAssertTrue(pawn.isEnabled)
+        start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -pawn.frame.height)))
+        XCTAssertTrue(app.buttons["xq-point-5-4"].exists)
         let undo = app.buttons["undo-move"]
         let ready = expectation(for: NSPredicate(format: "enabled == YES"), evaluatedWith: undo)
         wait(for: [ready], timeout: 10)

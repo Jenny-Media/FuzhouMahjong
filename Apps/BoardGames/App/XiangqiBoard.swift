@@ -5,33 +5,30 @@ import XiangqiCore
 /// Keep taps in canonical coordinates even when the player sits on the black side.
 struct XiangqiSelection: Equatable {
     private(set) var origin: XiangqiPoint?
-    private var target = BoardSelection<XiangqiPoint>()
-
-    var destination: XiangqiPoint? { target.preview }
-
-    var pendingMove: XiangqiMove? {
-        guard let origin, let destination else { return nil }
-        return XiangqiMove(from: origin, to: destination)
-    }
 
     mutating func cancel() {
         origin = nil
-        target.cancel()
     }
 
     mutating func tap(_ point: XiangqiPoint, in game: XiangqiGame) -> XiangqiMove? {
         guard let turn = game.turn else { cancel(); return nil }
         if game.piece(at: point)?.side == turn {
             origin = origin == point ? nil : point
-            target.cancel()
             return nil
         }
         guard let origin else { return nil }
-        let move = XiangqiMove(from: origin, to: point)
-        guard target.tap(point, allowed: game.legalMoves(from: origin).contains(move)) != nil else { return nil }
-        cancel()
-        return move
+        return drop(from: origin, to: point, in: game)
     }
+
+    mutating func drop(from source: XiangqiPoint, to point: XiangqiPoint, in game: XiangqiGame) -> XiangqiMove? {
+        cancel()
+        let move = XiangqiMove(from: source, to: point)
+        return game.legalMoves(from: source).contains(move) ? move : nil
+    }
+}
+
+private extension XiangqiPoint {
+    init(_ point: BoardPoint) { self.init(row: point.row, column: point.column) }
 }
 
 struct XiangqiBoard: View {
@@ -42,11 +39,20 @@ struct XiangqiBoard: View {
     let confirm: (XiangqiMove) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+    @State private var drag: BoardDrag?
+
+    private func cancelInput() {
+        drag = nil
+        selection.cancel()
+    }
 
     var body: some View {
         GeometryReader { proxy in
             let grid = BoardGrid(rows: 10, columns: 9, style: .intersections, size: proxy.size, flipped: flipped)
-            let destinations = selection.origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
+            let origin = drag.map { XiangqiPoint($0.source) } ?? selection.origin
+            let destinations = origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
+            let target = drag?.target.map { XiangqiPoint($0) }
             let checkedSide = game.checkedSide
             ZStack {
                 XiangqiSurface(step: grid.step)
@@ -62,38 +68,49 @@ struct XiangqiBoard: View {
                         checked: piece?.kind == .general && piece?.side == checkedSide,
                         lastFrom: game.lastMove?.from == point,
                         lastTo: game.lastMove?.to == point,
-                        selected: allowsInput && selection.origin == point,
+                        selected: allowsInput && origin == point,
                         immobile: destinations.isEmpty,
                         legal: allowsInput && destinations.contains(point),
-                        preview: allowsInput && selection.destination == point
+                        preview: allowsInput && target == point && destinations.contains(point)
                     )
                     intersection(point, cell: cell, grid: grid)
                 }
+                if let drag, let origin, let piece = game.piece(at: origin), target != nil {
+                    XiangqiToken(piece: piece, diameter: grid.step)
+                        .opacity(0.82)
+                        .position(drag.liftedLocation(in: grid))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
-            .onChange(of: proxy.size) { selection.cancel() }
+            .onChange(of: proxy.size) { cancelInput() }
         }
         .aspectRatio(9.6 / 10.6, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
-        .onChange(of: game) { selection.cancel() }
-        .onChange(of: allowsInput) { selection.cancel() }
-        .onChange(of: flipped) { selection.cancel() }
+        .onChange(of: game) { cancelInput() }
+        .onChange(of: allowsInput) { cancelInput() }
+        .onChange(of: flipped) { cancelInput() }
+        .onChange(of: phase) { cancelInput() }
         .sensoryFeedback(.selection, trigger: selection) { _, new in new.origin != nil }
+        .sensoryFeedback(.selection, trigger: drag?.source) { _, next in next != nil }
     }
 
     @ViewBuilder private func intersection(_ point: XiangqiPoint, cell: XiangqiCell, grid: BoardGrid) -> some View {
         let position = BoardPoint(row: point.row, column: point.column)
         let area = grid.hitTarget(position)
-        let enabled = allowsInput && game.turn != nil && (cell.legal || cell.piece?.side == game.turn)
+        let own = game.turn != nil && cell.piece?.side == game.turn
+        let enabled = allowsInput && phase == .active && (cell.legal || own)
         let step = grid.step
 
         cell.artwork(step: step)
             .frame(width: step, height: step)
+            .opacity(drag?.source == position ? 0.45 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selection)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             .position(grid.center(position))
         Button {
-            guard enabled else { return }
+            guard enabled, drag == nil else { return }
             if let move = selection.tap(point, in: game) { confirm(move) }
         } label: {
             Color.clear.frame(width: area.width, height: area.height).contentShape(Rectangle())
@@ -106,6 +123,11 @@ struct XiangqiBoard: View {
         .accessibilityHint(enabled ? cell.hint : Text(""))
         .accessibilityAddTraits(cell.selected || cell.preview ? .isSelected : [])
         .accessibilityHidden(cell.piece == nil && !cell.legal && !cell.lastFrom)
+        .boardDragSource(position, grid: grid, enabled: enabled && own, drag: $drag) { target in
+            guard allowsInput, phase == .active,
+                  let move = selection.drop(from: point, to: XiangqiPoint(target), in: game) else { return }
+            confirm(move)
+        }
         .position(x: area.midX, y: area.midY)
     }
 }
@@ -123,8 +145,7 @@ private struct XiangqiCell {
 
     var hint: Text {
         if selected { return Text("轻点两下取消选择") }
-        if preview { return Text("轻点两下确认走棋") }
-        if legal { return piece == nil ? Text("轻点两下预览走法") : Text("轻点两下预览吃子") }
+        if legal { return piece == nil ? Text("轻点两下走棋") : Text("轻点两下吃子") }
         return Text("轻点两下选择棋子")
     }
 

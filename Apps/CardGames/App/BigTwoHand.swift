@@ -1,6 +1,36 @@
 import BigTwoCore
 import CardKit
+import PlayTogetherUI
 import SwiftUI
+
+/// A local gesture, scoped to the same turn and selection it started with.
+/// No drag item is exported to other apps or to other players.
+struct BigTwoDrag: Equatable {
+    let source: PlayingCard
+    let cards: [PlayingCard]
+    private let position: BigTwoView
+    private let selection: [PlayingCard]
+    var location: CGPoint
+
+    init?(source: PlayingCard, hand: CardHand<PlayingCard>, view: BigTwoView, location: CGPoint) {
+        guard view.canAct, hand.cards.contains(source), view.hand.contains(source) else { return nil }
+        self.source = source
+        position = view
+        selection = hand.selected
+        cards = hand.isSelected(source) ? hand.selected : [source]
+        self.location = location
+    }
+
+    func legal(in view: BigTwoView, hand: CardHand<PlayingCard>, canPlay: Bool) -> Bool {
+        canPlay && view == position && hand.selected == selection && view.canPlay(cards)
+    }
+
+    func drop(at point: CGPoint, target: CGRect, view: BigTwoView,
+              hand: CardHand<PlayingCard>, canPlay: Bool) -> BigTwoMove? {
+        guard target.contains(point), legal(in: view, hand: hand, canPlay: canPlay) else { return nil }
+        return .play(cards)
+    }
+}
 
 struct BigTwoHand: View {
     let view: BigTwoView
@@ -9,7 +39,11 @@ struct BigTwoHand: View {
     @Binding var hand: CardHand<PlayingCard>
     @Binding var passHint: Bool
     @Binding var sounds: Bool
+    @Binding var drag: BigTwoDrag?
+    let dropFrame: CGRect
     let play: (BigTwoMove) -> Void
+    @GestureState private var dragging = false
+    @State private var tracking = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -47,6 +81,7 @@ struct BigTwoHand: View {
                 .disabled(selected.isEmpty && !passHint)
                 .accessibilityIdentifier("bigtwo-clear")
             }
+            .disabled(drag != nil)
             let gap: CGFloat = 4
             let cardWidth = max(1, min(76, (width - CGFloat(columns - 1) * gap) / CGFloat(columns)))
             VStack(spacing: 12) {
@@ -61,16 +96,20 @@ struct BigTwoHand: View {
             .padding(.top, 8)
             .environment(\.layoutDirection, .leftToRight)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.13), value: hand)
-            if let message {
-                Text(message)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(legal ? Color.primary : .secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(minHeight: 24)
-                    .accessibilityIdentifier("bigtwo-selection")
-            } else {
-                Color.clear.frame(height: 24).accessibilityHidden(true)
+            HStack(spacing: 5) {
+                if legal {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint).accessibilityHidden(true)
+                }
+                if let message {
+                    Text(message).accessibilityIdentifier("bigtwo-selection")
+                } else if canPlay {
+                    Text("轻点选牌，拖到牌桌或点“出牌”")
+                }
             }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(legal ? Color.primary : .secondary)
+            .multilineTextAlignment(.center)
+            .frame(minHeight: 24)
             let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8))
                                                      : AnyLayout(HStackLayout(spacing: 10))
             layout {
@@ -101,12 +140,21 @@ struct BigTwoHand: View {
                 .accessibilityIdentifier("bigtwo-play")
             }
             .font(.body.weight(.medium))
+            .disabled(drag != nil)
         }
+        .onChange(of: dragging) { if !dragging { cancelDrag() } }
+        .onDisappear(perform: cancelDrag)
+    }
+
+    private func cancelDrag() {
+        tracking = false
+        drag = nil
     }
 
     private func cardButton(_ card: PlayingCard, width: CGFloat) -> some View {
         let active = hand.isSelected(card)
         return Button {
+            guard drag == nil else { return }
             passHint = false
             hand.toggle(card)
         } label: {
@@ -117,11 +165,36 @@ struct BigTwoHand: View {
         }
         .buttonStyle(.plain)
         .offset(y: active ? -7 : 0)
+        .opacity(drag?.cards.contains(card) == true ? 0.34 : 1)
+        .highPriorityGesture(dragGesture(card), including: canPlay ? .all : .subviews)
         .accessibilityLabel(Text(verbatim: card.spoken))
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier("bigtwo-card-\(card.id)")
         .accessibilityAction(named: Text("向左移")) { move(card, by: -1) }
         .accessibilityAction(named: Text("向右移")) { move(card, by: 1) }
+    }
+
+    private func dragGesture(_ card: PlayingCard) -> some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .updating($dragging) { _, active, _ in active = true }
+            .onChanged { value in
+                guard canPlay else { return }
+                // A pause or a turn change can invalidate the drag while the finger
+                // remains down. Never start another play until the next gesture.
+                if !tracking {
+                    tracking = true
+                    drag = BigTwoDrag(source: card, hand: hand, view: view, location: value.location)
+                } else if drag?.source == card {
+                    drag?.location = value.location
+                }
+            }
+            .onEnded { value in
+                guard let gesture = drag, gesture.source == card else { return }
+                cancelDrag()
+                guard let move = gesture.drop(at: value.location, target: dropFrame, view: view,
+                                              hand: hand, canPlay: canPlay) else { return }
+                submit(move)
+            }
     }
 
     private var sorting: some View {
@@ -202,10 +275,10 @@ extension BigTwoKind {
 extension PlayingCard {
     var spoken: String {
         let suitName: String = switch suit {
-        case .diamonds: String(localized: "方块")
-        case .clubs: String(localized: "梅花")
-        case .hearts: String(localized: "红桃")
-        case .spades: String(localized: "黑桃")
+        case .diamonds: GameLanguage.text("方块")
+        case .clubs: GameLanguage.text("梅花")
+        case .hearts: GameLanguage.text("红桃")
+        case .spades: GameLanguage.text("黑桃")
         }
         return "\(suitName) \(rank.label)"
     }

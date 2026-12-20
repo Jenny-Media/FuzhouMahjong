@@ -85,7 +85,7 @@ tester paragraph is for a separate test invitation.
 
 ## App Review notes · draft
 
-1. On one device, open **Rules and scoring** or choose **Play vs. Computer**. The player holding 3♦ opens. On your turn, try **Hint**, then **Play** or **Pass** as appropriate. The first empty hand wins. Points have no cash value.
+1. Choose a game language on first launch. Open **Rules and scoring** or choose **Play vs. Computer**. The player holding 3♦ opens. Drag a legal card or selected combination to the table. Try **Undo** within 2.5 seconds. You can also use **Hint**, then **Play** or **Pass** as appropriate. The first empty hand wins. Points have no cash value.
 2. For nearby play, enable Wi-Fi on both devices and allow Local Network access. On the host, open **Full access** while online. Use an eligible trial or a sandbox unlock for this app. **Restore Purchases** is on the same screen.
 3. On the host, choose **Nearby games** → **Human players** → **2** → **Host a game**. On the other device, use **Nearby games** and the four-character invite code, review the table and tap **Join**. Camera access is only needed to scan a QR code. The guest needs no purchase.
 4. Tap **Start game** on the host. Two computer players fill the remaining seats. Compare both screens before and after a play. The host device maintains the deal for recovery. Each player’s table shows only that player’s remaining hand, alongside public plays and counts.
@@ -101,7 +101,7 @@ details and personal notifications out of public captures.
 | --- | --- | --- |
 | 1 | Guest’s turn at a table of four people | Show one playable hand, public trick and opponents’ remaining counts. Keep the other hands off screen. |
 | 2 | Two people and two computer players | Show the actual computer labels alongside the two humans. Use the real mixed table. |
-| 3 | Practice with a hint selected | Capture the selection before confirmation and the available play controls. |
+| 3 | Practice with a hint selected | Capture the suggested cards and available play controls before dragging. |
 | 4 | End of the same group’s next hand | Show the winner, cards remaining, points for this hand and running totals. |
 
 For private QA, compare simultaneous host and guest captures before a

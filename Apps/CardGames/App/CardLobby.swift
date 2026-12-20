@@ -84,7 +84,7 @@ struct CardLobby: View {
         problem = nil
         guard authorize() else { return }
         let name = CardNickname.clean(nickname)
-        let table = try CardMatch.room(host: name, humanCount: people, computerName: String(localized: "电脑"))
+        let table = try CardMatch.room(host: name, humanCount: people, computerName: GameLanguage.text("电脑"))
         do { try session.host(table, name: name) }
         catch NearbyRoomError.checkpointExists { problem = "请先恢复或放弃上次的牌局。" }
         catch NearbyRoomError.checkpointFailed { problem = "存档不可用。请解锁设备并重试。" }

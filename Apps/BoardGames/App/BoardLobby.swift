@@ -71,7 +71,7 @@ struct BoardLobby: View {
         hostProblem = nil
         guard authorizeHost() else { return }
         let name = BoardNickname.clean(nickname)
-        let room = try settings.room(host: name, computerName: String(localized: "电脑"))
+        let room = try settings.room(host: name, computerName: GameLanguage.text("电脑"))
         do {
             try session.host(room, name: name)
         } catch NearbyRoomError.checkpointExists {
@@ -96,8 +96,8 @@ struct BoardVacancy: Identifiable {
     let name: String?
 
     var label: String {
-        let member = String(localized: "房间座位 \(id + 1)")
-        let role = playerSeat.map { String(localized: "棋手 \($0 + 1)") } ?? String(localized: "等候下一局")
+        let member = GameLanguage.text("房间座位 \(id + 1)")
+        let role = playerSeat.map { GameLanguage.text("棋手 \($0 + 1)") } ?? GameLanguage.text("等候下一局")
         return "\(member) · \(role)"
     }
 }
@@ -132,7 +132,7 @@ struct VacancyControls: View {
 }
 
 func boardLobbyLabel(_ label: LobbyLabel) -> LocalizedStringResource {
-    switch label {
+    var resource: LocalizedStringResource = switch label {
     case .nickname: "你的昵称"
     case .nicknamePlaceholder: "棋友"
     case .host: "创建棋局"
@@ -195,4 +195,6 @@ func boardLobbyLabel(_ label: LobbyLabel) -> LocalizedStringResource {
     case .cameraUnavailable: "无法使用相机"
     case .cameraUnavailableHint: "请返回并输入好友的邀请码加入棋局。"
     }
+    resource.locale = GameLanguage.current.locale
+    return resource
 }

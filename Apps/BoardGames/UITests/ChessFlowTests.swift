@@ -15,10 +15,17 @@ final class ChessFlowTests: XCTestCase {
         XCTAssertEqual((initial + opposite.midY) / 2, frame.midY, accuracy: 1)
         pawn.tap()
         let f3 = app.buttons["chess-point-5-5"]
-        f3.tap()
+        XCTAssertTrue(f3.isEnabled)
         capture("chess-preview")
         f3.tap()
-        play(app, "1-4", "3-4")
+        XCTAssertFalse(f3.isEnabled)
+        // The black side is now at the bottom. Drag e7 to e5 without a selection tap.
+        let e7 = app.buttons["chess-point-1-4"]
+        XCTAssertTrue(e7.isEnabled)
+        let start = e7.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -2 * e7.frame.height)))
+        XCTAssertTrue(app.buttons["chess-point-3-4"].exists)
+        XCTAssertTrue(app.buttons["chess-point-6-6"].isEnabled)
         play(app, "6-6", "4-6")
         play(app, "0-3", "4-7")
         XCTAssertTrue(app.staticTexts["chess-outcome"].waitForExistence(timeout: 6))
@@ -39,18 +46,21 @@ final class ChessFlowTests: XCTestCase {
 
     func testGameNamesInEnglishAndSpanish() {
         continueAfterFailure = false
-        for (language, locale, name) in [("en", "en_US", "Chinese Checkers"), ("es", "es_ES", "Ajedrez chino")] {
+        XCUIDevice.shared.orientation = .portrait
+        for (language, locale, key, name) in [("en", "en_US", "star", "Chinese Checkers"),
+                                               ("es", "es_ES", "xiangqi", "Ajedrez chino")] {
             let app = XCUIApplication()
             app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale, "--isolated-practice"]
             app.launch()
-            let picker = app.buttons["board-picker"]
-            XCTAssertTrue(picker.waitForExistence(timeout: 8))
-            picker.tap()
-            let game = app.buttons[name]
-            XCTAssertTrue(game.waitForExistence(timeout: 5))
-            capture("chess-picker-" + language)
+            let game = app.buttons["choose-" + key]
+            XCTAssertTrue(game.waitForExistence(timeout: 8))
+            for title in ["gomoku", "chess", "xiangqi", "junqi", "star"] {
+                XCTAssertTrue(app.buttons["choose-" + title].isHittable, title)
+            }
+            XCTAssertEqual(game.label, name)
             game.tap()
             XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
+            capture("board-home-" + language)
             app.terminate()
         }
     }
@@ -61,11 +71,15 @@ final class ChessFlowTests: XCTestCase {
         easy.tap()
         XCTAssertTrue(easy.isSelected)
         app.buttons["mode-computer"].tap()
-        XCTAssertTrue(app.staticTexts["chess-turn"].waitForExistence(timeout: 6))
+        let turn = app.staticTexts["chess-turn"]
+        XCTAssertTrue(turn.waitForExistence(timeout: 6))
+        let human = turn.label
         play(app, "6-4", "4-4")
         let undo = app.buttons["undo-move"]
         let ready = expectation(for: NSPredicate(format: "enabled == YES"), evaluatedWith: undo)
         wait(for: [ready], timeout: 12)
+        XCTAssertEqual(turn.label, human)
+        XCTAssertTrue(app.buttons["chess-point-4-4"].isEnabled)
         app.buttons["match-leave"].tap()
         XCTAssertTrue(easy.isSelected)
         app.buttons["mode-computer"].tap()
@@ -79,7 +93,7 @@ final class ChessFlowTests: XCTestCase {
     private func play(_ app: XCUIApplication, _ from: String, _ to: String) {
         app.buttons["chess-point-" + from].tap()
         let target = app.buttons["chess-point-" + to]
-        target.tap()
+        XCTAssertTrue(target.isEnabled)
         target.tap()
     }
 
@@ -89,9 +103,10 @@ final class ChessFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
         app.launch()
-        let title = app.segmentedControls.buttons["国际象棋"]
+        let title = app.buttons["choose-chess"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         title.tap()
+        XCTAssertTrue(app.staticTexts["国际象棋"].waitForExistence(timeout: 5))
         capture("chess-home")
         return app
     }

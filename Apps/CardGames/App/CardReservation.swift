@@ -4,7 +4,7 @@ import PlayTogetherUI
 
 enum CardNickname {
     static func label(for seat: RoomSeat, among seats: [RoomSeat]) -> String {
-        guard let name = seat.name, !name.isEmpty else { return String(localized: "玩家 \(seat.id + 1)") }
+        guard let name = seat.name, !name.isEmpty else { return GameLanguage.text("玩家 \(seat.id + 1)") }
         guard seats.contains(where: { $0.id != seat.id && $0.name == name }) else { return name }
         return "\(seat.id + 1) · \(name)"
     }
@@ -16,7 +16,7 @@ enum CardNickname {
             guard result.utf8.count + character.utf8.count <= 240 else { break }
             result.append(character)
         }
-        return result.isEmpty ? String(localized: "牌友") : result
+        return result.isEmpty ? GameLanguage.text("牌友") : result
     }
 }
 

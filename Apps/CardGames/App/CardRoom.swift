@@ -18,6 +18,13 @@ struct CardMatch: RoomGame, Equatable {
         board = BigTwoGame()
     }
 
+    #if DEBUG
+    init(practiceSeed: UInt64) {
+        humanCount = 1
+        board = BigTwoGame(seed: practiceSeed)
+    }
+    #endif
+
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         humanCount = try fields.decode(Int.self, forKey: .humanCount)

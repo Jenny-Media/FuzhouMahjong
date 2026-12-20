@@ -1198,11 +1198,81 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "輪到你出牌" } }
       }
     },
-    "轻点手牌选择或取消。选择一张牌后可在理牌菜单中移动它。提示只会选牌，确认出牌后才会发给牌友。": {
+    "不能这样出牌": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Tap a card to select or deselect it. Select one card to move it in the Sort menu. A hint only selects cards. Other players see them when you confirm your play." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca una carta para seleccionarla o desmarcarla. Si eliges una sola carta, puedes moverla desde el menú Ordenar. La pista solo selecciona cartas. Los demás las verán cuando confirmes tu jugada." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輕點手牌選取或取消。選取一張牌後可從理牌選單移動它。提示只會選牌，確認出牌後才會讓其他牌友看見。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Invalid play" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada no válida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "不能這樣出牌" } }
+      }
+    },
+    "即将出牌 %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "About to play %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Vas a jugar %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "即將出牌 %@" } }
+      }
+    },
+    "即将过牌": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "About to pass" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Vas a pasar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "即將過牌" } }
+      }
+    },
+    "拖到这里出牌": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Drag here to play" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Arrastra aquí para jugar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "拖到這裡出牌" } }
+      }
+    },
+    "撤销": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Deshacer" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "復原" } }
+      }
+    },
+    "松开出牌": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Release to play" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Suelta para jugar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "放開出牌" } }
+      }
+    },
+    "游戏语言": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Game language" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Idioma del juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "遊戲語言" } }
+      }
+    },
+    "游戏语言可以与设备语言不同。你可以随时在首页更改。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The game can use a different language from your device. You can change it anytime on the home screen." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Puedes jugar en un idioma distinto al de tu dispositivo. Puedes cambiarlo en cualquier momento desde la pantalla de inicio." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "遊戲語言可以和裝置語言不同。你可以隨時在首頁更改。" } }
+      }
+    },
+    "轻点手牌选择或取消。拖动一张牌或已选牌组到桌上即可出牌，也可以选好后点“出牌”。在理牌菜单中可移动单张牌。提示只会选牌。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a card to select or deselect it. Drag one card or a selected group to the table to play. You can also select cards and tap Play. Use the Sort menu to move a single card. Hint only selects cards." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una carta para seleccionarla o desmarcarla. Para jugar, arrastra una carta o el grupo seleccionado a la mesa. También puedes seleccionar cartas y tocar Jugar. Usa el menú Ordenar para mover una carta. La pista solo selecciona cartas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輕點手牌即可選取或取消。將一張牌或已選取的牌組拖到桌上即可出牌，也可以選好後點「出牌」。在理牌選單中可以移動單張牌。提示只會選牌。" } }
+      }
+    },
+    "轻点选牌，拖到牌桌或点“出牌”": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap to select. Drag to the table or tap Play." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige cartas y arrástralas a la mesa o toca Jugar." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輕點選牌，拖到牌桌或點「出牌」" } }
+      }
+    },
+    "选择游戏语言": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose the game language" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige el idioma del juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇遊戲語言" } }
       }
     },
     "返回": {

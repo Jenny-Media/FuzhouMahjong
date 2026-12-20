@@ -1,11 +1,59 @@
 import BoardKit
 import GomokuCore
+import PlayTogetherUI
 @testable import PlayTogetherKit
 import XCTest
 import XiangqiCore
 @testable import BoardGames
 
 final class NearbyBoardRoundTests: XCTestCase {
+    @MainActor
+    func testQuickUndoIsPrivateAndReconnectInvalidatesAnUnsentMove() async throws {
+        let host = BoardSession.forBoards(), guest = BoardSession.forBoards()
+        defer { guest.leave(); host.leave() }
+        try await start(BoardTitle.gomoku.newRound(), host: host, guest: guest)
+        let move = BoardMove.gomoku(.place(.init(row: 7, column: 7)))
+        let initial = try XCTUnwrap(host.snapshot?.revision)
+        let cancelled = MoveWindow(move, context: initial)
+        let replaced = MoveWindow(move, context: initial)
+        var slot = Optional(replaced)
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: cancelled.id, context: initial, now: cancelled.deadline))
+        XCTAssertEqual(host.snapshot?.game?.preview(move)?.moveCount, 1)
+        XCTAssertEqual(guest.snapshot?.game?.moveCount, 0)
+        XCTAssertEqual(guest.snapshot?.canAct, false)
+        guest.background()
+        try await until { host.snapshot?.phase == .paused }
+        guest.foreground()
+        try await until { guest.status == .joined && host.snapshot?.phase == .playing }
+        let resumed = try XCTUnwrap(host.snapshot?.revision)
+        XCTAssertNotEqual(initial, resumed)
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: replaced.id, context: resumed, now: replaced.deadline))
+        XCTAssertEqual(host.snapshot?.game?.moveCount, 0)
+        let fresh = MoveWindow(move, context: resumed)
+        slot = fresh
+        try host.submit(XCTUnwrap(MoveWindow.takeDue(&slot, id: fresh.id, context: resumed, now: fresh.deadline)))
+        try await until { guest.snapshot?.canAct == true }
+        XCTAssertEqual(guest.snapshot?.game?.moveCount, 1)
+        XCTAssertEqual(guest.snapshot?.game, host.snapshot?.game)
+    }
+
+    func testXiangqiTapAndDragValidateTheCurrentTurnBeforeSubmission() throws {
+        var game = XiangqiGame()
+        var input = XiangqiSelection()
+        let from = XiangqiPoint(row: 6, column: 4)
+        let to = XiangqiPoint(row: 5, column: 4)
+        XCTAssertNil(input.tap(from, in: game))
+        let move = try XCTUnwrap(input.tap(to, in: game))
+        XCTAssertEqual(move, XiangqiMove(from: from, to: to))
+        XCTAssertNil(input.tap(to, in: game))
+        XCTAssertNil(input.drop(from: from, to: .init(row: 6, column: 3), in: game))
+        XCTAssertNil(input.drop(from: from, to: from, in: game))
+        XCTAssertEqual(input.drop(from: from, to: to, in: game), move)
+        XCTAssertTrue(game.play(move, by: .red))
+        XCTAssertNil(input.drop(from: from, to: to, in: game))
+        XCTAssertEqual(game.moves, [move])
+    }
+
     @MainActor
     func testOneInvitationAcrossGomokuXiangqiTakebackReconnectAndRematch() async throws {
         let host = BoardSession.forBoards(), guest = BoardSession.forBoards()

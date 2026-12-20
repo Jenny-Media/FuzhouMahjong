@@ -2,6 +2,80 @@ import XCTest
 
 @MainActor
 final class GomokuFlowTests: XCTestCase {
+    func testFirstLaunchBoardLanguagePersistsAndCanChange() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "--isolated-practice", "--test-language", UUID().uuidString]
+        app.launch()
+        let traditional = app.buttons["language-zh-Hant"]
+        let simplified = app.buttons["language-zh-Hans"]
+        let language = app.buttons["game-language"]
+        let chess = app.buttons["choose-chess"]
+        let nearby = app.buttons["mode-nearby"]
+        XCTAssertTrue(traditional.waitForExistence(timeout: 8))
+        XCTAssertTrue(simplified.exists)
+        XCTAssertTrue(app.buttons["language-en"].exists)
+        XCTAssertTrue(app.buttons["language-es"].exists)
+        XCTAssertFalse(nearby.exists)
+        capture("board-language")
+        traditional.tap()
+        XCTAssertTrue(chess.waitForExistence(timeout: 5))
+        XCTAssertEqual(chess.label, "國際象棋")
+        XCTAssertTrue(nearby.label.contains("附近對弈"))
+        capture("board-home-zh-Hant")
+        nearby.tap()
+        let host = app.buttons["nearby-host"]
+        XCTAssertTrue(host.waitForExistence(timeout: 6))
+        XCTAssertTrue(host.label.contains("建立棋局"), host.label)
+        app.buttons["nearby-leave"].tap()
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(chess.waitForExistence(timeout: 8))
+        XCTAssertFalse(traditional.exists)
+        XCTAssertEqual(chess.label, "國際象棋")
+        XCTAssertTrue(nearby.label.contains("附近對弈"))
+        language.tap()
+        XCTAssertTrue(simplified.waitForExistence(timeout: 5))
+        XCTAssertTrue(traditional.isSelected)
+        simplified.tap()
+        XCTAssertTrue(simplified.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(chess.label, "国际象棋")
+        XCTAssertTrue(nearby.label.contains("附近对弈"))
+        capture("board-home-zh-Hans")
+        app.buttons["board-rules"].tap()
+        XCTAssertTrue(app.buttons["关闭"].waitForExistence(timeout: 5))
+        app.buttons["关闭"].tap()
+    }
+
+    func testImmediatePlacementQuickUndoAndReplaySamePoint() throws {
+        let app = launch()
+        app.buttons["mode-local"].tap()
+        let center = app.buttons["point-7-7"]
+        let turn = app.staticTexts["gomoku-turn"]
+        let undo = app.buttons["quick-undo"]
+        let review = app.buttons["review-board"]
+        XCTAssertTrue(center.waitForExistence(timeout: 5))
+        let empty = try XCTUnwrap(center.value as? String)
+        let black = try XCTUnwrap(turn.value as? String)
+        XCTAssertFalse(review.isEnabled)
+        center.tap()
+        // Check that this was an immediate move, while the short undo window is open.
+        XCTAssertTrue(review.isEnabled)
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(center.value as? String, empty)
+        XCTAssertEqual(turn.value as? String, black)
+        XCTAssertTrue(center.isEnabled)
+        XCTAssertFalse(review.isEnabled)
+        place(center)
+        XCTAssertNotEqual(turn.value as? String, black)
+        XCTAssertEqual(playablePoints(in: app).count, 224)
+        XCTAssertTrue(review.isEnabled)
+    }
+
     func testMoveSoundPreferenceSurvivesRelaunch() throws {
         let app = launch()
         let toggle = app.switches["board-sounds"]
@@ -74,15 +148,14 @@ final class GomokuFlowTests: XCTestCase {
         addTeardownBlock {
             await MainActor.run { XCUIDevice.shared.orientation = .portrait }
         }
-        let pending = app.buttons["point-7-7"]
-        pending.tap()
-        XCTAssertTrue(pending.isSelected)
+        let center = app.buttons["point-7-7"]
+        place(center)
         XCUIDevice.shared.orientation = .landscapeLeft
         let landscape = expectation(for: NSPredicate { _, _ in app.frame.width > app.frame.height },
                                     evaluatedWith: app)
         wait(for: [landscape], timeout: 5)
-        XCTAssertFalse(pending.isSelected)
-        place(app.buttons["point-7-7"])
+        XCTAssertFalse(center.isEnabled)
+        XCTAssertEqual(playablePoints(in: app).count, 15 * 15 - 1)
         place(app.buttons["point-6-7"])
         XCTAssertEqual(turn.value as? String, black)
         capture("gomoku-landscape")
@@ -96,6 +169,27 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["point-8-7"].isEnabled)
         app.buttons["match-leave"].tap()
         XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 5))
+    }
+
+    func testDragPlacesOnlyAtReleaseAndRejectsOccupiedOrOffBoardDrops() {
+        let app = launch()
+        app.buttons["mode-local"].tap()
+        let source = app.buttons["point-7-7"]
+        let corner = app.buttons["point-0-0"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        app.buttons["flip-board"].tap()
+        let start = source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let edge = corner.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.82))
+        start.press(forDuration: 0.2, thenDragTo: edge)
+        XCTAssertFalse(corner.isEnabled)
+        XCTAssertTrue(source.isEnabled)
+        XCTAssertEqual(playablePoints(in: app).count, 224)
+        start.press(forDuration: 0.2, thenDragTo: edge)
+        XCTAssertEqual(playablePoints(in: app).count, 224)
+        let outside = corner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.3))
+        start.press(forDuration: 0.2, thenDragTo: outside)
+        XCTAssertEqual(playablePoints(in: app).count, 224)
+        XCTAssertFalse(source.isSelected)
     }
 
     func testComputerRepliesAndReturnsControl() throws {
@@ -145,9 +239,6 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertEqual(first.value as? String, firstValue)
         place(second)
         let lastValue = try XCTUnwrap(second.value as? String)
-        let preview = app.buttons["point-6-8"]
-        preview.tap()
-        XCTAssertTrue(preview.isSelected)
         app.buttons["review-board"].tap()
         let back = app.buttons["replay-previous"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
@@ -157,10 +248,7 @@ final class GomokuFlowTests: XCTestCase {
         app.buttons["close-replay"].tap()
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         XCTAssertEqual(second.value as? String, lastValue)
-        XCTAssertFalse(preview.isSelected)
-        preview.tap()
-        XCTAssertTrue(preview.isSelected)
-        XCTAssertTrue(preview.isEnabled)
+        XCTAssertEqual(playablePoints(in: app).count, 15 * 15 - 2)
         app.buttons["request-undo"].tap()
         app.buttons["decline-undo"].tap()
         XCTAssertEqual(second.value as? String, lastValue)
@@ -284,7 +372,11 @@ final class GomokuFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
         app.launch()
-        XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 8))
+        let gomoku = app.buttons["choose-gomoku"]
+        XCTAssertTrue(gomoku.waitForExistence(timeout: 8))
+        if !app.staticTexts["五子棋"].exists { gomoku.tap() }
+        XCTAssertTrue(app.staticTexts["五子棋"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mode-local"].exists)
         return app
     }
 
@@ -293,9 +385,6 @@ final class GomokuFlowTests: XCTestCase {
     }
 
     private func place(_ point: XCUIElement) {
-        XCTAssertTrue(point.isEnabled)
-        point.tap()
-        XCTAssertTrue(point.isSelected)
         XCTAssertTrue(point.isEnabled)
         point.tap()
         XCTAssertFalse(point.isEnabled)

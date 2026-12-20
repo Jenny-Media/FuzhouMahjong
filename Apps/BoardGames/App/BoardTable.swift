@@ -64,10 +64,22 @@ struct BoardTable: View {
     @State private var route = StarSelection()
     @State private var deployment: JunqiDraft?
     @State private var rotation = 0
+    @State private var queued: MoveWindow<BoardMove, Turn>?
+    @State private var recent: MoveWindow<BoardRound, Int>?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var textSize
 
     private enum Prompt { case leave, resign }
+    private struct Turn: Equatable {
+        let room: UUID?
+        let revision: Int?
+        let seat: Int?
+        let count: Int
+    }
+    private var turn: Turn {
+        Turn(room: nearby.snapshot?.roomID, revision: nearby.snapshot?.revision,
+             seat: activeSeat, count: position.moveCount)
+    }
     private var online: Bool { mode == .nearby }
     private var position: BoardPosition {
         if online, let state = nearby.snapshot?.game?.position { return state }
@@ -115,20 +127,46 @@ struct BoardTable: View {
         return BoardMoveCue(position, live: sounds && present && scenePhase == .active && history == nil)
     }
     private var canPlay: Bool {
-        guard !finished, connected, !computerTurn, history == nil else { return false }
+        guard queued == nil, scenePhase == .active, !finished, connected, !computerTurn, history == nil else { return false }
         return !online || (nearby.snapshot?.canAct == true && !nearby.pendingAction)
+    }
+
+    private var pendingStar: StarMove? {
+        if case .star(.play(let move)) = queued?.play { return move }
+        return nil
+    }
+
+    private var pendingPoint: Int? {
+        switch queued?.play {
+        case .junqi(.flip(let point)), .junqi(.move(_, let point)): point
+        default: nil
+        }
     }
 
     private var toolbar: some View {
         HStack {
             Button {
+                queued = nil
                 if mode == .computer || finished || (!online && position.moveCount == 0) { exit() } else { prompt = .leave }
             } label: {
                 Label("返回", systemImage: "chevron.left").frame(minHeight: 44)
             }
             .accessibilityIdentifier("match-leave")
             Spacer()
-            Text(mode.label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            if let queued {
+                QuickUndoButton(queued) {
+                    if self.queued?.id == queued.id { self.queued = nil }
+                }
+            } else if let recent {
+                QuickUndoButton(recent) {
+                    guard self.recent?.id == recent.id else { return }
+                    self.recent = nil
+                    local = recent.play
+                    if mode == .computer { access.recordRound(local) }
+                }
+            } else {
+                Text(mode.label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            }
             Spacer()
             Button {
                 if title == .star { rotation = (rotation + 1) % 6 }
@@ -143,7 +181,7 @@ struct BoardTable: View {
                     .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityIdentifier("review-board")
-            .disabled(position.moveCount == 0)
+            .disabled(position.moveCount == 0 || queued != nil)
         }
     }
 
@@ -220,10 +258,30 @@ struct BoardTable: View {
     var body: some View {
         layout
         .sheet(item: $history) { $0.replay }
+        .task(id: queued?.id) {
+            guard let pending = queued else { return }
+            do { try await Task.sleep(until: pending.deadline, clock: .continuous) } catch { return }
+            guard !Task.isCancelled, let move = MoveWindow.takeDue(&queued, id: pending.id, context: turn),
+                  canPlay, prompt == nil else { return }
+            play(move)
+        }
+        .task(id: recent?.id) {
+            guard let saved = recent else { return }
+            do { try await Task.sleep(until: saved.deadline, clock: .continuous) } catch { return }
+            if recent?.id == saved.id { recent = nil }
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase != .active { queued = nil; recent = nil }
+        }
+        .onChange(of: nearby.status) { if online && !connected { queued = nil } }
+        .onOpenURL { url in
+            if let id = BoardInvite.id(from: url), id != nearby.snapshot?.roomID { queued = nil }
+        }
         .onChange(of: moveCue) { previous, next in
             if next.follows(previous) { cue.tap() }
         }
         .onChange(of: nearby.snapshot?.revision) {
+            if online { queued = nil }
             if online && prompt == .resign { prompt = nil }
         }
         .onChange(of: position.moveCount) {
@@ -235,7 +293,7 @@ struct BoardTable: View {
                 (row, column) = (last.row, last.column)
             case .junqi, .star:
                 guard let seat = position.activeSeat else { return }
-                let label = String(localized: "棋手 \(seat + 1)")
+                let label = GameLanguage.text("棋手 \(seat + 1)")
                 UIAccessibility.post(notification: .announcement, argument: label)
                 return
             case .chess(let match):
@@ -246,7 +304,7 @@ struct BoardTable: View {
                 guard let last = match.board.lastMove else { return }
                 (row, column) = (last.to.row, last.to.column)
             }
-            let label = String(localized: "第 \(row + 1) 行，第 \(column + 1) 列")
+            let label = GameLanguage.text("第 \(row + 1) 行，第 \(column + 1) 列")
             UIAccessibility.post(notification: .announcement, argument: label)
         }
         .alert("确认认输？", isPresented: showing(.resign)) {
@@ -334,6 +392,8 @@ struct BoardTable: View {
                 } else if nearby.snapshot?.phase == .paused {
                     Text("棋局暂停，等待对方返回")
                     if nearby.isHost { VacancyControls(session: nearby) }
+                } else if queued != nil {
+                    Text("即将发送，可撤销")
                 } else if !finished && nearby.pendingAction {
                     Text("正在确认落子…")
                 } else if !finished {
@@ -396,30 +456,35 @@ struct BoardTable: View {
 
     private var surface: some View {
         Group {
-            switch position {
+            switch queued.flatMap({ position.preview($0.play) }) ?? position {
             case .gomoku(let view):
                 GomokuBoard(game: view.board, enabled: canPlay, flipped: flipped) { point in
                     guard canPlay else { return }
-                    play(.gomoku(.place(point)))
+                    makeMove(.gomoku(.place(point)))
                 }
             case .junqi(let view):
-                JunqiTableContent(view: view, canAct: canPlay, flipped: flipped, draft: $deployment) { move in
+                JunqiTableContent(view: view, canAct: canPlay, flipped: flipped, queuedPoint: pendingPoint, draft: $deployment) { move in
                     guard canPlay else { return }
-                    play(.junqi(move))
+                    if case .deploy = move { play(.junqi(move)) }
+                    else { makeMove(.junqi(move)) }
                 }
             case .star(let match):
-                StarBoardView(game: match.board, orientation: starOrientation, allowsInput: canPlay, selection: $route)
+                StarBoardView(game: match.board, orientation: starOrientation, allowsInput: canPlay,
+                              selection: $route, queuedMove: pendingStar) { move in
+                    guard canPlay else { return }
+                    makeMove(.star(.play(move)))
+                }
             case .chess(let game):
                 ChessBoard(game: game.board, flipped: flipped, allowsInput: canPlay,
                            selection: $chessSelection) { move in
                     guard canPlay else { return }
-                    play(.chess(.play(move)))
+                    makeMove(.chess(.play(move)))
                 }
             case .xiangqi(let game):
                 XiangqiBoard(game: game.board, flipped: flipped, allowsInput: canPlay,
                              selection: $selection) { move in
                     guard canPlay else { return }
-                    play(.xiangqi(.play(move)))
+                    makeMove(.xiangqi(.play(move)))
                 }
             }
         }
@@ -437,6 +502,7 @@ struct BoardTable: View {
                         } else if !online {
                             let next = try local.nextRound()
                             if mode == .computer && !access.beginRound(next) { purchase(); return }
+                            recent = nil
                             local = next
                         }
                         moveFailed = false
@@ -461,12 +527,9 @@ struct BoardTable: View {
             }
         } else {
             if case .star(let match) = position, !computerTurn {
-                StarRouteControls(game: match.board, allowsInput: canPlay, selection: $route) { move in
-                    guard canPlay else { return }
-                    play(.star(.play(move)))
-                }
+                StarRouteControls(game: match.board, allowsInput: canPlay, selection: $route)
             } else if title != .junqi || computerTurn {
-                Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点选位，再点一次落子" : "选择棋子，轻点目标两次走棋"))
+                Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点落子，或拖到交叉点后松开" : "轻点棋子再点目标，或直接拖动。"))
                     .font(.callout).foregroundStyle(.secondary)
             }
             let horizontal = proposal == nil && (title == .gomoku || mode == .computer) && !textSize.isAccessibilitySize
@@ -485,7 +548,7 @@ struct BoardTable: View {
                 .accessibilityIdentifier(title.rawValue + "-resign")
             }
             .buttonStyle(.bordered).controlSize(.large)
-            .disabled(!connected || (online && nearby.pendingAction))
+            .disabled(!connected || queued != nil || (online && nearby.pendingAction))
         }
     }
 
@@ -494,6 +557,7 @@ struct BoardTable: View {
             Button("悔棋") {
                 do {
                     try local.undoPracticeTurn()
+                    recent = nil
                     access.recordRound(local)
                     moveFailed = false
                 } catch { moveFailed = true }
@@ -523,13 +587,29 @@ struct BoardTable: View {
         }
     }
 
+    private func makeMove(_ move: BoardMove) {
+        guard canPlay else { return }
+        let delay: Duration = UIAccessibility.isVoiceOverRunning ? .seconds(5) : .milliseconds(2_500)
+        if online || title == .junqi {
+            // Never broadcast a tentative move or reveal the result of a private
+            // flip or battle until the player has had time to cancel it.
+            queued = MoveWindow(move, context: turn, duration: delay)
+        } else {
+            let before = local
+            play(move)
+            if !moveFailed { recent = MoveWindow(before, context: position.moveCount, duration: delay) }
+        }
+    }
+
     private func play(_ move: BoardMove?, localSeat: Int? = nil) {
         guard let move else { return }
         do {
             if online {
                 try nearby.submitBoardMove(move)
             } else if let activeSeat {
+                let bot = computerTurn && localSeat == nil
                 try local.apply(move, by: localSeat ?? activeSeat)
+                if !bot { recent = nil }
                 if mode == .computer { access.recordRound(local) }
             }
             moveFailed = false

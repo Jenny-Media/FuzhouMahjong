@@ -1,10 +1,15 @@
 import JunqiCore
+import PlayTogetherUI
 import SwiftUI
 
 struct JunqiRailBoard: View {
     let position: JunqiDisplay
     let flipped: Bool
+    var queuedPoint: Int? = nil
+    var drop: ((Int, Int) -> Void)? = nil
     let tap: (Int) -> Void
+    @Namespace private var boardSpace
+    @GestureState private var drag: JunqiDrag? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -12,46 +17,91 @@ struct JunqiRailBoard: View {
         let rotation = position.viewer.map { board.rotation(for: $0) } ?? 0
         GeometryReader { proxy in
             let grid = JunqiGrid(board: board, size: proxy.size, rotation: rotation + (flipped ? 2 : 0))
+            let target = drag.flatMap { grid.hitTest($0.location) }
             ZStack {
                 JunqiSurface(grid: grid).accessibilityHidden(true)
                 ForEach(board.points, id: \.self) { point in
-                    let cell = JunqiCell(point: point, state: position)
+                    let cell = JunqiCell(point: point, state: position, drag: drag, target: target,
+                                         queued: point == queuedPoint)
                     cell.art(grid: grid)
+                        .opacity(drag?.origin == point ? 0.35 : 1)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: position.pick)
                         .position(grid.center(point))
-                    if cell.visible {
-                        Button { tap(point) } label: {
-                            Color.clear.frame(width: grid.width, height: grid.height).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!cell.enabled)
-                        .accessibilityIdentifier("jq-point-\(point)")
-                        .accessibilityLabel(cell.label)
-                        .accessibilityValue(cell.value)
-                        .accessibilityHint(cell.hint)
-                        .accessibilityAddTraits(cell.selected || cell.preview ? .isSelected : [])
-                        .position(grid.center(point))
-                    }
+                    if cell.visible { button(for: cell, grid: grid) }
+                }
+                if let drag, position.canDrag(drag.origin), let piece = position.pieces[drag.origin] {
+                    JunqiTile(piece: piece, grid: grid)
+                        .position(x: drag.location.x, y: drag.location.y - grid.height)
+                        .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
+            .coordinateSpace(name: boardSpace)
+            .id(grid.rotation).id(grid.width).id(grid.height)
         }
         .aspectRatio(board.columns == 5 ? 0.76 : 1, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
     }
+
+    @ViewBuilder private func button(for cell: JunqiCell, grid: JunqiGrid) -> some View {
+        let point = cell.point
+        let button = Button {
+            guard drag == nil else { return }
+            tap(point)
+        } label: {
+            Color.clear.frame(width: grid.width, height: grid.height).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!cell.enabled)
+        .accessibilityIdentifier("jq-point-\(point)")
+        .accessibilityLabel(cell.label)
+        .accessibilityValue(cell.value)
+        .accessibilityHint(cell.hint)
+        .accessibilityAddTraits(cell.selected || cell.queued ? .isSelected : [])
+        if position.canDrag(point), let drop {
+            button.highPriorityGesture(dragPiece(point, grid: grid, drop: drop))
+                .position(grid.center(point))
+        } else {
+            button.position(grid.center(point))
+        }
+    }
+
+    private func dragPiece(_ origin: Int, grid: JunqiGrid, drop: @escaping (Int, Int) -> Void) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .named(boardSpace))
+            .updating($drag) { value, state, _ in
+                if state == nil {
+                    state = JunqiDrag(origin: origin, targets: position.destinations(from: origin),
+                                      location: value.location)
+                }
+                state?.location = value.location
+            }
+            .onEnded { value in
+                guard let target = grid.hitTest(value.location) else { return }
+                drop(origin, target)
+            }
+    }
+}
+
+private struct JunqiDrag {
+    let origin: Int
+    let targets: Set<Int>
+    var location: CGPoint
 }
 
 private struct JunqiCell {
     let point: Int
     let state: JunqiDisplay
+    let drag: JunqiDrag?
+    let target: Int?
+    let queued: Bool
 
     var piece: JunqiPiece? { state.pieces.indices.contains(point) ? state.pieces[point] : nil }
-    var selected: Bool { state.pick.origin == point }
-    var preview: Bool { state.pick.destination == point }
-    var legal: Bool { state.targets.contains(point) }
+    var selected: Bool { (drag?.origin ?? state.pick.origin) == point }
+    var preview: Bool { target == point && legal }
+    var legal: Bool { (drag?.targets ?? state.targets).contains(point) }
     var enabled: Bool { state.enabled(point) }
-    var visible: Bool { piece != nil || legal || previous }
+    var visible: Bool { piece != nil || legal || previous || queued }
     var previous: Bool {
         switch state.event {
         case .moved(let from, let to, _): point == from || point == to
@@ -67,28 +117,28 @@ private struct JunqiCell {
 
     var value: Text {
         var parts: [String] = []
-        if state.board.camps.contains(point) { parts.append(String(localized: "行营")) }
-        if state.board.headquarters.contains(point) { parts.append(String(localized: "大本营")) }
+        if state.board.camps.contains(point) { parts.append(GameLanguage.text("行营")) }
+        if state.board.headquarters.contains(point) { parts.append(GameLanguage.text("大本营")) }
         if let piece {
-            if let owner = piece.owner { parts.append(String(localized: "棋手 \(owner + 1)")) }
-            parts.append(piece.rank?.name ?? String(localized: "暗子"))
+            if let owner = piece.owner { parts.append(GameLanguage.text("棋手 \(owner + 1)")) }
+            parts.append(piece.rank?.name ?? GameLanguage.text("暗子"))
         } else {
-            parts.append(String(localized: "空位"))
+            parts.append(GameLanguage.text("空位"))
         }
-        if legal && state.deploying { parts.append(String(localized: "可交换")) }
+        if legal && state.deploying { parts.append(GameLanguage.text("可交换")) }
         var value = Text(verbatim: parts.joined(separator: " "))
         if previous { value = Text("\(value)，最后一手") }
         if legal && !state.deploying { value = piece == nil ? Text("\(value)，可走") : Text("\(value)，可吃") }
-        if preview { value = Text("\(value)，已预选") }
+        if queued { value = Text("\(value)，已预选") }
         return value
     }
 
     var hint: Text {
         guard enabled else { return Text(verbatim: "") }
         if selected { return Text("轻点两下取消选择") }
-        if preview { return Text("轻点两下确认走棋") }
         if legal && state.deploying { return Text("轻点两下交换位置") }
-        if legal { return piece == nil ? Text("轻点两下预览走法") : Text("轻点两下预览吃子") }
+        if legal { return piece == nil ? Text("轻点两下走棋") : Text("轻点两下吃子") }
+        if piece?.owner == nil { return Text("轻点两下翻棋") }
         return Text("轻点两下选择棋子")
     }
 
@@ -102,7 +152,15 @@ private struct JunqiCell {
                 rim.strokeBorder(.white, lineWidth: height * 0.12)
                 rim.strokeBorder(jade, lineWidth: height * 0.075)
             }
-            if preview {
+            if queued {
+                // Show only where the pending action will land. Its result is still private.
+                rim.strokeBorder(.white, lineWidth: height * 0.14)
+                rim.strokeBorder(.indigo, lineWidth: height * 0.09)
+                Image(systemName: "clock.fill")
+                    .symbolRenderingMode(.palette).foregroundStyle(.white, .indigo)
+                    .font(.system(size: height * 0.49)).background(.white, in: Circle())
+                    .offset(x: grid.width * 0.34, y: -height * 0.27)
+            } else if preview {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette).foregroundStyle(.white, jade)
                     .font(.system(size: height * 0.48)).background(.white, in: Circle())
@@ -124,18 +182,18 @@ private struct JunqiCell {
 private extension JunqiRank {
     var name: String {
         switch self {
-        case .flag: String(localized: "军旗")
-        case .mine: String(localized: "地雷")
-        case .bomb: String(localized: "炸弹")
-        case .engineer: String(localized: "工兵")
-        case .platoon: String(localized: "排长")
-        case .company: String(localized: "连长")
-        case .battalion: String(localized: "营长")
-        case .regiment: String(localized: "团长")
-        case .brigade: String(localized: "旅长")
-        case .division: String(localized: "师长")
-        case .army: String(localized: "军长")
-        case .commander: String(localized: "司令")
+        case .flag: GameLanguage.text("军旗")
+        case .mine: GameLanguage.text("地雷")
+        case .bomb: GameLanguage.text("炸弹")
+        case .engineer: GameLanguage.text("工兵")
+        case .platoon: GameLanguage.text("排长")
+        case .company: GameLanguage.text("连长")
+        case .battalion: GameLanguage.text("营长")
+        case .regiment: GameLanguage.text("团长")
+        case .brigade: GameLanguage.text("旅长")
+        case .division: GameLanguage.text("师长")
+        case .army: GameLanguage.text("军长")
+        case .commander: GameLanguage.text("司令")
         }
     }
 

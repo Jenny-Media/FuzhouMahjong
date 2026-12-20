@@ -6,6 +6,58 @@ import XCTest
 @testable import CardGames
 
 final class NearbyCardTests: XCTestCase {
+    func testCardDropUsesOnlyTheDraggedCardOrItsSelectedGroup() throws {
+        let game = BigTwoGame(seed: 6)
+        let view = game.view(for: 0)
+        let opening = BigTwoRules.openingCard
+        let club = PlayingCard(rank: .three, suit: .clubs)
+        let target = CGRect(x: 50, y: 30, width: 200, height: 160)
+        let inside = CGPoint(x: 150, y: 110)
+        var hand = CardHand(view.hand)
+        XCTAssertTrue(hand.move(from: 0, to: 12))
+        hand.toggle(club)
+        let single = try XCTUnwrap(BigTwoDrag(source: opening, hand: hand, view: view, location: .zero))
+        XCTAssertEqual(single.drop(at: inside, target: target, view: view, hand: hand, canPlay: true),
+                       .play([opening]))
+        XCTAssertEqual(hand.selected, [club])
+
+        hand.toggle(opening)
+        let order = hand.cards
+        XCTAssertNil(single.drop(at: inside, target: target, view: view, hand: hand, canPlay: true))
+        for card in [club, opening] {
+            let group = try XCTUnwrap(BigTwoDrag(source: card, hand: hand, view: view, location: .zero))
+            XCTAssertEqual(group.drop(at: inside, target: target, view: view, hand: hand, canPlay: true),
+                           .play([club, opening]))
+            XCTAssertNil(group.drop(at: .zero, target: target, view: view, hand: hand, canPlay: true))
+            XCTAssertNil(group.drop(at: inside, target: target, view: view, hand: hand, canPlay: false))
+        }
+        XCTAssertEqual(hand.cards, order)
+        XCTAssertEqual(hand.selected, [club, opening])
+    }
+
+    func testCardDropRejectsIllegalMovesAndExpiredTurns() throws {
+        var game = BigTwoGame(seed: 6)
+        let view = game.view(for: 0)
+        let hand = CardHand(view.hand)
+        let opening = BigTwoRules.openingCard
+        let other = PlayingCard(rank: .four, suit: .diamonds)
+        let target = CGRect(x: 0, y: 0, width: 80, height: 80)
+        let point = CGPoint(x: 30, y: 30)
+        let illegal = try XCTUnwrap(BigTwoDrag(source: other, hand: hand, view: view, location: point))
+        XCTAssertNil(illegal.drop(at: point, target: target, view: view, hand: hand, canPlay: true))
+        let foreign = try XCTUnwrap(game.view(for: 1).hand.first)
+        XCTAssertNil(BigTwoDrag(source: foreign, hand: hand, view: view, location: point))
+        let original = try XCTUnwrap(BigTwoDrag(source: opening, hand: hand, view: view, location: point))
+        let submitted = try XCTUnwrap(original.drop(at: point, target: target, view: view, hand: hand, canPlay: true))
+        XCTAssertTrue(game.play(submitted, by: 0))
+        XCTAssertNil(BigTwoDrag(source: other, hand: hand, view: game.view(for: 0), location: point))
+        for seat in 1...3 { XCTAssertTrue(game.play(.pass, by: seat)) }
+        let next = game.view(for: 0)
+        XCTAssertTrue(next.canPlay([other]))
+        XCTAssertNil(illegal.drop(at: point, target: target, view: next, hand: CardHand(next.hand), canPlay: true))
+        XCTAssertNil(original.drop(at: point, target: target, view: next, hand: CardHand(next.hand), canPlay: true))
+    }
+
     func testSeatSetupOwnershipAndPrivateSnapshot() throws {
         for count in [0, 1, 5] {
             XCTAssertThrowsError(try CardMatch.room(host: "A", humanCount: count, computerName: "CPU"))

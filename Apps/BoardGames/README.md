@@ -24,15 +24,26 @@ Prices in the local fixture are for automated testing.
 
 ## Play
 
-Pick a game before choosing a mode. Tap a Gomoku intersection to preview
-and tap it again to confirm. In Xiangqi, choose a piece, select a marked
-destination and tap again to commit. The current side faces the player in
+On first launch, choose 简体中文, 繁體中文, English or Español. The globe on
+the home screen changes this app's language independently of Card Games
+and the device. Choose one of the five illustrated boards to see its
+rules, available modes and setup options.
+
+In Gomoku, tap once or drag to an intersection and lift. In Xiangqi,
+tap a piece and its destination, or drag it there. The current side faces the player in
 shared-screen mode. Each nearby player sees their own side at the bottom.
 The family rules simplify perpetual check and chase. Flip the board
 without changing seats. Replay shows the stone sequence as it was when opened.
 The live game continues and closing replay returns to its current state.
 
-Move sounds are on by default. The switch below the rules on the home
+Quick Undo lasts 2.5 seconds, or 5 with VoiceOver. In public-information
+practice and shared-screen games, the board updates immediately. A new
+human move replaces the previous undo opportunity. In nearby play, only
+the moving player sees the tentative move until the window closes.
+Back, leaving the foreground or a changed room revision cancels it.
+An opponent never needs to roll back a move during that window.
+
+Move sounds are on by default. The switch below the modes on the home
 screen changes only this device. Previewing, undoing or replaying a move
 is silent. The app respects Silent mode.
 
@@ -56,7 +67,7 @@ and the intended position in the confirmation before approving.
 ## Chess
 
 Select a practice level on the home screen. Each move starts by choosing
-a piece. Tap a destination to preview and again to move. On the last rank,
+a piece. Tap the destination once or drag directly there. On the last rank,
 choose a queen, rook, bishop or knight before the move is sent. Games are
 untimed. A third occurrence or the fifty-move rule draws automatically.
 
@@ -70,9 +81,9 @@ Choose 2, 3, 4 or 6 seats for Chinese Checkers. Computer practice fills all
 other seats. On a shared screen everyone takes a turn. For a nearby match
 choose how many computer players to add, leaving at least two human places.
 Each player sees their own camp at the bottom. A symbol on each marble and
-a numbered goal distinguish the camps. Tap a marble and one or more landings.
-Go back a step or clear the route before confirming. Only confirmation sends
-the entire route. Replay advances by one complete turn at a time.
+a numbered goal distinguish the camps. Tap a marble, then tap a highlighted
+destination or drag to it. The game finds a shortest legal route, including
+multiple jumps. Replay advances by one complete turn at a time.
 
 To start with a duel while others wait, enable the waiting option before
 hosting Gomoku or Xiangqi. Invite everyone before starting. A group holds
@@ -86,7 +97,7 @@ retains support for earlier clients and stays limited to duels.
 Try four devices in one room. Let two guests wait through a Gomoku game,
 then start four-player Chinese Checkers. Check that each player sees their
 own camp and the same turn. Disconnect a guest partway through choosing
-a jump. The board must be unchanged when they return. Have them confirm
+a jump. The board must be unchanged when they return. Have them play
 the complete route once and compare all four move counts. Repeat with
 two people and two computers, then try a rotated opening on rematch.
 
@@ -98,7 +109,9 @@ Each variant keeps an independent practice save. Swap two pieces in
 your formation or shuffle it, then confirm. Only the completed formation
 goes to the host. In 明棋 everyone sees the ranks after the last player
 confirms. In 暗棋 the opponent's ranks stay hidden. The host resolves
-battles. Undo is unavailable after hidden information has been revealed.
+battles. Tap a face-down piece once to flip it. Move by tapping a piece
+and a destination or by dragging between them. The destination is marked
+during Quick Undo. Ranks and battle results stay hidden until it expires.
 
 For a team test, invite four players and a fifth waiting member. Compare
 opposite partners in 四暗 and 双明 before and after all four confirm.
@@ -118,7 +131,8 @@ devices with cellular data off and no shared access point.
 1. Host a room. On the other phone check the rules before joining by QR. Start
    another game with a four-character code. Verify the other app's rooms and
    invitation links cannot be used.
-2. Play black at H8, white at H9 and black at I8. Lock and unlock the guest.
+2. Tap H8 and use Quick Undo. Check that White never sees a stone or gets
+   a turn. Play black at H8, white at H9 and black at I8. Lock and unlock the guest.
    Check the same three stones, seat, turn and names on both devices. Try an
    undo request, first declining and then accepting it.
 3. Interrupt the host before and after a confirmed placement. Relaunch and

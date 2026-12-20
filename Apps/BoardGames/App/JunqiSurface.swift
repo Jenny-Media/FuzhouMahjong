@@ -14,6 +14,16 @@ struct JunqiGrid {
         height = size.height / (CGFloat(board.rows) + (board.columns == 5 ? 0.94 : 0.36))
     }
 
+    /// Use the same rectangles as the tap targets. The gap between armies
+    /// and the missing squares in the team board are not destinations.
+    func hitTest(_ location: CGPoint) -> Int? {
+        guard width > 0, height > 0 else { return nil }
+        return board.points.first { point in
+            let p = center(point)
+            return abs(location.x - p.x) < width / 2 && abs(location.y - p.y) < height / 2
+        }
+    }
+
     func center(_ point: Int) -> CGPoint {
         var row = point / board.columns, col = point % board.columns
         if board.columns == 5 {

@@ -8,9 +8,10 @@ final class StarFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
         app.launch()
-        let select = app.segmentedControls.buttons["跳棋"]
+        let select = app.buttons["choose-star"]
         XCTAssertTrue(select.waitForExistence(timeout: 8))
         select.tap()
+        XCTAssertTrue(app.staticTexts["跳棋"].waitForExistence(timeout: 5))
         let four = app.segmentedControls.buttons["4 人"]
         XCTAssertTrue(four.waitForExistence(timeout: 5))
         four.tap()
@@ -25,19 +26,19 @@ final class StarFlowTests: XCTestCase {
         XCTAssertTrue(count.waitForExistence(timeout: 5))
         let origin = app.buttons["star-point--4-6"]
         let destination = app.buttons["star-point--4-4"]
-        let confirm = app.buttons["star-confirm"]
         let before = count.label
         XCTAssertTrue(origin.isEnabled)
         origin.tap()
-        destination.tap()
-        XCTAssertTrue(confirm.isEnabled)
+        XCTAssertTrue(origin.isSelected)
+        XCTAssertTrue(destination.isEnabled)
+        XCTAssertFalse(app.buttons["star-confirm"].exists)
         XCTAssertEqual(count.label, before)
         capture("star-preview")
-        app.buttons["star-step-back"].tap()
-        XCTAssertTrue(origin.isSelected)
-        XCTAssertFalse(confirm.isEnabled)
+        origin.tap()
+        XCTAssertFalse(origin.isSelected)
+        XCTAssertFalse(destination.exists)
+        origin.tap()
         destination.tap()
-        confirm.tap()
         XCTAssertNotEqual(count.label, before)
         XCTAssertFalse(destination.isEnabled)
         capture("star-turn")
@@ -50,6 +51,25 @@ final class StarFlowTests: XCTestCase {
         capture("star-replay")
     }
 
+    func testDragWithoutSelectingSubmitsOnlyOnLegalDrop() {
+        let app = open("local")
+        let origin = app.buttons["star-point--4-6"]
+        let neighbor = app.buttons["star-point--4-5"]
+        XCTAssertTrue(origin.waitForExistence(timeout: 5))
+        let count = app.staticTexts["star-move-count"]
+        let opening = count.label
+        origin.press(forDuration: 0.2, thenDragTo: neighbor)
+        XCTAssertEqual(count.label, opening)
+        let center = origin.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // The empty destination has no button until a piece is selected.
+        let delta = CGVector(dx: neighbor.frame.midX - origin.frame.midX,
+                             dy: neighbor.frame.midY - origin.frame.midY)
+        center.press(forDuration: 0.2, thenDragTo: center.withOffset(CGVector(dx: delta.dx * 2, dy: delta.dy * 2)))
+        XCTAssertNotEqual(count.label, opening)
+        XCTAssertTrue(app.buttons["star-point--4-4"].exists)
+        XCTAssertTrue(count.label.contains("1"))
+    }
+
     func testPracticeWaitsForThreeComputerMovesAndCanUndo() {
         let app = open("computer")
         let origin = app.buttons["star-point--4-6"]
@@ -58,11 +78,10 @@ final class StarFlowTests: XCTestCase {
         let opening = count.label
         origin.tap()
         app.buttons["star-point--4-4"].tap()
-        app.buttons["star-confirm"].tap()
         let undo = app.buttons["undo-move"]
-        let ready = expectation(for: NSPredicate(format: "enabled == YES"), evaluatedWith: undo)
+        let ready = expectation(for: NSPredicate(format: "label CONTAINS '4'"), evaluatedWith: count)
         wait(for: [ready], timeout: 12)
-        XCTAssertTrue(count.label.contains("4"))
+        XCTAssertTrue(undo.isEnabled)
         capture("star-computer")
         app.buttons["match-leave"].tap()
         let two = app.segmentedControls.buttons["2 人"]

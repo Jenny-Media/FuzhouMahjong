@@ -1,6 +1,132 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "游戏语言": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Game language" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Idioma del juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "遊戲語言" } }
+      }
+    },
+    "选择游戏语言": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose the game language" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige el idioma del juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇遊戲語言" } }
+      }
+    },
+    "游戏语言可以与设备语言不同。你可以随时在首页更改。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The game can use a different language from your device. You can change it anytime on the home screen." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Puedes jugar en un idioma distinto al de tu dispositivo. Puedes cambiarlo en cualquier momento desde la pantalla de inicio." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "遊戲語言可以和裝置語言不同。你可以隨時在首頁更改。" } }
+      }
+    },
+    "撤销": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Deshacer" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "復原" } }
+      }
+    },
+    "玩法": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Rules" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Reglas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "玩法" } }
+      }
+    },
+    "即将发送，可撤销": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move pending. You can still undo." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada pendiente. Aún puedes deshacerla." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "即將送出，仍可復原" } }
+      }
+    },
+    "轻点两下吃子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to capture" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para capturar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下吃子" } }
+      }
+    },
+    "轻点两下翻棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to reveal" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para revelar la pieza" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下翻棋" } }
+      }
+    },
+    "轻点两下落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to place a stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para colocar una ficha" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下落子" } }
+      }
+    },
+    "轻点两下走到这里": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to move here" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para mover aquí" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下移到這裡" } }
+      }
+    },
+    "轻点两下走棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para mover" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下走棋" } }
+      }
+    },
+    "轻点暗子翻棋，或拖动己方棋子。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a hidden piece to reveal it, or drag one of your pieces." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una pieza oculta para revelarla o arrastra una de tus piezas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點一下暗子翻棋，或拖曳己方棋子。" } }
+      }
+    },
+    "轻点棋子再点目标，或直接拖动。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a piece and its destination, or drag it." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una pieza y su destino o arrástrala." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選棋子再點目標，或直接拖曳。" } }
+      }
+    },
+    "轻点棋子再点落点，或直接拖动。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a marble and its destination, or drag it." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una canica y su destino o arrástrala." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選棋子再點落點，或直接拖曳。" } }
+      }
+    },
+    "轻点落子，或拖到交叉点后松开": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap to place a stone or drag it to an intersection." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca para colocar una ficha o arrástrala a una intersección." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點一下落子，或拖曳到交叉點後放開" } }
+      }
+    },
+    "轻点落点，可直接连跳。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap the landing spot to make all the jumps." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca el destino para hacer todos los saltos." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選落點，即可連跳。" } }
+      }
+    },
+    "连跳 %lld 步": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld jumps" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%lld saltos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "連跳 %lld 步" } }
+      }
+    },
+    "相邻移一步，或跳过相邻棋子。选择落点即可连跳。先把十枚棋子全部移到对面营地者获胜。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Step to a neighboring space or jump over an adjacent marble. Choose the final spot to chain jumps. Move all ten marbles to the opposite camp first to win." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Avanza a una casilla contigua o salta sobre una canica adyacente. Elige el destino para encadenar saltos. Gana quien lleve primero sus diez canicas al campamento opuesto." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "相鄰移一步，或跳過相鄰棋子。選擇落點即可連跳。先把十枚棋子全部移到對面營地者獲勝。" } }
+      }
+    },
     "接替申请 %lld": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Seat request %lld" } },
@@ -76,13 +202,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Take turns revealing a piece or moving one of your own. Both players see revealed pieces." } },
         "es": { "stringUnit": { "state": "translated", "value": "Por turnos, revela una pieza o mueve una de las tuyas. Ambos ven las piezas reveladas." } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人輪流翻棋或移動己方棋子。翻開的棋子雙方可見。" } }
-      }
-    },
-    "再点一次翻开棋子。": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Tap again to reveal this piece." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Vuelve a tocar para revelar esta pieza." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "再點一次翻開棋子。" } }
       }
     },
     "军旗": {
@@ -302,13 +421,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下交換位置" } }
       }
     },
-    "轻点暗子两次翻棋，或选择己方棋子。": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Tap a hidden piece twice to reveal it or select one of your pieces." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces una pieza oculta para revelarla o elige una de las tuyas." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輕點暗子兩次翻棋，或選擇己方棋子。" } }
-      }
-    },
     "进攻方获胜": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Attacker wins" } },
@@ -321,13 +433,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Captain" } },
         "es": { "stringUnit": { "state": "translated", "value": "Capitán" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "連長" } }
-      }
-    },
-    "铁路布阵   ·   2 或 4 人": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Railways   ·   2 or 4 players" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Vías   ·   2 o 4 jugadores" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "鐵路布陣   ·   2 或 4 人" } }
       }
     },
     "防守方获胜": {
@@ -356,13 +461,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Easy" } },
         "es": { "stringUnit": { "state": "translated", "value": "Fácil" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "入門" } }
-      }
-    },
-    "八行八列   ·   白方先行": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "8 × 8   ·   White moves first" } },
-        "es": { "stringUnit": { "state": "translated", "value": "8 × 8   ·   Empiezan las blancas" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "八行八列   ·   白方先行" } }
       }
     },
     "吃过路兵": {
@@ -610,13 +708,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "%lld 人" } }
       }
     },
-    "15 × 15   ·   自由规则": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "15 × 15   ·   Freestyle" } },
-        "es": { "stringUnit": { "state": "translated", "value": "15 × 15   ·   Estilo libre" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "15 × 15   ·   自由規則" } }
-      }
-    },
     "15 × 15，自由规则。黑棋先行，五子或以上连线即胜。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "15 × 15, freestyle. Black goes first. Get five or more stones in a row to win." } },
@@ -687,13 +778,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一手" } }
       }
     },
-    "两个人轮流落子": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Take turns on one device" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Jueguen por turnos" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人輪流落子" } }
-      }
-    },
     "中国象棋": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Xiangqi" } },
@@ -706,13 +790,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Xiangqi · 2 players" } },
         "es": { "stringUnit": { "state": "translated", "value": "Ajedrez chino · 2 jugadores" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "中國象棋 · 2 人" } }
-      }
-    },
-    "九路十行   ·   家庭规则": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "9 × 10   ·   Family rules" } },
-        "es": { "stringUnit": { "state": "translated", "value": "9 × 10   ·   Reglas familiares" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "九路十行   ·   家庭規則" } }
       }
     },
     "二维码取景框": {
@@ -799,13 +876,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "全員真人。空閒棋友可在房間內等候下一局。" } }
       }
     },
-    "六角星盘   ·   2 至 6 人": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Star board   ·   2–6 players" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Tablero en estrella   ·   2–6 jugadores" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "六角星盤   ·   2 至 6 人" } }
-      }
-    },
     "关闭": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Close" } },
@@ -888,13 +958,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Cancel" } },
         "es": { "stringUnit": { "state": "translated", "value": "Cancelar" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "取消" } }
-      }
-    },
-    "取消路线": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Clear route" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Borrar recorrido" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "取消路線" } }
       }
     },
     "取消邀请": {
@@ -986,13 +1049,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Replay" } },
         "es": { "stringUnit": { "state": "translated", "value": "Repetición" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "覆盤" } }
-      }
-    },
-    "大家轮流走棋": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Take turns on this device" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Jugad por turnos en este dispositivo" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "大家輪流走棋" } }
       }
     },
     "存档不可用。请解锁设备后重试。": {
@@ -1093,20 +1149,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "已離線" } }
       }
     },
-    "已选 %lld 步，可继续连跳或确认。": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Steps selected · %lld. Keep jumping or confirm." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Pasos elegidos · %lld. Sigue saltando o confirma." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已選 %lld 步，可繼續連跳或確認。" } }
-      }
-    },
-    "已选 %lld 步，请确认走棋。": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Steps selected · %lld. Confirm your move." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Pasos elegidos · %lld. Confirma tu jugada." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已選 %lld 步，請確認走棋。" } }
-      }
-    },
     "座位已变化，请重试。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "The seat’s status changed. Try again." } },
@@ -1182,13 +1224,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Scan Invite QR Code" } },
         "es": { "stringUnit": { "state": "translated", "value": "Escanear código QR de invitación" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "掃描邀請 QR Code" } }
-      }
-    },
-    "扫码或输入邀请码": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Scan the QR code or enter the invite code" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Escanea el QR o ingresa el código" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "掃描 QR Code 或輸入邀請碼" } }
       }
     },
     "拒绝": {
@@ -1625,13 +1660,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "目標為 %lld 號營地" } }
       }
     },
-    "相邻移一步，或跳过相邻棋子，可连续跳。确认后轮到下一位。先把十枚棋子全部移到对面营地者获胜。": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Step to a neighboring hole or jump over adjacent marbles. You can chain jumps before confirming. Move all ten marbles to the opposite camp to win." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Avanza a un hueco vecino o salta sobre canicas contiguas. Puedes encadenar saltos antes de confirmar. Gana quien lleve sus diez canicas al campo opuesto." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "相鄰移一步，或跳過相鄰棋子，可連續跳。確認後輪到下一位。先把十枚棋子全部移到對面營地者獲勝。" } }
-      }
-    },
     "真人 %lld 人，电脑 %lld 人。加入和重新连接免费。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "%lld people and %lld computer players. Join and reconnect for free." } },
@@ -1651,13 +1679,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Resign this game?" } },
         "es": { "stringUnit": { "state": "translated", "value": "¿Rendirse en esta partida?" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "確定要認輸嗎？" } }
-      }
-    },
-    "确认走棋": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Confirm move" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Confirmar jugada" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認走棋" } }
       }
     },
     "离开": {
@@ -2024,41 +2045,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下取消選取" } }
       }
     },
-    "轻点两下添加落点": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to add this landing" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para añadir este destino" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下加入落點" } }
-      }
-    },
-    "轻点两下确认落子": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to place the stone" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para colocar la piedra" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下以確認落子" } }
-      }
-    },
-    "轻点两下确认走棋": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to confirm the move" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para confirmar la jugada" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下確認走棋" } }
-      }
-    },
-    "轻点两下退回此处": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to return to this step" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para volver a este paso" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下退回此處" } }
-      }
-    },
-    "轻点两下选择位置": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to select this point" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para seleccionar este punto" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下以選取這個位置" } }
-      }
-    },
     "轻点两下选择棋子": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Double-tap to select the piece" } },
@@ -2066,32 +2052,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下選取棋子" } }
       }
     },
-    "轻点两下预览吃子": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to preview the capture" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para ver la captura" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下預覽吃子" } }
-      }
-    },
-    "轻点两下预览走法": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to preview the move" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para ver la jugada" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下預覽走法" } }
-      }
-    },
     "轻点标记的落点。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Tap a marked landing spot." } },
         "es": { "stringUnit": { "state": "translated", "value": "Toca una de las posiciones marcadas." } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "輕點標記的落點。" } }
-      }
-    },
-    "轻点选位，再点一次落子": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Tap to select a point, then tap it again to place your stone" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca un punto para elegirlo y vuelve a tocarlo para colocar la piedra" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點一下選取位置，再點一下落子" } }
       }
     },
     "返回": {
@@ -2136,32 +2101,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "連續 120 手未吃子" } }
       }
     },
-    "退回一步": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Back one step" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Retroceder un paso" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "退回一步" } }
-      }
-    },
-    "选择棋子，轻点目标两次走棋": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Choose a piece, then tap its destination twice." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Elige una pieza y toca dos veces su destino." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇棋子，輕點目標兩次走棋" } }
-      }
-    },
     "选择棋类": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Choose a game" } },
         "es": { "stringUnit": { "state": "translated", "value": "Elige un juego" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇棋類" } }
-      }
-    },
-    "选择自己的棋子，再轻点落点。": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Pick a marble, then tap a landing spot." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Elige una canica y toca su destino." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇自己的棋子，再輕點落點。" } }
       }
     },
     "邀请好友": {

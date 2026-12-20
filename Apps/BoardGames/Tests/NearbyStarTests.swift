@@ -6,6 +6,36 @@ import XCTest
 @testable import BoardGames
 
 final class NearbyStarTests: XCTestCase {
+    func testEndpointsUseLegalCompleteRoutesForEveryOrientation() throws {
+        var game = try XCTUnwrap(StarGame(seatCount: 4))
+        let opener = try [XCTUnwrap(StarPoint(q: -4, r: 6)), XCTUnwrap(StarPoint(q: -4, r: 4))]
+        for seat in 0..<4 {
+            let route = opener.map { $0.rotated(by: game.homeCamp(for: seat)) }
+            let endpoints = StarRoutes(from: route[0], in: game)
+            let move = try XCTUnwrap(endpoints.moves[route[1]])
+            XCTAssertEqual(move.path, route)
+            XCTAssertTrue(game.play(move, by: seat))
+        }
+
+        let from = try XCTUnwrap(StarPoint(q: -4, r: 8))
+        let end = try XCTUnwrap(StarPoint(q: -2, r: 4))
+        let routes = StarRoutes(from: from, in: game)
+        XCTAssertNil(routes.moves[from])
+        XCTAssertNil(routes.moves[opener[1]]) // Occupied by the opening move.
+        XCTAssertTrue(routes.moves.values.allSatisfy(game.isLegal))
+        XCTAssertTrue(StarRoutes(from: end, in: game).moves.isEmpty)
+        for rotation in 0..<6 {
+            let grid = StarBoard(size: CGSize(width: 340, height: 398), clockwiseSteps: rotation)
+            let target = try XCTUnwrap(grid.hitTest(grid.center(end)))
+            XCTAssertEqual(routes.moves[target]?.path, [from, opener[0], end])
+        }
+        let move = try XCTUnwrap(routes.moves[end])
+        XCTAssertTrue(game.play(move, by: 0))
+        XCTAssertEqual(game.moves.count, 5)
+        XCTAssertEqual(game.piece(at: end), 0)
+        XCTAssertTrue(StarRoutes(from: end, in: game).moves.isEmpty)
+    }
+
     @MainActor
     func testOptionalSeatsDoNotExposeAReservedPlayersPlace() async throws {
         let host = GroupSession.forGroups(), guest = GroupSession.forGroups(), candidate = GroupSession.forGroups()
@@ -81,8 +111,7 @@ final class NearbyStarTests: XCTestCase {
         let middle = opening[0]
         let end = try XCTUnwrap(StarPoint(q: -2, r: 4))
         preview.tap(origin, in: expected)
-        preview.tap(middle, in: expected)
-        XCTAssertEqual(preview.path, [origin, middle])
+        XCTAssertEqual(StarRoutes(from: preview.path.first, in: expected).moves[end]?.path, [origin, middle, end])
         player.background()
         try await until { host.snapshot?.phase == .paused }
         preview.cancel()
@@ -93,11 +122,11 @@ final class NearbyStarTests: XCTestCase {
         XCTAssertEqual(player.snapshot?.roomID, room.id)
         XCTAssertNil(preview.move)
 
-        // The incomplete route never reached the host. Confirm two jumps as a single turn.
+        // No move was sent for a selection. Choosing the endpoint plays two jumps in one turn.
         let revision = try XCTUnwrap(host.snapshot?.revision)
         let path = [origin, middle, end]
-        for point in path { preview.tap(point, in: expected) }
-        let route = try XCTUnwrap(preview.move)
+        preview.tap(origin, in: expected)
+        let route = try XCTUnwrap(StarRoutes(from: preview.path.first, in: expected).moves[end])
         XCTAssertEqual(route.path, path)
         XCTAssertTrue(expected.play(route, by: 0))
         try player.submitBoardMove(.star(.play(route)))
