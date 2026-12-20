@@ -75,7 +75,12 @@ final class CardFlowTests: XCTestCase {
         traditional.tap()
         XCTAssertTrue(app.staticTexts["同桌紙牌"].waitForExistence(timeout: 5))
         app.buttons["card-nearby"].tap()
+        let scan = app.buttons["nearby-scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 6))
+        XCTAssertTrue(scan.label.contains("掃描邀請"), scan.label)
         let host = app.buttons["nearby-host"]
+        // The host section is created lazily below the join controls.
+        if !host.exists { app.swipeUp() }
         XCTAssertTrue(host.waitForExistence(timeout: 6))
         XCTAssertTrue(host.label.contains("建立牌局"), host.label)
         app.buttons["card-leave-lobby"].tap()
