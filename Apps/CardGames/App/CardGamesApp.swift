@@ -200,6 +200,10 @@ struct CardGamesRoot: View {
                 Text("存档不可用。请解锁设备并重试。")
             }
             NearbyReconnectControls(session: session, labels: cardLobbyLabel)
+            if session.isHost, session.error == .unavailable, session.snapshot?.phase == .paused,
+               !session.replacementRequests.isEmpty {
+                VacancyControls(session: session)
+            }
         } else if session.snapshot?.phase == .paused {
             Text("牌局暂停，等待牌友返回。")
             if session.isHost { VacancyControls(session: session) }

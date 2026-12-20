@@ -1,5 +1,6 @@
 import BigTwoCore
 import CardKit
+import PlayTogetherUI
 import SwiftUI
 
 /// This surface never needs the deal, the host or another player's hand.
@@ -27,7 +28,7 @@ private struct BigTwoSurface: View {
     let play: (BigTwoMove) -> Void
     @State private var order = CardHand<PlayingCard>()
     @State private var passHint = false
-    @State private var cue = CardTableCue()
+    @State private var cue = TableCue(.card)
     @Environment(\.scenePhase) private var phase
     @AppStorage("bigTwo.sounds") private var sounds = true
 

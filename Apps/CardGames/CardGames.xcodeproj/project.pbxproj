@@ -24,7 +24,6 @@
 		71B97AEE854681CC42AD1B29 /* LobbyLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8718ACFF066000B630CE21E4 /* LobbyLabels.swift */; };
 		7A9FE868CC8653839E94926E /* BigTwoCore in Frameworks */ = {isa = PBXBuildFile; productRef = F0304A6F57CC342C5F20521F /* BigTwoCore */; };
 		7F9639E22164258A3026D5CE /* CardInvitePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0126E24C6F48607550F6F6B0 /* CardInvitePreview.swift */; };
-		912A843B2DE8D7FF2E992D88 /* CardTableCue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D6F9DF35953945C6A3C58D /* CardTableCue.swift */; };
 		B7D34F5BA882C3E189BA1B04 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3CD4594A0A0FF9288D55F89F /* Localizable.xcstrings */; };
 		B9DB557DC5782A82F9C13648 /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = 66B6F961CA8442C9A117E90A /* PlayTogetherKit */; };
 		BA87A9EB865E4AC582F16F3C /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = E9E13AD978BCF95A737BBF6C /* PlayTogetherAccess */; };
@@ -75,7 +74,6 @@
 		3430649A8574285C384E5CBF /* PlayTogetherKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherKit; path = ../../Packages/PlayTogetherKit; sourceTree = SOURCE_ROOT; };
 		3CD4594A0A0FF9288D55F89F /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		42365F1D4027E02B306D979A /* CardPurchaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPurchaseView.swift; sourceTree = "<group>"; };
-		43D6F9DF35953945C6A3C58D /* CardTableCue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardTableCue.swift; sourceTree = "<group>"; };
 		461A42E64F268BB8AE96364A /* CardFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFlowTests.swift; sourceTree = "<group>"; };
 		4922CD91311ABED7B532BA02 /* CardGamesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardGamesApp.swift; sourceTree = "<group>"; };
 		497C0FF50151D05614430841 /* CardPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPersistenceTests.swift; sourceTree = "<group>"; };
@@ -227,7 +225,6 @@
 				42365F1D4027E02B306D979A /* CardPurchaseView.swift */,
 				DD175A286C90D2735838C407 /* CardReservation.swift */,
 				BE7AA359AE7D89FB70A4B041 /* CardRoom.swift */,
-				43D6F9DF35953945C6A3C58D /* CardTableCue.swift */,
 				8718ACFF066000B630CE21E4 /* LobbyLabels.swift */,
 			);
 			path = App;
@@ -428,7 +425,6 @@
 				0ED38EF5EC0EB1DFEDF41976 /* CardPurchaseView.swift in Sources */,
 				31D2D26DC752A6EFBCEAE6D4 /* CardReservation.swift in Sources */,
 				D72B8E8366BE9A481CC2FE6E /* CardRoom.swift in Sources */,
-				912A843B2DE8D7FF2E992D88 /* CardTableCue.swift in Sources */,
 				71B97AEE854681CC42AD1B29 /* LobbyLabels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

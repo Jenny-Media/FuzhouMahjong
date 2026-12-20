@@ -1,6 +1,20 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "接替申请 %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Seat request %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solicitud de asiento %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "接替申請 %lld" } }
+      }
+    },
+    "落子音效": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move sounds" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sonidos de jugadas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "落子音效" } }
+      }
+    },
     "房间已满，暂时无法加入。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "This room is full." } },

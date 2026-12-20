@@ -1,6 +1,13 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "接替申请 %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Seat request %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solicitud de asiento %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "接替申請 %lld" } }
+      }
+    },
     "房间已满，暂时无法加入。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "This room is full." } },

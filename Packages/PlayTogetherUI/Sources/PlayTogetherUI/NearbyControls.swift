@@ -1,6 +1,18 @@
 import PlayTogetherKit
 import SwiftUI
 
+struct LocalNetworkHelp: View {
+    let labels: LobbyLabels
+
+    var body: some View {
+        Text(labels(.localNetworkHint))
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            Link(labels(.openSettings), destination: url)
+                .accessibilityIdentifier("nearby-settings")
+        }
+    }
+}
+
 /// Shared by the waiting room and the in-game connection status.
 public struct NearbyReconnectControls<Game: RoomGame>: View {
     private let session: NearbyRoomSession<Game>
@@ -13,6 +25,9 @@ public struct NearbyReconnectControls<Game: RoomGame>: View {
 
     public var body: some View {
         if session.canRetry {
+            if session.error == .unavailable || session.error == .disconnected {
+                LocalNetworkHelp(labels: labels)
+            }
             Button(labels(.reconnect), action: session.retryConnection)
                 .accessibilityIdentifier("nearby-reconnect")
         } else if session.status == .reconnecting {
@@ -58,7 +73,11 @@ public struct NearbySeatControls<Game: RoomGame>: View {
                 Text(labels(.inviteCode(NearbyService.shortCode(for: room.roomID))))
                 VStack(spacing: 6) {
                     ForEach(session.replacementRequests) { request in
-                        Text(verbatim: request.name)
+                        VStack(spacing: 2) {
+                            Text(labels(.replacementNumber(request.number))).font(.headline.monospacedDigit())
+                            Text(verbatim: request.name)
+                        }
+                        .accessibilityElement(children: .combine)
                         replacementActions(request)
                     }
                 }
@@ -70,16 +89,21 @@ public struct NearbySeatControls<Game: RoomGame>: View {
                         catch { failed = true }
                     }
                 } message: { request in
-                    Text(verbatim: "\(seatLabel) · \(request.name)")
+                    Text(verbatim: identity(for: request))
                 }
             }
             if failed { Text(labels(.seatChanged)) }
         }
     }
 
+    private func identity(for request: NearbyReplacementRequest) -> String {
+        let number = String(localized: labels(.replacementNumber(request.number)))
+        return "\(seatLabel) · \(number) · \(request.name)"
+    }
+
     private func replacementActions(_ request: NearbyReplacementRequest) -> some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
-        let identity = Text(verbatim: "\(seatLabel) · \(request.name)")
+        let identity = Text(verbatim: self.identity(for: request))
         return layout {
             Button(labels(.approve)) { approval = request }
                 .accessibilityValue(identity)

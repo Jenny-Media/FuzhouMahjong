@@ -63,6 +63,10 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
                     Section {
                         if session.status == .awaitingApproval {
                             Label(labels(.awaitingApproval), systemImage: "hourglass")
+                            if let number = session.replacementNumber {
+                                Text(labels(.replacementNumber(number)))
+                                    .font(.headline.monospacedDigit())
+                            }
                         } else {
                             LobbyProgress(title: labels(.connecting))
                         }
@@ -81,12 +85,9 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
                 }
             }
             if let message { Text(labels(message)).foregroundStyle(.secondary) }
-            if session.error == .unavailable {
+            if session.error == .unavailable && !session.canRetry {
                 Section {
-                    Text(labels(.localNetworkHint))
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        Link(labels(.openSettings), destination: url)
-                    }
+                    LocalNetworkHelp(labels: labels)
                 }
             }
         }

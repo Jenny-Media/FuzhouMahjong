@@ -1,5 +1,7 @@
 import BoardKit
 import Foundation
+import GomokuCore
+import JunqiCore
 import PlayTogetherAccess
 import PlayTogetherKit
 import XCTest
@@ -7,6 +9,31 @@ import XiangqiCore
 @testable import BoardGames
 
 final class BoardRoundTests: XCTestCase {
+    func testMoveCueOnlySoundsForOneNewLiveMove() throws {
+        var game = BoardTitle.gomoku.newRound()
+        func cue(live: Bool = true) -> BoardMoveCue {
+            BoardMoveCue(game.view(for: 0), live: live)
+        }
+        let start = cue()
+        let muted = cue(live: false)
+        XCTAssertFalse(cue().follows(start))
+        try game.apply(.gomoku(.place(.init(row: 7, column: 7))), by: 0)
+        let first = cue()
+        XCTAssertTrue(first.follows(start))
+        XCTAssertFalse(first.follows(muted))
+        XCTAssertFalse(cue(live: false).follows(start))
+        try game.apply(.gomoku(.place(.init(row: 6, column: 7))), by: 1)
+        let second = cue()
+        XCTAssertTrue(second.follows(first))
+        XCTAssertFalse(second.follows(start))
+        try game.undoPracticeTurn()
+        XCTAssertFalse(cue().follows(second))
+        game = BoardTitle.junqi.newRound()
+        let opening = cue()
+        try game.apply(.junqi(.resign), by: 0)
+        XCTAssertFalse(cue().follows(opening))
+    }
+
     func testOnlyReturningPlayersCanKeepDrawOffers() throws {
         for release in [false, true] {
             var room = try GameRoom(game: BoardTitle.xiangqi.newRound(), hostName: "A")

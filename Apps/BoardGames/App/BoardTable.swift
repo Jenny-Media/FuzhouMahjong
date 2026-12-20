@@ -9,6 +9,26 @@ import PlayTogetherKit
 import PlayTogetherUI
 import SwiftUI
 
+/// Only a single new move between two live positions makes a sound. Returning
+/// from review, restoring a room and undoing a turn are silent.
+struct BoardMoveCue: Equatable {
+    let count: Int
+    let live: Bool
+
+    init(_ position: BoardPosition, live: Bool) {
+        count = position.moveCount
+        if case .junqi(let view) = position, case .resigned = view.lastMove {
+            self.live = false
+        } else {
+            self.live = live
+        }
+    }
+
+    func follows(_ previous: Self) -> Bool {
+        live && previous.live && count == previous.count + 1
+    }
+}
+
 struct BoardTable: View {
     let title: BoardTitle
     let mode: MatchMode
@@ -18,6 +38,8 @@ struct BoardTable: View {
     let exit: () -> Void
 
     @State private var local: BoardRound
+    @State private var cue = TableCue(.stone)
+    @AppStorage("board.sounds") private var sounds = true
 
     init(title: BoardTitle, mode: MatchMode, players: Int = 2, variant: JunqiVariant = .flip, nearby: GroupSession, access: BoardAccess,
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
@@ -86,6 +108,11 @@ struct BoardTable: View {
     }
     private var connected: Bool {
         !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
+    }
+    private var moveCue: BoardMoveCue {
+        let present = !online || ((nearby.isHost || nearby.status == .joined) &&
+            (nearby.snapshot?.phase == .playing || nearby.snapshot?.phase == .finished))
+        return BoardMoveCue(position, live: sounds && present && scenePhase == .active && history == nil)
     }
     private var canPlay: Bool {
         guard !finished, connected, !computerTurn, history == nil else { return false }
@@ -193,6 +220,9 @@ struct BoardTable: View {
     var body: some View {
         layout
         .sheet(item: $history) { $0.replay }
+        .onChange(of: moveCue) { previous, next in
+            if next.follows(previous) { cue.tap() }
+        }
         .onChange(of: nearby.snapshot?.revision) {
             if online && prompt == .resign { prompt = nil }
         }
@@ -297,6 +327,10 @@ struct BoardTable: View {
                         Text("未找到房主。请让房主在附近恢复棋局后重试。")
                     }
                     NearbyReconnectControls(session: nearby, labels: boardLobbyLabel)
+                    if nearby.isHost, nearby.error == .unavailable, nearby.snapshot?.phase == .paused,
+                       !nearby.replacementRequests.isEmpty {
+                        VacancyControls(session: nearby)
+                    }
                 } else if nearby.snapshot?.phase == .paused {
                     Text("棋局暂停，等待对方返回")
                     if nearby.isHost { VacancyControls(session: nearby) }

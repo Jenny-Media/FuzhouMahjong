@@ -2,6 +2,29 @@ import XCTest
 
 @MainActor
 final class GomokuFlowTests: XCTestCase {
+    func testMoveSoundPreferenceSurvivesRelaunch() throws {
+        let app = launch()
+        let toggle = app.switches["board-sounds"]
+        func changeSound() {
+            if !toggle.isHittable { app.swipeUp() }
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let initial = try XCTUnwrap(toggle.value as? String)
+        defer {
+            if toggle.exists, toggle.value as? String != initial { changeSound() }
+        }
+        changeSound()
+        let preference = try XCTUnwrap(toggle.value as? String)
+        XCTAssertNotEqual(preference, initial)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, preference)
+        changeSound()
+        XCTAssertEqual(toggle.value as? String, initial)
+    }
+
     func testLocalWinRematchAndResignation() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["mode-nearby"].exists)
@@ -51,10 +74,14 @@ final class GomokuFlowTests: XCTestCase {
         addTeardownBlock {
             await MainActor.run { XCUIDevice.shared.orientation = .portrait }
         }
+        let pending = app.buttons["point-7-7"]
+        pending.tap()
+        XCTAssertTrue(pending.isSelected)
         XCUIDevice.shared.orientation = .landscapeLeft
         let landscape = expectation(for: NSPredicate { _, _ in app.frame.width > app.frame.height },
                                     evaluatedWith: app)
         wait(for: [landscape], timeout: 5)
+        XCTAssertFalse(pending.isSelected)
         place(app.buttons["point-7-7"])
         place(app.buttons["point-6-7"])
         XCTAssertEqual(turn.value as? String, black)

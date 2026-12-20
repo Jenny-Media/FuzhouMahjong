@@ -15,9 +15,14 @@ final class JunqiFlowTests: XCTestCase {
         first.tap()
         XCTAssertNotEqual(next.label, original)
         capture("junqi-flip")
+        let startedOnLeft = first.frame.midX < app.frame.midX
+        app.buttons["flip-board"].tap()
+        let flippedToLeft = first.frame.midX < app.frame.midX
+        XCTAssertNotEqual(flippedToLeft, startedOnLeft)
         app.buttons["review-board"].tap()
         let previous = app.buttons["replay-previous"]
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        XCTAssertEqual(first.frame.midX < app.frame.midX, flippedToLeft)
         previous.tap()
         XCTAssertFalse(previous.isEnabled)
         capture("junqi-replay")

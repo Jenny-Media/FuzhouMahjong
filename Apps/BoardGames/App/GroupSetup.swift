@@ -47,11 +47,16 @@ struct GroupSetup {
         if title == .star { return "跳棋 · \(players) 人" }
         return title.summary
     }
-    var details: LocalizedStringKey {
-        if title == .junqi { return variant.instructions }
-        if computers > 0 { return "真人 \(players - computers) 人，电脑 \(computers) 人。加入和重新连接免费。" }
-        if group { return "全员真人。空闲棋友可在房间内等候下一局。" }
-        return "双方都是真人，无电脑棋手。加入和重新连接免费。"
+
+    @MainActor @ViewBuilder var details: some View {
+        if title == .junqi { Text(variant.instructions) }
+        if computers > 0 {
+            Text("真人 \(players - computers) 人，电脑 \(computers) 人。加入和重新连接免费。")
+        } else if group {
+            Text("全员真人。空闲棋友可在房间内等候下一局。")
+        } else {
+            Text("双方都是真人，无电脑棋手。加入和重新连接免费。")
+        }
     }
 
     func room(host: String, computerName: String) throws -> GameRoom<BoardGroup> {

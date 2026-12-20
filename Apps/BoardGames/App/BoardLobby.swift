@@ -37,7 +37,7 @@ struct BoardLobby: View {
                         .font(.headline)
                     Text(active.title.rules)
                         .foregroundStyle(.secondary)
-                    Text(active.details)
+                    active.details
                         .font(.footnote).foregroundStyle(.secondary)
                     if session.error == .checkpointFailed {
                         Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
@@ -152,6 +152,7 @@ func boardLobbyLabel(_ label: LobbyLabel) -> LocalizedStringResource {
     case .dismissInvite: "取消邀请"
     case .connecting: "正在连接棋局…"
     case .awaitingApproval: "等待房主同意接替空位"
+    case .replacementNumber(let number): "接替申请 \(number)"
     case .cancel: "取消"
     case .ended: "房主已结束棋局。"
     case .rejected: "棋局已满或原座位已被替换。"

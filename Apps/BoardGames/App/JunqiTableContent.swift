@@ -184,12 +184,13 @@ struct JunqiDisplay {
 struct JunqiReplay: View {
     let view: JunqiView
     @State private var replay: BoardReplay<Int>
-    @State private var flipped = false
+    @State private var flipped: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
 
-    init(view: JunqiView) {
+    init(view: JunqiView, flipped: Bool) {
         self.view = view
+        _flipped = State(initialValue: flipped)
         _replay = State(initialValue: BoardReplay(publicMoves: Array(0..<view.moveCount)))
     }
 

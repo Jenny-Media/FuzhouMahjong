@@ -8,6 +8,7 @@ public enum LobbyLabel {
     case full, returningOnly, approvalRequired
     case receivedInvite, roomCode(String), searchingInvite, inviteUnavailable, searchAgain, dismissInvite
     case connecting, awaitingApproval, cancel, ended, rejected, connectionFailed, browse
+    case replacementNumber(Int)
     case localNetworkHint, openSettings, reconnect, reconnecting
     case players, emptySeat, offline, you, start, startFailed, waitingForHost
     case releaseOfflineSeat, releaseWarning, release, inviteCode(String), approve, decline, seatChanged

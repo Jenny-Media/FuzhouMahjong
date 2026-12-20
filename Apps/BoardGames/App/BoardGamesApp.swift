@@ -222,6 +222,7 @@ private struct BoardHome: View {
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var textSize
     @AppStorage("chess.difficulty") private var difficulty = ChessDifficulty.medium
+    @AppStorage("board.sounds") private var sounds = true
     let savedSeats: Int?
     let purchase: () -> Void
     let select: (MatchMode) -> Void
@@ -284,6 +285,9 @@ private struct BoardHome: View {
                 Text(title == .gomoku ?
                      "黑棋先行，首手不限位置。横、竖或斜线连成五子或以上即胜，无禁手。棋盘下满仍未分胜负则和棋。再来一局时交换黑白。" : title.rules)
                     .font(.footnote).foregroundStyle(.secondary).lineSpacing(3)
+                Toggle("落子音效", isOn: $sounds)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("board-sounds")
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 24)

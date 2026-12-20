@@ -18,6 +18,15 @@ struct GroupWaiting: View {
     let exit: () -> Void
 
     var body: some View {
+        GeometryReader { bounds in
+            ScrollView {
+                content.frame(maxWidth: .infinity, minHeight: bounds.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 18) {
             Image(systemName: "person.3").font(.largeTitle).foregroundStyle(.tint)
             if case .party(let info) = session.snapshot?.game,
@@ -113,7 +122,8 @@ struct GroupNextGame: View {
                             }
                         }
                         ForEach(StarGame.supportedSeatCounts, id: \.self) { count in
-                            if let next = NextGroupRound(room: room, title: .star, players: count) {
+                            if let next = NextGroupRound(room: room, title: .star, players: count),
+                               session.canSwitchGame(to: "party." + next.game.advertisedTitle) {
                                 Button("跳棋 · \(count) 人") { start(room, next) }
                             }
                         }

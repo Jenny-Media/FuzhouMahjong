@@ -29,6 +29,7 @@ struct GomokuBoard: View {
             }
             .frame(width: side, height: side)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            .onChange(of: proxy.size) { selection.cancel() }
         }
         .aspectRatio(1, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)

@@ -15,7 +15,7 @@ struct BoardHistory: Identifiable {
         case .chess(let match):
             ChessReplay(game: match.board, flipped: flipped)
         case .junqi(let view):
-            JunqiReplay(view: view)
+            JunqiReplay(view: view, flipped: flipped)
         case .star(let match):
             StarReplay(game: match.board, orientation: orientation)
         case .xiangqi(let match):

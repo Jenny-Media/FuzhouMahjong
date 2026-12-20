@@ -50,6 +50,7 @@ func cardLobbyLabel(_ label: LobbyLabel) -> LocalizedStringResource {
     case .dismissInvite: "取消邀请"
     case .connecting: "正在连接牌局…"
     case .awaitingApproval: "等待房主同意接替空位"
+    case .replacementNumber(let number): "接替申请 \(number)"
     case .cancel: "取消"
     case .ended: "房主已结束牌局。"
     case .rejected: "牌局已满或原座位已被替换。"

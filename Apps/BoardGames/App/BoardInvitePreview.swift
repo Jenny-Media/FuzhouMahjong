@@ -28,7 +28,7 @@ struct BoardInvitePreview: View {
                         }
                         Text(room.boardSetup.summary).font(.headline)
                         Text(room.boardSetup.title.rules)
-                        Text(room.boardSetup.details)
+                        room.boardSetup.details
                     } else if lookup.state == .unavailable || search.error == .unavailable {
                         Text("未找到这局棋，请确认房主仍在附近。")
                         Button("重新查找", action: begin)
