@@ -67,13 +67,13 @@ struct GroupNextGame: View {
     let session: GroupSession
     let authorize: () -> Bool
     let failed: () -> Void
+    private let duels: [BoardTitle] = [.gomoku, .xiangqi, .chess]
 
     var body: some View {
         if let room = session.hostRoom {
             switch room.game {
             case .direct(let current):
-                let title: BoardTitle = current.title == .gomoku ? .xiangqi : .gomoku
-                if session.canSwitchGame(to: title.rawValue) {
+                ForEach(duels.filter { $0 != current.title && session.canSwitchGame(to: $0.rawValue) }, id: \.self) { title in
                     Button { choose(room, title: title) } label: {
                         Label(title.name, systemImage: "arrow.triangle.swap")
                     }
@@ -83,7 +83,7 @@ struct GroupNextGame: View {
             case .party:
                 if !room.seats.contains(where: { $0.status == .disconnected }) {
                     Menu {
-                        ForEach([BoardTitle.gomoku, .xiangqi], id: \.self) { title in
+                        ForEach(duels.filter { session.canSwitchGame(to: "party." + $0.rawValue) }, id: \.self) { title in
                             let people = room.seats.filter { $0.status == .connected }
                             if people.count > 1 {
                                 Menu {

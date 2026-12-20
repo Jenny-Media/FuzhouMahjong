@@ -3,8 +3,9 @@
 Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
 `BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md),
 [Xiangqi](../../Games/Board/Xiangqi/README.md),
-[Chinese Checkers](../../Games/Board/Star/README.md) and
-[Junqi](../../Games/Board/Junqi/README.md) rules.
+[Chinese Checkers](../../Games/Board/Star/README.md),
+[Junqi](../../Games/Board/Junqi/README.md) and
+[Chess](../../Games/Board/Chess/README.md) rules.
 Run `xcodegen generate --spec Apps/BoardGames/project.yml` from the repository
 root after changing targets or adding files. Keep Mahjong at its existing path.
 
@@ -42,6 +43,17 @@ and share the app's daily allowance. Nearby games use the same invitation
 and host recovery slot. After a result the host may rematch or choose the other
 title if supported by everyone. Wait for offline players to reconnect or
 explicitly release the seat.
+
+## Chess
+
+Select a practice level on the home screen. Each move starts by choosing
+a piece. Tap a destination to preview and again to move. On the last rank,
+choose a queen, rook, bishop or knight before the move is sent. Games are
+untimed. A third occurrence or the fifty-move rule draws automatically.
+
+Try a nearby game with 1. a4 c5 2. Ra3 c4 3. Ra1 a6 4. b4. Lock and
+unlock Black's phone before capturing en passant with cxb3. Finish with
+5. f3 e5 6. g4 Qh4#. Compare both replays, then swap colors on rematch.
 
 ## Group games
 

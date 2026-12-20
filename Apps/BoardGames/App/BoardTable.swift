@@ -3,6 +3,7 @@ import GomokuCore
 import XiangqiCore
 import StarCore
 import JunqiCore
+import ChessCore
 import PlayTogetherAccess
 import PlayTogetherKit
 import PlayTogetherUI
@@ -35,6 +36,8 @@ struct BoardTable: View {
     @State private var moveFailed = false
     @State private var manuallyFlipped = false
     @State private var selection = XiangqiSelection()
+    @State private var chessSelection = ChessSelection()
+    @AppStorage("chess.difficulty") private var difficulty = ChessDifficulty.medium
     @State private var history: BoardHistory?
     @State private var route = StarSelection()
     @State private var deployment: JunqiDraft?
@@ -61,7 +64,7 @@ struct BoardTable: View {
     }
     private var flipped: Bool {
         let seat = online ? viewer : (mode == .local ? activeSeat : 0)
-        let facesBlack = title == .xiangqi && (seat ?? position.firstSeat) != position.firstSeat
+        let facesBlack = (title == .xiangqi || title == .chess) && (seat ?? position.firstSeat) != position.firstSeat
         return manuallyFlipped != facesBlack
     }
     private var proposal: BoardAgreement.Proposal? { position.proposal }
@@ -205,6 +208,10 @@ struct BoardTable: View {
                 let label = String(localized: "棋手 \(seat + 1)")
                 UIAccessibility.post(notification: .announcement, argument: label)
                 return
+            case .chess(let match):
+                guard let last = match.board.lastMove else { return }
+                UIAccessibility.post(notification: .announcement, argument: last.to.notation)
+                return
             case .xiangqi(let match):
                 guard let last = match.board.lastMove else { return }
                 (row, column) = (last.to.row, last.to.column)
@@ -233,7 +240,8 @@ struct BoardTable: View {
             let start = online ? nearby.hostRoom?.game.round : local
             guard let start else { return }
             do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
-            let decision = await Task.detached(priority: .userInitiated) { start.computerMove() }.value
+            let level = difficulty
+            let decision = await Task.detached(priority: .userInitiated) { start.computerMove(difficulty: level) }.value
             guard !Task.isCancelled, job == botJob, let decision else { return }
             if online {
                 do { try nearby.submitBoardComputer(decision, at: seat, revision: revision) }
@@ -264,6 +272,8 @@ struct BoardTable: View {
                         .font(.title.bold()).accessibilityIdentifier("gomoku-turn")
                         .accessibilityValue(stoneName(view.board.turn))
                 }
+            case .chess(let game):
+                ChessStatus(board: game.board)
             case .xiangqi(let game):
                 XiangqiStatus(board: game.board)
             case .junqi(let view):
@@ -324,7 +334,9 @@ struct BoardTable: View {
     private func participant(first: Bool) -> some View {
         let seat = first ? position.firstSeat : 1 - position.firstSeat
         return HStack(spacing: 6) {
-            if title == .xiangqi {
+            if title == .chess {
+                Text(first ? "白方" : "黑方")
+            } else if title == .xiangqi {
                 Text(first ? "红方" : "黑方")
                     .foregroundStyle(first ? Color.red : Color.primary)
             } else {
@@ -363,6 +375,12 @@ struct BoardTable: View {
                 }
             case .star(let match):
                 StarBoardView(game: match.board, orientation: starOrientation, allowsInput: canPlay, selection: $route)
+            case .chess(let game):
+                ChessBoard(game: game.board, flipped: flipped, allowsInput: canPlay,
+                           selection: $chessSelection) { move in
+                    guard canPlay else { return }
+                    play(.chess(.play(move)))
+                }
             case .xiangqi(let game):
                 XiangqiBoard(game: game.board, flipped: flipped, allowsInput: canPlay,
                              selection: $selection) { move in
@@ -395,7 +413,7 @@ struct BoardTable: View {
                 if title == .star || title == .junqi {
                     Text("下一局轮换先手").font(.footnote).foregroundStyle(.secondary)
                 } else {
-                    Text(title == .gomoku ? "下一局交换黑白" : "下一局交换红黑").font(.footnote).foregroundStyle(.secondary)
+                    Text(title == .xiangqi ? "下一局交换红黑" : "下一局交换黑白").font(.footnote).foregroundStyle(.secondary)
                 }
                 if online {
                     VacancyControls(session: nearby)
@@ -421,7 +439,7 @@ struct BoardTable: View {
             let layout = horizontal ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout())
             layout {
                 if title != .junqi && (title != .star || mode == .computer) { undoControls }
-                if title == .xiangqi && proposal == nil && mode != .computer {
+                if (title == .xiangqi || title == .chess) && proposal == nil && mode != .computer {
                     Button("提议和棋") { play(position.offer(.request(.draw))) }
                         .accessibilityIdentifier("offer-draw")
                 }

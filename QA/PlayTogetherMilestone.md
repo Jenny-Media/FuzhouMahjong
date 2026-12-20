@@ -230,10 +230,29 @@ two- and four-device flows, including the role of a fifth waiting member.
 The Mahjong guard passed. Its inputs and shared packages stayed unchanged
 since the render check at `a99effd`.
 
+## International chess (#66)
+
+The [chess rules](../Games/Board/Chess/README.md) use three practice
+levels, no clock and automatic draws for threefold repetition and the
+fifty-move rule. The 17e passed all 163 BoardGamesCI tests and four
+isolated StoreKit cases. The 18 rules tests included legal move counts,
+promotion, pins, draws and computer play through a result. An encrypted
+loopback guest rejoined before an en passant capture. Castling rights,
+counters and move history survived. Both clients reached checkmate, swapped
+colors, reconnected and drew by repetition. The same invitation also
+worked for the original Xiangqi and Gomoku regression cases.
+
+Six focused app tests and three UI cases passed on each of 17e and iPad.
+Review caught a shifted board caused by the outer notation rim. The new
+test checks the alignment of opposite squares. A pawn capture onto an
+empty square now uses capture feedback and the VoiceOver announcement
+uses chess coordinates. The localized menus exposed all five game names
+in English and Spanish. The Mahjong guard passed with no changes to its
+app or package inputs. Test the chess script on two physical phones.
+
 ## Remaining work
 
 - #59, #61 and #64 need real-device room switching and recovery checks.
   Check sound, haptics, VoiceOver and Reduce Motion across the new screens.
-- #66 covers 国际象棋.
 - #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
 - #70–72 cover the next game choices, physical acceptance and the repository rehearsal.

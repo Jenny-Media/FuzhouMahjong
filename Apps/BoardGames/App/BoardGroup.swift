@@ -174,7 +174,7 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
 
 extension GroupSession {
     static func forGroups(recovery: NearbyHostRecovery? = nil) -> GroupSession {
-        var titles: Set<String> = ["xiangqi", "party.gomoku", "party.xiangqi"]
+        var titles: Set<String> = ["xiangqi", "chess", "party.gomoku", "party.xiangqi", "party.chess"]
         for variant in JunqiVariant.allCases { titles.insert("party.junqi." + variant.rawValue) }
         for count in [2, 3, 4, 6] {
             for bots in 0..<count { titles.insert("party.star.\(count).\(bots)") }

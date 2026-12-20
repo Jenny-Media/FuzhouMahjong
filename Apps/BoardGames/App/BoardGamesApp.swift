@@ -5,6 +5,7 @@ import SwiftUI
 import XiangqiCore
 import StarCore
 import JunqiCore
+import ChessCore
 
 @main
 struct BoardGamesApp: App {
@@ -172,6 +173,7 @@ extension BoardTitle {
         case .gomoku: "五子棋"
         case .star: "跳棋"
         case .junqi: "军棋"
+        case .chess: "国际象棋"
         case .xiangqi: "中国象棋"
         }
     }
@@ -181,12 +183,14 @@ extension BoardTitle {
         case .gomoku: "五子棋 · 2 人"
         case .star: "跳棋"
         case .junqi: "军棋"
+        case .chess: "国际象棋 · 2 人"
         case .xiangqi: "中国象棋 · 2 人"
         }
     }
 
     var rules: LocalizedStringKey {
         switch self {
+        case .chess: "白方先行，不计时。将死获胜。无子可动且未被将军、子力不足、三次重复局面或触发五十回合规则时和棋。"
         case .junqi: "沿公路走一步，铁路可直行多步，工兵可转弯。炸弹同归于尽，工兵可排雷。夺旗获胜。"
         case .gomoku: "15 × 15，自由规则。黑棋先行，五子或以上连线即胜。"
         case .star: "相邻移一步，或跳过相邻棋子，可连续跳。确认后轮到下一位。先把十枚棋子全部移到对面营地者获胜。"
@@ -199,6 +203,9 @@ private struct BoardHome: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
     @Binding var variant: JunqiVariant
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var textSize
+    @AppStorage("chess.difficulty") private var difficulty = ChessDifficulty.medium
     let savedSeats: Int?
     let purchase: () -> Void
     let select: (MatchMode) -> Void
@@ -227,17 +234,30 @@ private struct BoardHome: View {
                     }
                     .accessibilityIdentifier("board-access")
                 }
-                Picker("选择棋类", selection: $title) {
+                let picker = Picker("选择棋类", selection: $title) {
                     ForEach(BoardTitle.allCases, id: \.self) { game in
                         Text(game.name).tag(game).accessibilityIdentifier("choose-" + game.rawValue)
                     }
                 }
-                .pickerStyle(.segmented)
                 .accessibilityIdentifier("board-picker")
+                if locale.language.languageCode?.identifier == "zh" && !textSize.isAccessibilitySize {
+                    picker.pickerStyle(.segmented)
+                } else {
+                    LabeledContent("选择棋类") { picker.labelsHidden().pickerStyle(.menu) }
+                }
                 BoardCover(title: title)
                     .allowsHitTesting(false)
                 if title == .star { PlayerCountControl(players: $players) }
                 if title == .junqi { JunqiChoice(variant: $variant) }
+                if title == .chess {
+                    Picker("陪练难度", selection: $difficulty) {
+                        Text("入门").tag(ChessDifficulty.easy)
+                        Text("标准").tag(ChessDifficulty.medium)
+                        Text("进阶").tag(ChessDifficulty.hard)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("chess-difficulty")
+                }
                 VStack(spacing: 12) {
                     action(.nearby, icon: "person.2.wave.2", hint: "扫码或输入邀请码", id: "nearby")
                     if title != .junqi || variant == .flip {
@@ -285,6 +305,7 @@ private struct BoardCover: View {
         case .gomoku: "15 × 15   ·   自由规则"
         case .xiangqi: "九路十行   ·   家庭规则"
         case .star: "六角星盘   ·   2 至 6 人"
+        case .chess: "八行八列   ·   白方先行"
         case .junqi: "铁路布阵   ·   2 或 4 人"
         }
     }
@@ -312,6 +333,9 @@ private struct BoardCover: View {
             Group {
                 if title == .gomoku {
                     GomokuBoard(game: Self.example, enabled: false, place: { _ in })
+                } else if title == .chess {
+                    ChessBoard(game: ChessGame(), flipped: false, allowsInput: false,
+                               selection: .constant(ChessSelection())) { _ in }
                 } else if title == .junqi {
                     JunqiCoverBoard()
                 } else if title == .star {
@@ -323,7 +347,8 @@ private struct BoardCover: View {
                 }
             }
                 .frame(width: 380, height: 380).scaleEffect(1.18).rotationEffect(.degrees(-14))
-                .offset(x: 115).allowsHitTesting(false).accessibilityHidden(true)
+                .offset(x: 115, y: title == .chess ? -114 : 0)
+                .allowsHitTesting(false).accessibilityHidden(true)
                 .overlay(LinearGradient(colors: [.clear, Color.black.opacity(0.08)], startPoint: .top, endPoint: .bottom))
         }
         .background(Color(red: 0.05, green: 0.20, blue: 0.18))

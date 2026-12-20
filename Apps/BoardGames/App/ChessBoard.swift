@@ -1,0 +1,260 @@
+import BoardKit
+import ChessCore
+import SwiftUI
+
+/// Selection and promotion are local previews. Only a single fully resolved
+/// legal move can be submitted, even if the position changes during a choice.
+struct ChessSelection: Equatable {
+    private(set) var origin: ChessPoint?
+    private var target = BoardSelection<ChessPoint>()
+    private(set) var promotionChoices: [ChessMove] = []
+    var destination: ChessPoint? { target.preview ?? promotionChoices.first?.to }
+
+    mutating func cancel() { self = Self() }
+
+    /// Call only for a legal destination of the selected piece. En passant
+    /// captures a pawn on an adjacent square while landing on an empty one.
+    func captures(at point: ChessPoint, in game: ChessGame) -> Bool {
+        if game.piece(at: point) != nil { return true }
+        guard let origin, game.piece(at: origin)?.kind == .pawn else { return false }
+        return game.enPassantTarget == point
+    }
+
+    mutating func tap(_ point: ChessPoint, in game: ChessGame) -> ChessMove? {
+        guard let turn = game.turn else { cancel(); return nil }
+        guard promotionChoices.isEmpty else { return nil }
+        if game.piece(at: point)?.side == turn {
+            origin = origin == point ? nil : point
+            target.cancel()
+            return nil
+        }
+        guard let origin else { return nil }
+        let choices = game.legalMoves(from: origin).filter { $0.to == point }
+        guard target.tap(point, allowed: !choices.isEmpty) != nil else { return nil }
+        if choices.first?.promotion != nil {
+            promotionChoices = choices
+            return nil
+        }
+        cancel()
+        return choices.first
+    }
+
+    mutating func promote(_ kind: ChessKind, in game: ChessGame) -> ChessMove? {
+        defer { cancel() }
+        guard let move = promotionChoices.first(where: { $0.promotion == kind }),
+              game.legalMoves(from: move.from).contains(move) else { return nil }
+        return move
+    }
+}
+
+struct ChessBoard: View {
+    let game: ChessGame
+    let flipped: Bool
+    let allowsInput: Bool
+    @Binding var selection: ChessSelection
+    let play: (ChessMove) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            let boardSize = side * 8 / 8.64
+            let grid = BoardGrid(rows: 8, columns: 8, style: .squares,
+                                 size: CGSize(width: boardSize, height: boardSize), flipped: flipped)
+            let origin = allowsInput ? selection.origin : nil
+            let legal = origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
+            let checked = game.checkedSide
+            ZStack {
+                ForEach(0..<64, id: \.self) { index in
+                    let square = ChessPoint(row: index / 8, column: index % 8)
+                    let cell = ChessCell(
+                        point: square, piece: game.piece(at: square), checkedSide: checked,
+                        last: game.lastMove, origin: origin, legal: legal.contains(square),
+                        capture: legal.contains(square) && selection.captures(at: square, in: game),
+                        immobile: legal.isEmpty, preview: allowsInput && selection.destination == square
+                    )
+                    squareView(cell, grid: grid)
+                }
+            }
+            .frame(width: boardSize, height: boardSize)
+            // Keep the notation rim outside the eight playable files.
+            .background {
+                ChessSurface(grid: grid)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            .onChange(of: proxy.size) { selection.cancel() }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chess-board")
+        .environment(\.layoutDirection, .leftToRight)
+        .onChange(of: phase) { selection.cancel() }
+        .onChange(of: game) { selection.cancel() }
+        .onChange(of: allowsInput) { selection.cancel() }
+        .onChange(of: flipped) { selection.cancel() }
+        .sensoryFeedback(.selection, trigger: selection) { _, next in next.origin != nil }
+        .sheet(isPresented: Binding(
+            get: { allowsInput && !selection.promotionChoices.isEmpty },
+            set: { if !$0 { selection.cancel() } }
+        )) { promotionPicker }
+    }
+
+    @ViewBuilder private func squareView(_ cell: ChessCell, grid: BoardGrid) -> some View {
+        let point = cell.point
+        let area = grid.hitTarget(BoardPoint(row: point.row, column: point.column))
+        let enabled = allowsInput && game.turn != nil && (cell.legal || cell.piece?.side == game.turn)
+        cell.artwork(step: grid.step)
+            .frame(width: grid.step, height: grid.step)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selection)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+            .position(x: area.midX, y: area.midY)
+        Button {
+            guard enabled else { return }
+            if let move = selection.tap(point, in: game) { play(move) }
+        } label: {
+            Color.clear.frame(width: area.width, height: area.height).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityIdentifier("chess-point-\(point.row)-\(point.column)")
+        .accessibilityLabel(Text(verbatim: point.notation))
+        .accessibilityValue(cell.value)
+        .accessibilityHint(enabled ? cell.hint : Text(""))
+        .accessibilityAddTraits(cell.selected || cell.preview ? .isSelected : [])
+        .accessibilityHidden(cell.piece == nil && !cell.legal && !cell.lastFrom)
+        .position(x: area.midX, y: area.midY)
+    }
+
+    private var promotionPicker: some View {
+        NavigationStack {
+            List(ChessKind.promotions, id: \.self) { kind in
+                if let side = game.turn {
+                    let piece = ChessPiece(side: side, kind: kind)
+                    Button {
+                        guard allowsInput, let move = selection.promote(kind, in: game) else { return }
+                        play(move)
+                    } label: {
+                        HStack(spacing: 16) {
+                            ChessToken(piece: piece).frame(width: 44, height: 44)
+                            piece.name
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("chess-promote-" + kind.rawValue)
+                }
+            }
+            .navigationTitle("选择升变棋子")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { selection.cancel() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+extension ChessPoint {
+    static let files = ["a", "b", "c", "d", "e", "f", "g", "h"]
+    var notation: String {
+        guard Self.files.indices.contains(column), (0..<8).contains(row) else { return "–" }
+        return Self.files[column] + String(8 - row)
+    }
+}
+
+private struct ChessCell {
+    let point: ChessPoint
+    let piece: ChessPiece?
+    let checkedSide: ChessSide?
+    let last: ChessMove?
+    let origin: ChessPoint?
+    let legal: Bool
+    let capture: Bool
+    let immobile: Bool
+    let preview: Bool
+
+    var selected: Bool { point == origin }
+    var lastFrom: Bool { point == last?.from }
+    private var checked: Bool { piece?.kind == .king && piece?.side == checkedSide }
+
+    var hint: Text {
+        if selected { return Text("轻点两下取消选择") }
+        if preview { return Text("轻点两下确认走棋") }
+        if legal { return capture ? Text("轻点两下预览吃子") : Text("轻点两下预览走法") }
+        return Text("轻点两下选择棋子")
+    }
+
+    var value: Text {
+        var label = piece?.name ?? Text("空位")
+        if lastFrom { label = Text("上一手起点") }
+        if point == last?.to { label = Text("\(label)，最后一手") }
+        if checked { label = Text("\(label)，被将军") }
+        if selected && immobile { label = Text("\(label)，无合法走法") }
+        if legal { label = capture ? Text("\(label)，可吃") : Text("\(label)，可走") }
+        if preview { label = Text("\(label)，已预选") }
+        return label
+    }
+
+    func artwork(step: CGFloat) -> some View {
+        let jade = Color(red: 0.00, green: 0.33, blue: 0.26)
+        let indigo = Color(red: 0.16, green: 0.18, blue: 0.43)
+        let red = Color(red: 0.75, green: 0.10, blue: 0.03)
+        return ZStack {
+            if lastFrom || point == last?.to {
+                Color.yellow.opacity(0.42)
+                if lastFrom {
+                    Circle().stroke(indigo, style: StrokeStyle(lineWidth: step * 0.05, dash: [step * 0.1]))
+                        .frame(width: step * 0.48, height: step * 0.48)
+                }
+            }
+            if let piece { ChessToken(piece: piece) }
+            if point == last?.to {
+                Rectangle().fill(indigo).overlay { Rectangle().stroke(.white, lineWidth: step * 0.025) }
+                    .frame(width: step * 0.16, height: step * 0.16)
+                    .rotationEffect(.degrees(45)).offset(x: step * 0.35, y: step * 0.35)
+            }
+            if selected || preview || capture {
+                let border = RoundedRectangle(cornerRadius: step * 0.14)
+                border.strokeBorder(.white, lineWidth: step * 0.095)
+                border.strokeBorder(legal && !preview ? red : jade, lineWidth: step * 0.065)
+            } else if legal {
+                Circle().fill(jade).overlay { Circle().stroke(.white, lineWidth: step * 0.045) }
+                    .frame(width: step * 0.28, height: step * 0.28)
+            }
+            if checked {
+                badge("exclamationmark.circle.fill", color: red, step: step)
+                    .offset(x: step * 0.31, y: -step * 0.31)
+            }
+            if preview || (selected && immobile) {
+                badge(preview ? "checkmark.circle.fill" : "xmark.circle.fill", color: preview ? jade : red, step: step)
+                    .offset(x: -step * 0.31, y: -step * 0.31)
+            }
+        }
+    }
+
+    private func badge(_ symbol: String, color: Color, step: CGFloat) -> some View {
+        Image(systemName: symbol).resizable()
+            .symbolRenderingMode(.palette).foregroundStyle(.white, color)
+            .frame(width: step * 0.33, height: step * 0.33)
+            .background(.white, in: Circle().inset(by: -step * 0.025))
+    }
+}
+
+extension ChessPiece {
+    var name: Text {
+        switch kind {
+        case .king:   side == .white ? Text("白方王") : Text("黑方王")
+        case .queen:  side == .white ? Text("白方后") : Text("黑方后")
+        case .rook:   side == .white ? Text("白方车") : Text("黑方车")
+        case .bishop: side == .white ? Text("白方象") : Text("黑方象")
+        case .knight: side == .white ? Text("白方马") : Text("黑方马")
+        case .pawn:   side == .white ? Text("白方兵") : Text("黑方兵")
+        }
+    }
+}

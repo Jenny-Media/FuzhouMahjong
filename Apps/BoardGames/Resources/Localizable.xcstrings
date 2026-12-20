@@ -288,6 +288,202 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "隨機布陣" } }
       }
     },
+    "五十回合规则": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Fifty-move rule" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Regla de los cincuenta movimientos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "五十回合規則" } }
+      }
+    },
+    "入门": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Easy" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Fácil" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "入門" } }
+      }
+    },
+    "八行八列   ·   白方先行": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "8 × 8   ·   White moves first" } },
+        "es": { "stringUnit": { "state": "translated", "value": "8 × 8   ·   Empiezan las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "八行八列   ·   白方先行" } }
+      }
+    },
+    "吃过路兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "En passant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Captura al paso" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "吃過路兵" } }
+      }
+    },
+    "国际象棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Chess" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ajedrez" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "國際象棋" } }
+      }
+    },
+    "国际象棋 · 2 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Chess · 2 players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ajedrez · 2 jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "國際象棋 · 2 人" } }
+      }
+    },
+    "子力不足": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Insufficient material" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Material insuficiente" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "子力不足" } }
+      }
+    },
+    "标准": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Medium" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Media" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "標準" } }
+      }
+    },
+    "王车易位": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Castling" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Enroque" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "王車易位" } }
+      }
+    },
+    "白方": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方" } }
+      }
+    },
+    "白方先行，不计时。将死获胜。无子可动且未被将军、子力不足、三次重复局面或触发五十回合规则时和棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White moves first. There is no clock. Checkmate wins. Stalemate, insufficient material, threefold repetition and the fifty-move rule end in a draw." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empiezan las blancas. Sin reloj. El jaque mate gana. Hay tablas por ahogado, material insuficiente, triple repetición o la regla de los cincuenta movimientos." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方先行，不計時。將死獲勝。無子可動且未被將軍、子力不足、三次重複局面或觸發五十回合規則時和棋。" } }
+      }
+    },
+    "白方兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White pawn" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Peón blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方兵" } }
+      }
+    },
+    "白方后": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White queen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dama blanca" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方后" } }
+      }
+    },
+    "白方王": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White king" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rey blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方王" } }
+      }
+    },
+    "白方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ganan las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方獲勝" } }
+      }
+    },
+    "白方象": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White bishop" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Alfil blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方象" } }
+      }
+    },
+    "白方走棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegan las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方走棋" } }
+      }
+    },
+    "白方车": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White rook" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Torre blanca" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方車" } }
+      }
+    },
+    "白方马": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White knight" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Caballo blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方馬" } }
+      }
+    },
+    "进阶": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hard" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Difícil" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "進階" } }
+      }
+    },
+    "选择升变棋子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose promotion" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige la promoción" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇升變棋子" } }
+      }
+    },
+    "陪练难度": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Practice difficulty" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dificultad de práctica" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "陪練難度" } }
+      }
+    },
+    "黑方兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black pawn" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Peón negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方兵" } }
+      }
+    },
+    "黑方后": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black queen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dama negra" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方后" } }
+      }
+    },
+    "黑方王": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black king" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rey negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方王" } }
+      }
+    },
+    "黑方象": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black bishop" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Alfil negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方象" } }
+      }
+    },
+    "黑方车": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black rook" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Torre negra" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方車" } }
+      }
+    },
+    "黑方马": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black knight" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Caballo negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方馬" } }
+      }
+    },
     "%@，%lld 号营地": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "%@, camp %lld" } },

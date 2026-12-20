@@ -5,13 +5,15 @@ import PlayTogetherKit
 import XiangqiCore
 import StarCore
 import JunqiCore
+import ChessCore
 
 enum BoardTitle: String, CaseIterable, Sendable {
-    case gomoku, xiangqi, star, junqi
+    case gomoku, xiangqi, star, junqi, chess
 
     func newRound(players: Int = 2, computers: Int = 0, variant: JunqiVariant = .flip) -> BoardRound {
         switch self {
         case .gomoku: .gomoku(GomokuMatch())
+        case .chess: .chess(ChessMatch())
         case .xiangqi: .xiangqi(XiangqiMatch())
         case .star: .star(StarMatch(players: players, computers: computers))
         case .junqi: .junqi(JunqiGame(variant: variant))
@@ -21,17 +23,20 @@ enum BoardTitle: String, CaseIterable, Sendable {
 
 /// Wrap the rules, projection and input independently. Original Gomoku saves,
 /// room checkpoints and messages retain their flat, untagged representation.
-enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sendable, J: Codable & Sendable>: Codable, Sendable {
+enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sendable, J: Codable & Sendable, C: Codable & Sendable>: Codable, Sendable {
     case gomoku(G)
     case xiangqi(X)
     case star(S)
     case junqi(J)
+    case chess(C)
 
-    private enum Keys: CodingKey { case xiangqi, star, junqi }
+    private enum Keys: CodingKey { case xiangqi, star, junqi, chess }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: Keys.self)
-        if values.contains(.junqi) {
+        if values.contains(.chess) {
+            self = .chess(try values.decode(C.self, forKey: .chess))
+        } else if values.contains(.junqi) {
             self = .junqi(try values.decode(J.self, forKey: .junqi))
         } else if values.contains(.star) {
             self = .star(try values.decode(S.self, forKey: .star))
@@ -45,6 +50,9 @@ enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sen
     func encode(to encoder: Encoder) throws {
         switch self {
         case .gomoku(let value): try value.encode(to: encoder)
+        case .chess(let value):
+            var values = encoder.container(keyedBy: Keys.self)
+            try values.encode(value, forKey: .chess)
         case .junqi(let value):
             var values = encoder.container(keyedBy: Keys.self)
             try values.encode(value, forKey: .junqi)
@@ -63,18 +71,19 @@ enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sen
         case .xiangqi: .xiangqi
         case .star: .star
         case .junqi: .junqi
+        case .chess: .chess
         }
     }
 }
 
-extension BoardPayload: Equatable where G: Equatable, X: Equatable, S: Equatable, J: Equatable {}
+extension BoardPayload: Equatable where G: Equatable, X: Equatable, S: Equatable, J: Equatable, C: Equatable {}
 
-typealias BoardRound = BoardPayload<GomokuMatch, XiangqiMatch, StarMatch, JunqiGame>
-typealias BoardPosition = BoardPayload<GomokuMatch.VisibleState, XiangqiMatch, StarMatch, JunqiView>
-typealias BoardMove = BoardPayload<GomokuMatch.Move, XiangqiMatch.Move, StarMatch.Move, JunqiMove>
+typealias BoardRound = BoardPayload<GomokuMatch, XiangqiMatch, StarMatch, JunqiGame, ChessMatch>
+typealias BoardPosition = BoardPayload<GomokuMatch.VisibleState, XiangqiMatch, StarMatch, JunqiView, ChessMatch>
+typealias BoardMove = BoardPayload<GomokuMatch.Move, XiangqiMatch.Move, StarMatch.Move, JunqiMove, ChessMatch.Move>
 typealias BoardSession = NearbyRoomSession<BoardRound>
 
-extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S == StarMatch, J == JunqiGame {
+extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S == StarMatch, J == JunqiGame, C == ChessMatch {
     var seatCount: Int {
         if case .star(let match) = self { return match.seatCount }
         if case .junqi(let game) = self { return game.seatCount }
@@ -90,6 +99,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
     var turn: RoomTurn {
         switch self {
         case .gomoku(let match): match.turn
+        case .chess(let match): match.turn
         case .xiangqi(let match): match.turn
         case .star(let match): match.turn
         case .junqi(let game): game.turn.map(RoomTurn.player) ?? .finished
@@ -99,6 +109,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
     func view(for seat: Int) -> BoardPosition {
         switch self {
         case .gomoku(let game): .gomoku(game.view(for: seat))
+        case .chess(let game): .chess(game.view(for: seat))
         case .xiangqi(let game): .xiangqi(game.view(for: seat))
         case .star(let game): .star(game.view(for: seat))
         case .junqi(let game): .junqi(game.view(for: seat))
@@ -110,6 +121,9 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .gomoku(var game):
             game.cancelOffers(involving: seat)
             self = .gomoku(game)
+        case .chess(var game):
+            game.cancelOffers(involving: seat)
+            self = .chess(game)
         case .star, .junqi: break
         case .xiangqi(var game):
             game.cancelOffers(involving: seat)
@@ -119,6 +133,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
 
     func allowsOutOfTurn(_ move: BoardMove, by seat: Int) -> Bool {
         switch (self, move) {
+        case (.chess(let game), .chess(let input)): game.allowsOutOfTurn(input, by: seat)
         case (.gomoku(let game), .gomoku(let input)): game.allowsOutOfTurn(input, by: seat)
         case (.xiangqi(let game), .xiangqi(let input)): game.allowsOutOfTurn(input, by: seat)
         case (.star(let game), .star(let input)): game.allowsOutOfTurn(input, by: seat)
@@ -137,6 +152,9 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case (.star(var game), .star(let input)):
             try game.apply(input, by: seat)
             self = .star(game)
+        case (.chess(var game), .chess(let input)):
+            try game.apply(input, by: seat)
+            self = .chess(game)
         case (.junqi(var game), .junqi(let input)):
             guard game.play(input, by: seat) else { throw RoomError.staleRevision }
             self = .junqi(game)
@@ -155,6 +173,9 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .star(var game):
             try game.undoPracticeTurn()
             self = .star(game)
+        case .chess(var game):
+            try game.undoPracticeTurn()
+            self = .chess(game)
         case .junqi: throw RoomError.invalidConfiguration
         }
     }
@@ -164,12 +185,13 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         return (try? candidate.undoPracticeTurn()) != nil
     }
 
-    func computerMove() -> BoardMove? {
+    func computerMove(difficulty: ChessDifficulty = .medium) -> BoardMove? {
         switch self {
         case .gomoku(let game): game.board.computerMove().map { .gomoku(.place($0)) }
         case .xiangqi(let game): game.board.computerMove().map { .xiangqi(.play($0)) }
         case .star(let game): game.board.computerMove().map { .star(.play($0)) }
         case .junqi(let game): game.computerMove().map(BoardMove.junqi)
+        case .chess(let game): game.board.computerMove(difficulty: difficulty).map { .chess(.play($0)) }
         }
     }
 
@@ -178,6 +200,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .gomoku(let game): .gomoku(try game.nextRound())
         case .xiangqi(let game): .xiangqi(try game.nextRound())
         case .star(let game): .star(try game.nextRound())
+        case .chess(let game): .chess(try game.nextRound())
         case .junqi(let game): .junqi(game.nextRound())
         }
     }
@@ -188,6 +211,7 @@ extension BoardPosition {
         switch self {
         case .gomoku(let view): view.board.blackSeat
         case .star(let game): game.board.startingSeat
+        case .chess(let game): game.board.whiteSeat
         case .junqi(let view): view.startingSeat
         case .xiangqi(let game): game.board.redSeat
         }
@@ -198,6 +222,7 @@ extension BoardPosition {
         case .gomoku(let view): view.board.moves.count
         case .xiangqi(let game): game.board.moves.count
         case .star(let game): game.board.moves.count
+        case .chess(let game): game.board.moves.count
         case .junqi(let view): view.moveCount
         }
     }
@@ -206,6 +231,7 @@ extension BoardPosition {
         switch self {
         case .gomoku(let view): view.board.turn.map { $0 == .black ? firstSeat : 1 - firstSeat }
         case .star(let game): game.board.turn
+        case .chess(let game): game.board.turn.map { $0 == .white ? firstSeat : 1 - firstSeat }
         case .junqi(let view): view.turn
         case .xiangqi(let game): game.board.turn.map { $0 == .red ? firstSeat : 1 - firstSeat }
         }
@@ -214,6 +240,7 @@ extension BoardPosition {
     var proposal: BoardAgreement.Proposal? {
         switch self {
         case .gomoku(let view): view.proposal
+        case .chess(let game): game.proposal
         case .star, .junqi: nil
         case .xiangqi(let game): game.proposal
         }
@@ -225,6 +252,7 @@ extension BoardPosition {
             if case .resign = action { return .gomoku(.resign) }
             return .gomoku(.agreement(action))
         case .xiangqi: return .xiangqi(.agreement(action))
+        case .chess: return .chess(.agreement(action))
         case .star: return .star(.agreement(action))
         case .junqi:
             guard case .resign = action else { return nil }

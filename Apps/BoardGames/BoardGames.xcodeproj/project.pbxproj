@@ -19,6 +19,8 @@
 		24D64B51AE42C112E6540E22 /* GroupSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6562D9FB56FA3C925D3E2D /* GroupSetupTests.swift */; };
 		26ABFD75045454C7609B7CD2 /* BoardKit in Frameworks */ = {isa = PBXBuildFile; productRef = B65A0B5CE04066F648EBFB9F /* BoardKit */; };
 		2CBF5B10698E49CDD4C25BC7 /* StarFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867E63067014FDB04C28E54F /* StarFlowTests.swift */; };
+		2D1CA4AF025E2C9C7C8EB326 /* ChessArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9705992C4F20E1598715300 /* ChessArtwork.swift */; };
+		310F6ADD5AF69D68D8DEA6F9 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9EF06BD5AF38DF649E2D1C5A /* ChessCore */; };
 		31883A86B706FC63EE966C74 /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0CEC969BE7AD9E4607F5E083 /* PlayTogetherKit */; };
 		325B9471457F15D006792B7E /* XiangqiCore in Frameworks */ = {isa = PBXBuildFile; productRef = C3849A2475C2A5F705B35A51 /* XiangqiCore */; };
 		329F6D34279E638809475FAA /* JunqiCore in Frameworks */ = {isa = PBXBuildFile; productRef = 58DFEFF0AE6E1C59155FDCD9 /* JunqiCore */; };
@@ -36,6 +38,8 @@
 		587D102B4194E18146302DD8 /* BoardPractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EC45CD396013B054FBB75B /* BoardPractice.swift */; };
 		5A881E93FA83E1D2F14D04A0 /* BoardPurchaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BB610BD80DE9BCF34E6FEB /* BoardPurchaseView.swift */; };
 		5D3A41DB4F99CB574667F5CA /* BoardLobby.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F3C9FF1A5A853D641C9201D /* BoardLobby.swift */; };
+		5DB8838AFCF2CB76CDB7A3E3 /* ChessFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FB4C37DC377BA0122F57299 /* ChessFlowTests.swift */; };
+		6550BAAEC673BAF85D61DDFC /* NearbyChessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0862C7DEC6B575D1CF74D849 /* NearbyChessTests.swift */; };
 		65DDD481F7D978790BF379C2 /* GomokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = EEB324E29F344124B9BDEAA6 /* GomokuCore */; };
 		6895C6E0542FBA69B486C421 /* StarStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = D234DC8777ADD0DCCC46066C /* StarStatus.swift */; };
 		6B202BEBDBB63537BB270D5E /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 5DA8AF614223DA024C636ED7 /* PlayTogetherAccess */; };
@@ -43,14 +47,18 @@
 		6F9B97C0768C34326CE56C1E /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0A18D19C15B21DF037BD8C2 /* PlayTogetherKit */; };
 		76BCBFCE295FE82138FC0142 /* GomokuMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F344875511B0DDA11240CA /* GomokuMatch.swift */; };
 		7A19C89D50D666DB6839BDE2 /* XiangqiStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7602E9741944E9FE71854D8 /* XiangqiStatus.swift */; };
+		8064E6F4FD96D57B0F8273B5 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3B501C3ECC2C62B512B3BD0B /* ChessCore */; };
+		81F16FFF12B6B38542F9BBFB /* ChessSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7EC26952FB29C1B05A790D /* ChessSelectionTests.swift */; };
 		89806FCD611A82CE39ABE4E0 /* StarCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6139270491896C2DD36C9E7E /* StarCore */; };
 		8A85CF56A65C05CE0CC65E3C /* JunqiChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB20D6416FE0F75D6EBFFA66 /* JunqiChoice.swift */; };
 		910D332952C1CAA020A296B8 /* BoardPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9460E6DF78F4BA99DC6F836 /* BoardPolicy.swift */; };
 		91A31202EBE59553067CBA18 /* NearbyStarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8397B583216580C2138CE83F /* NearbyStarTests.swift */; };
 		91F4922C05EC77B00032CEEF /* NearbyJunqiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CE7599039FBF0063B480AC5 /* NearbyJunqiTests.swift */; };
 		92CCC4EAF8950F6C0232B925 /* BoardKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4F524EAC55C2FB01C6ED3933 /* BoardKit */; };
+		9A51BA05E1EFA5A6B1E3B1D8 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = B9FEC0FFDA491D7C1693292C /* ChessCore */; };
 		9F28F32E965191D48890AC82 /* NearbyGomokuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F45C28698DD4AD55E7ADF9 /* NearbyGomokuTests.swift */; };
 		9FC3077F8E26C18F4DD32971 /* BoardInviteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB46202E1488A47E6145A595 /* BoardInviteTests.swift */; };
+		A09CC5AFD7306270D1E5B72D /* ChessStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF30D79AD21E4DAAF38E25F /* ChessStatus.swift */; };
 		A40D254D945045232FB6C11F /* JunqiCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1690E027CD4E608AD7CA340 /* JunqiCore */; };
 		A91AC16651106BC6D16E5196 /* BoardGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB71E25B6A46B6C9A0457A /* BoardGroup.swift */; };
 		ABB0851A3B159B94F96DBE81 /* GroupControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8A6F4FDD7F972208E7D483D /* GroupControls.swift */; };
@@ -61,6 +69,7 @@
 		BE68D25FA9E8CE56A554174D /* BoardInvitePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23E9BA903D7DFD158311A6B /* BoardInvitePreview.swift */; };
 		C084339E74FF15E3748D0C3E /* XiangqiReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B246E3AF4119E3BCE16488 /* XiangqiReplay.swift */; };
 		C57018D1CC515FC4FBFFAF85 /* XiangqiFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C88F4482DBC2E762B37F5D /* XiangqiFlowTests.swift */; };
+		C9A980B0A626CBF27B1C87E0 /* ChessBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAF55C31D68A0BCBB74E5616 /* ChessBoard.swift */; };
 		CFF148F17727F2E6BB3DAB9B /* BoardHostRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F582FCCD85D21CD040EF668 /* BoardHostRestore.swift */; };
 		D1539996E8E780E9BC1CFF96 /* BoardPurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FF4D1200340A2FAC8CD096 /* BoardPurchaseTests.swift */; };
 		D18DB6ABBD3273391B74F35B /* BoardReservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FE10E91AEE9EA830778702 /* BoardReservation.swift */; };
@@ -104,7 +113,9 @@
 		02D2CBB0FC4BEC5EEA953053 /* PlayTogetherUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherUI; path = ../../Packages/PlayTogetherUI; sourceTree = SOURCE_ROOT; };
 		04E9CECBDB979F876F7AD63A /* GomokuMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuMatchTests.swift; sourceTree = "<group>"; };
 		07FF4D1200340A2FAC8CD096 /* BoardPurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPurchaseTests.swift; sourceTree = "<group>"; };
+		0862C7DEC6B575D1CF74D849 /* NearbyChessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyChessTests.swift; sourceTree = "<group>"; };
 		0F2F817D5AC4CFB64D5AB198 /* BoardGames.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BoardGames.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0FF30D79AD21E4DAAF38E25F /* ChessStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessStatus.swift; sourceTree = "<group>"; };
 		168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardReservationTests.swift; sourceTree = "<group>"; };
 		16B593D651D28B2E0E31C3F2 /* JunqiTableContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JunqiTableContent.swift; sourceTree = "<group>"; };
 		16F25467DD595818114393B0 /* BoardKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BoardKit; path = ../../Packages/BoardKit; sourceTree = SOURCE_ROOT; };
@@ -116,9 +127,11 @@
 		37E510789D5AD32AB6D62085 /* GomokuBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuBoard.swift; sourceTree = "<group>"; };
 		3A3A5140684ED3B1D4ACEDEA /* StarMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarMatch.swift; sourceTree = "<group>"; };
 		3DF12825A712C6375DCE4CC9 /* GomokuReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuReplay.swift; sourceTree = "<group>"; };
+		44B8E6670305F9F42E5A580C /* Chess */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Chess; path = ../../Games/Board/Chess; sourceTree = SOURCE_ROOT; };
 		45EC45CD396013B054FBB75B /* BoardPractice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPractice.swift; sourceTree = "<group>"; };
 		46B729C6EE8FDC2DB21A5FB6 /* GomokuFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuFlowTests.swift; sourceTree = "<group>"; };
 		46D447DBC3418ADF3D236961 /* XiangqiBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XiangqiBoard.swift; sourceTree = "<group>"; };
+		4FB4C37DC377BA0122F57299 /* ChessFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessFlowTests.swift; sourceTree = "<group>"; };
 		5E3F679E75A60503843A2E91 /* StarBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBoardView.swift; sourceTree = "<group>"; };
 		63D8279B6D1C3659CBBABBD0 /* BoardRoundTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardRoundTests.swift; sourceTree = "<group>"; };
 		65EACA7D5283095BC14C0E01 /* JunqiSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JunqiSurface.swift; sourceTree = "<group>"; };
@@ -151,11 +164,14 @@
 		C003879DF0C37D39CEFC103F /* PlayTogetherKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherKit; path = ../../Packages/PlayTogetherKit; sourceTree = SOURCE_ROOT; };
 		C591A33437475051BA26B45A /* BoardGamesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardGamesApp.swift; sourceTree = "<group>"; };
 		C8A6F4FDD7F972208E7D483D /* GroupControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupControls.swift; sourceTree = "<group>"; };
+		CAF55C31D68A0BCBB74E5616 /* ChessBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessBoard.swift; sourceTree = "<group>"; };
 		D01475318183261C3502B9AA /* Junqi */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Junqi; path = ../../Games/Board/Junqi; sourceTree = SOURCE_ROOT; };
 		D234DC8777ADD0DCCC46066C /* StarStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarStatus.swift; sourceTree = "<group>"; };
 		E1484E39EC01A89A6CDF926F /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		E9705992C4F20E1598715300 /* ChessArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessArtwork.swift; sourceTree = "<group>"; };
 		F64FFFAB3E5167807EECDA6F /* GroupSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupSetup.swift; sourceTree = "<group>"; };
 		F7602E9741944E9FE71854D8 /* XiangqiStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XiangqiStatus.swift; sourceTree = "<group>"; };
+		FA7EC26952FB29C1B05A790D /* ChessSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessSelectionTests.swift; sourceTree = "<group>"; };
 		FB20D6416FE0F75D6EBFFA66 /* JunqiChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JunqiChoice.swift; sourceTree = "<group>"; };
 		FF79D0DAD1CFBC02483E38E3 /* BoardGamesUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BoardGamesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -172,6 +188,7 @@
 				6CDB9DB458F3975B8C235FA4 /* XiangqiCore in Frameworks */,
 				EC0215BB786A5CD289AA63D3 /* StarCore in Frameworks */,
 				17F43C9754CB0647CEF1E5A7 /* JunqiCore in Frameworks */,
+				8064E6F4FD96D57B0F8273B5 /* ChessCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -187,6 +204,7 @@
 				325B9471457F15D006792B7E /* XiangqiCore in Frameworks */,
 				244E25E7D86B027B4392EDD9 /* StarCore in Frameworks */,
 				A40D254D945045232FB6C11F /* JunqiCore in Frameworks */,
+				9A51BA05E1EFA5A6B1E3B1D8 /* ChessCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -201,6 +219,7 @@
 				3AFBD35CABEAB0AD2A32519C /* XiangqiCore in Frameworks */,
 				89806FCD611A82CE39ABE4E0 /* StarCore in Frameworks */,
 				329F6D34279E638809475FAA /* JunqiCore in Frameworks */,
+				310F6ADD5AF69D68D8DEA6F9 /* ChessCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -222,6 +241,9 @@
 				80FE10E91AEE9EA830778702 /* BoardReservation.swift */,
 				BAAFF4C88D924F99467605FA /* BoardRound.swift */,
 				9E9D8DB4249BBD7461276202 /* BoardTable.swift */,
+				E9705992C4F20E1598715300 /* ChessArtwork.swift */,
+				CAF55C31D68A0BCBB74E5616 /* ChessBoard.swift */,
+				0FF30D79AD21E4DAAF38E25F /* ChessStatus.swift */,
 				37E510789D5AD32AB6D62085 /* GomokuBoard.swift */,
 				86F344875511B0DDA11240CA /* GomokuMatch.swift */,
 				3DF12825A712C6375DCE4CC9 /* GomokuReplay.swift */,
@@ -246,6 +268,7 @@
 			isa = PBXGroup;
 			children = (
 				16F25467DD595818114393B0 /* BoardKit */,
+				44B8E6670305F9F42E5A580C /* Chess */,
 				34AF1908C3068686546983F2 /* Gomoku */,
 				D01475318183261C3502B9AA /* Junqi */,
 				67B44351B86110AA99D8148E /* PlayTogetherAccess */,
@@ -284,9 +307,11 @@
 				2480662D630CAC39CD81694A /* BoardPracticeTests.swift */,
 				168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */,
 				63D8279B6D1C3659CBBABBD0 /* BoardRoundTests.swift */,
+				FA7EC26952FB29C1B05A790D /* ChessSelectionTests.swift */,
 				04E9CECBDB979F876F7AD63A /* GomokuMatchTests.swift */,
 				8F6562D9FB56FA3C925D3E2D /* GroupSetupTests.swift */,
 				B683D6FE91704857DCE3C802 /* NearbyBoardRoundTests.swift */,
+				0862C7DEC6B575D1CF74D849 /* NearbyChessTests.swift */,
 				82F45C28698DD4AD55E7ADF9 /* NearbyGomokuTests.swift */,
 				7CE7599039FBF0063B480AC5 /* NearbyJunqiTests.swift */,
 				8397B583216580C2138CE83F /* NearbyStarTests.swift */,
@@ -305,6 +330,7 @@
 		DE3F82F5354B8C0F495465F7 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				4FB4C37DC377BA0122F57299 /* ChessFlowTests.swift */,
 				46B729C6EE8FDC2DB21A5FB6 /* GomokuFlowTests.swift */,
 				BA2B10987EF754A2CA0D04EB /* JunqiFlowTests.swift */,
 				867E63067014FDB04C28E54F /* StarFlowTests.swift */,
@@ -350,6 +376,7 @@
 				B44FAA026D29B0D3F21D4866 /* XiangqiCore */,
 				C2B6EA8F385EBFCBA97BBB44 /* StarCore */,
 				59BE1AE15B97520F493F9541 /* JunqiCore */,
+				3B501C3ECC2C62B512B3BD0B /* ChessCore */,
 			);
 			productName = BoardGamesTests;
 			productReference = BEABD4867B594B119025AAC0 /* BoardGamesTests.xctest */;
@@ -377,6 +404,7 @@
 				2BF27D1DB1D1943BD65EF949 /* XiangqiCore */,
 				6139270491896C2DD36C9E7E /* StarCore */,
 				58DFEFF0AE6E1C59155FDCD9 /* JunqiCore */,
+				9EF06BD5AF38DF649E2D1C5A /* ChessCore */,
 			);
 			productName = BoardPurchasesTests;
 			productReference = 90E2CDEA5552A58B10392EAA /* BoardPurchasesTests.xctest */;
@@ -422,6 +450,7 @@
 				C3849A2475C2A5F705B35A51 /* XiangqiCore */,
 				E227F6B862A0851924495E68 /* StarCore */,
 				B1690E027CD4E608AD7CA340 /* JunqiCore */,
+				B9FEC0FFDA491D7C1693292C /* ChessCore */,
 			);
 			productName = BoardGames;
 			productReference = 0F2F817D5AC4CFB64D5AB198 /* BoardGames.app */;
@@ -465,6 +494,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				E0283BF29F297B8A8E3FF93B /* XCLocalSwiftPackageReference "../../Packages/BoardKit" */,
+				81603A9CAD6BE2C16E07666A /* XCLocalSwiftPackageReference "../../Games/Board/Chess" */,
 				59420E40CC73E27E00332518 /* XCLocalSwiftPackageReference "../../Games/Board/Gomoku" */,
 				5F801B08C351B3DA0F9A4D72 /* XCLocalSwiftPackageReference "../../Games/Board/Junqi" */,
 				55D2CA070BC54FE9B984EA56 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherAccess" */,
@@ -522,6 +552,9 @@
 				D18DB6ABBD3273391B74F35B /* BoardReservation.swift in Sources */,
 				504C1FB98B21EA05C6BB9807 /* BoardRound.swift in Sources */,
 				11C649B1EFE6F494A2008AB9 /* BoardTable.swift in Sources */,
+				2D1CA4AF025E2C9C7C8EB326 /* ChessArtwork.swift in Sources */,
+				C9A980B0A626CBF27B1C87E0 /* ChessBoard.swift in Sources */,
+				A09CC5AFD7306270D1E5B72D /* ChessStatus.swift in Sources */,
 				B9CBC4028A969157915FF510 /* GomokuBoard.swift in Sources */,
 				76BCBFCE295FE82138FC0142 /* GomokuMatch.swift in Sources */,
 				41603AAF30C426D9E98BFB98 /* GomokuReplay.swift in Sources */,
@@ -557,9 +590,11 @@
 				F6828EF9096B798D575974E7 /* BoardPracticeTests.swift in Sources */,
 				020AB527C8BC7B648D63DD66 /* BoardReservationTests.swift in Sources */,
 				1249BDE25EE7A421E09C15CC /* BoardRoundTests.swift in Sources */,
+				81F16FFF12B6B38542F9BBFB /* ChessSelectionTests.swift in Sources */,
 				0E9FED03EC2F9A7556AF3099 /* GomokuMatchTests.swift in Sources */,
 				24D64B51AE42C112E6540E22 /* GroupSetupTests.swift in Sources */,
 				FBDEBCF0A47028662D111B04 /* NearbyBoardRoundTests.swift in Sources */,
+				6550BAAEC673BAF85D61DDFC /* NearbyChessTests.swift in Sources */,
 				9F28F32E965191D48890AC82 /* NearbyGomokuTests.swift in Sources */,
 				91F4922C05EC77B00032CEEF /* NearbyJunqiTests.swift in Sources */,
 				91A31202EBE59553067CBA18 /* NearbyStarTests.swift in Sources */,
@@ -570,6 +605,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5DB8838AFCF2CB76CDB7A3E3 /* ChessFlowTests.swift in Sources */,
 				52C335DFCEDC1177787EF12D /* GomokuFlowTests.swift in Sources */,
 				E5A98B06E5C662F097E6916E /* JunqiFlowTests.swift in Sources */,
 				2CBF5B10698E49CDD4C25BC7 /* StarFlowTests.swift in Sources */,
@@ -934,6 +970,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../Games/Board/Junqi;
 		};
+		81603A9CAD6BE2C16E07666A /* XCLocalSwiftPackageReference "../../Games/Board/Chess" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Games/Board/Chess;
+		};
 		A83E21D4F346D01404544F2B /* XCLocalSwiftPackageReference "../../Games/Board/Xiangqi" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../Games/Board/Xiangqi;
@@ -956,6 +996,10 @@
 		2BF27D1DB1D1943BD65EF949 /* XiangqiCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = XiangqiCore;
+		};
+		3B501C3ECC2C62B512B3BD0B /* ChessCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChessCore;
 		};
 		43E7CF24F1395A960D017A53 /* PlayTogetherAccess */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -989,6 +1033,10 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = PlayTogetherAccess;
 		};
+		9EF06BD5AF38DF649E2D1C5A /* ChessCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChessCore;
+		};
 		AEB608E302F166C346ACE377 /* GomokuCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = GomokuCore;
@@ -1004,6 +1052,10 @@
 		B65A0B5CE04066F648EBFB9F /* BoardKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = BoardKit;
+		};
+		B9FEC0FFDA491D7C1693292C /* ChessCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChessCore;
 		};
 		C0A18D19C15B21DF037BD8C2 /* PlayTogetherKit */ = {
 			isa = XCSwiftPackageProductDependency;
