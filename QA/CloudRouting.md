@@ -77,6 +77,9 @@ Directory rules include manifests, test plans, projects, shared schemes,
 resources and tests. The root Swift package is a Mahjong dependency.
 Changes to the shared workspace select all three products, even when
 adding a single app. Use a separate app-only change to test isolation.
+For the [proposed future path overlap](RepositoryLayout.md#check-path-conditions-before-a-move),
+opt in to `--mahjong-transition` on the local predictor. Leave the default
+matrix in place for today's repository.
 
 For reproducible generation use a clean checkout named `FuzhouMahjong`.
 Run `xcodegen generate` in the root, then repeat with

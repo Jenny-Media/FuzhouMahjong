@@ -23,12 +23,34 @@ product, package and scheme names. Regenerate projects from their specs.
 | `ci_scripts/`, `scripts/`, `.github/workflows/` | No tracked files here today | Inspect external jobs and runner working directories. Keep future shared scripts at root, and resolve app-specific inputs explicitly. Review actual Cloud conditions and required checks. |
 | `website/` including `vercel.json` | Unchanged | Check deploy project, root and aliases, localized rules, support and privacy URLs, QR and store links, and website-only routing. |
 
+## Check path conditions before a move
+
+`QA/check_cloud_routes.py` uses the current paths by default. Add
+`--mahjong-transition` to predict a temporary overlap. Both old and
+proposed build inputs then select Mahjong. App Store copy, TestFlight
+notes and artwork sources stay outside the build. A shared package nested
+under the proposed app directory is unexpected and fails the check.
+
+```sh
+QA/check_cloud_routes.py --self-test
+QA/check_cloud_routes.py --mahjong-transition --event pr AppInfo.plist Apps/Mahjong/AppInfo.plist
+git diff --no-renames --name-only -z "$BEFORE" "$AFTER" | QA/check_cloud_routes.py --mahjong-transition --event push --stdin0
+```
+
+At `ec03828`, a local comparison across all 889 tracked files checked
+each path alone and in the forward and reverse path pairs for both PRs
+and main pushes. The mapping above relocates 466 files. All 273 Mahjong
+build inputs retained their product, and all 193 metadata, artwork and
+planning files stayed outside the build. The other 423 paths kept their
+existing routes. A workspace edit as part of a real move selects all three
+apps. The predictions do not change any live Cloud condition.
+
 ## Isolated rehearsal after #71
 
 1. Pin the previous revision, deployment and workflow settings, current
    tester groups and next build numbers. Use an isolated checkout with no
    automatic publishing. Verify old and new file conditions in both directions
-   including deleted paths. Add the new paths to the local routing tests first.
+   including deleted paths. Repeat the transition check on the actual diff.
    Keep old paths until all branches and release jobs have switched.
 2. Run clean generation, package tests, all three CI schemes, StoreKit plans
    and unsigned Release builds. Compare the built Mahjong ID

@@ -14,9 +14,10 @@ SHARED = ("Packages/PlayTogetherKit/", "Packages/PlayTogetherAccess/",
 ROOT_FILES = {"Package.swift", "Package.resolved", "project.yml", "AppInfo.plist",
               "Purchases.xctestplan"}
 UI = ("Packages/PlayTogetherUI/",)
+MAHJONG_INPUTS = ("App/", "Sources/", "Tests/", "PurchaseTests/", "UITests/",
+                  "FuzhouMahjong.xcodeproj/")
 CURRENT = {
-    MAHJONG: ("App/", "Sources/", "Tests/", "PurchaseTests/", "UITests/",
-              "FuzhouMahjong.xcodeproj/") + SHARED,
+    MAHJONG: MAHJONG_INPUTS + SHARED,
     BOARD: ("Apps/BoardGames/", "Games/Board/", "Packages/BoardKit/") + SHARED + UI,
     CARD: ("Apps/CardGames/", "Games/Card/", "Packages/CardKit/") + SHARED + UI,
 }
@@ -29,12 +30,21 @@ def workflows(products, event):
             "testflight": [] if event == "pr" else sorted(products)}
 
 
-def predict(paths, event, branch):
+def predict(paths, event, branch, *, mahjong_transition=False):
     current, unmapped = set(), set()
     for path in paths:
         if any(part in ("", ".", "..") for part in path.split("/")):
             raise ValueError(f"Expected repository-relative file path: {path!r}")
         if path.startswith(IGNORED) or path.endswith(".md") or path == ".gitignore":
+            continue
+        if mahjong_transition and path.startswith("Apps/Mahjong/"):
+            relative = path[len("Apps/Mahjong/"):]
+            if relative.startswith(("AppStore/", "Artwork/", "TestFlight/")):
+                continue
+            if relative in ROOT_FILES or relative.startswith(MAHJONG_INPUTS):
+                current.add(MAHJONG)
+            else:
+                unmapped.add(path)
             continue
         if path in ROOT_FILES:
             current.add(MAHJONG)
@@ -45,9 +55,12 @@ def predict(paths, event, branch):
         current.update(active)
     if branch != "main":
         current.clear()
-    return {"event": event, "branch": branch, "expected": workflows(current, event),
-            "future_additions": workflows([], event),  # Retain the two-product report format.
-            "unmapped": sorted(unmapped), "observed": None}
+    report = {"event": event, "branch": branch, "expected": workflows(current, event),
+              "future_additions": workflows([], event),  # Retain the two-product report format.
+              "unmapped": sorted(unmapped), "observed": None}
+    if mahjong_transition:
+        report["layout"] = "mahjong-transition"
+    return report
 
 
 def compare(report, observed):
@@ -113,6 +126,27 @@ def self_test():
             self.check_routes(["App/Old.swift", "Apps/CardGames/New.swift"], [MAHJONG, CARD])
             self.check_routes(["Apps/CardGames/Old.swift", "docs/archived.txt"], [CARD])
 
+        def test_proposed_mahjong_paths_are_opt_in(self):
+            target = "Apps/Mahjong/"
+            for event in ("pr", "push"):
+                for old in [root + "A.swift" for root in MAHJONG_INPUTS] + sorted(ROOT_FILES):
+                    new = target + old
+                    self.assertEqual(predict([new], event, "main")["unmapped"], [new])
+                    for change in ([new], [old, new], [new, old]):
+                        report = predict(change, event, "main", mahjong_transition=True)
+                        self.assertEqual(report["unmapped"], [])
+                        self.assertEqual(report["expected"], workflows([MAHJONG], event))
+                docs = ["AppStore/metadata.json", "TestFlight/Notes.txt", "Artwork/draft.png"]
+                report = predict([target + p for p in docs], event, "main", mahjong_transition=True)
+                self.assertEqual(report["unmapped"], [])
+                self.assertEqual(report["expected"], workflows([], event))
+                unknown = target + "Packages/PlayTogetherKit/Package.swift"
+                report = predict([unknown], event, "main", mahjong_transition=True)
+                self.assertEqual(report["unmapped"], [unknown])
+                mixed = [target + "AppInfo.plist", "Apps/CardGames/project.yml"]
+                report = predict(mixed, event, "main", mahjong_transition=True)
+                self.assertEqual(report["expected"], workflows([MAHJONG, CARD], event))
+
         def test_mixed_and_branch(self):
             paths = ["App/Game.swift", "Apps/BoardGames/project.yml", "website/index.html",
                      "Apps/CardGames/project.yml", "Packages/PlayTogetherUI/Package.swift"]
@@ -150,6 +184,8 @@ def self_test():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--mahjong-transition", action="store_true",
+                        help="Rehearse both the current and proposed Apps/Mahjong paths locally")
     parser.add_argument("--event", choices=("pr", "push"))
     parser.add_argument("--branch", default="main", help="PR base or pushed branch")
     parser.add_argument("--stdin0", action="store_true", help="Read NUL-separated paths from stdin")
@@ -167,7 +203,7 @@ def main():
             parser.error("Expected a nonempty, NUL-terminated file list")
         paths = [os.fsdecode(item) for item in raw[:-1].split(b"\0")]
     try:
-        report = predict(paths, args.event, args.branch)
+        report = predict(paths, args.event, args.branch, mahjong_transition=args.mahjong_transition)
         if args.observed:
             compare(report, json.loads(args.observed.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
