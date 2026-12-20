@@ -117,7 +117,7 @@ a separate test environment.
 | Candidate | [Cloud runs](CloudRouting.md) / SHA / archive build | Processing | Internal group / tester install | Physical acceptance | Store materials | Review / publication |
 | --- | --- | --- | --- | --- | --- | --- |
 | Mahjong | Pending | Pending | Pending | Pending | Pending | Pending / pending |
-| Board Games | CI 2 passed at `f77ec69`. Signed archive 1.0.0 (1) at `f97856b` | Complete | Internal build installed | Pending | [Checklist](BoardGamesRelease.md) | External beta waiting for review. Public version unsubmitted |
+| Board Games | CI 3 passed at `25ca06f`. Signed archive 1.0.0 (1) at `f97856b` | Complete | Internal build installed | Four iPhone sandbox checks passed. Multiplayer pending | [Checklist](BoardGamesRelease.md) | External beta waiting for review. Public version unsubmitted |
 | Card Games | Pending | Pending | Pending | Pending | Pending | Pending / pending |
 
 For each app check localized descriptions, promotional text, screenshots,
@@ -128,6 +128,10 @@ Record separate approved URLs and materials for Board Games and Card Games.
 
 ### Board Games TestFlight 1.0.0 (1)
 
+The owner reported four passing checks on iPhone on December 20, 2026.
+Storefront, OS version, timing, cancellation and cross-device behavior
+were not part of that report. Do not infer them from the installation.
+
 Use the TestFlight install. Record the app language, storefront, device model
 and iOS version without account details. Test the trial before the permanent
 unlock on an eligible account. A lifetime entitlement can hide the trial.
@@ -137,14 +141,17 @@ unlock on an eligible account. A lifetime entitlement can hide the trial.
 | Free access | Pass and Play, join and rejoin work. Two new computer games are free per day across all games. Resume leaves the count unchanged. | Pending |
 | Full access | A free 14-day offer and the localized one-time price appear. The US price is $4.99. | Pending |
 | Cancel the purchase sheet | No access change or lost game. The purchase can be retried. | Pending |
-| Start trial and reopen | Hosting and unlimited practice unlock. Restore keeps the original expiry. | Pending |
-| Buy lifetime access | Hosting and practice remain unlocked after relaunch. | Pending |
-| Restore online | The same test account recovers lifetime access without another payment. | Pending |
-| Repeat without internet | With local Wi-Fi available, the unlocked host can open a room after relaunch. Another device joins for free. | Pending |
+| Start trial | The trial unlocks full access. | Passed on iPhone |
+| Buy lifetime access | The one-time purchase unlocks full access. | Passed on iPhone |
+| Restore purchases | Restore succeeds. | Passed on iPhone |
+| Host without internet | An unlocked host can open a nearby room. | Passed on iPhone |
+| Confirm persistence and expiry | After relaunch, unlimited practice and hosting remain available while entitled. Restoring the trial on another device preserves its original expiry. | Pending |
 
 For product lookup errors, capture the exact text and storefront. Follow
 [Apple's sandbox troubleshooting guide](https://developer.apple.com/documentation/technotes/tn3186-troubleshooting-in-app-purchases-availability-in-the-sandbox)
 before changing any identifiers or prices.
+
+## Store preparation and recovery
 
 The [Board Games](BoardGamesStoreDraft.md) and [Big Two](CardGamesStoreDraft.md)
 drafts cover the five proposed storefront locales, tester instructions and

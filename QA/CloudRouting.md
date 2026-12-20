@@ -41,8 +41,10 @@ to 2 because build 1 was already uploaded from a locally signed archive.
 | BoardGames - TestFlight | Manual on `codex/play-together` | Required `BoardGamesCI` tests and `BoardGames` archive prepared for App Store Connect | Internal Testers only |
 
 [Build 2](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/6f4cf594-4aff-4a55-8b35-9fec7bc9b0f1/builds/5693b1c5-bbb8-4629-9a32-cce0b077ba92/summary)
-passed both actions at `f77ec69`. This validated the shared schemes on the
-remote branch. The TestFlight workflow has not been run. Its post-action
+passed both actions at `f77ec69`.
+[Build 3](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/6f4cf594-4aff-4a55-8b35-9fec7bc9b0f1/builds/82de3d16-e918-46cf-81fa-bd6cb1691962/action/d7533a14-dbe3-4cef-a342-cb1967187a7b)
+passed at `25ca06f` with the checked-in Cloud manifest. Both runs passed
+182/182 tests. The TestFlight workflow has not been run. Its post-action
 can distribute a new build. Keep external testing manual. Revisit the
 release branch and PR triggers when the workspace is integrated into main.
 

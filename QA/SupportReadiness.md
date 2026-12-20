@@ -1,12 +1,13 @@
 # Support handoff for Board Games and Card Games
 
-Local copy for #71. The existing Mahjong pages stay at their current
-addresses. Board Games will use https://board.jenny.media. Track the
-[public verification](BoardGamesRelease.md) separately from local copy.
+The existing Mahjong pages stay at their current addresses. Board Games
+uses [board.jenny.media](https://board.jenny.media/). The deployed
+[site sources](../Sites/BoardGames/README.md) and the
+[release checklist](BoardGamesRelease.md) track its four language editions.
 
-| App | Proposed support path | Proposed privacy path | Live URLs |
+| App | Support | Privacy | Verification |
 | --- | --- | --- | --- |
-| Board Games | `/support/` | `/privacy/` | Pending |
+| Board Games | [Help](https://board.jenny.media/support/) | [Privacy](https://board.jenny.media/privacy/) | Live in four languages on 2026-12-20 |
 | Card Games | `/cards/support/` | `/cards/privacy/` | Pending |
 
 For each path, use the base page for Simplified Chinese and append

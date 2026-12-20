@@ -13,8 +13,9 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 open. Do not merge it yet. The full diff would trigger the Mahjong release
 workflow on main and Apple has closed 1.6.0. No Mahjong or Card Games
 distribution is part of this release. Follow [TestFlight](https://appstoreconnect.apple.com/apps/6849987616/testflight)
-for 1.0.0 (1). Internal installation was observed. External beta review
-and physical sandbox purchases are separate open checks.
+for 1.0.0 (1). The internal tester installed the build and confirmed
+the trial, lifetime purchase, restore and offline hosting on iPhone.
+External beta access is still pending Apple review.
 
 ## 1. Keep the three products independent
 
@@ -71,8 +72,9 @@ and physical sandbox purchases are separate open checks.
   rejoining and pass-and-play stay free, two new computer games per day,
   trial or lifetime for hosting and unlimited practice.
 - [x] Configured [independent workflows](CloudRouting.md#board-games-on-december-20-2026).
-  Cloud build 2 at f77ec69 passed the device build and 182/182 BoardGamesCI tests
-  without distribution. BoardGames - TestFlight is a separate manual archive
+  Cloud builds 2 at f77ec69 and 3 at 25ca06f each passed the device build
+  and 182/182 BoardGamesCI tests without distribution. The second run
+  included the Xcode Cloud manifest. BoardGames - TestFlight is a manual archive
   for the internal group only. Verify its first run at the next approved beta.
 
 ## 3. Website and privacy (in parallel with Apple setup)
@@ -111,8 +113,11 @@ and physical sandbox purchases are separate open checks.
   passed 20 iPhone 17e cases, one iPad Pro 13-inch and one iPhone Duo case.
 - [x] Answered export compliance for build 1. The app uses Apple CryptoKit
   and Security only. The internal tester installed 1.0.0 (1).
-- [ ] Complete the [sandbox checks](PhysicalAcceptance.md#board-games-testflight-100-1)
-  on an iPhone. Keep evidence from the local StoreKit catalog separate.
+- [x] On December 20 the owner confirmed that the free trial, lifetime unlock,
+  restore and offline hosting worked on iPhone in TestFlight 1.0.0 (1).
+  This is device feedback, separate from the four local StoreKit tests.
+- [ ] Finish the remaining [sandbox checks](PhysicalAcceptance.md#board-games-testflight-100-1)
+  including cancellation, guest access, allowance and expiry.
 - [x] Added build 1 to External Testers and submitted for TestFlight Beta
   App Review with automatic notification. Observed Waiting for Review.
 - [ ] Check approval and external tester access. Record the private invitation
