@@ -9,7 +9,7 @@ import { verify } from './verify.mjs'
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const origin = 'https://board.jenny.media'
-const email = 'mj@jenny.media'
+const email = 'board@jenny.media'
 const locales = [zh, tw, en, es]
 const pages = ['', 'rules', 'support', 'privacy']
 const boards = Object.keys(scenes)

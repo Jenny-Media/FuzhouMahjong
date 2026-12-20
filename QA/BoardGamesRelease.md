@@ -13,11 +13,18 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
   codex/play-together at c7b88fc included 40 commits, including shared
   libraries and Mahjong project changes. Leave Mahjong at the root and
   defer the repository rename, move and Card Games distribution.
-- [ ] Confirm live Mahjong workflows, version and groups. Protect main before
+- [x] On 2026-12-20 confirmed the existing Mahjong main workflow watches
+  every file and distributes to both groups. The crash recovery workflow
+  remains separate. Current release is 1.6.0. No Mahjong build was started.
+- [ ] Protect main before
   integrating changes. Limit triggers to app and dependency paths. Retain
   manual recovery, history, tester access and existing distribution policy.
   Former website-only builds 83 and 84 failed on the closed 1.6.0 version.
-- [ ] Test Board-only, Mahjong-only, shared, mixed and site-only routing.
+- [x] Eight local routing tests passed, including single-app, shared, mixed
+  and website-only paths. The Mahjong UI guard matched the main baseline.
+  A second reviewer checked 25 retained screenshot pairs and found no
+  visible Mahjong UI differences. Shared moves and recovery need playtesting.
+- [ ] Verify routing on Xcode Cloud.
   The first integration touches Mahjong dependencies. Use a non-distributing
   validation run for it. Do not publish a Mahjong build or bump its version.
 - [ ] Review changes on a branch, run regression and compare Mahjong UI.
@@ -28,15 +35,20 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 
 - [x] Registered the explicit ID `media.jenny.BoardGames` with In-App Purchase
   for Jenny Media LLC on 2026-12-20. Verified the Apple Developer entry.
-- [ ] Verify automatic signing on the iOS release archive for iPhone and iPad.
+- [x] Verified a signed iPhone/iPad archive. App Store export uses the explicit
+  Board Games distribution profile and disables debugging.
 - [x] Created [同桌棋院 6849987616](https://appstoreconnect.apple.com/apps/6849987616/distribution/ios/version/inflight),
   Simplified Chinese primary, limited access, SKU matching the bundle ID.
   Saved 1.0.0 and verified manual release. Localize as Board Games · Play Together.
-- [ ] Set the app free, all eligible storefronts except China mainland.
-  Confirm paid agreement status, regional price equivalents and territories.
-- [ ] Configure two non-consumables, `media.jenny.BoardGames.trial14` for
-  a free 14-day trial without renewal, and `media.jenny.BoardGames.lifetime`
-  for USD 4.99. Verify localized names, descriptions and review images.
+- [x] Set the app free. App and both purchases cover 174 of 175 current
+  storefronts excluding China mainland. Recheck when new storefronts open.
+- [x] Saved two non-consumables with US base prices and Apple equivalents,
+  each with five localizations and status Prepare for Submission.
+  [14-day Trial](https://appstoreconnect.apple.com/apps/6849987616/distribution/iaps/6849988656)
+  (`media.jenny.BoardGames.trial14`) is free with no renewal.
+  [Lifetime](https://appstoreconnect.apple.com/apps/6849987616/distribution/iaps/6849988146)
+  (`media.jenny.BoardGames.lifetime`) is USD 4.99.
+- [ ] Confirm paid agreement status and add product review images.
 - [x] Matched the US fixture to USD 4.99. On 2026-12-20 iPhone 17e
   boardplay-phone-boards-betaCI01 passed 182 tests. The separate
   boards-betaPay01 passed all four local StoreKit tests including exact price,
@@ -50,9 +62,9 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 
 ## 3. Website and privacy (in parallel with Apple setup)
 
-- [ ] Build landing page, /support/, /privacy/ and /rules/ in Simplified and
-  Traditional Chinese, English and Spanish. Include accessible navigation,
-  real game visuals, an active contact and the exact purchase terms.
+- [x] Built 16 pages with localized iPhone captures and five illustrated
+  guides in Simplified and Traditional Chinese, English and Spanish.
+  Owner confirmed board@jenny.media for support and TestFlight.
 - [ ] Deploy a separate Vercel project at https://board.jenny.media, verify
   DNS, HTTPS, mobile layouts and all links. Keep mj.jenny.media unchanged.
 - [ ] Add the product to Games & play on https://jenny.media/en/apps/ and
@@ -63,14 +75,18 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 
 ## 4. TestFlight milestone
 
-- [ ] Create Internal Testers, then External Testers. Confirm intended members
-  before inviting. Enable automatic internal and selected external builds.
+- [x] Created both groups. Matched the existing Mahjong rosters (one
+  tester each). Internal Xcode builds distribute automatically. Cloud builds
+  need the internal group post-action. No public invitation link.
 - [ ] Prepare beta description, What to Test, feedback contact and review
   details. Review export compliance for local encrypted play.
-- [ ] Run automated rules, app, StoreKit, UI and regression checks. Archive,
-  validate and upload a signed App Store Connect build eligible for external
-  testing. Record the revision and Apple's processing result.
-- [ ] Confirm internal availability. Test sandbox trial, lifetime purchase,
+- [x] Build 1 at f97856b was archived with Xcode 27.2 (27B52) and processed
+  on 2026-12-20. The release includes PrivacyInfo.xcprivacy and the production
+  URL scheme, with no local StoreKit catalog or QA suffix. The betaUI01 runs
+  passed 20 iPhone 17e cases, one iPad Pro 13-inch and one iPhone Duo case.
+- [x] Answered export compliance for build 1. The app uses Apple CryptoKit
+  and Security only. Verified the internal group lists build 1 and one invite.
+- [ ] Test sandbox trial, lifetime purchase,
   cancellation, restore and offline access on an iPhone. Local Xcode
   StoreKit product lookup is separate evidence.
 - [ ] Add a stable build to External Testers, submit for TestFlight App Review,
