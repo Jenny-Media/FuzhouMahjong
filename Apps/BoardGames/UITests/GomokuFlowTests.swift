@@ -95,13 +95,29 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertEqual(turn.value as? String, human)
         XCTAssertEqual(center.value as? String, human)
         XCTAssertFalse(center.isEnabled)
+        app.buttons["match-leave"].tap()
+        app.buttons["mode-computer"].tap()
+        XCTAssertTrue(center.waitForExistence(timeout: 5))
+        XCTAssertEqual(center.value as? String, human)
+        XCTAssertEqual(playablePoints(in: app).count, 15 * 15 - 2)
+    }
+
+    func testAccessSheetCanBeClosedWithoutStartingAPurchase() {
+        let app = launch()
+        app.buttons["board-access"].tap()
+        let close = app.buttons["purchase-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["purchase-restore"].exists)
+        capture("board-access")
+        close.tap()
+        XCTAssertTrue(app.buttons["mode-nearby"].waitForExistence(timeout: 5))
     }
 
     private func launch() -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
         app.launch()
         XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 8))
         return app

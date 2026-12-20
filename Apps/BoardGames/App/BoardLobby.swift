@@ -6,6 +6,7 @@ private typealias Room = NearbyService.Advertisement
 struct BoardLobby: View {
     let session: NearbyRoomSession<GomokuMatch>
     @Binding var invitation: UUID?
+    let authorizeHost: () -> Bool
     let exit: () -> Void
     @AppStorage("board.nickname") private var nickname = ""
     @State private var code = ""
@@ -138,6 +139,7 @@ struct BoardLobby: View {
             Section {
                 Button {
                     do {
+                        guard authorizeHost() else { return }
                         let room = try GameRoom(game: GomokuMatch(), hostName: name)
                         try session.host(room, name: name)
                         message = nil

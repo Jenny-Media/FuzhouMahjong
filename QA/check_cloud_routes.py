@@ -9,7 +9,8 @@ import sys
 
 
 MAHJONG, BOARD, CARD = "Mahjong", "BoardGames", "CardGames"
-SHARED = ("Packages/PlayTogetherKit/", "PlayTogether.xcworkspace/", "ci_scripts/", "scripts/")
+SHARED = ("Packages/PlayTogetherKit/", "Packages/PlayTogetherAccess/",
+          "PlayTogether.xcworkspace/", "ci_scripts/", "scripts/")
 ROOT_FILES = {"Package.swift", "Package.resolved", "project.yml", "AppInfo.plist",
               "Purchases.xctestplan"}
 CURRENT = {
@@ -18,12 +19,10 @@ CURRENT = {
     BOARD: ("Apps/BoardGames/", "Games/Board/") + SHARED,
 }
 # Keep proposals out of the expected runs until their dependencies land.
-ACCESS = ("Packages/PlayTogetherAccess/",)
 UI = ("Packages/PlayTogetherUI/",)
 FUTURE = {
-    MAHJONG: ACCESS,
-    BOARD: ("Packages/BoardKit/",) + ACCESS + UI,
-    CARD: ("Apps/CardGames/", "Games/Card/", "Packages/CardKit/") + SHARED + ACCESS + UI,
+    BOARD: ("Packages/BoardKit/",) + UI,
+    CARD: ("Apps/CardGames/", "Games/Card/", "Packages/CardKit/") + SHARED + UI,
 }
 IGNORED = ("website/", "docs/", "Docs/", "AppStore/", "Artwork/", "TestFlight/", "QA/")
 
@@ -90,7 +89,7 @@ def self_test():
                   "Packages/CardKit/Package.swift"], [], [CARD]),
                 (["Packages/BoardKit/Package.swift"], [], [BOARD]),
                 (["Packages/PlayTogetherUI/Package.swift"], [], [BOARD, CARD]),
-                (["Packages/PlayTogetherAccess/Package.swift"], [], [BOARD, CARD, MAHJONG]),
+                (["Packages/PlayTogetherAccess/Package.swift"], both, [CARD]),
                 (["website/package.json", "docs/design.txt", "Games/Board/Gomoku/README.md",
                   "README.md", "TestFlight/WhatToTest.en-US.txt"], [], []),
             ]

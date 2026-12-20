@@ -78,6 +78,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "五子棋 · 2 人" } }
       }
     },
+    "今日剩余免费陪练局数：%lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free computer games left today: %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Partidas gratis contra la computadora disponibles hoy: %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "今天剩餘的免費陪練局數：%lld" } }
+      }
+    },
     "你": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "You" } },
@@ -85,11 +92,32 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "你" } }
       }
     },
+    "你已使用过 14 天免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You’ve already used the 14-day free trial." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ya has utilizado la prueba gratuita de 14 días." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你已使用過 14 天免費試用。" } }
+      }
+    },
     "你的昵称": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Your Nickname" } },
         "es": { "stringUnit": { "state": "translated", "value": "Tu apodo" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "你的暱稱" } }
+      }
+    },
+    "免费体验将于 %@ 到期": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free trial ends %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "La prueba gratuita finaliza el %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "免費試用將於 %@ 到期" } }
+      }
+    },
+    "免费体验已结束。恢复购买不会重新开始计时。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your free trial has ended. Restoring purchases won’t restart it." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu prueba gratuita ha finalizado. Restaurar las compras no la reiniciará." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "免費試用已結束。回復購買項目不會重新開始計時。" } }
       }
     },
     "关闭": {
@@ -176,6 +204,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "共用螢幕對弈" } }
       }
     },
+    "同屏对弈免费，不限局数。加入朋友的附近棋局和断线重连也免费。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Pass and play for free with no limits. Joining or reconnecting to a friend’s nearby game is always free." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugar en el mismo dispositivo es gratis y sin límites. Unirte o volver a conectarte a la partida cercana de un amigo también es gratis." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "共用螢幕對弈免費，不限局數。加入朋友的附近棋局和斷線重連也免費。" } }
+      }
+    },
     "同意接替": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Approve Replacement" } },
@@ -188,6 +223,13 @@
         "en": { "stringUnit": { "state": "translated", "value": "Board Games · Play Together" } },
         "es": { "stringUnit": { "state": "translated", "value": "Juegos de mesa en compañía" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "同桌棋院" } }
+      }
+    },
+    "同桌棋院完整版": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board Games Full Access" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Acceso completo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同桌棋院完整版" } }
       }
     },
     "和棋": {
@@ -204,11 +246,46 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "請在兩部裝置上開啟 Wi-Fi，無須連上網際網路。" } }
       }
     },
+    "完整版": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Full access" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Versión completa" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "完整版" } }
+      }
+    },
+    "完整版可创建附近棋局，电脑陪练不限局数。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Full access lets you host nearby games and play the computer without limits." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Con el acceso completo puedes crear partidas cercanas y jugar sin límites contra la computadora." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "完整版可建立附近棋局，電腦陪練不限局數。" } }
+      }
+    },
     "对弈中": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Game in progress" } },
         "es": { "stringUnit": { "state": "translated", "value": "Partida en curso" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "對弈中" } }
+      }
+    },
+    "已恢复免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free trial restored." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Se restauró la prueba gratuita." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已回復免費試用。" } }
+      }
+    },
+    "已恢复完整版。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Lifetime access restored." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Se restauró el acceso permanente." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已回復完整版。" } }
+      }
+    },
+    "已永久解锁完整版": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Lifetime access unlocked" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Acceso permanente desbloqueado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已永久解鎖完整版" } }
       }
     },
     "已离线": {
@@ -225,11 +302,32 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "座位狀態已變更，請再試一次。" } }
       }
     },
+    "开始 14 天免费体验": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start 14-Day Free Trial" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Iniciar prueba gratuita de 14 días" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "開始 14 天免費試用" } }
+      }
+    },
     "开始对弈": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Start Game" } },
         "es": { "stringUnit": { "state": "translated", "value": "Empezar partida" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "開始對弈" } }
+      }
+    },
+    "当前 App Store 地区暂不提供此项目。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This item is unavailable in your App Store region." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Este producto no está disponible en tu región del App Store." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "目前的 App Store 地區暫不提供此項目。" } }
+      }
+    },
+    "恢复购买": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Restore Purchases" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Restaurar compras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "回復購買項目" } }
       }
     },
     "房主已结束棋局。": {
@@ -302,11 +400,67 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法加入棋局，請再試一次。" } }
       }
     },
+    "无法在本机保存解锁记录。离线游玩前，请先联网恢复购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This device couldn’t save your access for offline play. Restore purchases while connected to the internet before playing offline." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El dispositivo no pudo guardar tu acceso para jugar sin conexión. Conéctate a internet y restaura las compras antes de jugar sin conexión." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法在此裝置上儲存解鎖記錄。離線遊玩前，請先連網並回復購買項目。" } }
+      }
+    },
     "无法生成邀请二维码": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Couldn’t create the invite QR code" } },
         "es": { "stringUnit": { "state": "translated", "value": "No se pudo crear el código QR de invitación" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法產生邀請 QR Code" } }
+      }
+    },
+    "无法确认上次请求的审批状态，请重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t check the status of your previous request. Try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo comprobar el estado de tu solicitud anterior. Vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法確認上次申請的核准狀態，請再試一次。" } }
+      }
+    },
+    "无法确认是否用过免费体验，请尝试恢复购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "We couldn’t verify your trial history. Try restoring purchases." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No pudimos verificar si ya usaste la prueba. Intenta restaurar las compras." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法確認是否用過免費試用，請嘗試回復購買項目。" } }
+      }
+    },
+    "无法验证购买记录，请尝试恢复购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t verify the purchase. Try restoring purchases." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo verificar la compra. Intenta restaurar las compras." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法驗證購買記錄，請嘗試回復購買項目。" } }
+      }
+    },
+    "暂时无法恢复购买，请联网后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t restore purchases. Connect to the internet and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudieron restaurar las compras. Conéctate a internet y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法回復購買項目，請連網後再試。" } }
+      }
+    },
+    "暂时无法获取免费体验，请稍后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The free trial is unavailable. Try again later." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La prueba gratuita no está disponible. Vuelve a intentarlo más tarde." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法取得免費試用，請稍後再試。" } }
+      }
+    },
+    "暂时无法获取完整版价格，请检查网络后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The lifetime price is unavailable. Check your connection and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo obtener el precio del acceso permanente. Comprueba tu conexión y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法取得完整版價格，請檢查網路後再試。" } }
+      }
+    },
+    "暂时无法获取购买信息，请检查网络后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t load purchase options. Check your connection and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudieron cargar las opciones de compra. Comprueba tu conexión y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法取得購買資訊，請檢查網路後再試。" } }
       }
     },
     "暂时无法连接到棋局。": {
@@ -379,6 +533,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋手 %lld" } }
       }
     },
+    "正在处理…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Processing…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Procesando…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在處理⋯" } }
+      }
+    },
     "正在打开相机…": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Opening the camera…" } },
@@ -407,6 +568,20 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在確認落子…" } }
       }
     },
+    "正在等待购买批准，批准后将自动解锁。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for approval. Access will unlock automatically once approved." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando aprobación. El acceso se desbloqueará automáticamente al recibirla." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在等候購買核准，核准後會自動解鎖。" } }
+      }
+    },
+    "正在获取 App Store 价格…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Getting App Store prices…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Obteniendo precios del App Store…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在取得 App Store 價格⋯" } }
+      }
+    },
     "正在连接棋局…": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Connecting to the game…" } },
@@ -419,6 +594,48 @@
         "en": { "stringUnit": { "state": "translated", "value": "Reconnecting…" } },
         "es": { "stringUnit": { "state": "translated", "value": "Reconectando…" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在重新連線…" } }
+      }
+    },
+    "此设备或账号限制了 App 内购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This device or account restricts in-app purchases." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El dispositivo o la cuenta restringe las compras dentro de la app." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此裝置或帳號限制了 App 內購買。" } }
+      }
+    },
+    "此项目暂时无法购买，请重新获取价格。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This item is unavailable. Reload prices and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Este producto no está disponible. Vuelve a cargar los precios e inténtalo de nuevo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此項目暫時無法購買，請重新取得價格。" } }
+      }
+    },
+    "每天可免费新开 %lld 局电脑陪练。继续上次的棋局不扣次数。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start %lld free games against the computer each day. Resuming a game doesn’t count toward this limit." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empieza %lld partidas gratis al día contra la computadora. Reanudar una partida no cuenta para el límite." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "每天可免費新開 %lld 局電腦陪練。繼續上次的棋局不扣次數。" } }
+      }
+    },
+    "永久解锁 · %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Unlock for Life · %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Acceso permanente · %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "永久解鎖 · %@" } }
+      }
+    },
+    "永久解锁只需付费一次，无需订阅。开启体验或购买时需要联网，激活后可离线使用。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Pay once for lifetime access. No subscription. Connect to the internet to start a trial or make a purchase. Once activated, you can play offline." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El acceso permanente se paga una sola vez, sin suscripción. Necesitas internet para iniciar la prueba o comprar. Una vez activado el acceso, puedes jugar sin conexión." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "永久解鎖只需付費一次，無須訂閱。開始試用或購買時需要連網，啟用後可離線使用。" } }
+      }
+    },
+    "没有找到已购买的完整版或仍有效的免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No lifetime purchase or active free trial found." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se encontró una compra de acceso permanente ni una prueba gratuita activa." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "找不到已購買的完整版或仍有效的免費試用。" } }
       }
     },
     "独自练习，随时开局": {
@@ -482,6 +699,13 @@
         "en": { "stringUnit": { "state": "translated", "value": "White resigns. Black wins." } },
         "es": { "stringUnit": { "state": "translated", "value": "Las blancas se rinden. Ganan las negras." } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "白棋認輸，黑棋獲勝" } }
+      }
+    },
+    "确认后可免费体验完整版 14 天。到期后恢复免费版，不会自动扣费。你也可以选择一次支付 %@ 永久解锁。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your 14-day free trial of full access starts when you confirm. Afterward, you’ll return to the free version with no automatic charge. Lifetime access is available for a one-time payment of %@." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Al confirmar, tendrás acceso completo gratis durante 14 días. Después volverás a la versión gratuita sin cargos automáticos. Puedes obtener acceso permanente con un único pago de %@." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認後可免費試用完整版 14 天。到期後會恢復免費版，不會自動收費。你也可以選擇一次支付 %@ 永久解鎖。" } }
       }
     },
     "确认认输？": {
@@ -582,11 +806,25 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "等待房主開局" } }
       }
     },
+    "继续上次的棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Continue your game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Continuar la partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續上次的棋局" } }
+      }
+    },
     "认输": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Resign" } },
         "es": { "stringUnit": { "state": "translated", "value": "Rendirse" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "認輸" } }
+      }
+    },
+    "请先联网获取完整版价格，再开启免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Connect to the internet to see the lifetime price before starting the trial." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Conéctate a internet para ver el precio del acceso permanente antes de iniciar la prueba." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請先連網取得完整版價格，再開始免費試用。" } }
       }
     },
     "请在“设置”中允许访问相机，或输入邀请码加入棋局。": {
@@ -636,6 +874,27 @@
         "en": { "stringUnit": { "state": "translated", "value": "Go back and enter your friend’s invite code to join the game." } },
         "es": { "stringUnit": { "state": "translated", "value": "Vuelve atrás y escribe el código de invitación de tu amigo para unirte a la partida." } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "請返回並輸入好友的邀請碼加入棋局。" } }
+      }
+    },
+    "购买已退款或撤销，你可以下完当前这局棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This purchase was refunded or revoked. You can finish your current game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esta compra se reembolsó o se revocó. Puedes terminar la partida actual." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "購買已退款或撤銷，你可以下完目前這局棋。" } }
+      }
+    },
+    "购买未完成，请稍后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Purchase incomplete. Try again later." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La compra no se completó. Vuelve a intentarlo más tarde." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "購買未完成，請稍後再試。" } }
+      }
+    },
+    "购买记录已更新。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Purchases updated." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Compras actualizadas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "購買記錄已更新。" } }
       }
     },
     "轮到你了": {
@@ -722,11 +981,25 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "重新搜尋" } }
       }
     },
+    "重新获取价格": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reload Prices" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a cargar precios" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重新取得價格" } }
+      }
+    },
     "重新连接": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Reconnect" } },
         "es": { "stringUnit": { "state": "translated", "value": "Volver a conectar" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "重新連線" } }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Try Again" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Reintentar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重試" } }
       }
     },
     "附近对弈": {

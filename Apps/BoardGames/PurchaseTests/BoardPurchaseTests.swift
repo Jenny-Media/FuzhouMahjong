@@ -1,0 +1,159 @@
+import GomokuCore
+import PlayTogetherAccess
+import PlayTogetherKit
+import Security
+import StoreKit
+import StoreKitTest
+import XCTest
+@testable import BoardGames
+
+@MainActor
+final class BoardPurchaseTests: XCTestCase {
+    private let suite = "BoardPurchaseTests." + UUID().uuidString
+    private var session: SKTestSession!
+    private var defaults: UserDefaults!
+    private var now = Date()
+
+    override func setUp() async throws {
+        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "BoardGames", withExtension: "storekit"))
+        session = try SKTestSession(contentsOf: file)
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    }
+
+    override func tearDown() async throws {
+        session?.clearTransactions()
+        session?.resetToDefaultState()
+        defaults?.removePersistentDomain(forName: suite)
+        SecItemDelete([kSecClass as String: kSecClassGenericPassword,
+                       kSecAttrService as String: suite,
+                       kSecAttrAccount as String: "verified-license"] as CFDictionary)
+        session = nil
+    }
+
+    private func open() -> BoardAccess {
+        BoardAccess(defaults: defaults, keychainService: suite, now: { self.now })
+    }
+
+    func testCatalogFailureAndRetryUseOnlyBoardGamesProducts() async throws {
+        let access = open()
+        try await session.setSimulatedError(.generic(.unknown), forAPI: .loadProducts)
+        await access.loadProducts()
+        XCTAssertNotNil(access.catalogMessage)
+        XCTAssertNil(access.lifetimeProduct)
+        XCTAssertFalse(access.authorizeHosting())
+        XCTAssertTrue(access.canJoin)
+
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        await access.loadProducts()
+        XCTAssertNil(access.catalogMessage)
+        let trial = try XCTUnwrap(access.trialProduct)
+        let lifetime = try XCTUnwrap(access.lifetimeProduct)
+        XCTAssertEqual(trial.id, "media.jenny.BoardGames.trial14")
+        XCTAssertEqual(lifetime.id, "media.jenny.BoardGames.lifetime")
+        XCTAssertEqual(trial.type, .nonConsumable)
+        XCTAssertEqual(lifetime.type, .nonConsumable)
+        XCTAssertEqual(trial.price, 0)
+        XCTAssertGreaterThan(lifetime.price, 0)
+        XCTAssertFalse(lifetime.displayPrice.isEmpty)
+        XCTAssertTrue(session.allTransactions().isEmpty)
+    }
+
+    func testFreeGuestWithNoPracticeLeftCanJoinAndReconnectToPaidHost() async throws {
+        let guestSuite = suite + ".guest"
+        let guestDefaults = try XCTUnwrap(UserDefaults(suiteName: guestSuite))
+        defer { guestDefaults.removePersistentDomain(forName: guestSuite) }
+        let guest = BoardAccess(defaults: guestDefaults, keychainService: nil, now: { self.now })
+        XCTAssertEqual(guest.remainingPractice, 2)
+        XCTAssertTrue(guest.beginPractice(key: "gomoku", save: Data([1])))
+        XCTAssertTrue(guest.beginPractice(key: "gomoku", save: Data([2])))
+        XCTAssertFalse(guest.beginPractice(key: "gomoku", save: Data([3])))
+        XCTAssertFalse(guest.authorizeHosting())
+        XCTAssertTrue(guest.canJoin)
+
+        let host = open()
+        XCTAssertFalse(host.authorizeHosting())
+        _ = try await session.buyProduct(identifier: BoardAccess.lifetimeID)
+        await host.restore()
+        XCTAssertEqual(host.message, .lifetimeRestored)
+        XCTAssertTrue(host.authorizeHosting())
+
+        // Use a real room with an isolated guest device and no network discovery.
+        var room = try GameRoom(game: GomokuMatch(), hostName: "A")
+        let token = UUID()
+        let connection = UUID()
+        let seat = try room.join(name: "B", token: token, connection: connection)
+        try room.start()
+        try room.submitHost(.init(revision: room.revision, move: .place(.init(row: 7, column: 7))))
+        let position = try room.snapshot(for: connection).game
+        room.disconnect(connection)
+        XCTAssertEqual(room.phase, .paused)
+
+        let reopened = BoardAccess(defaults: guestDefaults, keychainService: nil, now: { self.now })
+        XCTAssertTrue(reopened.canReconnect)
+        let reconnected = UUID()
+        XCTAssertEqual(try room.join(name: "B", token: token, connection: reconnected), seat)
+        XCTAssertEqual(room.phase, .playing)
+        XCTAssertEqual(try room.snapshot(for: reconnected).game, position)
+        XCTAssertEqual(reopened.tier, .free)
+        XCTAssertFalse(reopened.authorizeHosting())
+        XCTAssertEqual(reopened.remainingPractice, 0)
+        XCTAssertEqual(reopened.archive.saves["gomoku"], Data([2]))
+    }
+
+    func testRestoredTrialExpiresAtOriginalDeadlineEvenWhenOffline() async throws {
+        let trial = try await session.buyProduct(identifier: BoardAccess.trialID)
+        let end = trial.originalPurchaseDate.addingTimeInterval(14 * 86_400)
+        now = end.addingTimeInterval(-1)
+        let restored = open()
+        await restored.restore()
+        XCTAssertEqual(restored.message, .trialRestored)
+        XCTAssertEqual(restored.tier, .trial(ends: end))
+        XCTAssertTrue(restored.offlineCacheAvailable)
+
+        // Reopen from the verified local cache without starting StoreKit on this instance.
+        let offline = open()
+        XCTAssertTrue(offline.authorizeHosting())
+        for _ in 0..<3 { XCTAssertTrue(offline.beginPractice(key: "gomoku", save: Data([1]))) }
+        XCTAssertEqual(offline.remainingPractice, 2)
+        now = end
+        XCTAssertFalse(offline.authorizeHosting())
+        offline.savePractice(key: "gomoku", save: Data([2]))
+        let expired = open()
+        XCTAssertEqual(expired.archive.saves["gomoku"], Data([2]))
+        await expired.restore()
+        XCTAssertEqual(expired.tier, .free)
+        XCTAssertEqual(expired.trialEligibility, .used)
+        XCTAssertEqual(expired.trialEnd, end)
+        XCTAssertTrue(expired.canJoin)
+        XCTAssertEqual(session.allTransactions().count, 1)
+    }
+
+    func testLifetimeRefundRemovesOfflineHostingButPreservesTheCurrentGame() async throws {
+        let access = open()
+        XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([1])))
+        XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([2])))
+        _ = try await session.buyProduct(identifier: BoardAccess.lifetimeID)
+        await access.start()
+        XCTAssertEqual(access.tier, .lifetime)
+        XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([3])))
+        XCTAssertTrue(open().authorizeHosting())
+
+        let purchase = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == BoardAccess.lifetimeID })
+        try session.refundTransaction(identifier: purchase.identifier)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while access.tier == .lifetime && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(access.tier, .free)
+        XCTAssertFalse(access.authorizeHosting())
+        access.savePractice(key: "gomoku", save: Data([4]))
+        let offline = open()
+        XCTAssertFalse(offline.authorizeHosting())
+        XCTAssertFalse(offline.beginPractice(key: "gomoku", save: Data([5])))
+        XCTAssertEqual(offline.archive.saves["gomoku"], Data([4]))
+        XCTAssertTrue(offline.canReconnect)
+    }
+}

@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     iOS: '17.0'
 packages:
+  PlayTogetherAccess:
+    path: ../../Packages/PlayTogetherAccess
   PlayTogetherKit:
     path: ../../Packages/PlayTogetherKit
   GomokuCore:
@@ -20,6 +22,7 @@ targets:
     platform: iOS
     sources: [App, Resources]
     dependencies:
+      - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore
     settings:
@@ -51,12 +54,31 @@ targets:
     platform: iOS
     sources: [Tests]
     dependencies:
+      - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore
       - target: BoardGames
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames.Tests$(VALIDATION_BUNDLE_SUFFIX)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/BoardGames.app/BoardGames
+        BUNDLE_LOADER: $(TEST_HOST)
+  BoardPurchasesTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PurchaseTests
+        excludes: [BoardGames.storekit]
+      - path: PurchaseTests/BoardGames.storekit
+        buildPhase: resources
+    dependencies:
+      - target: BoardGames
+      - package: PlayTogetherAccess
+      - package: PlayTogetherKit
+      - package: GomokuCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames.Purchases$(VALIDATION_BUNDLE_SUFFIX)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/BoardGames.app/BoardGames
         BUNDLE_LOADER: $(TEST_HOST)
   BoardGamesUITests:
@@ -88,3 +110,16 @@ schemes:
         - name: BoardGamesTests
         - package: GomokuCore/GomokuCoreTests
         - package: PlayTogetherKit/PlayTogetherKitTests
+        - package: PlayTogetherAccess/PlayTogetherAccessTests
+  BoardGamesPurchases:
+    build:
+      targets:
+        BoardGames: all
+    run:
+      config: Debug
+      storeKitConfiguration: PurchaseTests/BoardGames.storekit
+    test:
+      testPlans:
+        - path: BoardPurchases.xctestplan
+          defaultPlan: true
+      targets: [BoardPurchasesTests]

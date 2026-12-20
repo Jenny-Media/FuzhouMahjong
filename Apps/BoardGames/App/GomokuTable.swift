@@ -1,13 +1,27 @@
 import GomokuCore
+import PlayTogetherAccess
 import PlayTogetherKit
 import SwiftUI
 
 struct GomokuTable: View {
     let mode: MatchMode
     let nearby: NearbyRoomSession<GomokuMatch>
+    let access: BoardAccess
+    let purchase: () -> Void
     let exit: () -> Void
 
-    @State private var local = GomokuMatch()
+    @State private var local: GomokuMatch
+
+    init(mode: MatchMode, nearby: NearbyRoomSession<GomokuMatch>, access: BoardAccess,
+         purchase: @escaping () -> Void, exit: @escaping () -> Void) {
+        self.mode = mode
+        self.nearby = nearby
+        self.access = access
+        self.purchase = purchase
+        self.exit = exit
+        _local = State(initialValue: mode == .computer ? access.unfinishedPractice ?? GomokuMatch() : GomokuMatch())
+    }
+
     @State private var prompt: Prompt?
     @State private var resignRevision: Int?
     @State private var moveFailed = false
@@ -34,7 +48,7 @@ struct GomokuTable: View {
         VStack(spacing: 8) {
             HStack {
                 Button {
-                    if finished || (!online && board.moves.isEmpty) { exit() } else { prompt = .leave }
+                    if mode == .computer || finished || (!online && board.moves.isEmpty) { exit() } else { prompt = .leave }
                 } label: {
                     Label("返回", systemImage: "chevron.left").frame(minHeight: 44)
                 }
@@ -193,9 +207,12 @@ struct GomokuTable: View {
                 Button("再来一局") {
                     do {
                         if online, let game = nearby.hostRoom?.game {
+                            guard access.authorizeHosting() else { purchase(); return }
                             try nearby.rematch(game: game.nextRound())
                         } else if !online {
-                            local = try local.nextRound()
+                            let next = try local.nextRound()
+                            if mode == .computer && !access.beginRound(next) { purchase(); return }
+                            local = next
                         }
                         moveFailed = false
                     } catch { moveFailed = true }
@@ -229,6 +246,7 @@ struct GomokuTable: View {
                 } else {
                     try local.apply(move, by: activeSeat)
                 }
+                if mode == .computer { access.recordRound(local) }
             }
             moveFailed = false
         } catch { moveFailed = true }
@@ -236,5 +254,6 @@ struct GomokuTable: View {
 }
 
 #Preview {
-    GomokuTable(mode: .local, nearby: .init(service: BoardInvite.service, gameID: "gomoku"), exit: {})
+    GomokuTable(mode: .local, nearby: .init(service: BoardInvite.service, gameID: "gomoku"),
+                access: BoardAccess(keychainService: nil), purchase: {}, exit: {})
 }

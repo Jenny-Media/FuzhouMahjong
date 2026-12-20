@@ -1,11 +1,14 @@
 import GomokuCore
+import PlayTogetherAccess
 import PlayTogetherKit
 import SwiftUI
 
 @main
 struct BoardGamesApp: App {
+    @State private var access = BoardAccess.forApp()
+
     var body: some Scene {
-        WindowGroup { BoardGamesRoot() }
+        WindowGroup { BoardGamesRoot(access: access) }
     }
 }
 
@@ -26,6 +29,8 @@ extension Color {
 }
 
 struct BoardGamesRoot: View {
+    let access: BoardAccess
+    @State private var showPurchase = false
     @State private var mode: MatchMode?
     @State private var invitation: UUID?
     @State private var pending: UUID?
@@ -38,20 +43,36 @@ struct BoardGamesRoot: View {
             Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
             switch mode {
             case .none:
-                BoardHome { mode = $0 }
+                BoardHome(continuing: access.unfinishedPractice != nil, purchase: { showPurchase = true }) { choice in
+                    if choice == .computer && access.unfinishedPractice == nil && !access.beginRound(GomokuMatch()) {
+                        showPurchase = true
+                        return
+                    }
+                    mode = choice
+                }
             case .nearby:
                 if let snapshot = nearby.snapshot, snapshot.game != nil {
-                    GomokuTable(mode: .nearby, nearby: nearby, exit: goHome)
+                    table(.nearby)
                 } else {
-                    BoardLobby(session: nearby, invitation: $invitation, exit: goHome)
+                    BoardLobby(session: nearby, invitation: $invitation, authorizeHost: authorizeHosting, exit: goHome)
                 }
             case .local, .computer:
-                if let mode { GomokuTable(mode: mode, nearby: nearby, exit: goHome) }
+                if let mode { table(mode) }
             }
         }
         .tint(scheme == .dark ? .mint : .jade)
+        .sheet(isPresented: $showPurchase) { BoardPurchaseView(access: access) }
+        .task {
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
+            #endif
+            await access.start()
+        }
         .onChange(of: phase) { _, new in
-            if new == .active { nearby.foreground() }
+            if new == .active {
+                nearby.foreground()
+                access.refreshClock()
+            }
             if new == .background { nearby.background() }
         }
         .onOpenURL { url in
@@ -70,6 +91,18 @@ struct BoardGamesRoot: View {
         }
     }
 
+    private func table(_ mode: MatchMode) -> some View {
+        GomokuTable(mode: mode, nearby: nearby, access: access, purchase: { showPurchase = true }, exit: goHome)
+    }
+
+    private func authorizeHosting() -> Bool {
+        guard access.authorizeHosting() else {
+            showPurchase = true
+            return false
+        }
+        return true
+    }
+
     private func openInvite(_ id: UUID) {
         nearby.leave()
         invitation = id
@@ -85,6 +118,8 @@ struct BoardGamesRoot: View {
 }
 
 private struct BoardHome: View {
+    let continuing: Bool
+    let purchase: () -> Void
     let select: (MatchMode) -> Void
 
     var body: some View {
@@ -96,12 +131,21 @@ private struct BoardHome: View {
                         .foregroundStyle(.tint)
                         .accessibilityHidden(true)
                     Text("同桌棋院").font(.title3.weight(.semibold))
+                    Spacer()
+                    Button(action: purchase) {
+                        Text("完整版")
+                            .font(.subheadline.bold())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("board-access")
                 }
                 BoardCover()
+                    .allowsHitTesting(false)
                 VStack(spacing: 12) {
                     action(.nearby, icon: "person.2.wave.2", hint: "扫码或输入邀请码", id: "nearby")
                     action(.local, icon: "person.2", hint: "两个人轮流落子", id: "local")
-                    action(.computer, icon: "cpu", hint: "独自练习，随时开局", id: "computer")
+                    action(.computer, icon: "cpu", hint: continuing ? "继续上次的棋局" : "独自练习，随时开局", id: "computer")
                 }
                 Text("黑棋先行，首手不限位置。横、竖或斜线连成五子或以上即胜，无禁手。棋盘下满仍未分胜负则和棋。再来一局时交换黑白。")
                     .font(.footnote).foregroundStyle(.secondary).lineSpacing(3)
@@ -167,4 +211,4 @@ private struct BoardCover: View {
     }
 }
 
-#Preview { BoardGamesRoot() }
+#Preview { BoardGamesRoot(access: BoardAccess(keychainService: nil)) }

@@ -1,0 +1,78 @@
+{
+  "identifier": "8D04DF29-09E8-479F-812A-BF4EA0350573",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0",
+      "familyShareable": false,
+      "internalID": "FB797F23-3403-4B6F-AF45-281AEC677AE3",
+      "localizations": [
+        {
+          "description": "Host games and play the computer without limits for 14 days.",
+          "displayName": "14-Day Free Trial",
+          "locale": "en_US"
+        },
+        {
+          "description": "14 天内电脑陪练不限局数，还可创建附近棋局。到期不会自动扣费。",
+          "displayName": "14 天免费体验",
+          "locale": "zh_Hans"
+        },
+        {
+          "description": "14 天內電腦陪練不限局數，還能建立附近棋局。到期不會自動收費。",
+          "displayName": "14 天免費試用",
+          "locale": "zh_Hant"
+        },
+        {
+          "description": "Crea partidas y juega sin límites contra la máquina 14 días.",
+          "displayName": "Prueba gratuita de 14 días",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "media.jenny.BoardGames.trial14",
+      "referenceName": "Board Games 14-Day Trial",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "8E778FD8-3D94-4D21-B62D-148AC4AA439B",
+      "localizations": [
+        {
+          "description": "Host nearby games and play the computer without limits.",
+          "displayName": "Lifetime Unlock",
+          "locale": "en_US"
+        },
+        {
+          "description": "一次购买，永久解锁无限次电脑陪练和创建附近棋局的功能。",
+          "displayName": "永久解锁完整版",
+          "locale": "zh_Hans"
+        },
+        {
+          "description": "一次購買，永久解鎖無限次電腦陪練和建立附近棋局的功能。",
+          "displayName": "永久解鎖完整版",
+          "locale": "zh_Hant"
+        },
+        {
+          "description": "Crea partidas y juega sin límites contra la máquina.",
+          "displayName": "Desbloqueo permanente",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "media.jenny.BoardGames.lifetime",
+      "referenceName": "Board Games Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_developerTeamID": "5736QK4NZX",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

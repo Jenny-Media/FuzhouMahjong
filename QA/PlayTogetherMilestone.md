@@ -35,9 +35,37 @@ For #57 and #58 see [the routing matrix](CloudRouting.md). The local
 self-test and two Git diff predictions passed. No live Cloud workflow,
 automatic start, tester access or upload has been verified.
 
+## Shared access (#60)
+
+The Mahjong facade keeps the production and validation bundle identities,
+license cache keys, trial history, two-hand limit and saved-hand slots.
+The root Swift package passed 292 tests (226 rules, 13 access, 53 nearby).
+Eight standalone policy tests cover independent allowances and grants,
+including pending and unverified events for another product. Mahjong's 61
+native StoreKit and presentation tests passed with the isolated adapter.
+The expanded `FuzhouMahjongCI` simulator scheme passed all 300 tests.
+
+The same eight UI tests passed across the three devices. Of the 25 matched
+captures, 20 matched exactly outside system regions. The three localized
+home screens varied by at most 2/255 on 65–70 pixels, and the two Duo table
+edges varied by at most 7/255 on 62 and 90 pixels. The iPad landscape clock
+and indicators occupy the right edge in the stored portrait image. No visible
+Mahjong layout or text changes were identified. Rerun after shared changes.
+
+Board Games uses an independent local StoreKit catalog and access policy.
+Its four StoreKit tests passed for catalog retry, free guest seat recovery,
+trial restoration and expiry, cached access and refund. The app uses the
+localized price from StoreKit. Two daily practice games, unlimited same-screen
+play and a 14-day trial are provisional. The fixture price is test data.
+Joining, reconnecting and continuing an existing game remain free. Confirm
+terms, real products, offline behavior and restore with the owner and test
+accounts before distribution. The 17e UI tests exercised leaving and
+resuming practice and opening and closing the access sheet. The latter passed
+on a focused rerun after the decorative cover stopped intercepting taps.
+
 ## Remaining work
 
-- #59–61 cover shared rooms and switching, independent purchases and host recovery.
+- #59 and #61 cover shared rooms, switching games and host recovery.
 - #62–66 cover BoardKit, 中国象棋, 跳棋, 军棋 and 国际象棋.
 - #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
 - #70–72 cover the next game choices, physical acceptance and the repository rehearsal.

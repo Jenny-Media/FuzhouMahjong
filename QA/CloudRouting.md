@@ -25,7 +25,7 @@ moves. Each product runs once per event.
 | Root `App/`, `Sources/`, `Tests/`, `PurchaseTests/`, `UITests/`, `Purchases.xctestplan`, `AppInfo.plist`, `Package.swift`, `Package.resolved`, `project.yml`, `FuzhouMahjong.xcodeproj/` | Mahjong | — |
 | `Apps/BoardGames/`, `Games/Board/` | BoardGames | — |
 | `Packages/PlayTogetherKit/`, `PlayTogether.xcworkspace/`, shared `ci_scripts/` and `scripts/` | Mahjong, BoardGames | CardGames |
-| `Packages/PlayTogetherAccess/` | — | All three |
+| `Packages/PlayTogetherAccess/` | Mahjong, BoardGames | CardGames |
 | `Packages/PlayTogetherUI/` | — | BoardGames, CardGames |
 | `Packages/BoardKit/` | — | BoardGames |
 | `Apps/CardGames/`, `Games/Card/`, `Packages/CardKit/` | — | CardGames |
@@ -52,8 +52,9 @@ build scripts under their owning app and review new paths before rollout.
    unrelated checks to be skipped. Verify with a single-app PR.
 3. For main, repeat the PR suites and add the extended phone, folded and iPad
    coverage. Use `FuzhouMahjongPurchases` with `Purchases` for Mahjong and
-   `BoardGames` with its matching plan for gameplay. Check StoreKit separately
-   for each product. A failed test must stop distribution. Use the regular
+   `BoardGames` with its matching plan for gameplay. Use
+   `BoardGamesPurchases` with `BoardPurchases` for its own StoreKit checks.
+   A failed test must stop distribution. Use the regular
    release scheme for the archive and select TestFlight and App Store
    preparation. Keep each internal distribution post-action scoped to the
    approved group for that product.
