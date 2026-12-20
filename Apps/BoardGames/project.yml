@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     iOS: '17.0'
 packages:
+  BoardKit:
+    path: ../../Packages/BoardKit
   PlayTogetherUI:
     path: ../../Packages/PlayTogetherUI
   PlayTogetherAccess:
@@ -24,6 +26,7 @@ targets:
     platform: iOS
     sources: [App, Resources]
     dependencies:
+      - package: BoardKit
       - package: PlayTogetherUI
       - package: PlayTogetherAccess
       - package: PlayTogetherKit
@@ -57,6 +60,7 @@ targets:
     platform: iOS
     sources: [Tests]
     dependencies:
+      - package: BoardKit
       - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore
@@ -76,6 +80,7 @@ targets:
         buildPhase: resources
     dependencies:
       - target: BoardGames
+      - package: BoardKit
       - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore
@@ -111,6 +116,7 @@ schemes:
     test:
       targets:
         - name: BoardGamesTests
+        - package: BoardKit/BoardKitTests
         - package: GomokuCore/GomokuCoreTests
         - package: PlayTogetherKit/PlayTogetherKitTests
         - package: PlayTogetherAccess/PlayTogetherAccessTests

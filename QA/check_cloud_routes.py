@@ -16,12 +16,11 @@ ROOT_FILES = {"Package.swift", "Package.resolved", "project.yml", "AppInfo.plist
 CURRENT = {
     MAHJONG: ("App/", "Sources/", "Tests/", "PurchaseTests/", "UITests/",
               "FuzhouMahjong.xcodeproj/") + SHARED,
-    BOARD: ("Apps/BoardGames/", "Games/Board/", "Packages/PlayTogetherUI/") + SHARED,
+    BOARD: ("Apps/BoardGames/", "Games/Board/", "Packages/PlayTogetherUI/", "Packages/BoardKit/") + SHARED,
 }
 # Keep proposals out of the expected runs until their dependencies land.
 UI = ("Packages/PlayTogetherUI/",)
 FUTURE = {
-    BOARD: ("Packages/BoardKit/",),
     CARD: ("Apps/CardGames/", "Games/Card/", "Packages/CardKit/") + SHARED + UI,
 }
 IGNORED = ("website/", "docs/", "Docs/", "AppStore/", "Artwork/", "TestFlight/", "QA/")
@@ -87,7 +86,7 @@ def self_test():
                  both, [CARD]),
                 (["Apps/CardGames/App/A.swift", "Games/Card/Poker/Package.swift",
                   "Packages/CardKit/Package.swift"], [], [CARD]),
-                (["Packages/BoardKit/Package.swift"], [], [BOARD]),
+                (["Packages/BoardKit/Package.swift"], [BOARD], []),
                 (["Packages/PlayTogetherUI/Package.swift"], [BOARD], [CARD]),
                 (["Packages/PlayTogetherAccess/Package.swift"], both, [CARD]),
                 (["website/package.json", "docs/design.txt", "Games/Board/Gomoku/README.md",

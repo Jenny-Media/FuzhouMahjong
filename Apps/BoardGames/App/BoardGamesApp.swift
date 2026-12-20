@@ -38,10 +38,19 @@ struct BoardGamesRoot: View {
     @State private var nearby = NearbyRoomSession<GomokuMatch>(
         service: BoardInvite.service, gameID: "gomoku",
         hostRecovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
-                                rulesVersion: "1")
+                                rulesVersion: "1"),
+        features: [GomokuMatch.undoFeature]
     )
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
+
+    private var hostedTest: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
         ZStack {
@@ -73,15 +82,14 @@ struct BoardGamesRoot: View {
             if !busy { presentInvitation() }
         }
         .task {
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
-            #endif
+            guard !hostedTest else { return }
             await access.start()
         }
         .onChange(of: phase) { _, new in
             if new == .active {
                 nearby.foreground()
                 access.refreshClock()
+                if !hostedTest { Task { await access.refreshEntitlements() } }
             }
             if new == .background { nearby.background() }
         }

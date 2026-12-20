@@ -18,7 +18,7 @@ public enum NearbyRoomError: Error, Equatable {
 }
 
 private enum GuestRequest<Move: Codable & Sendable>: Codable {
-    case join(game: String, name: String, token: UUID)
+    case join(game: String, name: String, token: UUID, features: Set<String>?)
     case move(RoomAction<Move>)
     case leave
 }
@@ -80,16 +80,29 @@ public final class NearbyRoomSession<Game: RoomGame> {
     @ObservationIgnored private var attempts = 0
     @ObservationIgnored private var backgrounded = false
     private var pendingID: UUID?
+    private let features: Set<String>
+    private var guestFeatures: [UUID: Set<String>] = [:]
     private var waiting: [UUID: (name: String, token: UUID)] = [:]
 
     public init(service: NearbyService, gameID: String, retryLimit: Int = 5,
-                receiptTimeout: Duration = .seconds(8), hostRecovery: NearbyHostRecovery? = nil) {
+                receiptTimeout: Duration = .seconds(8), hostRecovery: NearbyHostRecovery? = nil,
+                features: Set<String> = []) {
         self.service = service
         self.gameID = gameID
+        self.features = features
         self.retryLimit = max(1, retryLimit)
         self.receiptTimeout = receiptTimeout
         self.hostRecovery = hostRecovery
         browser = NearbyBrowser(service: service)
+    }
+
+    /// Feature hints only control optional interactions. A reconnecting device
+    /// must advertise its own support even if it resumes an existing seat.
+    public func allGuestsSupport(_ feature: String) -> Bool {
+        guard let room = hostRoom else { return false }
+        let connected = guestFeatures.filter { waiting[$0.key] == nil }
+        return !connected.isEmpty && connected.count == room.seats.filter { $0.status == .connected }.count
+            && connected.values.allSatisfy { $0.contains(feature) }
     }
 
     public func browse() {
@@ -237,6 +250,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     private func disconnected(_ peer: NearbyChannel) {
         guard peers.removeValue(forKey: peer.id) != nil else { return }
+        guestFeatures[peer.id] = nil
         waiting[peer.id] = nil
         guard var room = hostRoom else { return }
         room.disconnect(peer.id)
@@ -252,12 +266,13 @@ public final class NearbyRoomSession<Game: RoomGame> {
             return
         }
         switch request {
-        case .join(let game, let name, let token):
+        case .join(let game, let name, let token, let features):
             do {
                 guard game == gameID, name.utf8.count <= 240, waiting[peer.id] == nil,
                       !waiting.values.contains(where: { $0.token == token }) else {
                     throw NearbyRoomError.joinRejected
                 }
+                guestFeatures[peer.id] = features ?? []
                 try commitHost { try $0.join(name: name, token: token, connection: peer.id) }
                 peer.accepted()
                 publish()
@@ -421,7 +436,8 @@ public final class NearbyRoomSession<Game: RoomGame> {
         let channel = try NearbyChannel(connectingTo: room.endpoint, room: room.id, hostKey: room.publicKey)
         channel.opened = { [weak self] peer in
             guard let self, guest === peer else { peer.close(); return }
-            peer.send(Request.join(game: gameID, name: saved.name, token: saved.token))
+            peer.send(Request.join(game: gameID, name: saved.name, token: saved.token,
+                                   features: features.isEmpty ? nil : features))
         }
         channel.received = { [weak self] peer, bytes in self?.receiveReply(bytes, from: peer) }
         channel.ended = { [weak self] peer in
@@ -542,6 +558,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         listening = false
         let closing = peers
         peers.removeAll()
+        guestFeatures.removeAll()
         waiting.removeAll()
         for (id, peer) in closing {
             hostRoom?.disconnect(id)
@@ -600,6 +617,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         listening = false
         let closing = peers
         peers.removeAll()
+        guestFeatures.removeAll()
         waiting.removeAll()
         for peer in closing.values {
             peer.send(Reply.closed)

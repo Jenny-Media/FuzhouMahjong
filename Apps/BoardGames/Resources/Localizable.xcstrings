@@ -43,6 +43,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "4 碼邀請碼" } }
       }
     },
+    "上一手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Previous move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada anterior" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "上一手" } }
+      }
+    },
     "上次创建的棋局": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Your saved room" } },
@@ -55,6 +62,13 @@
         "en": { "stringUnit": { "state": "translated", "value": "Colors switch in the next game" } },
         "es": { "stringUnit": { "state": "translated", "value": "Se intercambian los colores en la próxima partida" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一局交換黑白" } }
+      }
+    },
+    "下一手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Next move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada siguiente" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一手" } }
       }
     },
     "两个人轮流落子": {
@@ -225,6 +239,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "共用螢幕對弈免費，不限局數。加入朋友的附近棋局和斷線重連也免費。" } }
       }
     },
+    "同意悔棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Accept undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Aceptar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同意悔棋" } }
+      }
+    },
     "同意接替": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Approve Replacement" } },
@@ -260,6 +281,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "請在兩部裝置上開啟 Wi-Fi，無須連上網際網路。" } }
       }
     },
+    "复盘": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Replay" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Repetición" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "覆盤" } }
+      }
+    },
     "存档不可用。请解锁设备后重试。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Storage unavailable. Unlock this device and retry." } },
@@ -293,6 +321,13 @@
         "en": { "stringUnit": { "state": "translated", "value": "Game in progress" } },
         "es": { "stringUnit": { "state": "translated", "value": "Partida en curso" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "對弈中" } }
+      }
+    },
+    "对方想撤回上一手。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your opponent wants to take back the last move." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu rival quiere deshacer la última jugada." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "對方想撤回上一手。" } }
       }
     },
     "已恢复免费体验。": {
@@ -365,6 +400,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "回復購買項目" } }
       }
     },
+    "悔棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Deshacer" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "悔棋" } }
+      }
+    },
     "房主已结束棋局。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "The host ended the game." } },
@@ -398,6 +440,13 @@
         "en": { "stringUnit": { "state": "translated", "value": "Decline" } },
         "es": { "stringUnit": { "state": "translated", "value": "Rechazar" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "拒絕" } }
+      }
+    },
+    "撤回请求": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Withdraw request" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Retirar solicitud" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "撤回請求" } }
       }
     },
     "操作未生效，请根据当前棋盘重试。": {
@@ -883,6 +932,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續上次的棋局" } }
       }
     },
+    "翻转棋盘": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Flip board" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Girar tablero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "翻轉棋盤" } }
+      }
+    },
     "认输": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Resign" } },
@@ -930,6 +986,13 @@
         "en": { "stringUnit": { "state": "translated", "value": "Turn on Wi-Fi and allow Local Network access in Settings." } },
         "es": { "stringUnit": { "state": "translated", "value": "Activa el Wi-Fi y permite el acceso a la red local en Ajustes." } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "請開啟 Wi-Fi，並在「設定」中允許存取區域網路。" } }
+      }
+    },
+    "请求悔棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Request undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Pedir deshacer" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請求悔棋" } }
       }
     },
     "请确认邀请码，或从列表中选择棋局。": {

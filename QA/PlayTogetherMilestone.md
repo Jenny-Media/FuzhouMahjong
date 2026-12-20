@@ -95,9 +95,33 @@ waiting player leaving without blocking a duel, and a switch that waits for
 all four required players. The tests use an in-process room or loopback.
 The production Board Games lobby currently advertises two-human Gomoku only.
 
+## Board controls (#62)
+
+[BoardKit](../Packages/BoardKit/README.md) covers intersections, squares and
+the star grid, orientation, hit testing, previews, replay, hidden history,
+optional clocks and offers. Gomoku stays untimed. It uses a separate replay
+view and supports undo by agreement between people or back to the previous
+human decision in practice. Legacy saves and guest views are covered.
+Both players need support for a nearby takeback.
+
+The 17e simulator ran 78 BoardGamesCI tests (13 app, 14 BoardKit, 11 Gomoku,
+32 nearby, 8 access). The 17e and iPad each passed the 13 app and six UI
+tests, then two focused loopback tests and one UI test after review. The Duo
+test passed in book and tabletop positions with controls clear of the fold.
+See the [two-phone protocol](../Apps/BoardGames/README.md) for physical QA.
+
+A repeated StoreKit simulation exposed a refund that was verified while
+the app still showed lifetime access. The revised test verifies the grant
+before refunding it and requires revocation from the listener. Foreground
+reconciliation is tested separately. Ten isolated iterations and a subsequent
+12 invocations of the four-test suite passed. The earlier timing issue could
+not be attributed to a specific event order. Check real sandbox accounts too.
+Both projects regenerated cleanly. Unsigned generic iOS Release builds passed
+for Mahjong 1.6.0 (76) and Board Games 1.0.0 (1).
+
 ## Remaining work
 
 - #59 and #61 need end-to-end room switching and device recovery checks.
-- #62–66 cover BoardKit, 中国象棋, 跳棋, 军棋 and 国际象棋.
+- #63–66 cover 中国象棋, 跳棋, 军棋 and 国际象棋.
 - #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
 - #70–72 cover the next game choices, physical acceptance and the repository rehearsal.

@@ -27,7 +27,7 @@ moves. Each product runs once per event.
 | `Packages/PlayTogetherKit/`, `PlayTogether.xcworkspace/`, shared `ci_scripts/` and `scripts/` | Mahjong, BoardGames | CardGames |
 | `Packages/PlayTogetherAccess/` | Mahjong, BoardGames | CardGames |
 | `Packages/PlayTogetherUI/` | BoardGames | CardGames |
-| `Packages/BoardKit/` | — | BoardGames |
+| `Packages/BoardKit/` | BoardGames | — |
 | `Apps/CardGames/`, `Games/Card/`, `Packages/CardKit/` | — | CardGames |
 | Website, Markdown, docs, artwork sources, store and TestFlight notes, local QA | — | — |
 

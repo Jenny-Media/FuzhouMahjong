@@ -55,6 +55,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "BoardKitTests"
+               BuildableName = "BoardKitTests"
+               BlueprintName = "BoardKitTests"
+               ReferencedContainer = "container:../../Packages/BoardKit">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "GomokuCoreTests"
                BuildableName = "GomokuCoreTests"
                BlueprintName = "GomokuCoreTests"

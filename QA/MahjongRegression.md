@@ -91,6 +91,18 @@ Repeat with matched state for any ambiguous result. Stop on a change to an app
 control, label, layout, asset, navigation path, action or accessibility behavior.
 Check an actual hand, invitations and reconnection on physical devices before release.
 
+To inspect all matched pairs side by side or with a movable divider, run the
+following with exported attachment directories from the same QA devices.
+Keep both sets next to the HTML file. The gallery uses the original images,
+checks the pairing by device, test and capture name, and refuses to overwrite
+an existing report.
+
+```sh
+python3 QA/mahjong_gallery.py --baseline "$REFERENCE"/{phone,duo,pad} \
+  --candidate "$OUTPUT"/{phone,duo,pad} --revisions 2c20e23 "$(git rev-parse --short HEAD)" \
+  --output "$OUTPUT/Mahjong.html"
+```
+
 ## Compatibility across the package change
 
 Run `QA/check_mahjong_compatibility.py` on macOS with a writable temporary

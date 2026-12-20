@@ -1,56 +1,55 @@
+import BoardKit
 import GomokuCore
 import SwiftUI
 
 struct GomokuBoard: View {
     let game: GomokuGame
     let enabled: Bool
+    var flipped: Bool = false
     let place: (GomokuPoint) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selection: GomokuPoint?
+    @State private var selection = BoardSelection<GomokuPoint>()
 
     var body: some View {
         GeometryReader { proxy in
-            let grid = BoardGrid(side: min(proxy.size.width, proxy.size.height))
+            let side = min(proxy.size.width, proxy.size.height)
+            let grid = BoardGrid(rows: GomokuGame.size, columns: GomokuGame.size,
+                                 style: .intersections, size: CGSize(width: side, height: side),
+                                 flipped: flipped)
             ZStack {
                 artwork(grid)
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
-                VStack(spacing: 0) {
-                    ForEach(0 ..< GomokuGame.size, id: \.self) { row in
-                        HStack(spacing: 0) {
-                            ForEach(0 ..< GomokuGame.size, id: \.self) { column in
-                                intersection(GomokuPoint(row: row, column: column), grid: grid)
-                            }
-                        }
+                ForEach(0 ..< GomokuGame.size, id: \.self) { row in
+                    ForEach(0 ..< GomokuGame.size, id: \.self) { column in
+                        intersection(GomokuPoint(row: row, column: column), grid: grid)
                     }
                 }
             }
-            .frame(width: grid.side, height: grid.side)
+            .frame(width: side, height: side)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
         .aspectRatio(1, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
-        .onChange(of: game) { selection = nil }
-        .onChange(of: enabled) { selection = nil }
-        .sensoryFeedback(.selection, trigger: selection) { _, new in new != nil }
+        .onChange(of: game) { selection.cancel() }
+        .onChange(of: enabled) { selection.cancel() }
+        .onChange(of: flipped) { selection.cancel() }
+        .sensoryFeedback(.selection, trigger: selection.preview) { _, new in new != nil }
         .sensoryFeedback(.impact(weight: .light), trigger: game.moves.count) { old, new in new > old }
     }
 
     private func intersection(_ point: GomokuPoint, grid: BoardGrid) -> some View {
+        let target = grid.hitTarget(point.boardPoint)
         let canPlace = enabled && game.canPlace(at: point)
-        let selected = point == selection
+        let selected = point == selection.preview
         return Button {
-            guard canPlace else { return }
-            if selection == point {
-                selection = nil
-                place(point)
-            } else {
-                selection = point
+            if let confirmed = selection.tap(point, allowed: canPlace) {
+                place(confirmed)
             }
         } label: {
             Color.clear
-                .frame(width: grid.hitSpan(point.column), height: grid.hitSpan(point.row))
+                .frame(width: target.width, height: target.height)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -60,11 +59,12 @@ struct GomokuBoard: View {
         .accessibilityValue(value(at: point))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(canPlace ? (selected ? Text("轻点两下确认落子") : Text("轻点两下选择位置")) : Text(""))
+        .position(x: target.midX, y: target.midY)
     }
 
     private func value(at point: GomokuPoint) -> Text {
         guard let stone = game.stone(at: point) else {
-            if point == selection {
+            if point == selection.preview {
                 return game.turn == .black ? Text("准备落黑子") : Text("准备落白子")
             }
             return Text("空位")
@@ -84,14 +84,14 @@ struct GomokuBoard: View {
             ForEach(game.moves, id: \.self) { point in
                 if let stone = game.stone(at: point) {
                     Stone(stone: stone, diameter: step * 0.90)
-                        .position(grid.center(point))
+                        .position(grid.center(point.boardPoint))
                         .transition(.opacity)
                 }
             }
             if let start = game.winningLine.first, let end = game.winningLine.last {
                 let line = Path { path in
-                    path.move(to: grid.center(start))
-                    path.addLine(to: grid.center(end))
+                    path.move(to: grid.center(start.boardPoint))
+                    path.addLine(to: grid.center(end.boardPoint))
                 }
                 line.stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: step * 0.20, lineCap: .round))
                 line.stroke(lacquer, style: StrokeStyle(lineWidth: step * 0.12, lineCap: .round))
@@ -101,10 +101,10 @@ struct GomokuBoard: View {
                     .fill(lacquer)
                     .overlay { Circle().stroke(.white, lineWidth: step * 0.045) }
                     .frame(width: step * 0.28, height: step * 0.28)
-                    .position(grid.center(last))
+                    .position(grid.center(last.boardPoint))
                     .id(last)
             }
-            if enabled, let selection, let turn = game.turn, game.canPlace(at: selection) {
+            if enabled, let preview = selection.preview, let turn = game.turn, game.canPlace(at: preview) {
                 Stone(stone: turn, diameter: step * 0.80)
                     .opacity(0.58)
                     .overlay {
@@ -113,29 +113,19 @@ struct GomokuBoard: View {
                             .foregroundStyle(lacquer)
                             .frame(width: step * 1.10, height: step * 1.10)
                     }
-                    .position(grid.center(selection))
-                    .id(selection)
+                    .position(grid.center(preview.boardPoint))
+                    .id(preview)
                     .transition(.opacity)
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: game.moves.count)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: selection)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: selection.preview)
     }
 }
 
-/// Use the same inset and pitch for the ink, the pieces and the hit targets.
-private struct BoardGrid {
-    let side: CGFloat
-    var step: CGFloat { side / (CGFloat(GomokuGame.size - 1) + 1.6) }
-    var inset: CGFloat { step * 0.8 }
-
-    func center(_ point: GomokuPoint) -> CGPoint {
-        CGPoint(x: inset + CGFloat(point.column) * step, y: inset + CGFloat(point.row) * step)
-    }
-
-    // Corner and edge targets extend to the rim, leaving no dead strip.
-    func hitSpan(_ index: Int) -> CGFloat {
-        index == 0 || index == GomokuGame.size - 1 ? inset + step / 2 : step
+private extension GomokuPoint {
+    var boardPoint: BoardPoint {
+        BoardPoint(row: row, column: column)
     }
 }
 
@@ -185,7 +175,7 @@ private struct WoodSurface: View {
                 context.stroke(Path(border), with: .color(ink), lineWidth: max(1, step * 0.046))
 
                 for (row, column) in [(3, 3), (3, 11), (7, 7), (11, 3), (11, 11)] {
-                    let center = grid.center(GomokuPoint(row: row, column: column))
+                    let center = grid.center(BoardPoint(row: row, column: column))
                     let dot = CGRect(origin: center, size: .zero).insetBy(dx: -step * 0.11, dy: -step * 0.11)
                     context.fill(Path(ellipseIn: dot), with: .color(ink))
                 }

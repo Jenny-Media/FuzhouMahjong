@@ -100,6 +100,48 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(center.waitForExistence(timeout: 5))
         XCTAssertEqual(center.value as? String, human)
         XCTAssertEqual(playablePoints(in: app).count, 15 * 15 - 2)
+        app.buttons["undo-move"].tap()
+        XCTAssertEqual(playablePoints(in: app).count, 15 * 15)
+    }
+
+    func testFlipReplayAndAgreedUndoDoNotMoveOtherStones() throws {
+        let app = launch()
+        app.buttons["mode-local"].tap()
+        let first = app.buttons["point-4-3"]
+        let second = app.buttons["point-5-7"]
+        XCTAssertTrue(first.waitForExistence(timeout: 6))
+        let oldCenter = first.frame.midX
+        place(first)
+        let firstValue = try XCTUnwrap(first.value as? String)
+        app.buttons["flip-board"].tap()
+        XCTAssertGreaterThan(first.frame.midX, oldCenter)
+        XCTAssertEqual(first.value as? String, firstValue)
+        place(second)
+        let lastValue = try XCTUnwrap(second.value as? String)
+        let preview = app.buttons["point-6-8"]
+        preview.tap()
+        XCTAssertTrue(preview.isSelected)
+        app.buttons["review-board"].tap()
+        let back = app.buttons["replay-previous"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(app.buttons["replay-next"].isEnabled)
+        capture("gomoku-replay")
+        app.buttons["close-replay"].tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertEqual(second.value as? String, lastValue)
+        XCTAssertFalse(preview.isSelected)
+        preview.tap()
+        XCTAssertTrue(preview.isSelected)
+        XCTAssertTrue(preview.isEnabled)
+        app.buttons["request-undo"].tap()
+        app.buttons["decline-undo"].tap()
+        XCTAssertEqual(second.value as? String, lastValue)
+        app.buttons["request-undo"].tap()
+        app.buttons["accept-undo"].tap()
+        XCTAssertTrue(second.isEnabled)
+        XCTAssertFalse(first.isEnabled)
+        XCTAssertEqual(first.value as? String, firstValue)
     }
 
     func testAccessSheetCanBeClosedWithoutStartingAPurchase() {
@@ -167,6 +209,46 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(center.waitForExistence(timeout: 5))
         XCTAssertEqual(center.value as? String, stone)
         XCTAssertFalse(center.isEnabled)
+    }
+
+    func testFoldedBoardAndControlsStayOnSeparateSides() throws {
+        #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
+        guard #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge else {
+            throw XCTSkip("Requires an iPhone Duo simulator")
+        }
+        let angle = hinge.angle
+        let orientation = XCUIDevice.shared.orientation
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.orientation = orientation
+            XCUIDevice.shared.hinge?.angle = angle
+        }
+        let app = launch()
+        app.buttons["mode-local"].tap()
+        hinge.angle = .pi / 2
+        for book in [true, false] {
+            XCUIDevice.shared.orientation = book ? .portrait : .landscapeLeft
+            let board = app.descendants(matching: .any).matching(identifier: "folded-board").firstMatch
+            XCTAssertTrue(board.waitForExistence(timeout: 6))
+            let first = app.buttons["point-0-0"]
+            let last = app.buttons["point-14-14"]
+            let control = app.buttons["flip-board"]
+            let separated = expectation(for: NSPredicate { _, _ in
+                guard first.exists, last.exists, control.exists else { return false }
+                let grid = first.frame.union(last.frame)
+                let tools = control.frame
+                return book ? grid.maxX < tools.minX || grid.minX > tools.maxX
+                            : grid.maxY < tools.minY || grid.minY > tools.maxY
+            }, evaluatedWith: app)
+            wait(for: [separated], timeout: 6)
+            let move = app.buttons[book ? "point-7-7" : "point-6-6"]
+            place(move)
+            XCTAssertFalse(move.isEnabled)
+            XCTAssertFalse(app.buttons["point-7-7"].isEnabled)
+            capture(book ? "gomoku-book" : "gomoku-tabletop")
+        }
+        #else
+        throw XCTSkip("Requires simulator hinge support")
+        #endif
     }
 
     private func launch() -> XCUIApplication {

@@ -75,10 +75,11 @@ final class BoardPurchaseTests: XCTestCase {
 
         let host = open()
         XCTAssertFalse(host.authorizeHosting())
-        _ = try await session.buyProduct(identifier: BoardAccess.lifetimeID)
+        let lifetime = try await session.buyProduct(identifier: BoardAccess.lifetimeID)
         await host.restore()
         XCTAssertEqual(host.message, .lifetimeRestored)
         XCTAssertTrue(host.authorizeHosting())
+        await lifetime.finish()
 
         // Use a real room with an isolated guest device and no network discovery.
         var room = try GameRoom(game: GomokuMatch(), hostName: "A")
@@ -112,6 +113,7 @@ final class BoardPurchaseTests: XCTestCase {
         XCTAssertEqual(restored.message, .trialRestored)
         XCTAssertEqual(restored.tier, .trial(ends: end))
         XCTAssertTrue(restored.offlineCacheAvailable)
+        await trial.finish()
 
         // Reopen from the verified local cache without starting StoreKit on this instance.
         let offline = open()
@@ -135,19 +137,39 @@ final class BoardPurchaseTests: XCTestCase {
         let access = open()
         XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([1])))
         XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([2])))
-        _ = try await session.buyProduct(identifier: BoardAccess.lifetimeID)
         await access.start()
+        XCTAssertEqual(access.tier, .free)
+        // Exercise the same verified purchase completion as the screen. An out-of-process
+        // test purchase can finish before StoreKit publishes the entitlement to this app.
+        await access.purchase(BoardAccess.lifetimeID)
         XCTAssertEqual(access.tier, .lifetime)
         XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([3])))
         XCTAssertTrue(open().authorizeHosting())
 
         let purchase = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == BoardAccess.lifetimeID })
+        XCTAssertEqual(session.allTransactions().count, 1)
+        let reopened = open()
+        await reopened.restore()
+        XCTAssertEqual(reopened.message, .lifetimeRestored)
+        guard case .verified(let grant)? = await Transaction.latest(for: BoardAccess.lifetimeID) else {
+            return XCTFail("The purchased lifetime product is missing from StoreKit.")
+        }
+        XCTAssertEqual(grant.id, UInt64(purchase.identifier))
+        XCTAssertNil(grant.revocationDate)
         try session.refundTransaction(identifier: purchase.identifier)
         let deadline = ContinuousClock.now + .seconds(5)
         while access.tier == .lifetime && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }
+        if access.tier == .lifetime {
+            if case .verified(let record)? = await Transaction.latest(for: BoardAccess.lifetimeID) {
+                XCTFail("StoreKit returned a verified record. Revoked = \(record.revocationDate != nil), access message = \(String(describing: access.message))")
+            } else {
+                XCTFail("StoreKit had no verified lifetime record after the refund.")
+            }
+        }
         XCTAssertEqual(access.tier, .free)
+        XCTAssertEqual(access.message, .revoked)
         XCTAssertFalse(access.authorizeHosting())
         access.savePractice(key: "gomoku", save: Data([4]))
         let offline = open()
@@ -155,5 +177,8 @@ final class BoardPurchaseTests: XCTestCase {
         XCTAssertFalse(offline.beginPractice(key: "gomoku", save: Data([5])))
         XCTAssertEqual(offline.archive.saves["gomoku"], Data([4]))
         XCTAssertTrue(offline.canReconnect)
+        // An inactive instance that missed the listener update also reconciles on foreground.
+        await reopened.refreshEntitlements()
+        XCTAssertFalse(reopened.authorizeHosting())
     }
 }
