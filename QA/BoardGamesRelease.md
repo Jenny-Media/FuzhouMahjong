@@ -57,7 +57,12 @@ and physical sandbox purchases are separate open checks.
   (`media.jenny.BoardGames.trial14`) is free with no renewal.
   [Lifetime](https://appstoreconnect.apple.com/apps/6849987616/distribution/iaps/6849988146)
   (`media.jenny.BoardGames.lifetime`) is USD 4.99.
-- [ ] Confirm paid agreement status and add product review images.
+- [x] Apple showed both Free Apps and Paid Apps agreements active for
+  Jenny Media LLC through January 24, 2027. Recheck before public submission.
+- [x] Saved a private review screenshot and separate review notes for each
+  purchase. After reloading both drafts, verified the screenshot and text.
+  The unedited iPhone 17e simulator capture from betaUI01 shows the trial
+  and lifetime offers together. Both products remain in Prepare for Submission.
 - [x] Matched the US fixture to USD 4.99. On 2026-12-20 iPhone 17e
   boardplay-phone-boards-betaCI01 passed 182 tests. The separate
   boards-betaPay01 passed all four local StoreKit tests including exact price,
@@ -65,9 +70,10 @@ and physical sandbox purchases are separate open checks.
 - [ ] Verify in the Apple sandbox that joining,
   rejoining and pass-and-play stay free, two new computer games per day,
   trial or lifetime for hosting and unlimited practice.
-- [ ] Configure Board Games CI and release separately. Test with BoardGamesCI,
-  archive BoardGames. Keep development overrides, local catalog, QA suffixes
-  and probes out of distribution. Verify code signing and build numbers.
+- [x] Configured [independent workflows](CloudRouting.md#board-games-on-december-20-2026).
+  Cloud build 2 at f77ec69 passed the device build and 182/182 BoardGamesCI tests
+  without distribution. BoardGames - TestFlight is a separate manual archive
+  for the internal group only. Verify its first run at the next approved beta.
 
 ## 3. Website and privacy (in parallel with Apple setup)
 
@@ -78,20 +84,25 @@ and physical sandbox purchases are separate open checks.
   [board.jenny.media](https://board.jenny.media/). Verified DNS and HTTPS.
   All 16 pages and 13 assets matched the local build, with 516 local
   link and asset checks. The Mahjong site is unchanged.
-- [ ] Inspect mobile and desktop layouts on production.
-- [x] Prepared a local Games & play directory entry with translated images,
+- [x] Checked the production site at phone, tablet and desktop widths
+  across all four languages. Verified language switching, restore FAQ,
+  rules and support contact. No horizontal overflow after loading.
+- [x] Opened a separate draft PR for the Games & play entry with translated images,
   product and rules links. 408 site tests and both Chromium and WebKit
-  browser checks passed. Keep the entry local at the owner's request.
+  browser checks passed. The directory change remains unmerged.
   Revisit publication and the App Store link at launch.
 - [x] Added the app-only UserDefaults declaration (CA92.1) and localized
   help and privacy links. Eight URL variations covered in the app tests.
-- [ ] Check data flows and verify declarations and links in the release bundle.
+- [x] Checked local preferences, practice history, Keychain, nearby room
+  traffic, seat records, camera scanning and StoreKit against the policy.
+  Verified release manifest and localized links. Recheck public App Privacy
+  answers against the final build.
 
 ## 4. TestFlight milestone
 
 - [x] Created both groups. Matched the existing Mahjong rosters (one
-  tester each). Internal Xcode builds distribute automatically. Cloud builds
-  need the internal group post-action. No public invitation link.
+  tester each). Internal Xcode builds distribute automatically. Configured
+  the Cloud archive's internal group post-action. No public invitation link.
 - [x] Saved beta information and What to Test in five locales. Supplied
   feedback, marketing and privacy URLs and the private review contact.
 - [x] Build 1 at f97856b was archived with Xcode 27.2 (27B52) and processed
@@ -100,9 +111,8 @@ and physical sandbox purchases are separate open checks.
   passed 20 iPhone 17e cases, one iPad Pro 13-inch and one iPhone Duo case.
 - [x] Answered export compliance for build 1. The app uses Apple CryptoKit
   and Security only. The internal tester installed 1.0.0 (1).
-- [ ] Test sandbox trial, lifetime purchase,
-  cancellation, restore and offline access on an iPhone. Local Xcode
-  StoreKit product lookup is separate evidence.
+- [ ] Complete the [sandbox checks](PhysicalAcceptance.md#board-games-testflight-100-1)
+  on an iPhone. Keep evidence from the local StoreKit catalog separate.
 - [x] Added build 1 to External Testers and submitted for TestFlight Beta
   App Review with automatic notification. Observed Waiting for Review.
 - [ ] Check approval and external tester access. Record the private invitation

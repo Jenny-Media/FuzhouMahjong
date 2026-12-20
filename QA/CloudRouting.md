@@ -27,6 +27,25 @@ includes shared changes. Its merge would still trigger the existing release
 workflow. Before merging, validate without distribution and agree on the
 Mahjong release plan. Apple has closed 1.6.0 to new uploads.
 
+## Board Games on December 20, 2026
+
+Xcode linked `BoardGames` to the existing `media.jenny.BoardGames`
+App Store Connect record in `PlayTogether.xcworkspace`. The checked-in
+Board Games Cloud manifest is independent of the root Mahjong manifest.
+XcodeGen preserved it in a clean regeneration. Set the next Cloud number
+to 2 because build 1 was already uploaded from a locally signed archive.
+
+| Workflow | Trigger | Actions | Distribution |
+| --- | --- | --- | --- |
+| BoardGames - CI | Manual branch | Build `BoardGames` for iOS and run required `BoardGamesCI` tests | None |
+| BoardGames - TestFlight | Manual on `codex/play-together` | Required `BoardGamesCI` tests and `BoardGames` archive prepared for App Store Connect | Internal Testers only |
+
+[Build 2](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/6f4cf594-4aff-4a55-8b35-9fec7bc9b0f1/builds/5693b1c5-bbb8-4629-9a32-cce0b077ba92/summary)
+passed both actions at `f77ec69`. This validated the shared schemes on the
+remote branch. The TestFlight workflow has not been run. Its post-action
+can distribute a new build. Keep external testing manual. Revisit the
+release branch and PR triggers when the workspace is integrated into main.
+
 ## Existing service on December 20, 2026
 
 Before the filter change, inspection of [Mahjong](https://appstoreconnect.apple.com/apps/6836200456/distribution/info)

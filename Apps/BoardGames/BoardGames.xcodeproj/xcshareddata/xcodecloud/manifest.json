@@ -1,0 +1,9 @@
+{
+  "id" : "e86d498c-9335-467f-869b-b6671b2c0f9b",
+  "targets" : [
+    {
+      "id" : "6f4cf594-4aff-4a55-8b35-9fec7bc9b0f1",
+      "name" : "BoardGames"
+    }
+  ]
+}
