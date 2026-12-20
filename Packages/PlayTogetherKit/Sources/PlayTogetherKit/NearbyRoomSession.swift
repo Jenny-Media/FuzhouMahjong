@@ -1,0 +1,471 @@
+import CryptoKit
+import Foundation
+import Network
+import Observation
+
+public enum NearbyRoomStatus: Equatable, Sendable {
+    case idle, browsing, hosting, connecting, awaitingApproval, joined, reconnecting, failed, closed
+}
+
+public struct NearbyReplacementRequest: Identifiable, Sendable {
+    public let id: UUID
+    public let name: String
+}
+
+public enum NearbyRoomError: Error, Equatable {
+    case unavailable, joinRejected, moveRejected, disconnected
+}
+
+private enum GuestRequest<Move: Codable & Sendable>: Codable {
+    case join(game: String, name: String, token: UUID)
+    case move(RoomAction<Move>)
+    case leave
+}
+
+private enum HostReply<View: Codable & Sendable>: Codable {
+    case update(RoomSnapshot<View>)
+    case rejectedMove(RoomSnapshot<View>)
+    case awaitingApproval, rejectedJoin, busy, closed
+}
+
+/// One nearby room per session. The app owns durable saves and the guest's per-room token.
+@MainActor
+@Observable
+public final class NearbyRoomSession<Game: RoomGame> {
+    public private(set) var status = NearbyRoomStatus.idle
+    public private(set) var error: NearbyRoomError?
+    public private(set) var rooms: [NearbyService.Advertisement] = []
+    public private(set) var snapshot: RoomSnapshot<Game.View>?
+    public private(set) var hostRoom: GameRoom<Game>?
+    public var isHost: Bool { hostRoom != nil }
+    public var pendingAction: Bool { pendingID != nil }
+    public var canRetry: Bool { status == .failed && error == .disconnected }
+    public var replacementRequests: [NearbyReplacementRequest] {
+        waiting.map { NearbyReplacementRequest(id: $0.key, name: $0.value.name) }
+    }
+
+    private typealias Request = GuestRequest<Game.Move>
+    private typealias Reply = HostReply<Game.View>
+    private let service: NearbyService
+    private let gameID: String
+    private let retryLimit: Int
+    private let listener = NearbyListener()
+    private let browser: NearbyBrowser
+
+    private struct Hosting {
+        let key: Curve25519.KeyAgreement.PrivateKey
+        let record: NWTXTRecord
+        let advertise: Bool
+    }
+
+    private struct Reservation {
+        var room: NearbyService.Advertisement
+        let name: String
+        let token: UUID
+    }
+
+    @ObservationIgnored private var hosting: Hosting?
+    @ObservationIgnored private var listening = false
+    @ObservationIgnored private(set) var peers: [UUID: NearbyChannel] = [:]
+    @ObservationIgnored private var reservation: Reservation?
+    @ObservationIgnored private var guest: NearbyChannel?
+    @ObservationIgnored private var retry: Task<Void, Never>?
+    @ObservationIgnored private var attempts = 0
+    @ObservationIgnored private var backgrounded = false
+    private var pendingID: UUID?
+    private var waiting: [UUID: (name: String, token: UUID)] = [:]
+
+    public init(service: NearbyService, gameID: String, retryLimit: Int = 5) {
+        self.service = service
+        self.gameID = gameID
+        self.retryLimit = max(1, retryLimit)
+        browser = NearbyBrowser(service: service)
+    }
+
+    public func browse() {
+        guard !isHost, reservation == nil else { return }
+        status = .browsing
+        error = nil
+        search()
+    }
+
+    private func search() {
+        guard !backgrounded else { return }
+        browser.start { [weak self] state in
+            guard let self, status == .browsing else { return }
+            switch state {
+            case .ready: error = nil
+            case .waiting: error = .unavailable
+            case .failed: status = .failed; error = .unavailable
+            }
+        } roomsChanged: { [weak self] results in
+            self?.discovered(results)
+        }
+    }
+
+    func discovered(_ results: [NearbyService.Advertisement]) {
+        let matching = results.filter { $0.record["game"] == gameID }
+        if status == .browsing {
+            var seen = Set<UUID>()
+            rooms = matching.filter { seen.insert($0.id).inserted }.sorted { $0.name < $1.name }
+        } else if status == .reconnecting, let saved = reservation?.room,
+                  let current = matching.first(where: {
+                      $0.id == saved.id && $0.publicKey == saved.publicKey && $0.version == saved.version
+                  }), current.endpoint != saved.endpoint {
+            // A room can reappear on a different interface. Never send the token to a different key.
+            reservation?.room = current
+            closeGuest()
+            reconnect()
+        }
+    }
+
+    /// Setting advertise to false binds only to loopback.
+    public func host(_ room: GameRoom<Game>, name: String, advertise: Bool = true) throws {
+        guard !isHost, reservation == nil, let version = service.supportedVersions.sorted().first else {
+            throw NearbyRoomError.unavailable
+        }
+        let key = Curve25519.KeyAgreement.PrivateKey()
+        let record = service.record(id: room.id, name: name, publicKey: key.publicKey.rawRepresentation,
+                                    version: version, metadata: ["game": gameID])
+        hosting = Hosting(key: key, record: record, advertise: advertise)
+        hostRoom = room
+        do { try restartListener() } catch {
+            hosting = nil
+            hostRoom = nil
+            throw error
+        }
+        browser.cancel()
+        rooms = []
+        snapshot = room.hostSnapshot
+        error = nil
+        status = .hosting
+    }
+
+    var localAdvertisement: NearbyService.Advertisement? {
+        guard listening, let hosting, !hosting.advertise, let port = listener.port else { return nil }
+        return service.advertisement(from: hosting.record, endpoint: .hostPort(host: "127.0.0.1", port: port))
+    }
+
+    /// A listener may need to bind a fresh port after an interface disappears.
+    func restartListener() throws {
+        guard let hosting, let hostRoom else { throw NearbyRoomError.unavailable }
+        listener.cancel()
+        listening = false
+        try listener.start(service: service, room: hostRoom.id, key: hosting.key,
+                           advertisement: hosting.advertise ? hosting.record : nil) { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case .ready, .advertised: listening = true; status = .hosting; error = nil
+            case .waiting: listening = false; error = .unavailable
+            case .failed: listening = false; status = .failed; error = .unavailable
+            }
+        } accept: { [weak self] channel in
+            guard let self else { channel.close(); return }
+            peers[channel.id] = channel
+            channel.received = { [weak self] peer, bytes in self?.receiveRequest(bytes, from: peer) }
+            channel.ended = { [weak self] peer in self?.disconnected(peer) }
+            channel.start()
+        }
+    }
+
+    private func disconnected(_ peer: NearbyChannel) {
+        guard peers.removeValue(forKey: peer.id) != nil else { return }
+        waiting[peer.id] = nil
+        let before = hostRoom?.revision
+        hostRoom?.disconnect(peer.id)
+        if hostRoom?.revision != before { publish() }
+    }
+
+    private func receiveRequest(_ bytes: Data, from peer: NearbyChannel) {
+        guard peers[peer.id] === peer, let request = try? JSONDecoder().decode(Request.self, from: bytes) else {
+            peer.close()
+            return
+        }
+        switch request {
+        case .join(let game, let name, let token):
+            do {
+                guard game == gameID, name.utf8.count <= 240, waiting[peer.id] == nil,
+                      !waiting.values.contains(where: { $0.token == token }) else {
+                    throw NearbyRoomError.joinRejected
+                }
+                try hostRoom?.join(name: name, token: token, connection: peer.id)
+                peer.accepted()
+                publish()
+            } catch RoomError.unavailableSeat where hasVacancy {
+                waiting[peer.id] = (name, token)
+                peer.accepted()
+                peer.send(Reply.awaitingApproval)
+            } catch {
+                disconnected(peer)
+                peer.send((error as? RoomError) == .alreadyConnected ? Reply.busy : Reply.rejectedJoin)
+                peer.finishSending()
+            }
+        case .move(let action):
+            do {
+                try hostRoom?.submit(action, from: peer.id)
+                publish()
+            } catch {
+                guard let view = try? hostRoom?.snapshot(for: peer.id) else { peer.close(); return }
+                peer.send(Reply.rejectedMove(view))
+            }
+        case .leave:
+            do {
+                try hostRoom?.leave(peer.id)
+                publish()
+            } catch { /* An unseated channel has no reservation to release. */ }
+            peer.close()
+        }
+    }
+
+    private func publish() {
+        guard let room = hostRoom else { return }
+        snapshot = room.hostSnapshot
+        if !hasVacancy {
+            for id in waiting.keys { rejectReplacement(id) }
+        }
+        for peer in peers.values {
+            // A synchronous send failure can disconnect a peer and publish a newer revision.
+            guard room.revision == hostRoom?.revision else { return }
+            if let view = try? room.snapshot(for: peer.id) { peer.send(Reply.update(view)) }
+        }
+    }
+
+    private func updateHost(_ change: (inout GameRoom<Game>) throws -> Void) throws {
+        guard var room = hostRoom else { throw NearbyRoomError.unavailable }
+        try change(&room)
+        hostRoom = room
+        publish()
+    }
+
+    public func start() throws { try updateHost { try $0.start() } }
+    public func rematch(game: Game) throws { try updateHost { try $0.rematch(game: game) } }
+    public func openSeat(at seat: Int) throws { try updateHost { try $0.openSeat(at: seat) } }
+
+    private var hasVacancy: Bool {
+        hostRoom?.phase == .paused && hostRoom?.seats.contains { $0.status == .open } == true
+    }
+
+    public func admitReplacement(_ id: UUID, at seat: Int) throws {
+        guard let request = waiting[id], peers[id] != nil, let room = hostRoom,
+              room.phase == .paused, room.seats.indices.contains(seat), room.seats[seat].status == .open else {
+            throw RoomError.unavailableSeat
+        }
+        try hostRoom?.replace(at: seat, name: request.name, token: request.token, connection: id)
+        waiting[id] = nil
+        publish()
+    }
+
+    public func rejectReplacement(_ id: UUID) {
+        guard waiting[id] != nil, let peer = peers[id] else { return }
+        disconnected(peer)
+        peer.send(Reply.rejectedJoin)
+        peer.finishSending()
+    }
+
+    public func addComputer(at seat: Int, name: String) throws {
+        try updateHost { try $0.addComputer(at: seat, name: name) }
+    }
+    public func submitComputer(_ move: Game.Move, at seat: Int) throws {
+        try updateHost { room in try room.submitComputer(.init(revision: room.revision, move: move), at: seat) }
+    }
+
+    public func submit(_ move: Game.Move) throws {
+        guard let snapshot, !pendingAction else { throw NearbyRoomError.unavailable }
+        let action = RoomAction(revision: snapshot.revision, move: move)
+        if isHost {
+            try updateHost { try $0.submitHost(action) }
+        } else {
+            guard status == .joined, let guest else { throw NearbyRoomError.disconnected }
+            error = nil
+            pendingID = action.id
+            guard guest.send(Request.move(action)) else {
+                pendingID = nil
+                throw NearbyRoomError.disconnected
+            }
+        }
+    }
+
+    /// Reuse a saved token only for the original room and trusted host key.
+    public func join(_ room: NearbyService.Advertisement, name: String, token: UUID) throws {
+        guard !isHost, reservation == nil, room.record["game"] == gameID,
+              service.advertisement(from: room.record, endpoint: room.endpoint) != nil else {
+            throw NearbyRoomError.unavailable
+        }
+        let saved = Reservation(room: room, name: name, token: token)
+        let channel = try makeChannel(saved)
+        browser.cancel()
+        rooms = []
+        reservation = saved
+        status = .connecting
+        error = nil
+        attempts = 0
+        guest = channel
+        channel.start()
+    }
+
+    private func makeChannel(_ saved: Reservation) throws -> NearbyChannel {
+        let room = saved.room
+        let channel = try NearbyChannel(connectingTo: room.endpoint, room: room.id, hostKey: room.publicKey)
+        channel.opened = { [weak self] peer in
+            guard let self, guest === peer else { peer.close(); return }
+            peer.send(Request.join(game: gameID, name: saved.name, token: saved.token))
+        }
+        channel.received = { [weak self] peer, bytes in self?.receiveReply(bytes, from: peer) }
+        channel.ended = { [weak self] peer in
+            guard let self, guest === peer else { return }
+            guest = nil
+            scheduleReconnect()
+        }
+        return channel
+    }
+
+    private func receiveReply(_ bytes: Data, from peer: NearbyChannel) {
+        guard peer === guest, let reply = try? JSONDecoder().decode(Reply.self, from: bytes) else {
+            peer.close()
+            return
+        }
+        switch reply {
+        case .closed: endGuest(.closed, reason: nil)
+        case .awaitingApproval:
+            peer.accepted()
+            browser.cancel()
+            status = .awaitingApproval
+            attempts = 0
+            snapshot = nil
+            pendingID = nil
+            error = nil
+        case .busy where status == .reconnecting:
+            // The host may still be waiting for the previous socket to close.
+            peer.close()
+        case .busy, .rejectedJoin: endGuest(.failed, reason: .joinRejected)
+        case .rejectedMove(let view), .update(let view):
+            guard view.roomID == reservation?.room.id, view.revision >= (snapshot?.revision ?? 0),
+                  view.seats.indices.contains(view.viewer), view.viewer != 0 else { return }
+            peer.accepted()
+            browser.cancel()
+            attempts = 0
+            if case .rejectedMove = reply {
+                pendingID = nil
+                error = .moveRejected
+            } else if let pendingID, view.lastReceipt?.id == pendingID {
+                self.pendingID = nil
+                error = nil
+            } else if status != .joined {
+                // An interrupted move may have reached the host even if its acknowledgement was lost.
+                error = pendingAction ? .moveRejected : nil
+                pendingID = nil
+            }
+            snapshot = view
+            status = .joined
+        }
+    }
+
+    private func scheduleReconnect() {
+        guard reservation != nil else { return }
+        guard attempts < retryLimit else { stopRetries(); return }
+        status = .reconnecting
+        error = .disconnected
+        guard !backgrounded else { return }
+        if case .service = reservation?.room.endpoint { search() }
+        retry?.cancel()
+        let delay = 250 << min(attempts, 5)
+        retry = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
+            self?.reconnect()
+        }
+    }
+
+    private func reconnect() {
+        guard !backgrounded, status == .reconnecting, let reservation, guest == nil else { return }
+        guard attempts < retryLimit else { stopRetries(); return }
+        retry?.cancel()
+        attempts += 1
+        do {
+            guest = try makeChannel(reservation)
+            guest?.start()
+        } catch {
+            endGuest(.failed, reason: .unavailable)
+        }
+    }
+
+    private func stopRetries() {
+        closeGuest()
+        browser.cancel()
+        status = .failed
+        error = .disconnected
+    }
+
+    public func retryConnection() {
+        guard canRetry else { return }
+        attempts = 0
+        status = .reconnecting
+        if case .service = reservation?.room.endpoint { search() }
+        reconnect()
+    }
+
+    public func cancelAndBrowse() {
+        guard !isHost else { return }
+        leave()
+        browse()
+    }
+
+    public func background() {
+        backgrounded = true
+        browser.cancel()
+        if reservation != nil, !canRetry {
+            closeGuest()
+            status = .reconnecting
+        }
+    }
+
+    public func foreground() {
+        backgrounded = false
+        if isHost, status == .failed {
+            do { try restartListener() } catch { self.error = .unavailable }
+        } else if status == .browsing {
+            search()
+        } else if status == .reconnecting {
+            if case .service = reservation?.room.endpoint { search() }
+            reconnect()
+        }
+    }
+
+    private func closeGuest() {
+        retry?.cancel()
+        retry = nil
+        let old = guest
+        guest = nil
+        old?.close()
+    }
+
+    private func endGuest(_ state: NearbyRoomStatus, reason: NearbyRoomError?) {
+        closeGuest()
+        browser.cancel()
+        reservation = nil
+        snapshot = nil
+        pendingID = nil
+        status = state
+        error = reason
+    }
+
+    public func leave() {
+        listener.cancel()
+        listening = false
+        let closing = peers
+        peers.removeAll()
+        waiting.removeAll()
+        for peer in closing.values {
+            peer.send(Reply.closed)
+            peer.finishSending()
+        }
+        if let channel = guest {
+            guest = nil
+            channel.send(Request.leave)
+            channel.finishSending()
+        }
+        rooms = []
+        hosting = nil
+        hostRoom = nil
+        endGuest(.idle, reason: nil)
+    }
+}

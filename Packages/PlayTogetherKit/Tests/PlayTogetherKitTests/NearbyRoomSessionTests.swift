@@ -1,0 +1,307 @@
+import Foundation
+import Network
+@testable import PlayTogetherKit
+import XCTest
+
+private struct Relay: RoomGame {
+    struct View: Codable, Sendable {
+        let plays: [Int]
+        let hand: String
+    }
+
+    var seatCount = 3
+    var plays: [Int] = []
+    var turn: RoomTurn { plays.count == seatCount ? .finished : .player(plays.count) }
+    func view(for seat: Int) -> View { View(plays: plays, hand: "hand-\(seat)") }
+    mutating func apply(_ move: Int, by seat: Int) throws {
+        guard move == seat else { throw NearbyRoomError.moveRejected }
+        plays.append(seat)
+    }
+}
+
+final class NearbyRoomSessionTests: XCTestCase {
+    private let service = NearbyService(type: "_relay._tcp", inviteScheme: "relay")
+
+    @MainActor
+    private func session() -> NearbyRoomSession<Relay> {
+        NearbyRoomSession(service: service, gameID: "relay")
+    }
+
+    @MainActor
+    private func waitUntil(_ sessions: [NearbyRoomSession<Relay>] = [],
+                           file: StaticString = #filePath, line: UInt = #line,
+                           _ ready: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !ready() {
+            guard ContinuousClock.now < deadline else {
+                let states = sessions.map { session in
+                    "state \(session.status), error \(String(describing: session.error)), peers \(session.peers.count), " +
+                    "revision \(session.snapshot?.revision ?? -1), viewer \(session.snapshot?.viewer ?? -1), " +
+                    "phase \(String(describing: session.snapshot?.phase)), pending \(session.pendingAction)"
+                }
+                XCTFail("Timed out waiting for room state. \(states)", file: file, line: line)
+                throw NearbyRoomError.unavailable
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    @MainActor
+    func testTwoGuestsOnEncryptedLoopbackPlayRecoverAndRematch() async throws {
+        let host = session(), first = session(), second = session()
+        defer { first.leave(); second.leave(); host.leave() }
+        try host.host(GameRoom(game: Relay(), hostName: "Host"), name: "Relay", advertise: false)
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        try first.join(ad, name: "A", token: UUID())
+        try await waitUntil([host, first]) { first.status == .joined }
+        try second.join(ad, name: "B", token: UUID())
+        try await waitUntil([host, first, second]) { second.status == .joined }
+        try host.start()
+        try await waitUntil { first.snapshot?.phase == .playing && second.snapshot?.phase == .playing }
+        XCTAssertEqual(host.snapshot?.game?.hand, "hand-0")
+        XCTAssertEqual(first.snapshot?.game?.hand, "hand-1")
+        XCTAssertEqual(second.snapshot?.game?.hand, "hand-2")
+        XCTAssertNil(first.hostRoom)
+        XCTAssertThrowsError(try first.start())
+
+        try second.submit(2)
+        try await waitUntil { second.error == .moveRejected && !second.pendingAction }
+        XCTAssertEqual(host.snapshot?.game?.plays, [])
+        try host.submit(0)
+        try await waitUntil { first.snapshot?.canAct == true }
+        try first.submit(9)
+        try await waitUntil { first.error == .moveRejected }
+        try first.submit(1)
+        XCTAssertTrue(first.pendingAction)
+        XCTAssertThrowsError(try first.submit(1))
+        try await waitUntil { !first.pendingAction && second.snapshot?.canAct == true }
+        let receipt = try XCTUnwrap(first.snapshot?.lastReceipt)
+        XCTAssertNil(second.snapshot?.lastReceipt)
+
+        first.background()
+        try await waitUntil { host.snapshot?.phase == .paused && second.snapshot?.phase == .paused }
+        XCTAssertEqual(first.status, .reconnecting)
+        XCTAssertThrowsError(try first.submit(1))
+        first.foreground()
+        try await waitUntil { first.status == .joined && second.snapshot?.phase == .playing }
+        XCTAssertEqual(first.snapshot?.lastReceipt, receipt)
+        XCTAssertEqual(first.snapshot?.viewer, 1)
+
+        // Drop a live socket with both apps foregrounded. No user retry or foreground event.
+        let peer = try XCTUnwrap(host.peers.values.first {
+            (try? host.hostRoom?.snapshot(for: $0.id).viewer) == 2
+        })
+        peer.close()
+        XCTAssertEqual(host.snapshot?.phase, .paused)
+        try await waitUntil { second.status == .joined && host.snapshot?.phase == .playing }
+        XCTAssertEqual(second.snapshot?.viewer, 2)
+        XCTAssertEqual(second.snapshot?.game?.plays, [0, 1])
+        try second.submit(2)
+        try await waitUntil { first.snapshot?.phase == .finished && second.snapshot?.phase == .finished }
+        XCTAssertEqual(host.snapshot?.game?.plays, [0, 1, 2])
+        try host.rematch(game: Relay())
+        try await waitUntil { first.snapshot?.phase == .playing && second.snapshot?.phase == .playing }
+        XCTAssertEqual(second.snapshot?.game?.plays, [])
+        second.leave()
+        try await waitUntil { first.snapshot?.seats[2].status == .open }
+        XCTAssertEqual(host.snapshot?.phase, .paused)
+        host.leave()
+        try await waitUntil { first.status == .closed }
+        XCTAssertNil(first.snapshot)
+    }
+
+    @MainActor
+    func testHostAdmitsOnlyTheChosenReplacementAfterAGuestLeaves() async throws {
+        let host = session(), first = session(), second = session(), candidate = session(), extra = session()
+        defer { first.leave(); second.leave(); candidate.leave(); extra.leave(); host.leave() }
+        try host.host(GameRoom(game: Relay(), hostName: "Host"), name: "Relay", advertise: false)
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        try first.join(ad, name: "A", token: UUID())
+        try await waitUntil([host, first]) { first.status == .joined }
+        try second.join(ad, name: "B", token: UUID())
+        try await waitUntil([host, second]) { second.status == .joined }
+        try host.start()
+        try host.submit(0)
+        try await waitUntil([host, first]) { first.snapshot?.canAct == true }
+        first.leave()
+        second.background()
+        try await waitUntil([host]) {
+            host.snapshot?.seats[1].status == .open && host.snapshot?.seats[2].status == .disconnected
+        }
+        try candidate.join(ad, name: "C", token: UUID())
+        try extra.join(ad, name: "D", token: UUID())
+        try await waitUntil([host, candidate, extra]) {
+            candidate.status == .awaitingApproval && extra.status == .awaitingApproval
+        }
+        XCTAssertNil(candidate.snapshot)
+        XCTAssertNil(extra.snapshot)
+        let request = try XCTUnwrap(host.replacementRequests.first { $0.name == "C" })
+        XCTAssertThrowsError(try host.admitReplacement(request.id, at: 2))
+        XCTAssertThrowsError(try candidate.admitReplacement(request.id, at: 1))
+        try host.admitReplacement(request.id, at: 1)
+        try await waitUntil([host, candidate, extra]) { candidate.status == .joined && extra.status == .failed }
+        XCTAssertEqual(candidate.snapshot?.game?.hand, "hand-1")
+        XCTAssertNil(candidate.snapshot?.lastReceipt)
+        XCTAssertNil(extra.snapshot)
+        XCTAssertEqual(extra.error, .joinRejected)
+        XCTAssertTrue(host.replacementRequests.isEmpty)
+        XCTAssertThrowsError(try host.openSeat(at: 1))
+        try host.openSeat(at: 2)
+        try extra.join(ad, name: "D", token: UUID())
+        try await waitUntil([host, extra]) { extra.status == .awaitingApproval }
+        host.rejectReplacement(try XCTUnwrap(host.replacementRequests.first).id)
+        try await waitUntil([host, extra]) { extra.error == .joinRejected }
+        XCTAssertNil(extra.snapshot)
+        try first.join(ad, name: "E", token: UUID())
+        try await waitUntil([host, first]) { first.status == .awaitingApproval }
+        try host.admitReplacement(XCTUnwrap(host.replacementRequests.first).id, at: 2)
+        try await waitUntil([host, first, candidate]) {
+            first.status == .joined && candidate.snapshot?.canAct == true
+        }
+        try candidate.submit(1)
+        try await waitUntil([host, first]) { first.snapshot?.canAct == true }
+        try first.submit(2)
+        try await waitUntil([host]) { host.snapshot?.phase == .finished }
+        XCTAssertEqual(host.snapshot?.game?.plays, [0, 1, 2])
+    }
+
+    @MainActor
+    func testWinningMoveAcknowledgedAfterImmediateRematchAndReconnect() async throws {
+        let host = session(), guest = session()
+        defer { guest.leave(); host.leave() }
+        let game = Relay(seatCount: 2)
+        try host.host(GameRoom(game: game, hostName: "Host"), name: "Relay", advertise: false)
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        try guest.join(XCTUnwrap(host.localAdvertisement), name: "A", token: UUID())
+        try await waitUntil([host, guest]) { guest.status == .joined }
+        try host.start()
+        try host.submit(0)
+        try await waitUntil([host, guest]) { guest.snapshot?.canAct == true }
+        let server = try XCTUnwrap(host.peers.values.first)
+        let receive = try XCTUnwrap(server.received)
+        server.received = { [weak host, weak guest] channel, bytes in
+            receive(channel, bytes)
+            // Interrupt delivery after the host applied the final action and before the guest reads the reply.
+            guest?.background()
+            do { try host?.rematch(game: game) } catch { XCTFail("Could not start rematch: \(error)") }
+        }
+        try guest.submit(1)
+        try await waitUntil([host, guest]) { guest.status == .reconnecting && host.snapshot?.phase == .paused }
+        XCTAssertTrue(guest.pendingAction)
+        guest.foreground()
+        try await waitUntil([host, guest]) { guest.status == .joined }
+        XCTAssertFalse(guest.pendingAction)
+        XCTAssertNil(guest.error)
+        XCTAssertNotNil(guest.snapshot?.lastReceipt)
+        XCTAssertEqual(guest.snapshot?.game?.plays, [])
+    }
+
+    @MainActor
+    func testAutomaticRetriesStopAndUserCanRetryOrReturnToBrowsing() async throws {
+        let host = session(), other = session()
+        let guest = NearbyRoomSession<Relay>(service: service, gameID: "relay", retryLimit: 1)
+        defer { guest.leave(); other.leave(); host.leave() }
+        try host.host(GameRoom(game: Relay(seatCount: 2), hostName: "Host"), name: "Relay", advertise: false)
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        let token = UUID()
+        try guest.join(ad, name: "A", token: token)
+        try await waitUntil([host, guest]) { guest.status == .joined }
+        guest.background()
+        try await waitUntil([host]) { host.snapshot?.seats[1].status == .disconnected }
+        try other.join(ad, name: "A", token: token)
+        try await waitUntil([host, other]) { other.status == .joined }
+        guest.foreground()
+        try await waitUntil([host, guest]) { guest.canRetry }
+        XCTAssertEqual(guest.error, .disconnected)
+        guest.background()
+        guest.foreground()
+        XCTAssertTrue(guest.canRetry)
+        other.background()
+        try await waitUntil([host]) { host.snapshot?.seats[1].status == .disconnected }
+        guest.retryConnection()
+        try await waitUntil([host, guest]) { guest.status == .joined }
+        XCTAssertFalse(guest.canRetry)
+        XCTAssertEqual(guest.snapshot?.viewer, 1)
+        guest.background()
+        guest.cancelAndBrowse()
+        XCTAssertEqual(guest.status, .browsing)
+        XCTAssertNil(guest.snapshot)
+        try await waitUntil([host]) { host.snapshot?.seats[1].status == .disconnected }
+        try host.openSeat(at: 1)
+        XCTAssertEqual(host.snapshot?.seats[1].status, .open)
+    }
+
+    @MainActor
+    func testReconnectionFollowsTheSameHostToANewEndpoint() async throws {
+        let host = session(), guest = session()
+        defer { guest.leave(); host.leave() }
+        let room = try GameRoom(game: Relay(seatCount: 2), hostName: "Host")
+        try host.host(room, name: "Relay", advertise: false)
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        let original = try XCTUnwrap(host.localAdvertisement)
+        try guest.join(original, name: "A", token: UUID())
+        try await waitUntil([host, guest]) { guest.status == .joined }
+        try host.start()
+        try await waitUntil([host, guest]) { guest.snapshot?.phase == .playing }
+        guest.background()
+        try await waitUntil([host, guest]) { host.snapshot?.phase == .paused }
+        try host.restartListener()
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        let refreshed = try XCTUnwrap(host.localAdvertisement)
+        XCTAssertNotEqual(original.endpoint, refreshed.endpoint)
+        XCTAssertEqual(original.publicKey, refreshed.publicKey)
+
+        // Inject discovery results rather than requiring local-network permissions in CI.
+        let otherKey = service.record(id: room.id, name: "Relay", publicKey: Data(repeating: 1, count: 32),
+                                      metadata: ["game": "relay"])
+        let unrelated = try XCTUnwrap(service.advertisement(from: otherKey, endpoint: refreshed.endpoint))
+        guest.foreground()
+        guest.discovered([unrelated])
+        guest.discovered([refreshed])
+        try await waitUntil([host, guest]) { guest.status == .joined && host.snapshot?.phase == .playing }
+        XCTAssertEqual(guest.snapshot?.viewer, 1)
+        try host.submit(0)
+        try await waitUntil([host, guest]) { guest.snapshot?.canAct == true }
+        try guest.submit(1)
+        try await waitUntil([host, guest]) { host.snapshot?.phase == .finished }
+    }
+
+    @MainActor
+    func testOnlyThePersistedTokenCanRecoverAfterAnAppRestart() async throws {
+        let host = session(), original = session(), wrong = session(), recovered = session()
+        defer { original.leave(); recovered.leave(); wrong.leave(); host.leave() }
+        let room = try GameRoom(game: Relay(), hostName: "Host", allowsComputers: true)
+        try host.host(room, name: "Relay", advertise: false)
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        let token = UUID()
+        try original.join(ad, name: "A", token: token)
+        try await waitUntil([host, original]) { original.status == .joined }
+        try host.addComputer(at: 2, name: "Computer")
+        try host.start()
+        try host.submit(0)
+        try await waitUntil { original.snapshot?.canAct == true }
+        original.background()
+        try await waitUntil { host.snapshot?.phase == .paused }
+
+        try wrong.join(ad, name: "A", token: UUID())
+        try await waitUntil { wrong.status == .failed }
+        XCTAssertEqual(wrong.error, .joinRejected)
+        XCTAssertNil(wrong.snapshot)
+        wrong.foreground()
+        XCTAssertEqual(wrong.status, .failed)
+        try recovered.join(ad, name: "A", token: token)
+        try await waitUntil { recovered.status == .joined }
+        XCTAssertEqual(recovered.snapshot?.game?.hand, "hand-1")
+        XCTAssertTrue(recovered.snapshot?.canAct == true)
+        try recovered.submit(1)
+        try await waitUntil { host.snapshot?.game?.plays == [0, 1] }
+        try host.submitComputer(2, at: 2)
+        try await waitUntil { recovered.snapshot?.phase == .finished }
+        XCTAssertEqual(recovered.snapshot?.game?.plays, [0, 1, 2])
+        XCTAssertEqual(wrong.status, .failed)
+    }
+}
