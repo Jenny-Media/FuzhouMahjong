@@ -1,0 +1,88 @@
+# Physical acceptance and independent releases (#71)
+
+All device, live Cloud and distribution results are pending. Copy the sheet
+for each candidate. Keep [simulator and loopback evidence](PlayTogetherMilestone.md)
+separate. A pass requires the observed outcome on the named devices.
+
+## Candidate record
+
+| Product and scheme | Bundle ID before any QA suffix | Example release tag |
+| --- | --- | --- |
+| Mahjong · `FuzhouMahjong` | `media.jenny.FuzhouMahjong` | `mahjong-v1.7.0` |
+| Board Games · `BoardGames` | `media.jenny.BoardGames` | `boardgames-v1.0.0` |
+| Card Games · `CardGames` | `media.jenny.CardGames` | `cardgames-v1.0.0` |
+
+Record the actual installed version and build. The tag examples reserve no
+versions. Give each run an ID and repeat rows for every device and rerun.
+
+| Run / date | App / bundle ID | Version (build) / source SHA | Install source | Device model / OS build | Seat / language / access |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | — | — |
+
+Use approved test devices and accounts. Keep personal saves intact. For
+Mahjong upgrade coverage use a disposable test save and matching bundle
+identity across versions. A separate QA install cannot prove an upgrade.
+
+## Offline run
+
+1. Record the network state on **each device**. Turn cellular data off,
+   leave Wi-Fi on and disconnect from access points and hotspots. Confirm
+   there is no internet route. Keep this state through the rematch.
+2. Deny Local Network access, observe the guidance, then restore permission
+   and retry. Deny camera access and use the short code. Restore camera
+   access and scan the host QR **inside the app**. Verify both joins, the
+   rules preview and rejection of another product’s QR. Board and Card QA
+   builds share public QR schemes with release builds. Check system links
+   separately against the installed scheme.
+3. Use a free guest and different languages on host and guest. Check the
+   turn, primary action, private information and results with VoiceOver,
+   large text and Reduce Motion. Check sound and haptics on supported devices.
+4. Lock a guest on their turn. Unlock and rejoin on the original phone
+   without releasing the seat. Compare state on every screen. Interrupt the
+   host around a confirmed action and relaunch as described below.
+5. Finish a game. Compare scores or winner, rematch, then end the session
+   and return to the nearby lobby. Confirm no stale playable room remains.
+   Restore the original device settings after testing.
+
+| Scenario | What to verify |
+| --- | --- |
+| [Mahjong](../README.md) | Resume an earlier solo hand with the same variant, tiles, order and appearance. Pair old host with new guest and reverse roles. Check existing invitations, a mixed human and computer deal, private tiles, guest seat recovery, settlement and next hand. Background and foreground the host. Separately force quit a test host and relaunch. The original process owns the room, so expect the room to end and check retry, cancellation and a fresh table. |
+| [Board Games](../Apps/BoardGames/README.md) | Play two-phone 五子棋 through five in a row. Check turns, rematch colors and replay. With waiting enabled, add two guests, verify no board for waiting players and switch the group to four-person 跳棋. Interrupt an unconfirmed jump path, then confirm once. Compare move counts. Repeat with two humans and two computers. |
+| [Big Two](../Games/Card/BigTwo/README.md) | Use four human devices, then two humans and two computers. Check 13 cards each, 3♦ opening, private reordering, three passes, scoring and carryover. The returning guest must recover exactly their cards, turn and score. Nobody sees an opponent’s hand, including via VoiceOver. |
+| Board and Card host restart | Terminate the host app midgame without choosing Leave. Reopen Nearby, resume the saved room and reconnect guests. Check the same invite, seats, turn and last committed action with no duplicate. Explicitly ending the room should clear recovery. |
+
+Record each check separately. Use pass, fail, blocked or pending. Keep
+evidence private and omit account details, invite codes and hidden hands.
+
+| Run | Scenario / step | Expected | Observed | Result | Evidence / defect / retest |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | Pending | — |
+
+## Purchases and distribution
+
+Use an authorized sandbox or TestFlight build and record the environment.
+Test the free allowance and guest rejoin. Attempt activation offline and
+check for recoverable feedback. Activate a trial online, disconnect and
+relaunch. Verify cached hosting, expiry and uninterrupted active play.
+Repeat with the lifetime unlock. Restore each online on a second device
+with the same test account. Check that restoration preserves the trial
+start and leaves both other apps unchanged. Local StoreKit fixtures cover
+a separate test environment.
+
+| Candidate | [Cloud runs](CloudRouting.md) / SHA / archive build | Processing | Internal group / tester install | Physical acceptance | Store materials | Review / publication |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mahjong | Pending | Pending | Pending | Pending | Pending | Pending / pending |
+| Board Games | Pending | Pending | Pending | Pending | Pending | Pending / pending |
+| Card Games | Pending | Pending | Pending | Pending | Pending | Pending / pending |
+
+For each app check localized descriptions, promotional text, screenshots,
+purchase terms, reviewer notes, TestFlight instructions, support and privacy
+URLs. Start with [Mahjong’s locale list](../AppStore/Localization/README.md),
+[support](https://mj.jenny.media/support/) and [privacy](https://mj.jenny.media/privacy/).
+Record separate approved URLs and materials for Board Games and Card Games.
+
+Tag the exact approved commit independently per product. Keep App Review
+and publication as separate decisions. If a regression appears, hold that
+candidate, identify affected consumers of shared code, and record the last
+good tag and build. Prepare a corrected higher build with compatible saves
+and entitlements. Repeat affected checks before resuming distribution.

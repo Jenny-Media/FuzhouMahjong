@@ -5,6 +5,13 @@ issues #52–72. This log records local checkpoints. An automated pass covers
 only the cases listed. Keep real-device acceptance, Cloud results and internal
 distribution separate.
 
+Open [the workspace](../PlayTogether.xcworkspace) to try
+[Board Games](../Apps/BoardGames/README.md) or
+[Card Games](../Apps/CardGames/README.md). The original Mahjong project
+remains at the root. The five board games and Big Two are local candidates.
+No signed archive, real-device result, live workflow change, tester access
+or publication is implied by the evidence below.
+
 ## Shared workspace and nearby play
 
 | Issue | Automated evidence | Remaining checks |
@@ -101,7 +108,8 @@ have access when starting a new round, including from a restored lobby.
 The 32 shared tests include fresh guest retry during socket teardown, a
 waiting player leaving without blocking a duel, and a switch that waits for
 all four required players. The tests use an in-process room or loopback.
-The production Board Games lobby currently advertises two-human Gomoku only.
+At this checkpoint the Board Games lobby advertised two-human Gomoku only.
+Subsequent checkpoints below expand the list and seat counts.
 
 ## Board controls (#62)
 
@@ -250,9 +258,82 @@ uses chess coordinates. The localized menus exposed all five game names
 in English and Spanish. The Mahjong guard passed with no changes to its
 app or package inputs. Test the chess script on two physical phones.
 
+## Card Games and Big Two (#67 and #68)
+
+The [card app](../Apps/CardGames/README.md) has an independent bundle,
+StoreKit fixture, practice and host saves, reservation history, invite URL
+and Bonjour service. [CardKit](../Packages/CardKit/README.md) handles
+standard and custom decks, deals, hand order and selection, table piles
+and labeled card faces. [Big Two](../Games/Card/BigTwo/README.md) owns
+the rules, comparison order, passing, scoring and computer decisions.
+
+The 17e passed 74 CardGamesCI tests (8 app, 9 CardKit, 11 Big Two,
+38 room and 8 access) and four simulated StoreKit tests. With four
+clients and separately with two clients plus two computers, encrypted
+loopback games reached a result and rematched. Checks compared every
+seat's private projection after each move. A guest rejoined after a
+disconnect with the same cards, turn and scores. Another test restored
+a host session from the Keychain. These tests supply a local endpoint.
+They do not exercise discovery, camera access or device locking.
+
+Review caught a replacement inheriting prior scores. A changed group now
+starts a new series while retaining the current cards. A returning guest
+keeps the original series. Duplicate names have seat numbers, and unreadable
+practice data calls for an explicit choice before a new deal. The suite
+also covers malformed guest history, invitation isolation and stale computer
+decisions.
+
+Both 17e and iPad passed eight app tests and four UI flows. The invitation
+case dismissed an offer without a purchase, refused a missing host and kept
+the active hand intact. The practice check compared exact card identities
+before and after leaving. The folded Duo kept public plays and private
+cards in separate panes in book and tabletop orientations. Review found
+that a decorative card overlapped the Spanish player count. The corrected
+banner passed a fresh 17e run and visual check. All 185 compiler-emitted
+card strings have English, Spanish and Traditional Chinese translations
+alongside the Simplified Chinese source.
+
+## Three products (#53, #67 and #69)
+
+The 17e simulator contained all three separate validation installs. Reading
+the installed manifests confirmed the product-specific services, registered
+URL schemes with the expected QA suffixes, and icons. Board Games and Card
+Games have original icons and localized camera and local network prompts.
+The Board Games test for English and Spanish menus passed again.
+
+The [routing matrix](CloudRouting.md) passed its six self-tests and
+14 predictions for the PR and push cases. Live evidence remains open.
+At this checkpoint the new Mahjong CI scheme passed 300 tests
+and the purchase and presentation suite passed 61. The UI source guard
+matched `2c20e23`. No app, project or shared dependency used by Mahjong
+changed after the 25-pair comparison at `a99effd`.
+
+From a clean archive of `2bdc575` named `FuzhouMahjong`, all three
+XcodeGen projects, plists and shared schemes reproduced byte for byte.
+All three workspace schemes built unsigned for generic iOS in Release
+configuration. The resulting manifests identified the expected icons
+and the following versions, URL schemes and Bonjour services.
+
+| Bundle | Version and build | Link scheme | Service |
+| --- | --- | --- | --- |
+| `media.jenny.FuzhouMahjong` | 1.6.0 (76) | `fuzhou-mahjong` | `_fuzhou._tcp` |
+| `media.jenny.BoardGames` | 1.0.0 (1) | `board-games` | `_boards._tcp` |
+| `media.jenny.CardGames` | 1.0.0 (1) | `card-games` | `_cards._tcp` |
+
+The two new apps contain all four localizations of the display name and
+camera and network permission prompts. The compiler warning about actor
+isolation at `App/DiscardFlight.swift:71` also appears in the original
+Mahjong build. That file is unchanged. Confirm signing, build numbering
+and eligibility for distribution with separate archives.
+
 ## Remaining work
 
-- #59, #61 and #64 need real-device room switching and recovery checks.
-  Check sound, haptics, VoiceOver and Reduce Motion across the new screens.
-- #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
-- #70–72 cover the next game choices, physical acceptance and the repository rehearsal.
+- #52, #57, #58 and #69 need authenticated inspection of existing Cloud
+  and TestFlight settings, approved setup, actual routing and build records.
+- #54–#68 and #71 need [physical runs and release evidence](PhysicalAcceptance.md).
+  Prioritize a two-phone offline Gomoku game, then larger tables and private
+  games. Check accessibility, sounds, recovery and real test accounts.
+- #70 has an [offline experiment and candidate comparisons](FamilyPlaytests.md).
+  Collect real playgroup and pricing feedback before choosing an addition.
+- #72 has a [path map and rollback plan](RepositoryLayout.md). Defer the
+  move rehearsal until #71. Keep the repository name and integrations stable.
