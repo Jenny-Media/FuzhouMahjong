@@ -4,6 +4,15 @@ import StarCore
 import JunqiCore
 import SwiftUI
 
+extension BoardNickname {
+    static func label(for member: RoomSeat, among seats: [RoomSeat]) -> String {
+        let number = String(localized: "房间座位 \(member.id + 1)")
+        guard let name = member.name, !name.isEmpty else { return number }
+        guard seats.contains(where: { $0.id != member.id && $0.name == name }) else { return name }
+        return "\(number) · \(name)"
+    }
+}
+
 struct GroupWaiting: View {
     let session: GroupSession
     let exit: () -> Void
@@ -17,8 +26,8 @@ struct GroupWaiting: View {
             }
             Text("你正在等候下一局").font(.headline)
             ForEach(session.snapshot?.game?.membersBySeat ?? [], id: \.self) { member in
-                if let name = session.snapshot?.seats.first(where: { $0.id == member })?.name {
-                    Text(verbatim: name)
+                if let seats = session.snapshot?.seats, let seat = seats.first(where: { $0.id == member }) {
+                    Text(verbatim: BoardNickname.label(for: seat, among: seats))
                 }
             }
             NearbyReconnectControls(session: session, labels: boardLobbyLabel)
@@ -88,7 +97,9 @@ struct GroupNextGame: View {
                             if people.count > 1 {
                                 Menu {
                                     ForEach(people) { person in
-                                        Button(person.name ?? "—") { choose(room, title: title, opponent: person.id) }
+                                        Button { choose(room, title: title, opponent: person.id) } label: {
+                                            Text(verbatim: BoardNickname.label(for: person, among: room.seats))
+                                        }
                                     }
                                 } label: { Text(title.name) }
                             } else {

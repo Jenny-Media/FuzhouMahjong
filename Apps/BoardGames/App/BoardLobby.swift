@@ -88,18 +88,45 @@ struct BoardLobby: View {
     }
 }
 
+/// The member ID stays fixed when the host rotates opponents. The game seat
+/// determines which pieces a replacement will see and control.
+struct BoardVacancy: Identifiable {
+    let id: Int
+    let playerSeat: Int?
+    let name: String?
+
+    var label: String {
+        let member = String(localized: "房间座位 \(id + 1)")
+        let role = playerSeat.map { String(localized: "棋手 \($0 + 1)") } ?? String(localized: "等候下一局")
+        return "\(member) · \(role)"
+    }
+}
+
+extension RoomSnapshot where View == GroupPosition {
+    var boardVacancies: [BoardVacancy] {
+        guard viewer == 0, let game else { return [] }
+        return seats.compactMap { member in
+            let player = game.playerSeat(for: member.id)
+            guard member.status == .disconnected ||
+                    (member.status == .open && phase == .paused && player != nil) else { return nil }
+            return BoardVacancy(id: member.id, playerSeat: player, name: member.name)
+        }
+    }
+}
+
 struct VacancyControls: View {
     let session: GroupSession
 
     var body: some View {
-        ForEach(session.snapshot?.seats.dropFirst().map { $0.id } ?? [], id: \.self) { id in
-            if session.hostRoom?.game.requiresPlayer(at: id) == true ||
-                session.snapshot?.seats.first(where: { $0.id == id })?.status == .disconnected {
-                if let offline = session.snapshot?.seats.first(where: { $0.id == id && $0.status == .disconnected }) {
-                    Text(verbatim: offline.name ?? "—").font(.subheadline.bold())
-                }
-                NearbySeatControls(session: session, seatID: id, labels: boardLobbyLabel)
+        ForEach(session.snapshot?.boardVacancies ?? []) { vacancy in
+            VStack(spacing: 6) {
+                Text(verbatim: vacancy.label).font(.subheadline.bold())
+                if let name = vacancy.name { Text(verbatim: name) }
+                NearbySeatControls(session: session, seatID: vacancy.id, labels: boardLobbyLabel,
+                                   seatLabel: vacancy.label)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("board-vacancy-\(vacancy.id)")
         }
     }
 }

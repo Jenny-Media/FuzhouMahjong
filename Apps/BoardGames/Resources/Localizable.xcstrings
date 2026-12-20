@@ -1100,6 +1100,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "悔棋" } }
       }
     },
+    "房间座位 %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Room seat %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Asiento %lld de la sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間座位 %lld" } }
+      }
+    },
     "房主已结束棋局。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "The host ended the game." } },
