@@ -1,5 +1,7 @@
 # 同桌棋院 · Board Games
 
+Track the first TestFlight build and launch in the [1.0 release checklist](../../QA/BoardGamesRelease.md).
+
 Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
 `BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md),
 [Xiangqi](../../Games/Board/Xiangqi/README.md),
