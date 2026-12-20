@@ -1,15 +1,16 @@
 # 同桌棋院 · Board Games
 
 Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
-`BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md)
-and [Xiangqi](../../Games/Board/Xiangqi/README.md) rules.
+`BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md),
+[Xiangqi](../../Games/Board/Xiangqi/README.md) and
+[Chinese Checkers](../../Games/Board/Star/README.md) rules.
 Run `xcodegen generate --spec Apps/BoardGames/project.yml` from the repository
 root after changing targets or adding files. Keep Mahjong at its existing path.
 
 | Scheme | Purpose |
 | --- | --- |
 | `BoardGames` | Regular app and `BoardGames` plan for app and UI tests |
-| `BoardGamesCI` | App tests plus both rules engines, BoardKit, room and purchase policy suites |
+| `BoardGamesCI` | App tests plus all three rules engines, BoardKit, room and purchase policy suites |
 | `BoardGamesPurchases` | Debug only local StoreKit catalog and `BoardPurchases` plan |
 
 Use a separate validation bundle suffix when running tests alongside existing
@@ -30,16 +31,42 @@ without changing seats. Replay shows the stone sequence as it was when opened.
 The live game continues and closing replay returns to its current state.
 
 In computer practice, leaving preserves the match. Undo returns to the previous
-human decision. In a shared or nearby game, the player who moved last can
+human decision. In shared or nearby Gomoku and Xiangqi the player who moved last can
 request a takeback. The opponent may agree, decline or play on. Both devices
 need a build with undo support. A new host or guest hides the control when
 the other device lacks support. Gomoku uses freestyle rules with no clock.
 Xiangqi players may also offer a draw. A replacement cancels pending offers.
 Reconnecting to your own seat preserves them. Practice saves are independent
-and share the app's daily allowance. Both nearby games use the same invitation
+and share the app's daily allowance. Nearby games use the same invitation
 and host recovery slot. After a result the host may rematch or choose the other
 title if supported by everyone. Wait for offline players to reconnect or
 explicitly release the seat.
+
+## Group games
+
+Choose 2, 3, 4 or 6 seats for Chinese Checkers. Computer practice fills all
+other seats. On a shared screen everyone takes a turn. For a nearby match
+choose how many computer players to add, leaving at least two human places.
+Each player sees their own camp at the bottom. A symbol on each marble and
+a numbered goal distinguish the camps. Tap a marble and one or more landings.
+Go back a step or clear the route before confirming. Only confirmation sends
+the entire route. Replay advances by one complete turn at a time.
+
+To start with a duel while others wait, enable the waiting option before
+hosting Gomoku or Xiangqi. Invite everyone before starting. A group holds
+up to six members, including any computer seats. Waiting members see the
+active names without a board. At the end the host can choose an opponent
+or change games. Chinese Checkers uses connected people first and then
+available computers. If additional players are needed, the group returns
+to the lobby with its existing invitation. A regular two-person room
+retains support for earlier clients and stays limited to duels.
+
+Try four devices in one room. Let two guests wait through a Gomoku game,
+then start four-player Chinese Checkers. Check that each player sees their
+own camp and the same turn. Disconnect a guest partway through choosing
+a jump. The board must be unchanged when they return. Have them confirm
+the complete route once and compare all four move counts. Repeat with
+two people and two computers, then try a rotated opening on rematch.
 
 ## Two-phone acceptance run
 

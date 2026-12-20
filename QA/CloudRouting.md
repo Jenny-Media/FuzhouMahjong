@@ -71,14 +71,22 @@ build scripts under their owning app and review new paths before rollout.
 
 ## Local routing evidence
 
-| Revision range | Event modeled | Expected workflows | Cloud observation |
-| --- | --- | --- | --- |
-| `74f49a9..24aef60` | main push | BoardGames - TestFlight | Pending |
-| `2c20e23...24aef60` | PR to main | Mahjong - PR, BoardGames - PR | Pending |
+Each row used the Git changes between two local commits. The earlier commit
+is an ancestor of the later one, so the PR and push comparisons include the
+same paths. Both events were modeled with the script below. Every PR selected
+zero uploads. Each main push selected one upload per affected product.
 
-These are local Git diffs. The live matrix also needs isolated Mahjong,
-shared-package, mixed and website-only changes for both event types. Record
-the before and after SHAs, event and run links for each row when available.
+| Input | Revision range | Changed paths | PR workflows | Main workflows | Live evidence |
+| --- | --- | ---: | --- | --- | --- |
+| Mahjong | `2c20e23..da51277` | 8 | Mahjong - PR | Mahjong - TestFlight | Pending |
+| Board Games | `74f49a9..24aef60` | 22 | BoardGames - PR | BoardGames - TestFlight | Pending |
+| PlayTogetherKit | `13144ac..dea477d` | 4 | Both PRs | Both TestFlight workflows | Pending |
+| Mixed | `2c20e23..f86e6e6` | 118 | Both PRs | Both TestFlight workflows | Pending |
+| Website | `4512e4d..138c177` | 1 | None | None | Pending |
+
+For the live matrix, record the actual event SHAs, run links, branch
+protection results and tester groups for each case. A local prediction
+cannot establish which Cloud workflows started or who received a build.
 
 ## Check one change
 

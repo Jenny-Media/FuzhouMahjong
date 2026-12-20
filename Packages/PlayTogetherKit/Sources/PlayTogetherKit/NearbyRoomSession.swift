@@ -420,12 +420,14 @@ public final class NearbyRoomSession<Game: RoomGame> {
     public func openSeat(at seat: Int) throws { try updateHost { try $0.openSeat(at: seat) } }
 
     private var hasVacancy: Bool {
-        hostRoom?.phase == .paused && hostRoom?.seats.contains { $0.status == .open } == true
+        guard let room = hostRoom, room.phase == .paused else { return false }
+        return room.seats.contains { $0.status == .open && room.game.requiresPlayer(at: $0.id) }
     }
 
     public func admitReplacement(_ id: UUID, at seat: Int) throws {
         guard let request = waiting[id], peers[id] != nil, let room = hostRoom,
-              room.phase == .paused, room.seats.indices.contains(seat), room.seats[seat].status == .open else {
+              room.phase == .paused, room.seats.indices.contains(seat), room.seats[seat].status == .open,
+              room.game.requiresPlayer(at: seat) else {
             throw RoomError.unavailableSeat
         }
         try commitHost { try $0.replace(at: seat, name: request.name, token: request.token, connection: id) }

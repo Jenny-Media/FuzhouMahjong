@@ -1,6 +1,7 @@
 import BoardKit
 import GomokuCore
 import XiangqiCore
+import StarCore
 import PlayTogetherAccess
 import PlayTogetherKit
 import PlayTogetherUI
@@ -9,14 +10,14 @@ import SwiftUI
 struct BoardTable: View {
     let title: BoardTitle
     let mode: MatchMode
-    let nearby: BoardSession
+    let nearby: GroupSession
     let access: BoardAccess
     let purchase: () -> Void
     let exit: () -> Void
 
     @State private var local: BoardRound
 
-    init(title: BoardTitle, mode: MatchMode, nearby: BoardSession, access: BoardAccess,
+    init(title: BoardTitle, mode: MatchMode, players: Int = 2, nearby: GroupSession, access: BoardAccess,
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
         self.title = title
         self.mode = mode
@@ -24,7 +25,8 @@ struct BoardTable: View {
         self.access = access
         self.purchase = purchase
         self.exit = exit
-        _local = State(initialValue: mode == .computer ? access.practice(title) ?? title.newRound() : title.newRound())
+        let game = title.newRound(players: players, computers: mode == .computer ? players - 1 : 0)
+        _local = State(initialValue: mode == .computer ? access.practice(title) ?? game : game)
     }
 
     @State private var prompt: Prompt?
@@ -33,16 +35,29 @@ struct BoardTable: View {
     @State private var manuallyFlipped = false
     @State private var selection = XiangqiSelection()
     @State private var history: BoardHistory?
+    @State private var route = StarSelection()
+    @State private var rotation = 0
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private enum Prompt { case leave, resign }
     private var online: Bool { mode == .nearby }
     private var position: BoardPosition {
-        if online, let state = nearby.snapshot?.game { return state }
+        if online, let state = nearby.snapshot?.game?.position { return state }
         return local.view(for: 0)
     }
+    private var viewer: Int? {
+        guard let snapshot = nearby.snapshot else { return nil }
+        return snapshot.game?.playerSeat(for: snapshot.viewer)
+    }
+    private var starOrientation: Int {
+        guard case .star(let match) = position else { return 0 }
+        let seat = online ? viewer ?? 0 : (mode == .local ? activeSeat ?? 0 : 0)
+        guard (0..<match.seatCount).contains(seat) else { return 0 }
+        return rotation - match.board.homeCamp(for: seat)
+    }
     private var flipped: Bool {
-        let seat = online ? nearby.snapshot?.viewer : (mode == .local ? activeSeat : 0)
+        let seat = online ? viewer : (mode == .local ? activeSeat : 0)
         let facesBlack = title == .xiangqi && (seat ?? position.firstSeat) != position.firstSeat
         return manuallyFlipped != facesBlack
     }
@@ -53,7 +68,16 @@ struct BoardTable: View {
     }
     private var activeSeat: Int? { position.activeSeat }
     private var finished: Bool { activeSeat == nil }
-    private var computerTurn: Bool { mode == .computer && activeSeat == 1 }
+    private var computerTurn: Bool {
+        guard let seat = activeSeat else { return false }
+        if mode == .computer { return seat != 0 }
+        guard online, case .star(let game) = position else { return false }
+        return seat >= game.humanCount
+    }
+    private var botJob: String? {
+        guard computerTurn, scenePhase == .active, connected, !online || nearby.isHost else { return nil }
+        return "\(position.moveCount):\(activeSeat ?? -1):\(nearby.snapshot?.revision ?? 0)"
+    }
     private var connected: Bool {
         !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
     }
@@ -73,12 +97,15 @@ struct BoardTable: View {
             Spacer()
             Text(mode.label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             Spacer()
-            Button { manuallyFlipped.toggle() } label: {
+            Button {
+                if title == .star { rotation = (rotation + 1) % 6 }
+                else { manuallyFlipped.toggle() }
+            } label: {
                 Label("翻转棋盘", systemImage: "arrow.triangle.2.circlepath")
                     .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityIdentifier("flip-board")
-            Button { history = BoardHistory(position: position, flipped: flipped) } label: {
+            Button { history = BoardHistory(position: position, flipped: flipped, orientation: starOrientation) } label: {
                 Label("复盘", systemImage: "clock.arrow.circlepath")
                     .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
             }
@@ -170,6 +197,11 @@ struct BoardTable: View {
             case .gomoku(let view):
                 guard let last = view.board.lastMove else { return }
                 (row, column) = (last.row, last.column)
+            case .star(let match):
+                guard let seat = match.board.turn else { return }
+                let label = String(localized: "棋手 \(seat + 1)")
+                UIAccessibility.post(notification: .announcement, argument: label)
+                return
             case .xiangqi(let match):
                 guard let last = match.board.lastMove else { return }
                 (row, column) = (last.to.row, last.to.column)
@@ -192,13 +224,20 @@ struct BoardTable: View {
             if online && nearby.isHost { Text("离开会结束所有人的棋局。") }
             else { Text("离开后将无法继续这局棋。") }
         }
-        .task(id: computerTurn && scenePhase == .active) {
-            guard computerTurn, scenePhase == .active else { return }
+        .task(id: botJob) {
+            guard let job = botJob, let seat = activeSeat else { return }
+            let revision = nearby.snapshot?.revision
+            let start = online ? nearby.hostRoom?.game.round : local
+            guard let start else { return }
             do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
-            let start = local
             let decision = await Task.detached(priority: .userInitiated) { start.computerMove() }.value
-            guard !Task.isCancelled, start.view(for: 0) == local.view(for: 0), let decision else { return }
-            play(decision)
+            guard !Task.isCancelled, job == botJob, let decision else { return }
+            if online {
+                do { try nearby.submitBoardComputer(decision, at: seat, revision: revision) }
+                catch { moveFailed = true }
+            } else if start.view(for: 0) == local.view(for: 0) {
+                play(decision)
+            }
         }
     }
 
@@ -222,13 +261,17 @@ struct BoardTable: View {
                 }
             case .xiangqi(let game):
                 XiangqiStatus(board: game.board)
+            case .star(let match):
+                StarStatus(match: match, mode: mode, snapshot: nearby.snapshot)
             }
-            HStack(spacing: 16) {
-                participant(first: true)
-                Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
-                participant(first: false)
+            if title != .star {
+                HStack(spacing: 16) {
+                    participant(first: true)
+                    Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
+                    participant(first: false)
+                }
+                .font(.subheadline)
             }
-            .font(.subheadline)
             if online {
                 if nearby.canRetry || nearby.status == .reconnecting {
                     if nearby.error == .checkpointFailed {
@@ -285,8 +328,10 @@ struct BoardTable: View {
             }
             switch mode {
             case .nearby:
-                if nearby.snapshot?.viewer == seat { Text("你") }
-                else { Text(verbatim: nearby.snapshot?.seats.first { $0.id == seat }?.name ?? "—") }
+                if viewer == seat { Text("你") }
+                else if let group = nearby.snapshot?.game, group.membersBySeat.indices.contains(seat) {
+                    Text(verbatim: nearby.snapshot?.seats.first { $0.id == group.membersBySeat[seat] }?.name ?? "—")
+                }
             case .local: Text("棋手 \(seat + 1)")
             case .computer: Text(seat == 0 ? "你" : "电脑")
             }
@@ -304,6 +349,8 @@ struct BoardTable: View {
                     guard canPlay else { return }
                     play(.gomoku(.place(point)))
                 }
+            case .star(let match):
+                StarBoardView(game: match.board, orientation: starOrientation, allowsInput: canPlay, selection: $route)
             case .xiangqi(let game):
                 XiangqiBoard(game: game.board, flipped: flipped, allowsInput: canPlay,
                              selection: $selection) { move in
@@ -322,7 +369,7 @@ struct BoardTable: View {
                     do {
                         if online, let game = nearby.hostRoom?.game {
                             guard access.authorizeHosting() else { purchase(); return }
-                            try nearby.rematch(game: game.nextRound())
+                            try nearby.rematch(game: game.rematchRound())
                         } else if !online {
                             let next = try local.nextRound()
                             if mode == .computer && !access.beginRound(next) { purchase(); return }
@@ -333,32 +380,35 @@ struct BoardTable: View {
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .accessibilityIdentifier(title.rawValue + "-rematch")
-                Text(title == .gomoku ? "下一局交换黑白" : "下一局交换红黑").font(.footnote).foregroundStyle(.secondary)
+                if title == .star {
+                    Text("下一局轮换先手").font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text(title == .gomoku ? "下一局交换黑白" : "下一局交换红黑").font(.footnote).foregroundStyle(.secondary)
+                }
                 if online {
                     VacancyControls(session: nearby)
-                    ForEach(BoardTitle.allCases.filter { $0 != title }, id: \.self) { nextTitle in
-                        if nearby.canSwitchGame(to: nextTitle.rawValue) {
-                            Button {
-                                guard access.authorizeHosting() else { purchase(); return }
-                                do { try nearby.rematch(game: nextTitle.newRound()) }
-                                catch { moveFailed = true }
-                            } label: {
-                                Label(nextTitle.name, systemImage: "arrow.triangle.swap")
-                            }
-                            .accessibilityIdentifier("switch-to-" + nextTitle.rawValue)
-                            .buttonStyle(.bordered)
-                        }
-                    }
+                    GroupNextGame(session: nearby) {
+                        guard access.authorizeHosting() else { purchase(); return false }
+                        return true
+                    } failed: { moveFailed = true }
                 }
             } else if nearby.status == .joined {
                 Text("等待房主再开一局").foregroundStyle(.secondary)
             }
         } else {
-            Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点选位，再点一次落子" : "选择棋子，轻点目标两次走棋"))
-                .font(.callout).foregroundStyle(.secondary)
-            let layout = proposal == nil && title == .gomoku ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout())
+            if case .star(let match) = position, !computerTurn {
+                StarRouteControls(game: match.board, allowsInput: canPlay, selection: $route) { move in
+                    guard canPlay else { return }
+                    play(.star(.play(move)))
+                }
+            } else {
+                Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点选位，再点一次落子" : "选择棋子，轻点目标两次走棋"))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            let horizontal = proposal == nil && (title == .gomoku || mode == .computer) && !textSize.isAccessibilitySize
+            let layout = horizontal ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout())
             layout {
-                undoControls
+                if title != .star || mode == .computer { undoControls }
                 if title == .xiangqi && proposal == nil && mode != .computer {
                     Button("提议和棋") { play(position.offer(.request(.draw))) }
                         .accessibilityIdentifier("offer-draw")
@@ -383,11 +433,11 @@ struct BoardTable: View {
                     moveFailed = false
                 } catch { moveFailed = true }
             }
-            .disabled(computerTurn || position.moveCount < 2)
+            .disabled(computerTurn || !local.canUndoPractice)
             .accessibilityIdentifier("undo-move")
         } else if let proposal {
             let draw = proposal.kind == .draw
-            if online && nearby.snapshot?.viewer == proposal.requester {
+            if online && viewer == proposal.requester {
                 Button("撤回请求") { play(position.offer(.decline(proposal.id))) }
                     .accessibilityIdentifier("withdraw-undo")
             } else {
@@ -403,7 +453,7 @@ struct BoardTable: View {
             }
         } else if let activeSeat, supportsUndo {
             Button("请求悔棋") { play(position.offer(.request(.undo)), localSeat: 1 - activeSeat) }
-                .disabled(position.moveCount == 0 || (online && nearby.snapshot?.viewer == activeSeat))
+                .disabled(position.moveCount == 0 || (online && viewer == activeSeat))
                 .accessibilityIdentifier("request-undo")
         }
     }
@@ -411,7 +461,7 @@ struct BoardTable: View {
     private func play(_ move: BoardMove, localSeat: Int? = nil) {
         do {
             if online {
-                try nearby.submit(move)
+                try nearby.submitBoardMove(move)
             } else if let activeSeat {
                 try local.apply(move, by: localSeat ?? activeSeat)
                 if mode == .computer { access.recordRound(local) }
@@ -422,6 +472,6 @@ struct BoardTable: View {
 }
 
 #Preview {
-    BoardTable(title: .gomoku, mode: .local, nearby: .forBoards(),
+    BoardTable(title: .gomoku, mode: .local, nearby: .forGroups(),
                 access: BoardAccess(keychainService: nil), purchase: {}, exit: {})
 }

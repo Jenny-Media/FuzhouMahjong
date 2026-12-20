@@ -14,6 +14,11 @@ public protocol RoomGame: Codable, Sendable {
     associatedtype View: Codable & Sendable
 
     var seatCount: Int { get }
+    /// Public title and rules identifier. This is visible while the board is still private.
+    var lobbyTitle: String? { get }
+    /// A room with drop-in players can fill active vacancies before waiting seats.
+    /// Fixed rosters keep their original arrival order.
+    var fillActiveSeatsFirst: Bool { get }
     /// Required throughout the round, even between turns. Only waiting members may be absent.
     func requiresPlayer(at seat: Int) -> Bool
     var turn: RoomTurn { get }
@@ -30,6 +35,8 @@ public protocol RoomGame: Codable, Sendable {
 }
 
 public extension RoomGame {
+    var lobbyTitle: String? { nil }
+    var fillActiveSeatsFirst: Bool { false }
     func requiresPlayer(at seat: Int) -> Bool { true }
     var decisionID: Int? { nil }
     func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool { false }
@@ -77,6 +84,8 @@ public struct RoomSnapshot<View: Codable & Sendable>: Codable, Sendable {
     public let viewer: Int
     public let canAct: Bool
     public let lastReceipt: RoomReceipt?
+    public let lobbyTitle: String?
+    public let waitingSeats: [Int]?
     /// Hidden until the host commits the seating arrangement.
     public let game: View?
 }
@@ -197,7 +206,9 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
             seatingChanged()
             return seat
         }
-        guard !started, let seat = seats.first(where: { $0.status == .open }) else {
+        let vacant = seats.filter { $0.status == .open }
+        let active = game.fillActiveSeatsFirst ? vacant.first(where: { game.requiresPlayer(at: $0.id) }) : nil
+        guard !started, let seat = active ?? vacant.first else {
             throw RoomError.unavailableSeat
         }
         try replace(at: seat.id, name: name, token: token, connection: connection)
@@ -305,8 +316,10 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
     }
 
     private func snapshot(viewer: Int) -> RoomSnapshot<Game.View> {
-        RoomSnapshot(roomID: id, revision: revision, phase: phase, seats: seats, viewer: viewer,
+        let waiting = occupants.indices.filter { !game.requiresPlayer(at: $0) }
+        return RoomSnapshot(roomID: id, revision: revision, phase: phase, seats: seats, viewer: viewer,
                      canAct: phase == .playing && canAct(viewer), lastReceipt: receipts[viewer],
+                     lobbyTitle: game.lobbyTitle, waitingSeats: waiting.isEmpty ? nil : waiting,
                      game: started ? game.view(for: viewer) : nil)
     }
 

@@ -6,11 +6,14 @@ struct BoardHistory: Identifiable {
     let id = UUID()
     let position: BoardPosition
     let flipped: Bool
+    let orientation: Int
 
-    @ViewBuilder var replay: some View {
+    @MainActor @ViewBuilder var replay: some View {
         switch position {
         case .gomoku(let view):
             GomokuReplay(history: GomokuHistory(moves: view.board.moves, flipped: flipped))
+        case .star(let match):
+            StarReplay(game: match.board, orientation: orientation)
         case .xiangqi(let match):
             XiangqiReplay(game: match.board, flipped: flipped)
         }

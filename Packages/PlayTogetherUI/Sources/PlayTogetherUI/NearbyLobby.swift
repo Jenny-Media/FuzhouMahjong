@@ -12,6 +12,7 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
     private let parseInvite: @MainActor (URL) -> UUID?
     private let roomDetails: (@MainActor (NearbyService.Advertisement) -> LocalizedStringKey)?
     private let previewBeforeJoining: Bool
+    private let waitingLabel: LocalizedStringKey?
     private let host: (@MainActor () throws -> Void)?
     private let authorizeStart: @MainActor () -> Bool
     private let join: @MainActor (NearbyService.Advertisement) throws -> Void
@@ -31,6 +32,7 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
                 parseInvite: @escaping @MainActor (URL) -> UUID?,
                 roomDetails: (@MainActor (NearbyService.Advertisement) -> LocalizedStringKey)? = nil,
                 previewBeforeJoining: Bool = false,
+                waitingLabel: LocalizedStringKey? = nil,
                 host: (@MainActor () throws -> Void)?,
                 authorizeStart: @escaping @MainActor () -> Bool,
                 join: @escaping @MainActor (NearbyService.Advertisement) throws -> Void,
@@ -43,6 +45,7 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
         self.parseInvite = parseInvite
         self.roomDetails = roomDetails
         self.previewBeforeJoining = previewBeforeJoining
+        self.waitingLabel = waitingLabel
         self.host = host
         self.authorizeStart = authorizeStart
         self.join = join
@@ -231,6 +234,9 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
                 HStack {
                     if let name = seat.name { Text(verbatim: name) } else { Text(labels(.emptySeat)) }
                     Spacer()
+                    if let waitingLabel, snapshot.waitingSeats?.contains(seat.id) == true {
+                        Text(waitingLabel).font(.caption).foregroundStyle(.secondary)
+                    }
                     if seat.status == .disconnected { Text(labels(.offline)).foregroundStyle(.secondary) }
                     if seat.id == snapshot.viewer { Text(labels(.you)).foregroundStyle(.secondary) }
                 }

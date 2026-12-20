@@ -88,6 +88,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "StarCoreTests"
+               BuildableName = "StarCoreTests"
+               BlueprintName = "StarCoreTests"
+               ReferencedContainer = "container:../../Games/Board/Star">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "PlayTogetherKitTests"
                BuildableName = "PlayTogetherKitTests"
                BlueprintName = "PlayTogetherKitTests"

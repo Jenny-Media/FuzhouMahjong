@@ -1,0 +1,117 @@
+import PlayTogetherKit
+import PlayTogetherUI
+import StarCore
+import SwiftUI
+
+struct GroupWaiting: View {
+    let session: GroupSession
+    let exit: () -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "person.3").font(.largeTitle).foregroundStyle(.tint)
+            if case .party(let info) = session.snapshot?.game,
+               let title = BoardTitle(rawValue: info.gameID) {
+                Text(title.name).font(.title.bold())
+            }
+            Text("你正在等候下一局").font(.headline)
+            ForEach(session.snapshot?.game?.membersBySeat ?? [], id: \.self) { member in
+                if let name = session.snapshot?.seats.first(where: { $0.id == member })?.name {
+                    Text(verbatim: name)
+                }
+            }
+            NearbyReconnectControls(session: session, labels: boardLobbyLabel)
+            Button("离开", action: exit).buttonStyle(.bordered)
+        }
+        .padding()
+        .accessibilityIdentifier("waiting-for-round")
+    }
+}
+
+/// Keep the host in seat zero. Connected people take priority over bots.
+/// When the next game needs more people, fill the earliest vacant seats in the lobby.
+struct NextGroupRound {
+    let game: BoardRound
+    let members: [Int]
+
+    init?(room: GameRoom<BoardGroup>, title: BoardTitle, players: Int = 2, opponent: Int? = nil) {
+        let humans = room.seats.filter { $0.status == .connected }.map(\.id)
+        let free = room.seats.filter { $0.status == .open }.map(\.id)
+        let bots = room.seats.filter { $0.status == .computer }.map(\.id)
+        if title == .star {
+            guard StarGame.supportedSeatCounts.contains(players), room.seats.count >= players else { return nil }
+            let attending = [0] + humans.prefix(players - 1)
+            let ai = min(bots.count, players - max(2, attending.count))
+            let remaining = players - attending.count - ai
+            guard free.count >= remaining else { return nil }
+            members = Array(attending) + Array(free.prefix(remaining)) + Array(bots.prefix(ai))
+            game = title.newRound(players: players, computers: ai)
+        } else {
+            guard let next = opponent ?? humans.first ?? free.first,
+                  humans.contains(next) || (opponent == nil && free.first == next) else { return nil }
+            members = [0, next]
+            game = title.newRound()
+        }
+    }
+}
+
+struct GroupNextGame: View {
+    let session: GroupSession
+    let authorize: () -> Bool
+    let failed: () -> Void
+
+    var body: some View {
+        if let room = session.hostRoom {
+            switch room.game {
+            case .direct(let current):
+                let title: BoardTitle = current.title == .gomoku ? .xiangqi : .gomoku
+                if session.canSwitchGame(to: title.rawValue) {
+                    Button { choose(room, title: title) } label: {
+                        Label(title.name, systemImage: "arrow.triangle.swap")
+                    }
+                    .accessibilityIdentifier("switch-to-" + title.rawValue)
+                    .buttonStyle(.bordered)
+                }
+            case .party:
+                if !room.seats.contains(where: { $0.status == .disconnected }) {
+                    Menu {
+                        ForEach([BoardTitle.gomoku, .xiangqi], id: \.self) { title in
+                            let people = room.seats.filter { $0.status == .connected }
+                            if people.count > 1 {
+                                Menu {
+                                    ForEach(people) { person in
+                                        Button(person.name ?? "—") { choose(room, title: title, opponent: person.id) }
+                                    }
+                                } label: { Text(title.name) }
+                            } else {
+                                Button(title.name) { choose(room, title: title) }
+                            }
+                        }
+                        ForEach(StarGame.supportedSeatCounts, id: \.self) { count in
+                            if let next = NextGroupRound(room: room, title: .star, players: count) {
+                                Button("跳棋 · \(count) 人") { start(room, next) }
+                            }
+                        }
+                    } label: {
+                        Label("换游戏或对手", systemImage: "arrow.triangle.swap")
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("next-group-round")
+                }
+            }
+        }
+    }
+
+    private func choose(_ room: GameRoom<BoardGroup>, title: BoardTitle, opponent: Int? = nil) {
+        guard let next = NextGroupRound(room: room, title: title, opponent: opponent) else { failed(); return }
+        start(room, next)
+    }
+
+    private func start(_ room: GameRoom<BoardGroup>, _ next: NextGroupRound) {
+        guard session.hostRoom?.revision == room.revision, session.hostRoom?.id == room.id else { failed(); return }
+        guard authorize() else { return }
+        do {
+            try session.rematch(game: room.game.switching(to: next.game, membersBySeat: next.members))
+        } catch { failed() }
+    }
+}

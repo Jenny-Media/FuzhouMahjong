@@ -3,13 +3,20 @@ import PlayTogetherUI
 import SwiftUI
 
 struct BoardLobby: View {
-    let session: BoardSession
+    let session: GroupSession
     @Binding var invitation: UUID?
     @Binding var title: BoardTitle
-    private var activeTitle: BoardTitle {
-        if let game = session.hostRoom?.game { return game.title }
-        if let room = session.rooms.first(where: { $0.id == invitation }) { return room.boardTitle }
-        return title
+    @Binding var players: Int
+    @State private var computers = 0
+    @State private var group = false
+    @State private var joining: GroupSetup?
+    private var settings: GroupSetup { GroupSetup(title, players: players, computers: computers, group: group) }
+    private var active: GroupSetup {
+        if let id = session.snapshot?.lobbyTitle, let setup = GroupSetup(advertisement: id) { return setup }
+        if let game = session.hostRoom?.game, let setup = GroupSetup(advertisement: game.advertisedTitle) { return setup }
+        if let room = session.rooms.first(where: { $0.id == invitation }) { return room.boardSetup }
+        if session.status != .browsing, let joining { return joining }
+        return settings
     }
     let authorizeHost: @MainActor () -> Bool
     let exit: () -> Void
@@ -20,20 +27,31 @@ struct BoardLobby: View {
         NavigationStack {
             NearbyLobby(session: session, nickname: $nickname, invitation: $invitation,
                         labels: boardLobbyLabel, inviteURL: { URL(string: BoardInvite.url(for: $0)) },
-                        parseInvite: BoardInvite.id, roomDetails: { $0.boardTitle.summary },
-                        previewBeforeJoining: true, host: host, authorizeStart: authorizeHost, join: join) {
+                        parseInvite: BoardInvite.id, roomDetails: { $0.boardSetup.summary },
+                        previewBeforeJoining: true, waitingLabel: "等候下一局",
+                        host: host, authorizeStart: authorizeHost, join: join) {
                 Section {
-                    Label(activeTitle.summary, systemImage: "square.grid.3x3.square")
+                    Label(active.summary, systemImage: "square.grid.3x3.square")
                         .font(.headline)
-                    Text(activeTitle.rules)
+                    Text(active.title.rules)
                         .foregroundStyle(.secondary)
-                    Text("双方都是真人，无电脑棋手。加入和重新连接免费。")
+                    Text(active.details)
                         .font(.footnote).foregroundStyle(.secondary)
                     if session.error == .checkpointFailed {
                         Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
                     }
                 }
                 if invitation == nil && session.status == .browsing {
+                    Section {
+                        if title == .star {
+                            Stepper("电脑棋手 \(computers) 人", value: $computers, in: 0...max(0, players - 2))
+                                .disabled(players == 2)
+                                .accessibilityIdentifier("group-computers")
+                        } else {
+                            Toggle("允许棋友等候下一局", isOn: $group)
+                                .accessibilityIdentifier("group-room")
+                        }
+                    }
                     BoardHostRestore(session: session, authorizeHost: authorizeHost)
                     if let hostProblem { Text(hostProblem).foregroundStyle(.secondary) }
                 }
@@ -51,7 +69,7 @@ struct BoardLobby: View {
         hostProblem = nil
         guard authorizeHost() else { return }
         let name = BoardNickname.clean(nickname)
-        let room = try GameRoom(game: title.newRound(), hostName: name)
+        let room = try settings.room(host: name, computerName: String(localized: "电脑"))
         do {
             try session.host(room, name: name)
         } catch NearbyRoomError.checkpointExists {
@@ -64,15 +82,23 @@ struct BoardLobby: View {
     private func join(_ room: NearbyService.Advertisement) throws {
         let token = try BoardReservation.token(for: room)
         try session.join(room, name: BoardNickname.clean(nickname), token: token)
-        title = room.boardTitle
+        joining = room.boardSetup
     }
 }
 
 struct VacancyControls: View {
-    let session: BoardSession
+    let session: GroupSession
 
     var body: some View {
-        NearbySeatControls(session: session, seatID: 1, labels: boardLobbyLabel)
+        ForEach(session.snapshot?.seats.dropFirst().map { $0.id } ?? [], id: \.self) { id in
+            if session.hostRoom?.game.requiresPlayer(at: id) == true ||
+                session.snapshot?.seats.first(where: { $0.id == id })?.status == .disconnected {
+                if let offline = session.snapshot?.seats.first(where: { $0.id == id && $0.status == .disconnected }) {
+                    Text(verbatim: offline.name ?? "—").font(.subheadline.bold())
+                }
+                NearbySeatControls(session: session, seatID: id, labels: boardLobbyLabel)
+            }
+        }
     }
 }
 

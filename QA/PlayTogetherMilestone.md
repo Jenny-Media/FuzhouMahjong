@@ -32,7 +32,8 @@ localizations, plist, launch settings and source and resource build inputs.
 
 For #57 and #58 see [the routing matrix](CloudRouting.md). The local
 `BoardGamesCI` run passed 40 tests (8 app, 11 rules, 21 shared). The routing
-self-test and two Git diff predictions passed. No live Cloud workflow,
+self-test passed. Five actual Git diffs were evaluated as both PRs and
+main pushes. All ten predictions matched the expected products. No live Cloud workflow,
 automatic start, tester access or upload has been verified.
 
 ## Shared access (#60)
@@ -78,8 +79,8 @@ deletions, aborted listener startup and a completed game. The two original
 Mahjong compatibility directions passed again on encrypted loopback.
 Four connected clients switched from a two-seat fixture to a four-seat
 fixture, rotated seats and rematched. Waiting members received no private
-hand, and the host rejected stale moves. Switching between playable titles
-requires another title.
+hand, and the host rejected stale moves. See #63 and #64 below for switches
+between playable titles.
 
 At `2e36fa7` the Mahjong simulator CI scheme passed 300 tests and the eight
 matched UI cases passed. Of the 25 captures, the four localized home scenes
@@ -147,9 +148,48 @@ the same alert button. Using the outer match, as in the Gomoku flow, completed
 the interaction. Verify radio discovery, live changes to Bonjour records,
 guest lock, host process recovery and rematches on two real phones.
 
+The iPad repeated all 18 app tests and eight UI cases. Unsigned Release
+builds for both apps passed. At `f86e6e6` Mahjong passed 300 CI tests, 61
+StoreKit and presentation tests, and eight UI cases. The paired report
+compares 25 scenes with the original build at `2c20e23`. Outside system
+regions, 20 matched exactly. Three localized home screens differed by at
+most 2/255 on 55–70 pixels. Two Duo table edges differed by at most 7/255
+on 62 and 90 pixels. No visible UI difference was identified in these cases.
+
+## Chinese Checkers and waiting players (#64 and #59)
+
+[Chinese Checkers](../Games/Board/Star/README.md) supports 2, 3, 4 and 6
+seats. The 12 rules tests cover each seating layout, path editing, invalid
+final jumps, a three-player win, rematch and saved-game reconstruction.
+The 17e simulator passed 123 tests in BoardGamesCI (25 app, 14 BoardKit,
+11 Gomoku, 15 Xiangqi, 12 Chinese Checkers, 38 nearby and 8 access).
+
+Over encrypted loopback, two people played Gomoku while two waited with
+no board. All four then joined Chinese Checkers through the original
+connections. A guest left mid-selection and recovered the same seat and
+turn. The unconfirmed path never reached the host. Confirming two jumps
+advanced the revision once. A separate case used two people and two
+computers, rejected a stale computer decision and checked the rematch.
+Regressions cover the difference between a reserved seat and an unused
+group slot, including replacement approval and filling a new game.
+
+After the layout refinements, 17e and iPad each passed 25 app tests and
+10 UI cases, including route correction and undo after three computer
+turns. The folded Duo test passed in book and tabletop positions for
+Gomoku. Low disk space interrupted a rebuild and an iPad install. Both
+simulator suites completed using the updated test products with
+`test-without-building`.
+
+The shared package passed its 38 macOS tests and both original Mahjong
+compatibility directions after the seating changes. The 292 Mahjong package
+tests passed with `swift test --build-system native` and temporary storage
+on the external drive after the default linker ran out of space. The
+Mahjong source guard passed.
+
 ## Remaining work
 
-- #59 and #61 need end-to-end room switching and device recovery checks.
-- #64–66 cover 跳棋, 军棋 and 国际象棋.
+- #59, #61 and #64 need real-device room switching and recovery checks.
+  Check sound, haptics, VoiceOver and Reduce Motion across the new screens.
+- #65–66 cover 军棋 and 国际象棋.
 - #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
 - #70–72 cover the next game choices, physical acceptance and the repository rehearsal.

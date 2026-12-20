@@ -1,0 +1,81 @@
+import Foundation
+import PlayTogetherKit
+import StarCore
+import SwiftUI
+
+/// A guest sees the advertised rules and seating before committing to a room.
+struct GroupSetup {
+    let title: BoardTitle
+    let players: Int
+    let computers: Int
+    let group: Bool
+
+    init(_ title: BoardTitle, players: Int = 2, computers: Int = 0, group: Bool = false) {
+        self.title = title
+        self.players = title == .star && StarGame.supportedSeatCounts.contains(players) ? players : 2
+        self.computers = title == .star ? min(max(0, computers), self.players - 1) : 0
+        self.group = title == .star || group
+    }
+
+    init?(advertisement: String) {
+        let fields = advertisement.split(separator: ".").map(String.init)
+        let group = fields.first == "party"
+        let values = Array(fields.dropFirst(group ? 1 : 0))
+        guard let raw = values.first, let title = BoardTitle(rawValue: raw) else { return nil }
+        if title == .star {
+            guard group, values.count == 3, let count = Int(values[1]),
+                  StarGame.supportedSeatCounts.contains(count),
+                  let bots = Int(values[2]), (0..<count).contains(bots) else { return nil }
+            self.init(title, players: count, computers: bots)
+        } else {
+            guard values.count == 1 else { return nil }
+            self.init(title, group: group)
+        }
+    }
+
+    var round: BoardRound { title.newRound(players: players, computers: computers) }
+    var summary: LocalizedStringKey {
+        if title == .star { return "跳棋 · \(players) 人" }
+        return title.summary
+    }
+    var details: LocalizedStringKey {
+        if computers > 0 { return "真人 \(players - computers) 人，电脑 \(computers) 人。加入和重新连接免费。" }
+        if group { return "全员真人。空闲棋友可在房间内等候下一局。" }
+        return "双方都是真人，无电脑棋手。加入和重新连接免费。"
+    }
+
+    func room(host: String, computerName: String) throws -> GameRoom<BoardGroup> {
+        let table = try group ? BoardGroup.party(round: round, membersBySeat: Array(0..<players)) : .direct(round)
+        var room = try GameRoom(game: table, hostName: host, allowsComputers: computers > 0)
+        for index in (players - computers)..<players {
+            try room.addComputer(at: index, name: "\(computerName) \(index - (players - computers) + 1)")
+        }
+        return room
+    }
+}
+
+extension NearbyService.Advertisement {
+    var boardSetup: GroupSetup {
+        GroupSetup(advertisement: record["game"] ?? "") ?? GroupSetup(.gomoku)
+    }
+}
+
+extension GroupPosition {
+    var roundID: UUID? {
+        if case .party(let info) = self { return info.roundID }
+        return nil
+    }
+}
+
+struct PlayerCountControl: View {
+    @Binding var players: Int
+    var body: some View {
+        Picker("对弈人数", selection: $players) {
+            ForEach(StarGame.supportedSeatCounts, id: \.self) { count in
+                Text("\(count) 人").tag(count)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("player-count")
+    }
+}
