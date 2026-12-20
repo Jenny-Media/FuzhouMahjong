@@ -10,6 +10,8 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
     private let labels: LobbyLabels
     private let inviteURL: @MainActor (UUID) -> URL?
     private let parseInvite: @MainActor (URL) -> UUID?
+    private let roomDetails: (@MainActor (NearbyService.Advertisement) -> LocalizedStringKey)?
+    private let previewBeforeJoining: Bool
     private let host: (@MainActor () throws -> Void)?
     private let authorizeStart: @MainActor () -> Bool
     private let join: @MainActor (NearbyService.Advertisement) throws -> Void
@@ -27,6 +29,8 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
                 labels: @escaping LobbyLabels,
                 inviteURL: @escaping @MainActor (UUID) -> URL?,
                 parseInvite: @escaping @MainActor (URL) -> UUID?,
+                roomDetails: (@MainActor (NearbyService.Advertisement) -> LocalizedStringKey)? = nil,
+                previewBeforeJoining: Bool = false,
                 host: (@MainActor () throws -> Void)?,
                 authorizeStart: @escaping @MainActor () -> Bool,
                 join: @escaping @MainActor (NearbyService.Advertisement) throws -> Void,
@@ -37,6 +41,8 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
         self.labels = labels
         self.inviteURL = inviteURL
         self.parseInvite = parseInvite
+        self.roomDetails = roomDetails
+        self.previewBeforeJoining = previewBeforeJoining
         self.host = host
         self.authorizeStart = authorizeStart
         self.join = join
@@ -192,15 +198,26 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
     private func joinButton(_ room: NearbyService.Advertisement) -> some View {
         Button { joinRoom(room) } label: {
             HStack {
-                Text(verbatim: room.name)
+                VStack(alignment: .leading) {
+                    Text(verbatim: room.name)
+                    if let roomDetails {
+                        Text(roomDetails(room)).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 Text(verbatim: NearbyService.shortCode(for: room.id))
                     .monospaced().fixedSize().speechSpellsOutCharacters()
+                if invitation == room.id { Text(labels(.join)).fontWeight(.semibold) }
             }
         }
     }
 
     private func joinRoom(_ room: NearbyService.Advertisement) {
+        // A short code and a row selection both lead to the same rules preview as a QR scan.
+        if previewBeforeJoining && invitation != room.id {
+            invitation = room.id
+            return
+        }
         do {
             try join(room)
             invitation = nil

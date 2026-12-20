@@ -12,6 +12,8 @@ packages:
     path: ../../Packages/PlayTogetherAccess
   PlayTogetherKit:
     path: ../../Packages/PlayTogetherKit
+  XiangqiCore:
+    path: ../../Games/Board/Xiangqi
   GomokuCore:
     path: ../../Games/Board/Gomoku
 settings:
@@ -31,6 +33,7 @@ targets:
       - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore
+      - package: XiangqiCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames$(VALIDATION_BUNDLE_SUFFIX)
@@ -64,6 +67,7 @@ targets:
       - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore
+      - package: XiangqiCore
       - target: BoardGames
     settings:
       base:
@@ -84,6 +88,7 @@ targets:
       - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore
+      - package: XiangqiCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames.Purchases$(VALIDATION_BUNDLE_SUFFIX)
@@ -118,6 +123,7 @@ schemes:
         - name: BoardGamesTests
         - package: BoardKit/BoardKitTests
         - package: GomokuCore/GomokuCoreTests
+        - package: XiangqiCore/XiangqiCoreTests
         - package: PlayTogetherKit/PlayTogetherKitTests
         - package: PlayTogetherAccess/PlayTogetherAccessTests
   BoardGamesPurchases:

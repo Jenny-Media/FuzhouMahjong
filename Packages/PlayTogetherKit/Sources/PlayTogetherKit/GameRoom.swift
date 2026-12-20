@@ -23,6 +23,9 @@ public protocol RoomGame: Codable, Sendable {
     func view(for seat: Int) -> View
     /// Opt in for game-specific actions such as resignation.
     func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool
+    /// Expire offers made by or addressed to a different player. A temporary
+    /// disconnect keeps both the reservation and the current offers.
+    mutating func cancelOffers(involving seat: Int)
     mutating func apply(_ move: Move, by seat: Int) throws
 }
 
@@ -30,6 +33,7 @@ public extension RoomGame {
     func requiresPlayer(at seat: Int) -> Bool { true }
     var decisionID: Int? { nil }
     func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool { false }
+    mutating func cancelOffers(involving seat: Int) {}
 }
 
 public enum RoomPhase: String, Codable, Sendable {
@@ -233,6 +237,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
     }
 
     private mutating func release(_ seat: Int) {
+        game.cancelOffers(involving: seat)
         connections[seat] = nil
         occupants[seat] = .open
         receipts[seat] = nil
@@ -245,6 +250,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
         guard reservation(for: token) == nil, !connections.values.contains(connection) else {
             throw RoomError.alreadyConnected
         }
+        game.cancelOffers(involving: seat)
         occupants[seat] = .guest(name, token)
         connections[seat] = connection
         receipts[seat] = nil
@@ -254,6 +260,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
     public mutating func addComputer(at seat: Int, name: String) throws {
         guard allowsComputers else { throw RoomError.computersDisabled }
         try checkReplacement(at: seat)
+        game.cancelOffers(involving: seat)
         occupants[seat] = .computer(name)
         receipts[seat] = nil
         seatingChanged()

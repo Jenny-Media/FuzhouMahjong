@@ -2,6 +2,7 @@ import GomokuCore
 import PlayTogetherAccess
 import PlayTogetherKit
 import SwiftUI
+import XiangqiCore
 
 @main
 struct BoardGamesApp: App {
@@ -35,11 +36,10 @@ struct BoardGamesRoot: View {
     @State private var invitation: UUID?
     @State private var pending: BoardInvitation?
     @State private var queuedInvitation: UUID?
-    @State private var nearby = NearbyRoomSession<GomokuMatch>(
-        service: BoardInvite.service, gameID: "gomoku",
-        hostRecovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
-                                rulesVersion: "1"),
-        features: [GomokuMatch.undoFeature]
+    @State private var selected: BoardTitle = .gomoku
+    @State private var nearby = BoardSession.forBoards(
+        recovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
+                            rulesVersion: "1")
     )
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
@@ -57,8 +57,9 @@ struct BoardGamesRoot: View {
             Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
             switch mode {
             case .none:
-                BoardHome(continuing: access.unfinishedPractice != nil, purchase: { showPurchase = true }) { choice in
-                    if choice == .computer && access.unfinishedPractice == nil && !access.beginRound(GomokuMatch()) {
+                BoardHome(title: $selected, continuing: access.practice(selected) != nil,
+                          purchase: { showPurchase = true }) { choice in
+                    if choice == .computer && access.practice(selected) == nil && !access.beginRound(selected.newRound()) {
                         showPurchase = true
                         return
                     }
@@ -68,7 +69,8 @@ struct BoardGamesRoot: View {
                 if let snapshot = nearby.snapshot, snapshot.game != nil {
                     table(.nearby)
                 } else {
-                    BoardLobby(session: nearby, invitation: $invitation, authorizeHost: authorizeHosting, exit: goHome)
+                    BoardLobby(session: nearby, invitation: $invitation, title: $selected,
+                               authorizeHost: authorizeHosting, exit: goHome)
                 }
             case .local, .computer:
                 if let mode { table(mode) }
@@ -109,7 +111,11 @@ struct BoardGamesRoot: View {
     }
 
     private func table(_ mode: MatchMode) -> some View {
-        GomokuTable(mode: mode, nearby: nearby, access: access, purchase: { showPurchase = true }, exit: goHome)
+        let title = mode == .nearby ? nearby.snapshot?.game?.title ?? selected : selected
+        return BoardTable(title: title, mode: mode, nearby: nearby, access: access,
+                          purchase: { showPurchase = true }, exit: goHome)
+            .id(title)
+            .onAppear { selected = title }
     }
 
     private func authorizeHosting() -> Bool {
@@ -149,7 +155,35 @@ struct BoardGamesRoot: View {
     }
 }
 
+extension BoardTitle {
+    var name: LocalizedStringKey {
+        switch self {
+        case .gomoku: "五子棋"
+        case .xiangqi: "中国象棋"
+        }
+    }
+
+    var summary: LocalizedStringKey {
+        switch self {
+        case .gomoku: "五子棋 · 2 人"
+        case .xiangqi: "中国象棋 · 2 人"
+        }
+    }
+
+    var rules: LocalizedStringKey {
+        switch self {
+        case .gomoku: "15 × 15，自由规则。黑棋先行，五子或以上连线即胜。"
+        case .xiangqi: "红方先行。将死或困毙对手即胜。三次重复局面时，单方长将或长捉判负，否则和棋。连续 120 手未吃子也判和。"
+        }
+    }
+}
+
+extension NearbyService.Advertisement {
+    var boardTitle: BoardTitle { BoardTitle(rawValue: record["game"] ?? "") ?? .gomoku }
+}
+
 private struct BoardHome: View {
+    @Binding var title: BoardTitle
     let continuing: Bool
     let purchase: () -> Void
     let select: (MatchMode) -> Void
@@ -172,14 +206,22 @@ private struct BoardHome: View {
                     }
                     .accessibilityIdentifier("board-access")
                 }
-                BoardCover()
+                Picker("选择棋类", selection: $title) {
+                    ForEach(BoardTitle.allCases, id: \.self) { game in
+                        Text(game.name).tag(game).accessibilityIdentifier("choose-" + game.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("board-picker")
+                BoardCover(title: title)
                     .allowsHitTesting(false)
                 VStack(spacing: 12) {
                     action(.nearby, icon: "person.2.wave.2", hint: "扫码或输入邀请码", id: "nearby")
                     action(.local, icon: "person.2", hint: "两个人轮流落子", id: "local")
                     action(.computer, icon: "cpu", hint: continuing ? "继续上次的棋局" : "独自练习，随时开局", id: "computer")
                 }
-                Text("黑棋先行，首手不限位置。横、竖或斜线连成五子或以上即胜，无禁手。棋盘下满仍未分胜负则和棋。再来一局时交换黑白。")
+                Text(title == .gomoku ?
+                     "黑棋先行，首手不限位置。横、竖或斜线连成五子或以上即胜，无禁手。棋盘下满仍未分胜负则和棋。再来一局时交换黑白。" : title.rules)
                     .font(.footnote).foregroundStyle(.secondary).lineSpacing(3)
             }
             .padding(.horizontal, 22)
@@ -212,6 +254,7 @@ private struct BoardHome: View {
 }
 
 private struct BoardCover: View {
+    let title: BoardTitle
     private static let example: GomokuGame = {
         var value = GomokuGame()
         for (r, c) in [(7, 7), (8, 7), (6, 6), (6, 8), (8, 8), (9, 9), (5, 5), (4, 4), (7, 6)] {
@@ -222,8 +265,8 @@ private struct BoardCover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("五子棋").font(.system(.largeTitle, design: .serif).bold())
-            Text("15 × 15   ·   自由规则").font(.callout.weight(.medium))
+            Text(title.name).font(.system(.largeTitle, design: .serif).bold())
+            Text(title == .gomoku ? "15 × 15   ·   自由规则" : "九路十行   ·   家庭规则").font(.callout.weight(.medium))
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
@@ -233,7 +276,14 @@ private struct BoardCover: View {
                                    .init(color: .clear, location: 0.84)], startPoint: .leading, endPoint: .trailing)
         }
         .background(alignment: .trailing) {
-            GomokuBoard(game: Self.example, enabled: false, place: { _ in })
+            Group {
+                if title == .gomoku {
+                    GomokuBoard(game: Self.example, enabled: false, place: { _ in })
+                } else {
+                    XiangqiBoard(game: XiangqiGame(), flipped: false, allowsInput: false,
+                                 selection: .constant(XiangqiSelection())) { _ in }
+                }
+            }
                 .frame(width: 380, height: 380).scaleEffect(1.18).rotationEffect(.degrees(-14))
                 .offset(x: 115).allowsHitTesting(false).accessibilityHidden(true)
                 .overlay(LinearGradient(colors: [.clear, Color.black.opacity(0.08)], startPoint: .top, endPoint: .bottom))

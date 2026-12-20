@@ -49,6 +49,9 @@ public struct PartyGame<Game: RoomGame>: RoomGame {
     }
 
     public func requiresPlayer(at member: Int) -> Bool { membersBySeat.contains(member) }
+    public mutating func cancelOffers(involving member: Int) {
+        if let seat = membersBySeat.firstIndex(of: member) { game.cancelOffers(involving: seat) }
+    }
     public var decisionID: Int? { game.decisionID }
     public var turn: RoomTurn { isAbandoned ? .finished : mappedTurn(game) ?? .finished }
 
@@ -113,10 +116,7 @@ public extension NearbyRoomSession {
         // Check the entire new seating and opening turn before ending the current game.
         let next = try PartyGame(memberCount: current.seatCount, gameID: gameID, game: game,
                                  membersBySeat: membersBySeat ?? current.membersBySeat)
-        if room.phase == .playing {
-            guard let roundID else { throw PartyGameError.abandonmentRequired }
-            try submit(.abandon(roundID: roundID))
-        }
-        try rematch(game: next)
+        if room.phase == .playing, roundID == nil { throw PartyGameError.abandonmentRequired }
+        try rematch(game: next, endingWith: room.phase == .playing ? .abandon(roundID: current.roundID) : nil)
     }
 }

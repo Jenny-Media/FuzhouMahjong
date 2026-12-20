@@ -45,6 +45,29 @@ private typealias Party = PartyGame<ChoiceGame>
 private typealias Session = NearbyRoomSession<Party>
 
 final class PartyGameTests: XCTestCase {
+    @MainActor
+    func testUnsupportedSwitchDoesNotAbandonTheCurrentGame() async throws {
+        let service = NearbyService(type: "_party._tcp", inviteScheme: "party")
+        let host = Session(service: service, gameID: "duel", additionalGameIDs: ["group"],
+                           advertisedGame: { $0.gameID })
+        let guest = Session(service: service, gameID: "duel")
+        defer { guest.leave(); host.leave() }
+        let duel = try Party(memberCount: 4, gameID: "duel", game: ChoiceGame(rules: .duel), membersBySeat: [0, 1])
+        try host.host(GameRoom(game: duel, hostName: "Host"), name: "Host", advertise: false)
+        try await waitUntil { host.localAdvertisement != nil }
+        try guest.join(XCTUnwrap(host.localAdvertisement), name: "Guest", token: UUID())
+        try await waitUntil { guest.status == .joined }
+        try host.start()
+        let before = try XCTUnwrap(host.snapshot)
+        XCTAssertThrowsError(try host.startNextRound(gameID: "group", game: ChoiceGame(rules: .group),
+                                                     membersBySeat: [0, 1, 2, 3], abandoning: duel.roundID))
+        XCTAssertEqual(host.snapshot?.revision, before.revision)
+        XCTAssertEqual(host.snapshot?.phase, .playing)
+        XCTAssertEqual(host.snapshot?.game?.isAbandoned, false)
+        try host.submit(.play(roundID: duel.roundID, move: .choose("first")))
+        try await waitUntil { guest.snapshot?.canAct == true }
+    }
+
     func testWaitingMemberCanDisconnectAndReclaimOnlyAWaitingView() throws {
         let duel = ChoiceGame(rules: .duel)
         let party = try Party(memberCount: 4, gameID: "duel", game: duel, membersBySeat: [0, 1])

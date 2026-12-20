@@ -1,14 +1,15 @@
 # 同桌棋院 · Board Games
 
 Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
-`BoardGames`. The app uses iOS 17 or later and the local [Gomoku rules](../../Games/Board/Gomoku/README.md).
+`BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md)
+and [Xiangqi](../../Games/Board/Xiangqi/README.md) rules.
 Run `xcodegen generate --spec Apps/BoardGames/project.yml` from the repository
 root after changing targets or adding files. Keep Mahjong at its existing path.
 
 | Scheme | Purpose |
 | --- | --- |
 | `BoardGames` | Regular app and `BoardGames` plan for app and UI tests |
-| `BoardGamesCI` | App tests plus Gomoku, BoardKit, room and purchase policy suites |
+| `BoardGamesCI` | App tests plus both rules engines, BoardKit, room and purchase policy suites |
 | `BoardGamesPurchases` | Debug only local StoreKit catalog and `BoardPurchases` plan |
 
 Use a separate validation bundle suffix when running tests alongside existing
@@ -20,7 +21,11 @@ Prices in the local fixture are for automated testing.
 
 ## Play
 
-Tap an intersection to preview and tap it again to confirm. Flip the board
+Pick a game before choosing a mode. Tap a Gomoku intersection to preview
+and tap it again to confirm. In Xiangqi, choose a piece, select a marked
+destination and tap again to commit. The current side faces the player in
+shared-screen mode. Each nearby player sees their own side at the bottom.
+The family rules simplify perpetual check and chase. Flip the board
 without changing seats. Replay shows the stone sequence as it was when opened.
 The live game continues and closing replay returns to its current state.
 
@@ -29,6 +34,12 @@ human decision. In a shared or nearby game, the player who moved last can
 request a takeback. The opponent may agree, decline or play on. Both devices
 need a build with undo support. A new host or guest hides the control when
 the other device lacks support. Gomoku uses freestyle rules with no clock.
+Xiangqi players may also offer a draw. A replacement cancels pending offers.
+Reconnecting to your own seat preserves them. Practice saves are independent
+and share the app's daily allowance. Both nearby games use the same invitation
+and host recovery slot. After a result the host may rematch or choose the other
+title if supported by everyone. Wait for offline players to reconnect or
+explicitly release the seat.
 
 ## Two-phone acceptance run
 
@@ -54,5 +65,8 @@ devices with cellular data off and no shared access point.
 5. Repeat with the local network permission denied, then restored. Check
    VoiceOver, Reduce Motion and independent languages. Recheck a saved
    Mahjong hand and invitation using the same shared package revision.
+6. At a Gomoku result, switch to Xiangqi. Keep the same invitation. Send a
+   takeback, interrupt the guest, reopen and accept. Play to a result. Compare
+   move order and position, then rematch and verify the guest starts as red.
 
 Keep physical results separate from simulator, loopback and TestFlight records.

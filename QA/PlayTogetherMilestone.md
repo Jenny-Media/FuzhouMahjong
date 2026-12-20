@@ -119,9 +119,37 @@ not be attributed to a specific event order. Check real sandbox accounts too.
 Both projects regenerated cleanly. Unsigned generic iOS Release builds passed
 for Mahjong 1.6.0 (76) and Board Games 1.0.0 (1).
 
+The matched UI run at `99e05a7` passed all eight cases. In 21 of 25 scenes
+the app pixels matched the original control. The localized home scenes
+differed by at most 2/255 on 65–120 pixels. On the Duo a separate difference
+at the bottom of the folded chow capture was the system home indicator.
+The side-by-side report paired all 50 images. The source guard passed.
+
+## Chinese chess and room switching (#63 and #59)
+
+[Xiangqi](../Games/Board/Xiangqi/README.md) uses an untimed family ruleset
+with a simplified definition of perpetual chase. It supports computer
+practice, shared screens and nearby play. The host can change titles after
+a result. Code and list joins show the same rules preview as a scanned link.
+
+The 17e simulator passed 104 tests in BoardGamesCI (18 app, 14 BoardKit,
+11 Gomoku, 15 Xiangqi, 38 nearby, 8 access). A two-client encrypted loopback
+test used one room for Gomoku and Xiangqi, rejoined during a pending undo,
+compared all moves through an eight-ply repetition draw, swapped colors on
+rematch and returned to Gomoku. A replacement cancels old offers. A rejected
+switch leaves a live game intact. The tests also covered both directions of
+Gomoku-only room interoperability. Old and new Mahjong builds dealt and
+recovered the same hand in both host directions on this shared package.
+
+Both Xiangqi UI paths passed on 17e alongside all six regular Gomoku flows.
+The initial resignation test selected two nested XCTest nodes representing
+the same alert button. Using the outer match, as in the Gomoku flow, completed
+the interaction. Verify radio discovery, live changes to Bonjour records,
+guest lock, host process recovery and rematches on two real phones.
+
 ## Remaining work
 
 - #59 and #61 need end-to-end room switching and device recovery checks.
-- #63–66 cover 中国象棋, 跳棋, 军棋 and 国际象棋.
+- #64–66 cover 跳棋, 军棋 and 国际象棋.
 - #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
 - #70–72 cover the next game choices, physical acceptance and the repository rehearsal.

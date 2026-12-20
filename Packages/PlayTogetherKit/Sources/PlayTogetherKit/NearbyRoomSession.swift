@@ -18,7 +18,7 @@ public enum NearbyRoomError: Error, Equatable {
 }
 
 private enum GuestRequest<Move: Codable & Sendable>: Codable {
-    case join(game: String, name: String, token: UUID, features: Set<String>?)
+    case join(game: String, name: String, token: UUID, features: Set<String>?, supportedGames: Set<String>?)
     case move(RoomAction<Move>)
     case leave
 }
@@ -49,6 +49,8 @@ public final class NearbyRoomSession<Game: RoomGame> {
     private typealias Reply = HostReply<Game.View>
     private let service: NearbyService
     private let gameID: String
+    private let supportedGameIDs: Set<String>
+    private let advertisedGame: (@MainActor (Game) -> String)?
     private let retryLimit: Int
     private let receiptTimeout: Duration
     private let hostRecovery: NearbyHostRecovery?
@@ -59,7 +61,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         let key: Curve25519.KeyAgreement.PrivateKey
         let name: String
         let version: String
-        let record: NWTXTRecord
+        var record: NWTXTRecord
         let advertise: Bool
         var closePending = false
     }
@@ -81,14 +83,23 @@ public final class NearbyRoomSession<Game: RoomGame> {
     @ObservationIgnored private var backgrounded = false
     private var pendingID: UUID?
     private let features: Set<String>
-    private var guestFeatures: [UUID: Set<String>] = [:]
+    private struct Capabilities {
+        let features: Set<String>
+        let games: Set<String>
+    }
+    private var capabilities: [UUID: Capabilities] = [:]
     private var waiting: [UUID: (name: String, token: UUID)] = [:]
 
+    /// gameID is the default title and stable host recovery slot. A multi-title app
+    /// lists additional IDs and supplies the active title for discovery on each round.
     public init(service: NearbyService, gameID: String, retryLimit: Int = 5,
                 receiptTimeout: Duration = .seconds(8), hostRecovery: NearbyHostRecovery? = nil,
-                features: Set<String> = []) {
+                features: Set<String> = [], additionalGameIDs: Set<String> = [],
+                advertisedGame: (@MainActor (Game) -> String)? = nil) {
         self.service = service
         self.gameID = gameID
+        self.supportedGameIDs = additionalGameIDs.union([gameID])
+        self.advertisedGame = advertisedGame
         self.features = features
         self.retryLimit = max(1, retryLimit)
         self.receiptTimeout = receiptTimeout
@@ -100,9 +111,32 @@ public final class NearbyRoomSession<Game: RoomGame> {
     /// must advertise its own support even if it resumes an existing seat.
     public func allGuestsSupport(_ feature: String) -> Bool {
         guard let room = hostRoom else { return false }
-        let connected = guestFeatures.filter { waiting[$0.key] == nil }
+        let connected = capabilities.filter { waiting[$0.key] == nil }
         return !connected.isEmpty && connected.count == room.seats.filter { $0.status == .connected }.count
-            && connected.values.allSatisfy { $0.contains(feature) }
+            && connected.values.allSatisfy { $0.features.contains(feature) }
+    }
+
+    /// Check compatibility before offering to end an active round. An offline
+    /// reservation must rejoin with a compatible client before changing titles.
+    public func canSwitchGame(to id: String) -> Bool {
+        guard let room = hostRoom, supportedGameIDs.contains(id) else { return false }
+        if hosting?.record["game"] == id { return true }
+        guard advertisedGame != nil, !room.seats.contains(where: { $0.status == .disconnected }) else { return false }
+        return capabilities.allSatisfy { waiting[$0.key] != nil || $0.value.games.contains(id) }
+    }
+
+    private func supports(_ room: NearbyService.Advertisement) -> Bool {
+        guard let id = room.record["game"] else { return false }
+        return supportedGameIDs.contains(id)
+    }
+
+    private func title(for game: Game) throws -> String {
+        guard let advertisedGame else { return gameID }
+        let id = advertisedGame(game)
+        guard supportedGameIDs.contains(id), !id.isEmpty, id.utf8.count <= 250 else {
+            throw RoomError.invalidConfiguration
+        }
+        return id
     }
 
     public func browse() {
@@ -127,7 +161,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
     }
 
     func discovered(_ results: [NearbyService.Advertisement]) {
-        let matching = results.filter { $0.record["game"] == gameID }
+        let matching = results.filter { supports($0) }
         if status == .browsing {
             var seen = Set<UUID>()
             rooms = matching.filter { seen.insert($0.id).inserted }.sorted { $0.name < $1.name }
@@ -152,7 +186,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     public func savedHost() throws -> NearbySavedHost? {
         guard let saved = try hostRecovery?.load(Game.self, service: service, gameID: gameID) else { return nil }
-        return NearbySavedHost(id: saved.room.id, name: saved.name,
+        return NearbySavedHost(id: saved.room.id, name: saved.name, gameID: try title(for: saved.room.game),
                                phase: saved.room.phase, revision: saved.room.revision)
     }
 
@@ -174,9 +208,10 @@ public final class NearbyRoomSession<Game: RoomGame> {
     private func beginHosting(_ room: GameRoom<Game>, name: String, version: String,
                               key: Curve25519.KeyAgreement.PrivateKey, advertise: Bool, creating: Bool) throws {
         guard !isHost, reservation == nil, !backgrounded else { throw NearbyRoomError.unavailable }
+        let title = try title(for: room.game)
         try hostRecovery?.claim(self, gameID: gameID)
         let record = service.record(id: room.id, name: name, publicKey: key.publicKey.rawRepresentation,
-                                    version: version, metadata: ["game": gameID])
+                                    version: version, metadata: ["game": title])
         hosting = Hosting(key: key, name: record["name"] ?? name, version: version,
                           record: record, advertise: advertise)
         var createdCheckpoint = false
@@ -250,7 +285,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     private func disconnected(_ peer: NearbyChannel) {
         guard peers.removeValue(forKey: peer.id) != nil else { return }
-        guestFeatures[peer.id] = nil
+        capabilities[peer.id] = nil
         waiting[peer.id] = nil
         guard var room = hostRoom else { return }
         room.disconnect(peer.id)
@@ -266,19 +301,30 @@ public final class NearbyRoomSession<Game: RoomGame> {
             return
         }
         switch request {
-        case .join(let game, let name, let token, let features):
+        case .join(let game, let name, let token, let features, let supportedGames):
+            let current = hosting?.record["game"]
             do {
-                guard game == gameID, name.utf8.count <= 240, waiting[peer.id] == nil,
+                let games = supportedGameIDs.intersection((supportedGames ?? []).union([game]))
+                guard let current, games.contains(current), games.contains(game),
+                      name.utf8.count <= 240, waiting[peer.id] == nil,
                       !waiting.values.contains(where: { $0.token == token }) else {
                     throw NearbyRoomError.joinRejected
                 }
-                guestFeatures[peer.id] = features ?? []
-                try commitHost { try $0.join(name: name, token: token, connection: peer.id) }
+                capabilities[peer.id] = Capabilities(features: features ?? [], games: games)
+                try commitHost { room in
+                    // A compatible returning player can still have the previous
+                    // round's advertisement. New players must preview the current one.
+                    let previous = room.seats
+                    let seat = try room.join(name: name, token: token, connection: peer.id)
+                    guard game == current || previous[seat].status == .disconnected else {
+                        throw NearbyRoomError.joinRejected
+                    }
+                }
                 peer.accepted()
                 publish()
             } catch NearbyRoomError.checkpointFailed {
                 return
-            } catch RoomError.unavailableSeat where hasVacancy {
+            } catch RoomError.unavailableSeat where hasVacancy && game == current {
                 waiting[peer.id] = (name, token)
                 peer.accepted()
                 peer.send(Reply.awaitingApproval)
@@ -349,7 +395,28 @@ public final class NearbyRoomSession<Game: RoomGame> {
     }
 
     public func start() throws { try updateHost { try $0.start() } }
-    public func rematch(game: Game) throws { try updateHost { try $0.rematch(game: game) } }
+    public func rematch(game: Game) throws {
+        try rematch(game: game, endingWith: nil)
+    }
+
+    /// Commit abandonment and the next round together, including the host checkpoint.
+    func rematch(game: Game, endingWith last: Game.Move?) throws {
+        let next = try title(for: game)
+        guard canSwitchGame(to: next) else { throw NearbyRoomError.unavailable }
+        try commitHost { room in
+            if let last {
+                try room.submitHost(RoomAction(revision: room.revision, move: last))
+            }
+            try room.rematch(game: game)
+        }
+        // Do not expose the new title until the room and its checkpoint are committed.
+        if var host = hosting, host.record["game"] != next {
+            host.record["game"] = next
+            hosting = host
+            if host.advertise { listener.updateAdvertisement(host.record) }
+        }
+        publish()
+    }
     public func openSeat(at seat: Int) throws { try updateHost { try $0.openSeat(at: seat) } }
 
     private var hasVacancy: Bool {
@@ -415,7 +482,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     /// Reuse a saved token only for the original room and trusted host key.
     public func join(_ room: NearbyService.Advertisement, name: String, token: UUID) throws {
-        guard !isHost, reservation == nil, room.record["game"] == gameID,
+        guard !isHost, reservation == nil, supports(room),
               service.advertisement(from: room.record, endpoint: room.endpoint) != nil else {
             throw NearbyRoomError.unavailable
         }
@@ -433,11 +500,13 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     private func makeChannel(_ saved: Reservation) throws -> NearbyChannel {
         let room = saved.room
+        guard let game = room.record["game"] else { throw NearbyRoomError.unavailable }
         let channel = try NearbyChannel(connectingTo: room.endpoint, room: room.id, hostKey: room.publicKey)
         channel.opened = { [weak self] peer in
             guard let self, guest === peer else { peer.close(); return }
-            peer.send(Request.join(game: gameID, name: saved.name, token: saved.token,
-                                   features: features.isEmpty ? nil : features))
+            peer.send(Request.join(game: game, name: saved.name, token: saved.token,
+                                   features: features.isEmpty ? nil : features,
+                                   supportedGames: supportedGameIDs.count > 1 ? supportedGameIDs : nil))
         }
         channel.received = { [weak self] peer, bytes in self?.receiveReply(bytes, from: peer) }
         channel.ended = { [weak self] peer in
@@ -558,7 +627,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         listening = false
         let closing = peers
         peers.removeAll()
-        guestFeatures.removeAll()
+        capabilities.removeAll()
         waiting.removeAll()
         for (id, peer) in closing {
             hostRoom?.disconnect(id)
@@ -617,7 +686,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         listening = false
         let closing = peers
         peers.removeAll()
-        guestFeatures.removeAll()
+        capabilities.removeAll()
         waiting.removeAll()
         for peer in closing.values {
             peer.send(Reply.closed)

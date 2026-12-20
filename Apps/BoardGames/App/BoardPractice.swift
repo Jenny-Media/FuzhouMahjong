@@ -2,23 +2,21 @@ import Foundation
 import PlayTogetherAccess
 
 extension BoardAccess {
-    private static let practiceKey = "gomoku.v1"
-
-    var unfinishedPractice: GomokuMatch? {
-        guard let data = archive.saves[Self.practiceKey],
-              let game = try? JSONDecoder().decode(GomokuMatch.self, from: data),
-              game.board.outcome == .playing else { return nil }
+    func practice(_ title: BoardTitle) -> BoardRound? {
+        guard let data = archive.saves[title.rawValue + ".v1"],
+              let game = try? JSONDecoder().decode(BoardRound.self, from: data),
+              game.title == title, game.turn != .finished else { return nil }
         return game
     }
 
-    func beginRound(_ game: GomokuMatch) -> Bool {
+    func beginRound(_ game: BoardRound) -> Bool {
         guard let data = try? JSONEncoder().encode(game) else { return false }
-        return beginPractice(key: Self.practiceKey, save: data)
+        return beginPractice(key: game.title.rawValue + ".v1", save: data)
     }
 
-    func recordRound(_ game: GomokuMatch) {
+    func recordRound(_ game: BoardRound) {
         if let data = try? JSONEncoder().encode(game) {
-            savePractice(key: Self.practiceKey, save: data)
+            savePractice(key: game.title.rawValue + ".v1", save: data)
         }
     }
 

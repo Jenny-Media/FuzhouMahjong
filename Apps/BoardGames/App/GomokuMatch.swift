@@ -57,6 +57,8 @@ struct GomokuMatch: RoomGame {
 
     func view(for seat: Int) -> VisibleState { VisibleState(board: board, proposal: proposal) }
 
+    mutating func cancelOffers(involving seat: Int) { agreement = nil }
+
     func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool {
         if case .place = move { return false }
         return true

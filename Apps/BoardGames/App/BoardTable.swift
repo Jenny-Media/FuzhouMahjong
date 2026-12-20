@@ -1,51 +1,59 @@
 import BoardKit
 import GomokuCore
+import XiangqiCore
 import PlayTogetherAccess
 import PlayTogetherKit
 import PlayTogetherUI
 import SwiftUI
 
-struct GomokuTable: View {
+struct BoardTable: View {
+    let title: BoardTitle
     let mode: MatchMode
-    let nearby: NearbyRoomSession<GomokuMatch>
+    let nearby: BoardSession
     let access: BoardAccess
     let purchase: () -> Void
     let exit: () -> Void
 
-    @State private var local: GomokuMatch
+    @State private var local: BoardRound
 
-    init(mode: MatchMode, nearby: NearbyRoomSession<GomokuMatch>, access: BoardAccess,
+    init(title: BoardTitle, mode: MatchMode, nearby: BoardSession, access: BoardAccess,
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
+        self.title = title
         self.mode = mode
         self.nearby = nearby
         self.access = access
         self.purchase = purchase
         self.exit = exit
-        _local = State(initialValue: mode == .computer ? access.unfinishedPractice ?? GomokuMatch() : GomokuMatch())
+        _local = State(initialValue: mode == .computer ? access.practice(title) ?? title.newRound() : title.newRound())
     }
 
     @State private var prompt: Prompt?
     @State private var resignRevision: Int?
     @State private var moveFailed = false
-    @State private var flipped = false
-    @State private var history: GomokuHistory?
+    @State private var manuallyFlipped = false
+    @State private var selection = XiangqiSelection()
+    @State private var history: BoardHistory?
     @Environment(\.scenePhase) private var scenePhase
 
     private enum Prompt { case leave, resign }
     private var online: Bool { mode == .nearby }
-    private var board: GomokuGame { online ? nearby.snapshot?.game?.board ?? GomokuGame() : local.board }
-    private var proposal: BoardAgreement.Proposal? { online ? nearby.snapshot?.game?.proposal : local.proposal }
+    private var position: BoardPosition {
+        if online, let state = nearby.snapshot?.game { return state }
+        return local.view(for: 0)
+    }
+    private var flipped: Bool {
+        let seat = online ? nearby.snapshot?.viewer : (mode == .local ? activeSeat : 0)
+        let facesBlack = title == .xiangqi && (seat ?? position.firstSeat) != position.firstSeat
+        return manuallyFlipped != facesBlack
+    }
+    private var proposal: BoardAgreement.Proposal? { position.proposal }
     private var supportsUndo: Bool {
-        guard online else { return true }
-        return nearby.isHost ? nearby.allGuestsSupport(GomokuMatch.undoFeature) :
-            nearby.snapshot?.game?.supportsUndo == true
+        guard online, case .gomoku(let view) = position else { return true }
+        return nearby.isHost ? nearby.allGuestsSupport(GomokuMatch.undoFeature) : view.supportsUndo
     }
-    private var activeSeat: Int? {
-        guard let color = board.turn else { return nil }
-        return color == .black ? board.blackSeat : 1 - board.blackSeat
-    }
+    private var activeSeat: Int? { position.activeSeat }
+    private var finished: Bool { activeSeat == nil }
     private var computerTurn: Bool { mode == .computer && activeSeat == 1 }
-    private var finished: Bool { board.outcome != .playing }
     private var connected: Bool {
         !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
     }
@@ -57,7 +65,7 @@ struct GomokuTable: View {
     private var toolbar: some View {
         HStack {
             Button {
-                if mode == .computer || finished || (!online && board.moves.isEmpty) { exit() } else { prompt = .leave }
+                if mode == .computer || finished || (!online && position.moveCount == 0) { exit() } else { prompt = .leave }
             } label: {
                 Label("返回", systemImage: "chevron.left").frame(minHeight: 44)
             }
@@ -65,17 +73,17 @@ struct GomokuTable: View {
             Spacer()
             Text(mode.label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             Spacer()
-            Button { flipped.toggle() } label: {
+            Button { manuallyFlipped.toggle() } label: {
                 Label("翻转棋盘", systemImage: "arrow.triangle.2.circlepath")
                     .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityIdentifier("flip-board")
-            Button { history = GomokuHistory(moves: board.moves, flipped: flipped) } label: {
+            Button { history = BoardHistory(position: position, flipped: flipped) } label: {
                 Label("复盘", systemImage: "clock.arrow.circlepath")
                     .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityIdentifier("review-board")
-            .disabled(board.moves.isEmpty)
+            .disabled(position.moveCount == 0)
         }
     }
 
@@ -151,19 +159,28 @@ struct GomokuTable: View {
 
     var body: some View {
         layout
-        .sheet(item: $history) { GomokuReplay(history: $0) }
+        .sheet(item: $history) { $0.replay }
         .onChange(of: nearby.snapshot?.revision) {
             if online && prompt == .resign { prompt = nil }
         }
-        .onChange(of: board.lastMove) {
-            guard UIAccessibility.isVoiceOverRunning, let point = board.lastMove else { return }
-            let position = String(localized: "第 \(point.row + 1) 行，第 \(point.column + 1) 列")
-            UIAccessibility.post(notification: .announcement, argument: position)
+        .onChange(of: position.moveCount) {
+            guard UIAccessibility.isVoiceOverRunning, history == nil else { return }
+            let row: Int, column: Int
+            switch position {
+            case .gomoku(let view):
+                guard let last = view.board.lastMove else { return }
+                (row, column) = (last.row, last.column)
+            case .xiangqi(let match):
+                guard let last = match.board.lastMove else { return }
+                (row, column) = (last.to.row, last.to.column)
+            }
+            let label = String(localized: "第 \(row + 1) 行，第 \(column + 1) 列")
+            UIAccessibility.post(notification: .announcement, argument: label)
         }
         .alert("确认认输？", isPresented: showing(.resign)) {
             Button("认输", role: .destructive) {
                 guard !finished, !online || nearby.snapshot?.revision == resignRevision else { return }
-                play(.resign)
+                play(position.offer(.resign), localSeat: mode == .computer ? 0 : nil)
             }
             .accessibilityIdentifier("confirm-resign")
             Button("取消", role: .cancel) {}
@@ -178,10 +195,10 @@ struct GomokuTable: View {
         .task(id: computerTurn && scenePhase == .active) {
             guard computerTurn, scenePhase == .active else { return }
             do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
-            let start = local.board
+            let start = local
             let decision = await Task.detached(priority: .userInitiated) { start.computerMove() }.value
-            guard !Task.isCancelled, start == local.board, let decision else { return }
-            play(.place(decision))
+            guard !Task.isCancelled, start.view(for: 0) == local.view(for: 0), let decision else { return }
+            play(decision)
         }
     }
 
@@ -191,20 +208,25 @@ struct GomokuTable: View {
 
     private var status: some View {
         VStack(spacing: 10) {
-            Text("五子棋").font(.subheadline.bold()).foregroundStyle(.secondary)
-            if finished {
-                Text(result)
-                    .font(.title.bold()).accessibilityIdentifier("gomoku-outcome")
-                    .accessibilityValue(stoneName(board.winner))
-            } else {
-                Text(board.turn == .black ? "黑棋落子" : "白棋落子")
-                    .font(.title.bold()).accessibilityIdentifier("gomoku-turn")
-                    .accessibilityValue(stoneName(board.turn))
+            Text(title.name).font(.subheadline.bold()).foregroundStyle(.secondary)
+            switch position {
+            case .gomoku(let view):
+                if finished {
+                    Text(result(view.board))
+                        .font(.title.bold()).accessibilityIdentifier("gomoku-outcome")
+                        .accessibilityValue(stoneName(view.board.winner))
+                } else {
+                    Text(view.board.turn == .black ? "黑棋落子" : "白棋落子")
+                        .font(.title.bold()).accessibilityIdentifier("gomoku-turn")
+                        .accessibilityValue(stoneName(view.board.turn))
+                }
+            case .xiangqi(let game):
+                XiangqiStatus(board: game.board)
             }
             HStack(spacing: 16) {
-                participant(.black)
-                Text("第 \(board.moves.count) 手").monospacedDigit().foregroundStyle(.secondary)
-                participant(.white)
+                participant(first: true)
+                Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
+                participant(first: false)
             }
             .font(.subheadline)
             if online {
@@ -232,7 +254,7 @@ struct GomokuTable: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var result: LocalizedStringKey {
+    private func result(_ board: GomokuGame) -> LocalizedStringKey {
         switch board.outcome {
         case .won(let color): color == .black ? "黑棋获胜" : "白棋获胜"
         case .resigned(let color): color == .black ? "黑棋认输，白棋获胜" : "白棋认输，黑棋获胜"
@@ -249,13 +271,18 @@ struct GomokuTable: View {
         }
     }
 
-    private func participant(_ stone: GomokuStone) -> some View {
-        let seat = stone == .black ? board.blackSeat : 1 - board.blackSeat
+    private func participant(first: Bool) -> some View {
+        let seat = first ? position.firstSeat : 1 - position.firstSeat
         return HStack(spacing: 6) {
-            Circle().fill(stone == .black ? Color.black : .white)
-                .overlay(Circle().stroke(.gray, lineWidth: 0.6))
-                .frame(width: 15, height: 15)
-                .accessibilityLabel(stoneName(stone))
+            if title == .xiangqi {
+                Text(first ? "红方" : "黑方")
+                    .foregroundStyle(first ? Color.red : Color.primary)
+            } else {
+                Circle().fill(first ? Color.black : .white)
+                    .overlay(Circle().stroke(.gray, lineWidth: 0.6))
+                    .frame(width: 15, height: 15)
+                    .accessibilityLabel(stoneName(first ? .black : .white))
+            }
             switch mode {
             case .nearby:
                 if nearby.snapshot?.viewer == seat { Text("你") }
@@ -265,14 +292,25 @@ struct GomokuTable: View {
             }
         }
         .lineLimit(2)
-        .fontWeight(board.turn == stone ? .bold : .regular)
+        .fontWeight(activeSeat == seat ? .bold : .regular)
         .accessibilityElement(children: .combine)
     }
 
     private var surface: some View {
-        GomokuBoard(game: board, enabled: canPlay, flipped: flipped) { point in
-            guard canPlay else { return }
-            play(.place(point))
+        Group {
+            switch position {
+            case .gomoku(let view):
+                GomokuBoard(game: view.board, enabled: canPlay, flipped: flipped) { point in
+                    guard canPlay else { return }
+                    play(.gomoku(.place(point)))
+                }
+            case .xiangqi(let game):
+                XiangqiBoard(game: game.board, flipped: flipped, allowsInput: canPlay,
+                             selection: $selection) { move in
+                    guard canPlay else { return }
+                    play(.xiangqi(.play(move)))
+                }
+            }
         }
         .shadow(color: .black.opacity(0.15), radius: 9, y: 5)
     }
@@ -294,22 +332,42 @@ struct GomokuTable: View {
                     } catch { moveFailed = true }
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
-                .accessibilityIdentifier("gomoku-rematch")
-                Text("下一局交换黑白").font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier(title.rawValue + "-rematch")
+                Text(title == .gomoku ? "下一局交换黑白" : "下一局交换红黑").font(.footnote).foregroundStyle(.secondary)
+                if online {
+                    VacancyControls(session: nearby)
+                    ForEach(BoardTitle.allCases.filter { $0 != title }, id: \.self) { nextTitle in
+                        if nearby.canSwitchGame(to: nextTitle.rawValue) {
+                            Button {
+                                guard access.authorizeHosting() else { purchase(); return }
+                                do { try nearby.rematch(game: nextTitle.newRound()) }
+                                catch { moveFailed = true }
+                            } label: {
+                                Label(nextTitle.name, systemImage: "arrow.triangle.swap")
+                            }
+                            .accessibilityIdentifier("switch-to-" + nextTitle.rawValue)
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                }
             } else if nearby.status == .joined {
                 Text("等待房主再开一局").foregroundStyle(.secondary)
             }
         } else {
-            Text(computerTurn ? "电脑思考中…" : "轻点选位，再点一次落子")
+            Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点选位，再点一次落子" : "选择棋子，轻点目标两次走棋"))
                 .font(.callout).foregroundStyle(.secondary)
-            let layout = proposal == nil ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout())
+            let layout = proposal == nil && title == .gomoku ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout())
             layout {
                 undoControls
+                if title == .xiangqi && proposal == nil && mode != .computer {
+                    Button("提议和棋") { play(position.offer(.request(.draw))) }
+                        .accessibilityIdentifier("offer-draw")
+                }
                 Button("认输", role: .destructive) {
                     resignRevision = nearby.snapshot?.revision
                     prompt = .resign
                 }
-                .accessibilityIdentifier("gomoku-resign")
+                .accessibilityIdentifier(title.rawValue + "-resign")
             }
             .buttonStyle(.bordered).controlSize(.large)
             .disabled(!connected || (online && nearby.pendingAction))
@@ -325,38 +383,37 @@ struct GomokuTable: View {
                     moveFailed = false
                 } catch { moveFailed = true }
             }
-            .disabled(computerTurn || board.moves.count < 2)
+            .disabled(computerTurn || position.moveCount < 2)
             .accessibilityIdentifier("undo-move")
         } else if let proposal {
+            let draw = proposal.kind == .draw
             if online && nearby.snapshot?.viewer == proposal.requester {
-                Button("撤回请求") { play(.agreement(.decline(proposal.id))) }
+                Button("撤回请求") { play(position.offer(.decline(proposal.id))) }
                     .accessibilityIdentifier("withdraw-undo")
             } else {
-                Text("对方想撤回上一手。")
+                Text(draw ? "对方提议和棋。" : "对方想撤回上一手。")
                 HStack {
-                    Button("同意悔棋") { play(.agreement(.accept(proposal.id))) }
-                        .accessibilityIdentifier("accept-undo")
-                    Button("拒绝") { play(.agreement(.decline(proposal.id))) }
+                    Button(draw ? "同意和棋" : "同意悔棋") {
+                        play(position.offer(.accept(proposal.id)), localSeat: 1 - proposal.requester)
+                    }
+                        .accessibilityIdentifier(draw ? "accept-draw" : "accept-undo")
+                    Button("拒绝") { play(position.offer(.decline(proposal.id))) }
                         .accessibilityIdentifier("decline-undo")
                 }
             }
         } else if let activeSeat, supportsUndo {
-            Button("请求悔棋") { play(.agreement(.request(.undo)), localSeat: 1 - activeSeat) }
-                .disabled(board.moves.isEmpty || (online && nearby.snapshot?.viewer == activeSeat))
+            Button("请求悔棋") { play(position.offer(.request(.undo)), localSeat: 1 - activeSeat) }
+                .disabled(position.moveCount == 0 || (online && nearby.snapshot?.viewer == activeSeat))
                 .accessibilityIdentifier("request-undo")
         }
     }
 
-    private func play(_ move: GomokuMatch.Move, localSeat: Int? = nil) {
+    private func play(_ move: BoardMove, localSeat: Int? = nil) {
         do {
             if online {
                 try nearby.submit(move)
             } else if let activeSeat {
-                if case .resign = move, mode == .computer {
-                    try local.apply(move, by: 0)
-                } else {
-                    try local.apply(move, by: localSeat ?? activeSeat)
-                }
+                try local.apply(move, by: localSeat ?? activeSeat)
                 if mode == .computer { access.recordRound(local) }
             }
             moveFailed = false
@@ -365,6 +422,6 @@ struct GomokuTable: View {
 }
 
 #Preview {
-    GomokuTable(mode: .local, nearby: .init(service: BoardInvite.service, gameID: "gomoku"),
+    BoardTable(title: .gomoku, mode: .local, nearby: .forBoards(),
                 access: BoardAccess(keychainService: nil), purchase: {}, exit: {})
 }

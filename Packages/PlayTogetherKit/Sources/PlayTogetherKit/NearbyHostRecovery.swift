@@ -6,6 +6,7 @@ import Security
 public struct NearbySavedHost: Identifiable, Sendable {
     public let id: UUID
     public let name: String
+    public let gameID: String
     public let phase: RoomPhase
     public let revision: Int
 }

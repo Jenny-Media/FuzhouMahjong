@@ -3,8 +3,14 @@ import PlayTogetherUI
 import SwiftUI
 
 struct BoardLobby: View {
-    let session: NearbyRoomSession<GomokuMatch>
+    let session: BoardSession
     @Binding var invitation: UUID?
+    @Binding var title: BoardTitle
+    private var activeTitle: BoardTitle {
+        if let game = session.hostRoom?.game { return game.title }
+        if let room = session.rooms.first(where: { $0.id == invitation }) { return room.boardTitle }
+        return title
+    }
     let authorizeHost: @MainActor () -> Bool
     let exit: () -> Void
     @AppStorage("board.nickname") private var nickname = ""
@@ -14,11 +20,12 @@ struct BoardLobby: View {
         NavigationStack {
             NearbyLobby(session: session, nickname: $nickname, invitation: $invitation,
                         labels: boardLobbyLabel, inviteURL: { URL(string: BoardInvite.url(for: $0)) },
-                        parseInvite: BoardInvite.id, host: host, authorizeStart: authorizeHost, join: join) {
+                        parseInvite: BoardInvite.id, roomDetails: { $0.boardTitle.summary },
+                        previewBeforeJoining: true, host: host, authorizeStart: authorizeHost, join: join) {
                 Section {
-                    Label("五子棋 · 2 人", systemImage: "square.grid.3x3.square")
+                    Label(activeTitle.summary, systemImage: "square.grid.3x3.square")
                         .font(.headline)
-                    Text("15 × 15，自由规则。黑棋先行，五子或以上连线即胜。")
+                    Text(activeTitle.rules)
                         .foregroundStyle(.secondary)
                     Text("双方都是真人，无电脑棋手。加入和重新连接免费。")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -44,7 +51,7 @@ struct BoardLobby: View {
         hostProblem = nil
         guard authorizeHost() else { return }
         let name = BoardNickname.clean(nickname)
-        let room = try GameRoom(game: GomokuMatch(), hostName: name)
+        let room = try GameRoom(game: title.newRound(), hostName: name)
         do {
             try session.host(room, name: name)
         } catch NearbyRoomError.checkpointExists {
@@ -57,11 +64,12 @@ struct BoardLobby: View {
     private func join(_ room: NearbyService.Advertisement) throws {
         let token = try BoardReservation.token(for: room)
         try session.join(room, name: BoardNickname.clean(nickname), token: token)
+        title = room.boardTitle
     }
 }
 
 struct VacancyControls: View {
-    let session: NearbyRoomSession<GomokuMatch>
+    let session: BoardSession
 
     var body: some View {
         NearbySeatControls(session: session, seatID: 1, labels: boardLobbyLabel)

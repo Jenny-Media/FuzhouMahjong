@@ -60,6 +60,11 @@ public final class NearbyListener {
 
     public init() {}
 
+    /// Change only the Bonjour TXT record. Keep the bound port and existing channels.
+    func updateAdvertisement(_ record: NWTXTRecord) {
+        current?.service?.txtRecordObject = record
+    }
+
     /// Omit the advertisement to bind only on loopback for local tests.
     public func start(service: NearbyService, room: UUID, key: Curve25519.KeyAgreement.PrivateKey,
                       advertisement: NWTXTRecord?, stateChanged: @escaping @MainActor (State) -> Void,

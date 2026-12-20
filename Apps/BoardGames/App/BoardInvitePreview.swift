@@ -10,7 +10,7 @@ struct BoardInvitePreview: View {
     let id: UUID
     let endsRoom: Bool
     let accept: () -> Void
-    @State private var search = NearbyRoomSession<GomokuMatch>(service: BoardInvite.service, gameID: "gomoku")
+    @State private var search = BoardSession.forBoards()
     @State private var lookup = InvitationLookup<NearbyService.Advertisement>()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -22,7 +22,8 @@ struct BoardInvitePreview: View {
                     Text("棋局 \(NearbyService.shortCode(for: id))").font(.headline)
                     if let room = lookup.destination(in: search.rooms) {
                         Text(verbatim: room.name)
-                        Text("15 × 15，自由规则。黑棋先行，五子或以上连线即胜。")
+                        Text(room.boardTitle.name).font(.headline)
+                        Text(room.boardTitle.rules)
                         Text("双方都是真人，无电脑棋手。加入和重新连接免费。")
                     } else if lookup.state == .unavailable || search.error == .unavailable {
                         Text("未找到这局棋，请确认房主仍在附近。")

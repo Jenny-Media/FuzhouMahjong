@@ -4,7 +4,7 @@ import SwiftUI
 /// An unavailable Keychain may become readable after unlocking. Only offer
 /// deletion when a save is present or has a known format problem.
 struct BoardHostRestore: View {
-    let session: NearbyRoomSession<GomokuMatch>
+    let session: BoardSession
     let authorizeHost: @MainActor () -> Bool
     @State private var saved: NearbySavedHost?
     @State private var issue: NearbyRoomError?
@@ -15,6 +15,7 @@ struct BoardHostRestore: View {
         Section {
             if let saved {
                 Label("上次创建的棋局", systemImage: "clock.arrow.circlepath")
+                if let game = BoardTitle(rawValue: saved.gameID) { Text(game.summary).font(.headline) }
                 Text(verbatim: saved.name + " · " + NearbyService.shortCode(for: saved.id))
                     .font(.subheadline.monospacedDigit())
                 Button(saved.phase == .finished ? "查看上次的结果" : "恢复棋局") {
@@ -46,6 +47,8 @@ struct BoardHostRestore: View {
                             } catch { failed(error) }
                         }
                         Button("取消", role: .cancel) {}
+                    } message: {
+                        if let saved, let game = BoardTitle(rawValue: saved.gameID) { Text(game.name) }
                     }
             }
         }
