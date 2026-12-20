@@ -81,6 +81,8 @@ public struct RoomSnapshot<View: Codable & Sendable>: Codable, Sendable {
     public let revision: Int
     public let phase: RoomPhase
     public let seats: [RoomSeat]
+    /// Public roster at the finish, for results only. Use seats for live reservations.
+    public let resultSeats: [RoomSeat]?
     public let viewer: Int
     public let canAct: Bool
     public let lastReceipt: RoomReceipt?
@@ -110,6 +112,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
     private var occupants: [Occupant]
     private let teams: [Int?]
     private var started = false
+    private var resultSeats: [RoomSeat]?
     private var connections: [Int: UUID] = [:]
     private var accepted: Set<UUID> = []
     private var receipts: [Int: RoomReceipt] = [:]
@@ -119,7 +122,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
     // Connections are process-local. Restoring a host save reserves every guest seat offline.
     private enum CodingKeys: CodingKey {
         case id, allowsComputers, game, revision, occupants, teams, started
-        case accepted, receipts, submitted, turnRevision
+        case accepted, receipts, submitted, turnRevision, resultSeats
     }
 
     public init(id: UUID = UUID(), game: Game, hostName: String, teams: [Int?]? = nil,
@@ -154,6 +157,10 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
               revision >= 0, revision < Int.max - occupants.count, (0...revision).contains(turnRevision),
               accepted.count <= revision, submitted.allSatisfy(occupants.indices.contains),
               started || (game.turn != .finished && submitted.isEmpty) else { return false }
+        if let resultSeats {
+            guard phase == .finished, resultSeats.map(\.id) == Array(occupants.indices),
+                  resultSeats.map(\.team) == teams else { return false }
+        }
         var tokens = Set<UUID>()
         for occupant in occupants.dropFirst() {
             switch occupant {
@@ -248,6 +255,8 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
     }
 
     private mutating func release(_ seat: Int) {
+        // Checkpoints from earlier builds may predate the frozen result roster.
+        if phase == .finished, resultSeats == nil { resultSeats = seats }
         game.cancelOffers(involving: seat)
         connections[seat] = nil
         occupants[seat] = .open
@@ -297,6 +306,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
             throw RoomError.invalidConfiguration
         }
         game = next
+        resultSeats = nil
         started = ready
         submitted.removeAll()
         // A guest may still be waiting for the final action's acknowledgement when reconnecting.
@@ -317,7 +327,8 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
 
     private func snapshot(viewer: Int) -> RoomSnapshot<Game.View> {
         let waiting = occupants.indices.filter { !game.requiresPlayer(at: $0) }
-        return RoomSnapshot(roomID: id, revision: revision, phase: phase, seats: seats, viewer: viewer,
+        return RoomSnapshot(roomID: id, revision: revision, phase: phase, seats: seats,
+                     resultSeats: resultSeats, viewer: viewer,
                      canAct: phase == .playing && canAct(viewer), lastReceipt: receipts[viewer],
                      lobbyTitle: game.lobbyTitle, waitingSeats: waiting.isEmpty ? nil : waiting,
                      game: started ? game.view(for: viewer) : nil)
@@ -376,6 +387,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
             turnRevision = revision
         }
         game = next
+        if next.turn == .finished { resultSeats = seats }
         let receipt = RoomReceipt(id: action.id, revision: revision)
         accepted.insert(action.id)
         receipts[seat] = receipt

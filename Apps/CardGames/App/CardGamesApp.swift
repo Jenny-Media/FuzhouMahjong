@@ -57,7 +57,6 @@ struct CardGamesRoot: View {
     @State private var showRules = false
     @State private var confirmLeave = false
     @State private var replacePractice = false
-    @State private var resultNames: [String]?
     @State private var failure: LocalizedStringKey?
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
@@ -84,13 +83,13 @@ struct CardGamesRoot: View {
 
     private var names: [String] {
         if online, let snapshot = session.snapshot {
-            if snapshot.phase == .finished, let resultNames { return resultNames }
-            return snapshot.seats.map { seat in
+            let roster = snapshot.resultSeats ?? snapshot.seats
+            return roster.map { seat in
                 if seat.id == snapshot.viewer { return String(localized: "你") }
                 if seat.status == .computer, let count = snapshot.game?.humanCount {
                     return String(localized: "电脑 \(seat.id - count + 1)")
                 }
-                return CardNickname.label(for: seat, among: snapshot.seats)
+                return CardNickname.label(for: seat, among: roster)
             }
         }
         return [String(localized: "你")] + (1...3).map { String(localized: "电脑 \($0)") }
@@ -122,10 +121,6 @@ struct CardGamesRoot: View {
             }
             .id(item.id)
             .presentationDetents([.medium, .large])
-        }
-        .onChange(of: session.snapshot?.phase) {
-            if session.snapshot?.phase == .finished { resultNames = names }
-            else { resultNames = nil }
         }
         .alert("无法读取陪练存档", isPresented: $replacePractice) {
             Button("开始新牌局", role: .destructive) { begin(CardMatch(humanCount: 1)) }
