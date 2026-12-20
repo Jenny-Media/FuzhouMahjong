@@ -90,3 +90,17 @@ Record system time, transient indicators or other fixture differences separately
 Repeat with matched state for any ambiguous result. Stop on a change to an app
 control, label, layout, asset, navigation path, action or accessibility behavior.
 Check an actual hand, invitations and reconnection on physical devices before release.
+
+## Compatibility across the package change
+
+Run `QA/check_mahjong_compatibility.py` on macOS with a writable temporary
+directory. It builds two independent packages, one from the Git reference and
+one from the current files. Both host and guest pairings must deal, disconnect,
+reopen a saved seat in a fresh session, see exactly the original hand and confirm
+departure. The fixture transfers Bonjour metadata through files and uses real TCP
+loopback for game traffic. Verify physical Bonjour discovery separately.
+
+The first extraction passed 290 root tests (226 rules, 11 access and 53 nearby),
+seven transport tests and both mixed-version pairings. Preserve the Mahjong URL
+parser in the app for backwards compatibility. Other apps use their own service,
+scheme and version settings.
