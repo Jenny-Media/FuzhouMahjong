@@ -66,3 +66,27 @@ stops in between, keep the same installed QA app and run only Resume
 against its original build. A mismatch stops the test before the room is
 played or discarded. Preserve failed fixtures for diagnosis. Do not
 reset the simulator or remove another run's reservation.
+
+## Upgrade between builds
+
+Use the separate QA suffix `.PTUpgrade61` for this check. Confirm
+that no other task owns that identity. Keep the same simulator, app ID,
+test fixture and Keychain service across both launches. Use the version
+of `QA/HostRelaunchTests.swift` that logs the installed host app in both
+source archives. The two builds need separate derived data directories.
+
+| Stage | App source | Overrides passed to both Xcode commands | Only method to execute |
+| --- | --- | --- | --- |
+| Earlier install | `11d8aa5` | `MARKETING_VERSION=1.0.0 CURRENT_PROJECT_VERSION=1` | `testPrepare` |
+| Upgrade in place | `53e007e` | `MARKETING_VERSION=1.0.1 CURRENT_PROJECT_VERSION=2` | `testResume` |
+
+Build both versions first, using the same procedure above with the
+specified overrides and suffix. Verify the three bundle fields in each
+built Info.plist. Run the earlier install, confirm the acknowledged move,
+then install the new build through its own test-without-building action.
+Do not uninstall between stages. Verify the `Host app` lines show the
+same ID, different versions and the expected build numbers. Require a
+different process ID, the guest's original seat and view, and a successful
+finish and rematch. Repeat for the other app. These local overrides do
+not change the committed product versions or establish TestFlight upgrade
+compatibility.

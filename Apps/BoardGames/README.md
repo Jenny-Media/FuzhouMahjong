@@ -32,6 +32,10 @@ The family rules simplify perpetual check and chase. Flip the board
 without changing seats. Replay shows the stone sequence as it was when opened.
 The live game continues and closing replay returns to its current state.
 
+Move sounds are on by default. The switch below the rules on the home
+screen changes only this device. Previewing, undoing or replaying a move
+is silent. The app respects Silent mode.
+
 In computer practice, leaving preserves the match. Undo returns to the previous
 human decision. In shared or nearby Gomoku and Xiangqi the player who moved last can
 request a takeback. The opponent may agree, decline or play on. Both devices
@@ -43,6 +47,11 @@ and share the app's daily allowance. Nearby games use the same invitation
 and host recovery slot. After a result the host may rematch or choose the other
 title if supported by everyone. Wait for offline players to reconnect or
 explicitly release the seat.
+
+If a restored room cannot advertise, check Wi-Fi and Local Network access
+and try reconnecting before releasing any seats. When replacing a player,
+ask the new player to read their seat request number. Match the number
+and the intended position in the confirmation before approving.
 
 ## Chess
 

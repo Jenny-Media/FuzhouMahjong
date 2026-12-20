@@ -374,6 +374,88 @@ reported zero failures, skips and runtime warnings. The app compiler
 warning described above is separate. Verify actual sounds, haptics
 and the silent switch on physical devices.
 
+## Full rooms and host recovery (#55, #59, #61, #62)
+
+At `1341a56`, all 41 shared tests passed on macOS. The full-room
+loopback test created a separate session for each of 2, 3, 4, 6 and 8
+players. The host lost a request before handling it, then the guest
+lost the acknowledgement after an explicit retry. Both losses led to
+a new connection. Each player retained the correct private hand and
+turn. Every session finished with the same ordered, duplicate-free
+history. These endpoints bypass radio discovery.
+
+A restored host can wait for automatic recovery or retry discovery.
+The listener tests cover both paths and existing socket survival.
+Two applicants with the same nickname now see distinct seat request
+numbers. The host can match one number to the intended player, including
+in the confirmation and VoiceOver value. The socket test admitted only
+the selected applicant and verified both directions of the earlier
+approval message format. The number identifies a pending request.
+The reservation token remains private.
+
+At `15142e8` both simulator apps passed [separate process restarts](HostRelaunch.md)
+after an acknowledged move. The new process restored the position,
+finished and rematched. The Board Games home screen now offers local
+move sounds. The cue test covers a committed move, a muted or inactive
+view, a jump in history, undo and a Junqi resignation. Physical sound,
+haptic and network permission checks remain open.
+
+At `53e007e`, the test for Junqi replay scopes its query to the replay
+board. The simulator exposes the live board behind the sheet with the
+same piece IDs. The test checked orientation after flipping the live
+board, moved back in history, then resigned and rematched. The Gomoku
+test also checked that resizing clears a pending preview. The waiting
+room scrolls, Junqi previews include seating details and the host only
+offers supported Chinese Checkers configurations.
+
+Both apps also passed an [upgrade in place](HostRelaunch.md#upgrade-between-builds)
+on the 17e simulator. The earlier build at `11d8aa5` saved an acknowledged
+move in 1.0.0 (1). The new build at `53e007e` launched in a separate process
+as 1.0.1 (2) using the same QA identity. Both sessions restored the host
+key, seat, turn and exact guest view, finished and rematched. The version
+overrides applied to these fixtures only. A signed upgrade remains untested.
+
+### Mahjong comparison
+
+The source guard passed against `2c20e23`. The app source, assets,
+strings and plist are unchanged. The 293 root Swift package tests and
+both mixed-version hand recovery directions passed. The eight UI
+tests passed on the same three iOS and iPadOS 27.3 simulators.
+
+All 25 full-frame comparisons reported changes including system chrome.
+Outside the documented system regions, 18 matched exactly. Three phone
+scenes varied on 55–77 pixels by at most 2/255 per channel. Four Duo
+tabletop scenes varied on 12, 62, 90 and 6,055 pixels respectively.
+The largest difference was 7/255. In the last scene 5,965 of the pixels
+changed by only 1/255 compared with the previous checkpoint, and the
+remaining 90 matched it. Both tablet scenes matched outside system
+regions. A second reviewer checked the new differences in the original
+screenshots, including the folded chow selector, replacement tile and
+Spanish lacquer table. No visible change to game content, layout,
+selection or controls was identified in the tested scenes.
+
+### Final local checks
+
+The verified app revision is `53e007e`. Board Games rebuilt after the
+replay change. Card Games and Mahjong have identical app and package
+sources to the three-product Release run at `15142e8`. All three
+unsigned Release builds passed. The original compiler warning at
+`App/DiscardFlight.swift:71` remains. The local routing predictor
+passed seven self-tests and selected all three apps for the shared
+package change. No live settings changed.
+
+| Simulator checks | Mahjong | Board Games | Card Games |
+| --- | ---: | ---: | ---: |
+| CI scheme | 301 | 173 | 77 |
+| Purchase and presentation plan | 61 | 4 | 4 |
+| Focused UI tests | 8 | 10 | 5 |
+
+The 22 final result bundles include four same-version restart steps
+and four upgrade steps. They recorded zero failures, skipped tests or
+runtime warnings. The corrected Junqi case passed both alone and in
+the full eight-case Board Games phone rerun. Shared package tests
+repeat across schemes. The counts are per run.
+
 ## Remaining work
 
 - #57, #58 and #69 need approved setup, a new Mahjong version for any

@@ -46,7 +46,17 @@ offline the preview should say that only returning players may rejoin.
 If the host deliberately opens the seat, the preview should indicate that a
 replacement needs approval. Before approving a replacement in a private
 game, read the room seat, game position and nickname on the host's screen.
-Test this last step only with disposable game positions.
+Test this last step only with disposable game positions. Use two applicants
+with the same nickname. Compare the seat request numbers on the host and
+guest screens and in the VoiceOver confirmation. Approve the second one
+for the only open seat. Verify the first receives no cards or ranks.
+Earlier builds may lack request numbers. Cancel ambiguous requests and
+use distinct nicknames on those builds.
+
+Restore a paused host while local networking is unavailable. Check that
+the host can see the network hint, Settings and Retry. Restore access and
+check automatic recovery. Repeat using Retry and confirm that known guests
+return to their original seats without receiving a new invitation.
 
 ## Offline run
 
@@ -62,6 +72,9 @@ Test this last step only with disposable game positions.
 3. Use a free guest and different languages on host and guest. Check the
    turn, primary action, private information and results with VoiceOver,
    large text and Reduce Motion. Check sound and haptics on supported devices.
+   In Board Games, turn off move sounds on one device. Check the other device
+   still plays a single tap per move. Preview, undo, replay and resign should
+   be quiet on both. Check Silent mode and relaunch with the saved preference.
 4. Lock a guest on their turn. Unlock and rejoin on the original phone
    without releasing the seat. Compare state on every screen. Interrupt the
    host around a confirmed action and relaunch as described below.

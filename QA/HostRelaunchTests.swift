@@ -29,10 +29,25 @@ final class HostRelaunchTests: XCTestCase {
 
     private var marker: URL { URL.applicationSupportDirectory.appending(path: "relaunch-test.json") }
 
+    private func logAppBuild() throws {
+        let bundle = Bundle.main
+        let identity = try XCTUnwrap(bundle.bundleIdentifier)
+        let version = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        let build = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+        print("Host app \(identity) \(version) (\(build))")
+    }
+
     @MainActor
     private func session(hosting: Bool = false) throws -> Session {
         let bundle = try XCTUnwrap(Bundle.main.bundleIdentifier)
-        guard bundle.hasSuffix(".PTProcess61") else { throw NearbyRoomError.unavailable }
+        #if canImport(BoardGames)
+        let product = "media.jenny.BoardGames"
+        #else
+        let product = "media.jenny.CardGames"
+        #endif
+        guard bundle == product + ".PTProcess61" || bundle == product + ".PTUpgrade61" else {
+            throw NearbyRoomError.unavailable
+        }
         let storage: NearbyHostRecovery? = hosting ? .keychain(service: bundle + ".host", rulesVersion: "1") : nil
         #if canImport(BoardGames)
         return .forGroups(recovery: storage)
@@ -63,6 +78,7 @@ final class HostRelaunchTests: XCTestCase {
 
     @MainActor
     func testPrepare() async throws {
+        try logAppBuild()
         let host = try session(hosting: true)
         guard try host.savedHost() == nil, !FileManager.default.fileExists(atPath: marker.path) else {
             return XCTFail("Existing QA checkpoint. Resume it first.")
@@ -99,6 +115,7 @@ final class HostRelaunchTests: XCTestCase {
 
     @MainActor
     func testResume() async throws {
+        try logAppBuild()
         let host = try session(hosting: true)
         let expected = try JSONDecoder().decode(Expected.self, from: Data(contentsOf: marker))
         guard getpid() != expected.process else { return XCTFail("Launch the second test separately") }

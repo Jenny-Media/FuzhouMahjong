@@ -27,6 +27,10 @@ Leaving solo practice saves the hand. To recover a hosted game after a
 restart, open Nearby and resume the previous table. Rejoin on the same
 device. A released seat loses its reservation. A replacement takes over
 the remaining hand and starts a fresh series for everyone's scores.
+If discovery is unavailable after a restart, check Wi-Fi and Local Network
+access and retry with the original seats intact. When transferring a seat,
+compare the seat request number on both devices before approving. People
+can share a nickname. The room's invitation code is the same for everyone.
 
 ## Test setup
 
