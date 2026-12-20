@@ -17,8 +17,27 @@ private struct Failure: Error, CustomStringConvertible {
     init(_ description: String) { self.description = description }
 }
 
-private func captures(in paths: ArraySlice<String>) throws -> [String: URL] {
+// Pin the shipping baseline separately from both exports. A skipped test or
+// renamed attachment on both sides would otherwise disappear from the diff.
+private let scenes: [String: Set<String>] = [
+    "phone": [
+        "guest-first-lobby",
+        "localized-home-en", "localized-home-es", "localized-home-zh-Hans", "localized-home-zh-Hant",
+        "localized-purchase-en", "localized-purchase-es", "localized-purchase-zh-Hans", "localized-purchase-zh-Hant",
+        "review-discard-scorecard-en", "review-discard-scorecard-es",
+        "chow-selected-456", "chow-three-choices",
+        "chow-selected-456-es-symbols-lacquer", "chow-three-choices-es-symbols-lacquer"
+    ],
+    "duo": [
+        "folded-chow-book", "folded-chow-tabletop", "duo-actions-book", "duo-actions-tabletop",
+        "duo-picker-book", "duo-picker-tabletop", "duo-replacement-book", "duo-replacement-tabletop"
+    ],
+    "pad": ["tablet-portrait-table", "tablet-landscape-overview"]
+]
+
+private func captures(in paths: ArraySlice<String>, side: String, suites: [String: Set<String>]) throws -> [String: URL] {
     var result: [String: URL] = [:]
+    var devices: [String: String] = [:]
     for path in paths {
         let directory = URL(fileURLWithPath: path)
         let manifest = try Data(contentsOf: directory.appendingPathComponent("manifest.json"))
@@ -28,12 +47,28 @@ private func captures(in paths: ArraySlice<String>) throws -> [String: URL] {
                 let name = item.suggestedHumanReadableName.replacingOccurrences(
                     of: "_[0-9]+_[0-9a-fA-F-]+[.]png$", with: "", options: .regularExpression)
                 let key = [item.deviceId, test.testIdentifier, name].joined(separator: "/")
-                guard result[key] == nil else { throw Failure("Duplicate capture \(key)") }
+                guard devices[name] == nil else { throw Failure("Duplicate \(side) capture \(key)") }
+                devices[name] = item.deviceId
                 result[key] = directory.appendingPathComponent(item.exportedFileName)
             }
         }
     }
-    guard !result.isEmpty else { throw Failure("No named PNG attachments") }
+    var usedDevices = Set<String>()
+    var unexpected = Set(devices.keys)
+    for (suite, expected) in suites.sorted(by: { $0.key < $1.key }) {
+        let missing = expected.subtracting(devices.keys)
+        guard missing.isEmpty else {
+            throw Failure("Missing \(side) \(suite) captures \(missing.sorted().joined(separator: ", "))")
+        }
+        let ids = Set(expected.compactMap { devices[$0] })
+        guard ids.count == 1, let id = ids.first, usedDevices.insert(id).inserted else {
+            throw Failure("Expected one distinct \(side) simulator for \(suite)")
+        }
+        unexpected.subtract(expected)
+    }
+    guard unexpected.isEmpty else {
+        throw Failure("Unexpected \(side) captures \(unexpected.sorted().joined(separator: ", "))")
+    }
     return result
 }
 
@@ -97,11 +132,18 @@ private func compare(_ original: [String: URL], _ candidate: [String: URL]) thro
 }
 
 do {
-    let args = CommandLine.arguments
-    guard let split = args.firstIndex(of: "--"), split > 1, split < args.count - 1 else {
-        throw Failure("Usage: swift QA/CompareMahjongCaptures.swift BASE_DIR ... -- CANDIDATE_DIR ...")
+    var args = CommandLine.arguments.dropFirst()
+    var suites = scenes
+    if let option = args.first, option.hasPrefix("--") {
+        suites = scenes.filter { "--" + $0.key == option }
+        args.removeFirst()
     }
-    let count = try compare(captures(in: args[1..<split]), captures(in: args[(split + 1)...]))
+    guard !suites.isEmpty,
+          let split = args.firstIndex(of: "--"), split > args.startIndex, split < args.endIndex - 1 else {
+        throw Failure("Usage: swift QA/CompareMahjongCaptures.swift [--phone|--duo|--pad] BASE_DIR ... -- CANDIDATE_DIR ...")
+    }
+    let count = try compare(captures(in: args[..<split], side: "baseline", suites: suites),
+                            captures(in: args[(split + 1)...], side: "candidate", suites: suites))
     exit(count == 0 ? 0 : 1)
 } catch {
     print(error)

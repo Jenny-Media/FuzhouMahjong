@@ -43,6 +43,7 @@ this scheme. The failing probe is absent from the working tree.
 
 | Scenario | XCTest method |
 | --- | --- |
+| Upgrade a v1 archive and reopen both hands with the original rack order, allowance, clock and trial history | `testShippingV1ArchiveSurvivesUpgradeAndRelaunch` |
 | Resume a saved hand with the original settlement rule | `testCustomDiscardSettlementCanChargeAllThreeOpponents` |
 | Three seats, rejected invitation and seat recovery | `testSanmaGuestKeepsTheLastSeatAfterDecliningAnotherTableAndReconnecting` |
 | Four peers over encrypted sockets | `testFourClientsPlayAndReconnectAcrossRealEncryptedSockets` |
@@ -80,12 +81,23 @@ xcodebuild -project FuzhouMahjong.xcodeproj -scheme FuzhouMahjongPurchases \
   -resultBundlePath "$OUTPUT/ui.xcresult" "$@" test
 xcrun xcresulttool export attachments --path "$OUTPUT/ui.xcresult" \
   --output-path "$OUTPUT/screens"
-swift QA/CompareMahjongCaptures.swift "$REFERENCE/screens" -- "$OUTPUT/screens"
+# For one device choose --phone, --duo or --pad.
+swift QA/CompareMahjongCaptures.swift --phone "$REFERENCE/screens" -- "$OUTPUT/screens"
 ```
 
-Expect 15 phone, 8 Duo and 2 iPad named frames. Check the counts and test results
-as well as the comparison. The tool compares decoded sRGB pixels, includes system
-chrome, flags missing frames and fails on any difference. Inspect each flagged pair.
+For a full comparison, pass all export directories together. You can supply
+multiple directories per device when a run is split across test bundles.
+
+```sh
+swift QA/CompareMahjongCaptures.swift "$REFERENCE"/{phone,duo,pad} -- "$OUTPUT"/{phone,duo,pad}
+```
+
+The default comparison requires the same 15 phone, 8 Duo and 2 iPad scenes on
+both sides. It rejects missing, renamed or duplicate frames even if both runs
+skipped the same test. Each device suite must come from one distinct simulator
+and match the other run by UUID, test and scene. Check the test results too.
+The tool compares decoded sRGB pixels including system chrome and fails on
+any difference. Inspect each flagged pair.
 Record system time, transient indicators or other fixture differences separately.
 Repeat with matched state for any ambiguous result. Stop on a change to an app
 control, label, layout, asset, navigation path, action or accessibility behavior.
