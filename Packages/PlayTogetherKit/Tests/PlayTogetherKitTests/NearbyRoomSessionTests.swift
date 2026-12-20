@@ -142,6 +142,76 @@ final class NearbyRoomSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testFullRoomsRecoverLostMovesAndReceiptsOnEncryptedLoopback() async throws {
+        for count in [2, 3, 4, 6, 8] {
+            let clients = (0..<count).map { _ in session() }
+            let host = clients[0]
+            defer { for client in clients.reversed() { client.leave() } }
+            let room = try GameRoom(game: Relay(seatCount: count), hostName: "Host")
+            try host.host(room, name: "Relay", advertise: false)
+            try await waitUntil([host]) { host.localAdvertisement != nil }
+            let ad = try XCTUnwrap(host.localAdvertisement)
+            for seat in 1..<count {
+                try clients[seat].join(ad, name: "Guest \(seat)", token: UUID())
+                try await waitUntil(clients) { clients[seat].status == .joined }
+            }
+            try host.start()
+            try await checkRelay(clients, played: 0)
+
+            for (seat, player) in clients.enumerated() {
+                if seat == count / 2 {
+                    // Cut the host end before it handles this guest's request.
+                    let original = try XCTUnwrap(player.guest)
+                    let peer = try XCTUnwrap(host.peers.values.first {
+                        (try? host.hostRoom?.snapshot(for: $0.id).viewer) == seat
+                    })
+                    peer.received = { channel, _ in channel.close() }
+                    try player.submit(seat)
+                    try await checkRelay(clients, played: seat)
+                    XCTAssertEqual(player.error, .moveRejected)
+                    XCTAssertNil(player.snapshot?.lastReceipt)
+                    let recovered = try XCTUnwrap(player.guest)
+                    XCTAssertNotEqual(recovered.id, original.id)
+
+                    // Retry explicitly, then lose the acknowledgement after the host commits.
+                    let revision = try XCTUnwrap(host.snapshot?.revision)
+                    recovered.received = { channel, _ in channel.close() }
+                    try player.submit(seat)
+                    try await checkRelay(clients, played: seat + 1)
+                    XCTAssertNotEqual(player.guest?.id, recovered.id)
+                    XCTAssertEqual(player.snapshot?.lastReceipt?.revision, revision + 1)
+                    XCTAssertNil(player.error)
+                } else {
+                    try player.submit(seat)
+                    try await checkRelay(clients, played: seat + 1)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func checkRelay(_ clients: [NearbyRoomSession<Relay>], played: Int,
+                            file: StaticString = #filePath, line: UInt = #line) async throws {
+        let host = clients[0]
+        try await waitUntil(clients, file: file, line: line) {
+            clients.allSatisfy {
+                !$0.pendingAction && $0.snapshot?.revision == host.snapshot?.revision
+            }
+        }
+        let count = clients.count
+        XCTAssertEqual(host.peers.count, count - 1, file: file, line: line)
+        XCTAssertEqual(Set(clients.dropFirst().compactMap { $0.guest?.id }).count, count - 1, file: file, line: line)
+        for (seat, client) in clients.enumerated() {
+            let view = try XCTUnwrap(client.snapshot, file: file, line: line)
+            XCTAssertEqual(view.viewer, seat, file: file, line: line)
+            XCTAssertEqual(view.game?.hand, "hand-\(seat)", file: file, line: line)
+            XCTAssertEqual(view.game?.plays, Array(0..<played), file: file, line: line)
+            XCTAssertEqual(view.canAct, seat == played, file: file, line: line)
+            XCTAssertEqual(view.phase, played == count ? .finished : .playing, file: file, line: line)
+        }
+    }
+
+    @MainActor
     func testTwoGuestsOnEncryptedLoopbackPlayRecoverAndRematch() async throws {
         let host = session(), first = session(), second = session()
         defer { first.leave(); second.leave(); host.leave() }
@@ -231,31 +301,58 @@ final class NearbyRoomSessionTests: XCTestCase {
             host.snapshot?.seats[1].status == .open && host.snapshot?.seats[2].status == .disconnected
         }
         try candidate.join(ad, name: "C", token: UUID())
-        try extra.join(ad, name: "D", token: UUID())
+        try extra.join(ad, name: "C", token: UUID())
         try await waitUntil([host, candidate, extra]) {
             candidate.status == .awaitingApproval && extra.status == .awaitingApproval
         }
         XCTAssertNil(candidate.snapshot)
         XCTAssertNil(extra.snapshot)
-        let request = try XCTUnwrap(host.replacementRequests.first { $0.name == "C" })
+        let number = try XCTUnwrap(candidate.replacementNumber)
+        let otherNumber = try XCTUnwrap(extra.replacementNumber)
+        XCTAssertNotEqual(number, otherNumber)
+        XCTAssertEqual(host.replacementRequests.map(\.name), ["C", "C"])
+        XCTAssertEqual(host.replacementRequests.map(\.number), [1, 2])
+        XCTAssertEqual([number, otherNumber].sorted(), [1, 2])
+        let request = try XCTUnwrap(host.replacementRequests.first { $0.number == number })
+        host.listenerChanged(.waiting)
+        XCTAssertTrue(host.canRetry)
+        XCTAssertEqual(host.replacementRequests.count, 2)
         XCTAssertThrowsError(try host.admitReplacement(request.id, at: 2))
         XCTAssertThrowsError(try candidate.admitReplacement(request.id, at: 1))
         try host.admitReplacement(request.id, at: 1)
         try await waitUntil([host, candidate, extra]) { candidate.status == .joined && extra.status == .failed }
         XCTAssertEqual(candidate.snapshot?.game?.hand, "hand-1")
+        XCTAssertNil(candidate.replacementNumber)
+        XCTAssertNil(extra.replacementNumber)
         XCTAssertNil(candidate.snapshot?.lastReceipt)
         XCTAssertNil(extra.snapshot)
         XCTAssertEqual(extra.error, .joinRejected)
         XCTAssertTrue(host.replacementRequests.isEmpty)
+        host.listenerChanged(.advertised)
+        XCTAssertFalse(host.canRetry)
         XCTAssertThrowsError(try host.openSeat(at: 1))
         try host.openSeat(at: 2)
         try extra.join(ad, name: "D", token: UUID())
         try await waitUntil([host, extra]) { extra.status == .awaitingApproval }
+        XCTAssertGreaterThan(try XCTUnwrap(extra.replacementNumber), max(number, otherNumber))
+        XCTAssertThrowsError(try host.admitReplacement(request.id, at: 2))
         host.rejectReplacement(try XCTUnwrap(host.replacementRequests.first).id)
         try await waitUntil([host, extra]) { extra.error == .joinRejected }
         XCTAssertNil(extra.snapshot)
         try first.join(ad, name: "E", token: UUID())
+        // An older guest ignores the number. An older host sends an empty payload.
+        enum OldReply: Codable { case awaitingApproval }
+        let connection = try XCTUnwrap(first.guest)
+        let receive = try XCTUnwrap(connection.received)
+        connection.received = { channel, data in
+            channel.received = receive
+            do {
+                _ = try JSONDecoder().decode(OldReply.self, from: data)
+                receive(channel, try JSONEncoder().encode(OldReply.awaitingApproval))
+            } catch { XCTFail("Unable to exchange an old seat request: \(error)") }
+        }
         try await waitUntil([host, first]) { first.status == .awaitingApproval }
+        XCTAssertNil(first.replacementNumber)
         try host.admitReplacement(XCTUnwrap(host.replacementRequests.first).id, at: 2)
         try await waitUntil([host, first, candidate]) {
             first.status == .joined && candidate.snapshot?.canAct == true
@@ -372,14 +469,23 @@ final class NearbyRoomSessionTests: XCTestCase {
         XCTAssertEqual(guest.snapshot?.game?.plays, [0])
         XCTAssertTrue(guest.snapshot?.canAct == true)
 
-        // A listener failure can leave the existing client socket and game intact.
-        host.listenerChanged(.failed)
-        XCTAssertTrue(host.canRetry)
-        host.retryConnection()
-        try await waitUntil([host]) { host.localAdvertisement != nil }
-        XCTAssertEqual(host.localAdvertisement?.publicKey, original.publicKey)
-        XCTAssertFalse(host.canRetry)
-        XCTAssertEqual(host.snapshot?.game?.plays, [0])
+        // Retrying either listener state must preserve both ends of the live connection.
+        let peer = try XCTUnwrap(host.peers.values.first)
+        let channel = try XCTUnwrap(guest.guest)
+        for state in [NearbyListener.State.waiting, .failed] {
+            host.listenerChanged(state)
+            XCTAssertNil(host.localAdvertisement)
+            XCTAssertTrue(host.canRetry)
+            host.retryConnection()
+            try await waitUntil([host, guest]) { host.localAdvertisement != nil }
+            XCTAssertEqual(host.localAdvertisement?.publicKey, original.publicKey)
+            XCTAssertFalse(host.canRetry)
+            XCTAssertNil(host.error)
+            XCTAssertTrue(host.peers[peer.id] === peer)
+            XCTAssertTrue(guest.guest === channel)
+            XCTAssertEqual(host.snapshot?.game?.plays, [0])
+            XCTAssertEqual(guest.snapshot?.canAct, true)
+        }
         try guest.submit(1)
         try await waitUntil([host, guest]) { host.snapshot?.phase == .finished }
     }

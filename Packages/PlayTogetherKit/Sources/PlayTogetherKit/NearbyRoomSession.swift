@@ -30,6 +30,7 @@ private extension GameRoom {
 public struct NearbyReplacementRequest: Identifiable, Sendable {
     public let id: UUID
     public let name: String
+    public let number: Int
 }
 
 public enum NearbyRoomError: Error, Equatable {
@@ -46,7 +47,8 @@ private enum GuestRequest<Move: Codable & Sendable>: Codable {
 private enum HostReply<View: Codable & Sendable>: Codable {
     case update(RoomSnapshot<View>)
     case rejectedMove(RoomSnapshot<View>)
-    case awaitingApproval, rejectedJoin, busy, closed
+    case awaitingApproval(number: Int?)
+    case rejectedJoin, busy, closed
 }
 
 @MainActor
@@ -69,10 +71,17 @@ public final class NearbyRoomSession<Game: RoomGame> {
     public private(set) var hostRoom: GameRoom<Game>?
     public var isHost: Bool { hostRoom != nil }
     public var pendingAction: Bool { pendingID != nil }
-    public var canRetry: Bool { status == .failed && (isHost ? !backgrounded : error == .disconnected) }
-    public var replacementRequests: [NearbyReplacementRequest] {
-        waiting.map { NearbyReplacementRequest(id: $0.key, name: $0.value.name) }
+    public var canRetry: Bool {
+        guard isHost else { return status == .failed && error == .disconnected }
+        // A waiting listener can recover on its own. Also let a foreground host
+        // restart discovery without giving up the room or its connected peers.
+        return !backgrounded && (status == .failed || (status == .hosting && error == .unavailable))
     }
+    public var replacementRequests: [NearbyReplacementRequest] {
+        waiting.map { NearbyReplacementRequest(id: $0.key, name: $0.value.name, number: $0.value.number) }
+            .sorted { $0.number < $1.number }
+    }
+    public var replacementNumber: Int? { status == .awaitingApproval ? approvalNumber : nil }
 
     private typealias Request = GuestRequest<Game.Move>
     private typealias Reply = HostReply<Game.View>
@@ -118,7 +127,9 @@ public final class NearbyRoomSession<Game: RoomGame> {
         let games: Set<String>
     }
     private var capabilities: [UUID: Capabilities] = [:]
-    private var waiting: [UUID: (name: String, token: UUID)] = [:]
+    private var waiting: [UUID: (name: String, token: UUID, number: Int)] = [:]
+    private var approvalNumber: Int?
+    @ObservationIgnored private var lastRequestNumber = 0
 
     /// gameID is the default title and stable host recovery slot. A multi-title app
     /// lists additional IDs and supplies the active title for discovery on each round.
@@ -284,6 +295,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
             throw error
         }
         stopSearch()
+        lastRequestNumber = 0
         snapshot = room.hostSnapshot
         error = nil
         status = .hosting
@@ -377,9 +389,12 @@ public final class NearbyRoomSession<Game: RoomGame> {
             } catch NearbyRoomError.checkpointFailed {
                 return
             } catch RoomError.unavailableSeat where hostRoom?.admission == .replacement && game == current {
-                waiting[peer.id] = (name, token)
+                // Give people with the same nickname a shared reference for this
+                // request. Never display the reservation token or reuse it as a label.
+                lastRequestNumber += 1
+                waiting[peer.id] = (name, token, lastRequestNumber)
                 peer.accepted()
-                peer.send(Reply.awaitingApproval)
+                peer.send(Reply.awaitingApproval(number: lastRequestNumber))
             } catch {
                 disconnected(peer)
                 peer.send((error as? RoomError) == .alreadyConnected ? Reply.busy : Reply.rejectedJoin)
@@ -577,9 +592,10 @@ public final class NearbyRoomSession<Game: RoomGame> {
         }
         switch reply {
         case .closed: endGuest(.closed, reason: nil)
-        case .awaitingApproval:
+        case .awaitingApproval(let number):
             peer.accepted()
             stopSearch()
+            approvalNumber = number
             status = .awaitingApproval
             attempts = 0
             snapshot = nil
