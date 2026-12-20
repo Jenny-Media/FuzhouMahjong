@@ -1,6 +1,7 @@
 import GomokuCore
 import PlayTogetherAccess
 import PlayTogetherKit
+import PlayTogetherUI
 import SwiftUI
 
 struct GomokuTable: View {
@@ -135,15 +136,13 @@ struct GomokuTable: View {
             }
             .font(.subheadline)
             if online {
-                if nearby.canRetry {
+                if nearby.canRetry || nearby.status == .reconnecting {
                     if nearby.error == .checkpointFailed {
                         Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
-                    } else if !nearby.isHost {
+                    } else if !nearby.isHost && nearby.canRetry {
                         Text("未找到房主。请让房主在附近恢复棋局后重试。")
                     }
-                    Button("重新连接", action: nearby.retryConnection)
-                } else if nearby.status == .reconnecting {
-                    Label("正在重新连接…", systemImage: "wifi.exclamationmark")
+                    NearbyReconnectControls(session: nearby, labels: boardLobbyLabel)
                 } else if nearby.snapshot?.phase == .paused {
                     Text("棋局暂停，等待对方返回")
                     if nearby.isHost { VacancyControls(session: nearby) }

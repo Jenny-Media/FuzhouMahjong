@@ -45,6 +45,77 @@ private typealias Party = PartyGame<ChoiceGame>
 private typealias Session = NearbyRoomSession<Party>
 
 final class PartyGameTests: XCTestCase {
+    func testWaitingMemberCanDisconnectAndReclaimOnlyAWaitingView() throws {
+        let duel = ChoiceGame(rules: .duel)
+        let party = try Party(memberCount: 4, gameID: "duel", game: duel, membersBySeat: [0, 1])
+        var room = try GameRoom(game: party, hostName: "Host")
+        let player = UUID(), waiting = UUID(), token = UUID()
+        XCTAssertThrowsError(try room.start()) // The other player is required even on the host's turn.
+        try room.join(name: "Player", token: UUID(), connection: player)
+        try room.join(name: "Waiting", token: token, connection: waiting)
+        try room.start() // One waiting spot is still open.
+        room.disconnect(waiting)
+        XCTAssertEqual(room.phase, .playing)
+        XCTAssertEqual(room.seats[2].status, .disconnected)
+        let host = try XCTUnwrap(room.hostSnapshot.game)
+        try room.submitHost(.init(revision: room.revision, move: host.move(.choose("secret"))))
+        let returning = UUID()
+        XCTAssertEqual(try room.join(name: "Waiting", token: token, connection: returning), 2)
+        let snapshot = try room.snapshot(for: returning)
+        XCTAssertEqual(snapshot.game?.roundID, party.roundID)
+        XCTAssertNil(snapshot.game?.playerSeat)
+        XCTAssertNil(snapshot.game?.game)
+        XCTAssertFalse(snapshot.canAct)
+        XCTAssertThrowsError(try room.submit(.init(revision: room.revision, move: host.move(.resign)), from: returning))
+        XCTAssertTrue(try room.snapshot(for: player).canAct)
+        room.disconnect(player)
+        XCTAssertEqual(room.phase, .paused)
+        XCTAssertThrowsError(try room.submitHost(.init(revision: room.revision, move: .abandon(roundID: party.roundID))))
+        XCTAssertEqual(room.game.game.choices, [0: "secret"])
+    }
+
+    @MainActor
+    func testWaitingMemberLeavesAndHostSwitchesToAnotherDuelBeforeFillingTheGroup() async throws {
+        let service = NearbyService(type: "_party._tcp", inviteScheme: "party")
+        let sessions = (0..<4).map { _ in Session(service: service, gameID: "board-party") }
+        let host = sessions[0], player = sessions[1], waiting = sessions[2], leaving = sessions[3]
+        defer { for session in sessions.reversed() { session.leave() } }
+        let duel = ChoiceGame(rules: .duel)
+        let party = try Party(memberCount: 4, gameID: "duel", game: duel, membersBySeat: [0, 1])
+        try host.host(GameRoom(game: party, hostName: "Host"), name: "Party", advertise: false)
+        try await waitUntil { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        for guest in sessions.dropFirst() {
+            try guest.join(ad, name: "Member", token: UUID())
+            try await waitUntil { guest.status == .joined }
+        }
+        try host.start()
+        try await waitUntil { sessions.allSatisfy { $0.snapshot?.phase == .playing } }
+        let socket = waiting.guest?.id
+        leaving.leave()
+        try await waitUntil { host.snapshot?.seats[3].status == .open }
+        XCTAssertEqual(host.snapshot?.phase, .playing)
+        try host.startNextRound(gameID: "duel", game: duel, membersBySeat: [2, 1], abandoning: party.roundID)
+        try await waitUntil { waiting.snapshot?.canAct == true && player.snapshot?.game?.membersBySeat == [2, 1] }
+        XCTAssertEqual(waiting.guest?.id, socket)
+        XCTAssertEqual(waiting.snapshot?.game?.game?.hand, "private-hand-0")
+        XCTAssertEqual(player.snapshot?.game?.game?.hand, "private-hand-1")
+        let current = try XCTUnwrap(host.snapshot?.game)
+        XCTAssertNil(current.game)
+        XCTAssertEqual(host.snapshot?.phase, .playing)
+
+        try host.startNextRound(gameID: "group", game: ChoiceGame(rules: .group),
+                                membersBySeat: [0, 1, 2, 3], abandoning: current.roundID)
+        try await waitUntil { sessions.prefix(3).allSatisfy { $0.snapshot?.phase == .lobby } }
+        XCTAssertTrue(sessions.prefix(3).allSatisfy { $0.snapshot?.game == nil })
+        XCTAssertThrowsError(try host.start()) { XCTAssertEqual($0 as? RoomError, .notReady) }
+        try leaving.join(ad, name: "New member", token: UUID())
+        try await waitUntil { leaving.status == .joined }
+        try host.start()
+        try await waitUntil { sessions.allSatisfy { $0.snapshot?.phase == .playing } }
+        XCTAssertEqual(leaving.snapshot?.game?.game?.hand, "private-hand-3")
+    }
+
     func testOnlyAssignedMembersSeeHandsOrActEvenWhenHostWaits() throws {
         let duel = ChoiceGame(rules: .duel)
         for invalid in [[0], [0, 1, 2], [1, 1], [-1, 1], [1, 4]] {

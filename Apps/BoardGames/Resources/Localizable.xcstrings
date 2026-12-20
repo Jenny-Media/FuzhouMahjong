@@ -190,6 +190,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "原本的棋手將無法自動回到這個座位。" } }
       }
     },
+    "双方都是真人，无电脑棋手。加入和重新连接免费。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Two human players, no computer players. Join or reconnect for free." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dos personas, sin rivales virtuales. Unirse o volver a conectarse es gratis." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "雙方都是真人，沒有電腦棋手。加入與重新連線免費。" } }
+      }
+    },
     "取消": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Cancel" } },
@@ -811,13 +818,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Leave and View Invite" } },
         "es": { "stringUnit": { "state": "translated", "value": "Salir y ver invitación" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "離開並查看" } }
-      }
-    },
-    "离开当前棋局，查看新邀请？": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Leave this game to view the new invite?" } },
-        "es": { "stringUnit": { "state": "translated", "value": "¿Salir de la partida para ver la nueva invitación?" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "要離開目前的棋局，查看新邀請嗎？" } }
       }
     },
     "离开棋局？": {

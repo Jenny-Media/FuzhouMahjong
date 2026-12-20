@@ -448,8 +448,8 @@ public final class NearbyRoomSession<Game: RoomGame> {
             snapshot = nil
             pendingID = nil
             error = nil
-        case .busy where status == .reconnecting:
-            // The host may still be waiting for the previous socket to close.
+        case .busy where status == .connecting || status == .reconnecting:
+            // Even a fresh session can reclaim a saved seat before the host detects the old socket closing.
             peer.close()
         case .busy, .rejectedJoin: endGuest(.failed, reason: .joinRejected)
         case .rejectedMove(let view), .update(let view):

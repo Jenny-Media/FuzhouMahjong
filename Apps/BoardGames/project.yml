@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     iOS: '17.0'
 packages:
+  PlayTogetherUI:
+    path: ../../Packages/PlayTogetherUI
   PlayTogetherAccess:
     path: ../../Packages/PlayTogetherAccess
   PlayTogetherKit:
@@ -22,6 +24,7 @@ targets:
     platform: iOS
     sources: [App, Resources]
     dependencies:
+      - package: PlayTogetherUI
       - package: PlayTogetherAccess
       - package: PlayTogetherKit
       - package: GomokuCore

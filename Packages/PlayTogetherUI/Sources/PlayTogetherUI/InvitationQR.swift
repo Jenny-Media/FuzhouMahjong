@@ -5,13 +5,20 @@ import SwiftUI
 import UIKit
 import VisionKit
 
-struct BoardQRCode: View {
-    let address: String
+public struct InvitationQRCode: View {
+    private let url: URL
+    private let labels: LobbyLabels
+
+    public init(url: URL, labels: @escaping LobbyLabels) {
+        self.url = url
+        self.labels = labels
+    }
+
     @Environment(\.displayScale) private var displayScale
 
     private static let context = CIContext()
 
-    var body: some View {
+    public var body: some View {
         if let image = qrImage {
             GeometryReader { proxy in
                 // Keep every module on whole display pixels with four clear modules on each side.
@@ -29,24 +36,33 @@ struct BoardQRCode: View {
             .aspectRatio(1, contentMode: .fit)
             .accessibilityIgnoresInvertColors()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("棋局邀请二维码")
-            .accessibilityHint("请好友扫码加入棋局。")
+            .accessibilityLabel(Text(labels(.qrCode)))
+            .accessibilityHint(Text(labels(.qrHint)))
         } else {
-            Label("无法生成邀请二维码", systemImage: "exclamationmark.triangle")
+            Label(labels(.qrFailed), systemImage: "exclamationmark.triangle")
         }
     }
 
     private var qrImage: CGImage? {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(address.utf8)
+        filter.message = Data(url.absoluteString.utf8)
         filter.correctionLevel = "M"
         guard let output = filter.outputImage else { return nil }
         return Self.context.createCGImage(output, from: output.extent)
     }
 }
 
-struct BoardScanner: View {
-    let onAddress: (URL) -> Bool
+/// The app accepts only its own invitation URLs. Returning false keeps the scanner active.
+public struct InvitationScanner: View {
+    private let labels: LobbyLabels
+    private let onAddress: @MainActor (URL) -> Bool
+
+    public init(labels: @escaping LobbyLabels, onAddress: @escaping @MainActor (URL) -> Bool) {
+        self.labels = labels
+        self.onAddress = onAddress
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var phase = Phase.checking
@@ -56,44 +72,40 @@ struct BoardScanner: View {
         case checking, scanning, denied, unavailable, finished
     }
 
-    var body: some View {
+    public var body: some View {
         NavigationStack {
             Group {
                 switch phase {
                 case .checking:
-                    ProgressView("正在打开相机…")
+                    LobbyProgress(title: labels(.openingCamera))
                 case .scanning:
                     VStack(spacing: 0) {
-                        BoardCamera(onRead: read) {
+                        InvitationCamera(highlight: !reduceMotion, onRead: read) {
                             if phase == .scanning { phase = .unavailable }
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .accessibilityLabel("二维码取景框")
-                        Group {
-                            if wrongCode {
-                                Label("这不是有效的棋局邀请，请重新扫描。", systemImage: "exclamationmark.triangle")
-                            } else {
-                                Text("请将相机对准好友的棋局邀请二维码。")
-                            }
+                        .id(reduceMotion)
+                        .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
+                        .accessibilityLabel(Text(labels(.viewfinder)))
+                        ViewThatFits(in: .vertical) {
+                            scanPrompt.fixedSize(horizontal: false, vertical: true)
+                            ScrollView { scanPrompt }
                         }
-                        .multilineTextAlignment(.center)
-                        .padding()
                     }
                 case .denied:
-                    ContentUnavailableView("未允许访问相机", systemImage: "camera.fill",
-                                           description: Text("请在“设置”中允许访问相机，或输入邀请码加入棋局。"))
+                    ContentUnavailableView(labels(.cameraDenied), systemImage: "camera.fill",
+                                           description: Text(labels(.cameraDeniedHint)))
                 case .unavailable:
-                    ContentUnavailableView("无法使用相机", systemImage: "qrcode.viewfinder",
-                                           description: Text("请返回并输入好友的邀请码加入棋局。"))
+                    ContentUnavailableView(labels(.cameraUnavailable), systemImage: "qrcode.viewfinder",
+                                           description: Text(labels(.cameraUnavailableHint)))
                 case .finished:
                     Color.clear
                 }
             }
-            .navigationTitle("扫描邀请二维码")
+            .navigationTitle(labels(.scan))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭", action: close)
+                    Button(labels(.close), action: close)
                 }
             }
         }
@@ -118,13 +130,25 @@ struct BoardScanner: View {
         }
     }
 
+    private var scanPrompt: some View {
+        Group {
+            if wrongCode {
+                Label(labels(.invalidInvite), systemImage: "exclamationmark.triangle")
+            } else {
+                Text(labels(.scanHint))
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding()
+    }
+
     private func read(_ url: URL?) -> Bool {
         guard phase == .scanning else { return true }
         guard let url, onAddress(url) else {
             if !wrongCode {
                 wrongCode = true
                 UIAccessibility.post(notification: .announcement,
-                                     argument: String(localized: "这不是有效的棋局邀请，请重新扫描。"))
+                                     argument: String(localized: labels(.invalidInvite)))
             }
             return false
         }
@@ -138,9 +162,10 @@ struct BoardScanner: View {
     }
 }
 
-private struct BoardCamera: UIViewControllerRepresentable {
-    let onRead: (URL?) -> Bool
-    let onFailure: () -> Void
+private struct InvitationCamera: UIViewControllerRepresentable {
+    let highlight: Bool
+    let onRead: @MainActor (URL?) -> Bool
+    let onFailure: @MainActor () -> Void
 
     func makeUIViewController(context: Context) -> Host { Host(self) }
 
@@ -153,14 +178,15 @@ private struct BoardCamera: UIViewControllerRepresentable {
     }
 
     final class Host: UIViewController, DataScannerViewControllerDelegate {
-        var camera: BoardCamera
-        private let scanner = DataScannerViewController(
-            recognizedDataTypes: [.barcode(symbologies: [.qr])],
-            isGuidanceEnabled: false, isHighlightingEnabled: true
-        )
+        var camera: InvitationCamera
+        private let scanner: DataScannerViewController
 
-        init(_ camera: BoardCamera) {
+        init(_ camera: InvitationCamera) {
             self.camera = camera
+            scanner = DataScannerViewController(
+                recognizedDataTypes: [.barcode(symbologies: [.qr])],
+                isGuidanceEnabled: false, isHighlightingEnabled: camera.highlight
+            )
             super.init(nibName: nil, bundle: nil)
         }
 

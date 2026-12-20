@@ -14,6 +14,8 @@ public protocol RoomGame: Codable, Sendable {
     associatedtype View: Codable & Sendable
 
     var seatCount: Int { get }
+    /// Required throughout the round, even between turns. Only waiting members may be absent.
+    func requiresPlayer(at seat: Int) -> Bool
     var turn: RoomTurn { get }
     /// Change this ID between simultaneous decisions if resolution can occur before everyone acts.
     /// The default expects the whole group to finish choosing before another decision begins.
@@ -25,6 +27,7 @@ public protocol RoomGame: Codable, Sendable {
 }
 
 public extension RoomGame {
+    func requiresPlayer(at seat: Int) -> Bool { true }
     var decisionID: Int? { nil }
     func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool { false }
 }
@@ -121,9 +124,12 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
 
     private static func validTurn(_ game: Game, seats: Int) -> Bool {
         guard game.seatCount == seats else { return false }
+        func isPlayer(_ seat: Int) -> Bool {
+            (0..<seats).contains(seat) && game.requiresPlayer(at: seat)
+        }
         switch game.turn {
-        case .player(let seat): return (0..<seats).contains(seat)
-        case .simultaneous(let players): return !players.isEmpty && players.allSatisfy((0..<seats).contains)
+        case .player(let seat): return isPlayer(seat)
+        case .simultaneous(let players): return !players.isEmpty && players.allSatisfy(isPlayer)
         case .finished: return true
         }
     }
@@ -165,7 +171,11 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
         }
     }
 
-    private var ready: Bool { !seats.contains { $0.status == .open || $0.status == .disconnected } }
+    private var ready: Bool {
+        !seats.contains { seat in
+            (seat.status == .open || seat.status == .disconnected) && game.requiresPlayer(at: seat.id)
+        }
+    }
 
     public var phase: RoomPhase {
         guard started else { return .lobby }
@@ -262,7 +272,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
         seatingChanged()
     }
 
-    /// Keep reservations and teams. An incomplete table returns to the lobby for the next game.
+    /// Keep reservations and teams. Missing players in the next game return the room to the lobby.
     public mutating func rematch(game next: Game) throws {
         guard phase == .finished else { throw RoomError.notReady }
         guard Self.validTurn(next, seats: occupants.count), next.turn != .finished else {

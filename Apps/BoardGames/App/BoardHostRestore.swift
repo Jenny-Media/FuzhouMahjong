@@ -5,6 +5,7 @@ import SwiftUI
 /// deletion when a save is present or has a known format problem.
 struct BoardHostRestore: View {
     let session: NearbyRoomSession<GomokuMatch>
+    let authorizeHost: @MainActor () -> Bool
     @State private var saved: NearbySavedHost?
     @State private var issue: NearbyRoomError?
     @State private var confirmDiscard = false
@@ -17,6 +18,7 @@ struct BoardHostRestore: View {
                 Text(verbatim: saved.name + " · " + NearbyService.shortCode(for: saved.id))
                     .font(.subheadline.monospacedDigit())
                 Button(saved.phase == .finished ? "查看上次的结果" : "恢复棋局") {
+                    guard saved.phase != .lobby || authorizeHost() else { return }
                     do { try session.restoreHost() } catch { failed(error) }
                 }
                 .accessibilityIdentifier("resume-host")

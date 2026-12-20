@@ -48,6 +48,7 @@ public struct PartyGame<Game: RoomGame>: RoomGame {
               turn != .finished else { throw RoomError.invalidConfiguration }
     }
 
+    public func requiresPlayer(at member: Int) -> Bool { membersBySeat.contains(member) }
     public var decisionID: Int? { game.decisionID }
     public var turn: RoomTurn { isAbandoned ? .finished : mappedTurn(game) ?? .finished }
 
@@ -103,6 +104,7 @@ public extension NearbyRoomSession {
     /// The host can rematch, rotate seats or switch games without changing channels.
     /// Omit membersBySeat to retain the previous order. To replace a live game,
     /// pass its roundID only after the host has confirmed abandoning that round.
+    /// The room waits in the lobby if any newly assigned player is absent.
     func startNextRound<Round: RoomGame>(gameID: String, game: Round, membersBySeat: [Int]? = nil,
                                          abandoning roundID: UUID? = nil) throws where Game == PartyGame<Round> {
         guard let room = hostRoom else { throw NearbyRoomError.unavailable }

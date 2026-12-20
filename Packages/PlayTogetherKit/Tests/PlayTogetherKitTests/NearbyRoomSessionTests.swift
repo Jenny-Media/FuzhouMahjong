@@ -342,6 +342,36 @@ final class NearbyRoomSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testRelaunchedGuestRetriesWhileTheOldSocketStillHoldsItsSeat() async throws {
+        let host = session(), original = session(), relaunched = session()
+        defer { original.leave(); relaunched.leave(); host.leave() }
+        try host.host(GameRoom(game: Relay(seatCount: 2), hostName: "Host"), name: "Relay", advertise: false)
+        try await waitUntil([host]) { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        let token = UUID()
+        try original.join(ad, name: "A", token: token)
+        try await waitUntil([host, original]) { original.status == .joined }
+        try host.start()
+        try host.submit(0)
+        try await waitUntil([host, original]) { original.snapshot?.canAct == true }
+
+        try relaunched.join(ad, name: "Changed", token: token)
+        try await waitUntil([host, relaunched]) { relaunched.status == .reconnecting }
+        XCTAssertNil(relaunched.snapshot)
+        XCTAssertEqual(original.status, .joined)
+        XCTAssertEqual(host.snapshot?.phase, .playing)
+        original.background()
+        try await waitUntil([host, relaunched]) { relaunched.status == .joined }
+        XCTAssertNil(relaunched.error)
+        XCTAssertEqual(relaunched.snapshot?.viewer, 1)
+        XCTAssertEqual(relaunched.snapshot?.seats[1].name, "A")
+        XCTAssertEqual(relaunched.snapshot?.game?.plays, [0])
+        try relaunched.submit(1)
+        try await waitUntil([host, relaunched]) { relaunched.snapshot?.phase == .finished }
+        XCTAssertEqual(host.snapshot?.game?.plays, [0, 1])
+    }
+
+    @MainActor
     func testOnlyThePersistedTokenCanRecoverAfterAnAppRestart() async throws {
         let host = session(), original = session(), wrong = session(), recovered = session()
         defer { original.leave(); recovered.leave(); wrong.leave(); host.leave() }

@@ -1,0 +1,81 @@
+import PlayTogetherKit
+import SwiftUI
+
+struct BoardInvitation: Identifiable {
+    let id: UUID
+}
+
+/// Use a separate browser. Looking up a link must never cancel the live connection.
+struct BoardInvitePreview: View {
+    let id: UUID
+    let endsRoom: Bool
+    let accept: () -> Void
+    @State private var search = NearbyRoomSession<GomokuMatch>(service: BoardInvite.service, gameID: "gomoku")
+    @State private var lookup = InvitationLookup<NearbyService.Advertisement>()
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("棋局 \(NearbyService.shortCode(for: id))").font(.headline)
+                    if let room = lookup.destination(in: search.rooms) {
+                        Text(verbatim: room.name)
+                        Text("15 × 15，自由规则。黑棋先行，五子或以上连线即胜。")
+                        Text("双方都是真人，无电脑棋手。加入和重新连接免费。")
+                    } else if lookup.state == .unavailable || search.error == .unavailable {
+                        Text("未找到这局棋，请确认房主仍在附近。")
+                        Button("重新查找", action: begin)
+                    } else {
+                        ProgressView("正在查找棋局…")
+                    }
+                }
+                Section {
+                    if endsRoom { Text("离开会结束所有人的棋局。") }
+                    Button("离开并查看", role: .destructive) {
+                        guard canSwitch else { return }
+                        accept()
+                        dismiss()
+                    }
+                    .disabled(!canSwitch)
+                    .accessibilityIdentifier("switch-invite")
+                    Button("留在这里") { dismiss() }
+                        .accessibilityIdentifier("stay-in-game")
+                }
+            }
+            .navigationTitle("收到邀请")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .onAppear(perform: begin)
+        .onChange(of: search.rooms.map(\.id)) { resolve() }
+        .onChange(of: phase) {
+            if phase == .background {
+                lookup.pause()
+                search.background()
+            } else if phase == .active {
+                search.foreground()
+                resolve()
+            }
+        }
+        .onDisappear {
+            lookup.cancel()
+            search.leave()
+        }
+    }
+
+    private var canSwitch: Bool {
+        phase == .active && search.status == .browsing && search.error == nil &&
+            lookup.destination(in: search.rooms)?.id == id
+    }
+
+    private func begin() {
+        search.browse()
+        lookup.begin(roomID: id)
+        resolve()
+    }
+
+    private func resolve() {
+        _ = lookup.resolve(in: search.rooms, needsPreview: true)
+    }
+}

@@ -113,6 +113,62 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["mode-nearby"].waitForExistence(timeout: 5))
     }
 
+    func testNearbyLobbyShowsFreeJoiningBeforeTheHostOffer() {
+        let app = launch()
+        app.buttons["mode-nearby"].tap()
+        let leave = app.buttons["nearby-leave"]
+        XCTAssertTrue(leave.waitForExistence(timeout: 6))
+        let join = app.buttons["nearby-code-join"]
+        XCTAssertTrue(join.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.textFields["nearby-name"].exists)
+        XCTAssertTrue(app.textFields["nearby-code"].exists)
+        XCTAssertTrue(app.buttons["nearby-scan"].exists)
+        XCTAssertFalse(join.isEnabled)
+        XCTAssertFalse(app.buttons["purchase-close"].exists)
+        let host = app.buttons["nearby-host"]
+        XCTAssertTrue(host.exists)
+        XCTAssertLessThan(app.buttons["nearby-scan"].frame.minY, host.frame.minY)
+        capture("gomoku-lobby")
+        host.tap()
+        let close = app.buttons["purchase-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(leave.waitForExistence(timeout: 5))
+        leave.tap()
+        XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 5))
+    }
+
+    func testMissingInvitationKeepsBoardAndDismissesTheOfferForAGuest() throws {
+        let app = launch()
+        let prefix = "media.jenny.BoardGames.UITests"
+        let bundle = try XCTUnwrap(Bundle(for: type(of: self)).bundleIdentifier)
+        XCTAssertTrue(bundle.hasPrefix(prefix))
+        let suffix = bundle.dropFirst(prefix.count)
+        let url = try XCTUnwrap(URL(string: "board-games\(suffix)://join/\(UUID().uuidString)"))
+        app.buttons["board-access"].tap()
+        let close = app.buttons["purchase-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(url)
+        let cancel = app.buttons["cancel-invite-search"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 8))
+        XCTAssertFalse(close.exists)
+        cancel.tap()
+        app.buttons["nearby-leave"].tap()
+        app.buttons["mode-local"].tap()
+        let center = app.buttons["point-7-7"]
+        place(center)
+        let stone = try XCTUnwrap(center.value as? String)
+        XCUIDevice.shared.system.open(url)
+        let stay = app.buttons["stay-in-game"]
+        XCTAssertTrue(stay.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["switch-invite"].exists)
+        XCTAssertFalse(app.buttons["switch-invite"].isEnabled)
+        stay.tap()
+        XCTAssertTrue(center.waitForExistence(timeout: 5))
+        XCTAssertEqual(center.value as? String, stone)
+        XCTAssertFalse(center.isEnabled)
+    }
+
     private func launch() -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

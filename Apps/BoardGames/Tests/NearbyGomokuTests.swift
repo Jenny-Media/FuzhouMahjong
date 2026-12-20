@@ -83,9 +83,9 @@ final class NearbyGomokuTests: XCTestCase {
         let before = try XCTUnwrap(guest.snapshot)
         guest.background()
         original?.background()
-        weak var previous = original
+        let isReleased = { [weak previous = original] in previous == nil }
         original = nil
-        try await until { previous == nil }
+        try await until { isReleased() }
         let preview = try XCTUnwrap(restored.savedHost())
         XCTAssertEqual(preview.id, room.id)
         XCTAssertEqual(preview.phase, .paused)

@@ -78,8 +78,22 @@ deletions, aborted listener startup and a completed game. The two original
 Mahjong compatibility directions passed again on encrypted loopback.
 Four connected clients switched from a two-seat fixture to a four-seat
 fixture, rotated seats and rematched. Waiting members received no private
-hand, and the host rejected stale moves. A disconnected waiting member still
-pauses the group. Switching between playable titles requires another title.
+hand, and the host rejected stale moves. Switching between playable titles
+requires another title.
+
+At `2e36fa7` the Mahjong simulator CI scheme passed 300 tests and the eight
+matched UI cases passed. Of the 25 captures, the four localized home scenes
+varied by at most 2/255 on 65–120 pixels outside system areas. Other differences
+were confined to the clock, device cutout and system indicator regions.
+
+The subsequent shared lobby changes passed two focused Board Games UI tests
+on the 17e. A valid link dismisses an open offer, a missing destination leaves
+the ongoing board unchanged, and free joining precedes hosting. The host must
+have access when starting a new round, including from a restored lobby.
+The 32 shared tests include fresh guest retry during socket teardown, a
+waiting player leaving without blocking a duel, and a switch that waits for
+all four required players. The tests use an in-process room or loopback.
+The production Board Games lobby currently advertises two-human Gomoku only.
 
 ## Remaining work
 

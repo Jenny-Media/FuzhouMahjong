@@ -33,7 +33,8 @@ struct BoardGamesRoot: View {
     @State private var showPurchase = false
     @State private var mode: MatchMode?
     @State private var invitation: UUID?
-    @State private var pending: UUID?
+    @State private var pending: BoardInvitation?
+    @State private var queuedInvitation: UUID?
     @State private var nearby = NearbyRoomSession<GomokuMatch>(
         service: BoardInvite.service, gameID: "gomoku",
         hostRecovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
@@ -65,7 +66,12 @@ struct BoardGamesRoot: View {
             }
         }
         .tint(scheme == .dark ? .mint : .jade)
-        .sheet(isPresented: $showPurchase) { BoardPurchaseView(access: access) }
+        .sheet(isPresented: $showPurchase, onDismiss: presentInvitation) {
+            BoardPurchaseView(access: access)
+        }
+        .onChange(of: access.busy) { _, busy in
+            if !busy { presentInvitation() }
+        }
         .task {
             #if DEBUG
             if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
@@ -81,17 +87,16 @@ struct BoardGamesRoot: View {
         }
         .onOpenURL { url in
             guard let id = BoardInvite.id(from: url), id != nearby.snapshot?.roomID else { return }
-            if mode == nil || (mode == .nearby && nearby.status == .browsing) {
-                openInvite(id)
-            } else {
-                pending = id
-            }
+            queuedInvitation = id
+            presentInvitation()
         }
-        .confirmationDialog("离开当前棋局，查看新邀请？", isPresented: Binding(
-            get: { pending != nil }, set: { if !$0 { pending = nil } }
-        ), titleVisibility: .visible, presenting: pending) { id in
-            Button("离开并查看", role: .destructive) { openInvite(id) }
-            Button("留在这里", role: .cancel) {}
+        .sheet(item: $pending) { invitation in
+            BoardInvitePreview(id: invitation.id, endsRoom: nearby.isHost) {
+                guard invitation.id == pending?.id, invitation.id != nearby.snapshot?.roomID else { return }
+                openInvite(invitation.id)
+            }
+            .id(invitation.id)
+            .presentationDetents([.medium, .large])
         }
     }
 
@@ -105,6 +110,21 @@ struct BoardGamesRoot: View {
             return false
         }
         return true
+    }
+
+    private func presentInvitation() {
+        guard !access.busy, let id = queuedInvitation else { return }
+        if showPurchase {
+            showPurchase = false
+            return
+        }
+        queuedInvitation = nil
+        guard id != nearby.snapshot?.roomID else { return }
+        if mode == nil || (mode == .nearby && nearby.status == .browsing) {
+            openInvite(id)
+        } else {
+            pending = BoardInvitation(id: id)
+        }
     }
 
     private func openInvite(_ id: UUID) {
