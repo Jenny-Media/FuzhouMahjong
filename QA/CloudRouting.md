@@ -15,26 +15,30 @@ These are proposed Cloud names. The last column names the local Xcode schemes.
 | --- | --- | --- | --- |
 | Mahjong | Mahjong - PR | Mahjong - TestFlight | `FuzhouMahjongCI` / `FuzhouMahjong` |
 | BoardGames | BoardGames - PR | BoardGames - TestFlight | `BoardGamesCI` / `BoardGames` |
-| CardGames (future) | CardGames - PR | CardGames - TestFlight | Pending |
+| CardGames | CardGames - PR | CardGames - TestFlight | `CardGamesCI` / `CardGames` |
 
 Use the union of consumers for additions, edits, deletions and both sides of
 moves. Each product runs once per event.
 
-| Inputs | Current products | Future additions |
-| --- | --- | --- |
-| Root `App/`, `Sources/`, `Tests/`, `PurchaseTests/`, `UITests/`, `Purchases.xctestplan`, `AppInfo.plist`, `Package.swift`, `Package.resolved`, `project.yml`, `FuzhouMahjong.xcodeproj/` | Mahjong | — |
-| `Apps/BoardGames/`, `Games/Board/` | BoardGames | — |
-| `Packages/PlayTogetherKit/`, `PlayTogether.xcworkspace/`, shared `ci_scripts/` and `scripts/` | Mahjong, BoardGames | CardGames |
-| `Packages/PlayTogetherAccess/` | Mahjong, BoardGames | CardGames |
-| `Packages/PlayTogetherUI/` | BoardGames | CardGames |
-| `Packages/BoardKit/` | BoardGames | — |
-| `Apps/CardGames/`, `Games/Card/`, `Packages/CardKit/` | — | CardGames |
-| Website, Markdown, docs, artwork sources, store and TestFlight notes, local QA | — | — |
+| Inputs | Affected products |
+| --- | --- |
+| Root `App/`, `Sources/`, `Tests/`, `PurchaseTests/`, `UITests/`, `Purchases.xctestplan`, `AppInfo.plist`, `Package.swift`, `Package.resolved`, `project.yml`, `FuzhouMahjong.xcodeproj/` | Mahjong |
+| `Apps/BoardGames/`, `Games/Board/`, `Packages/BoardKit/` | BoardGames |
+| `Apps/CardGames/`, `Games/Card/`, `Packages/CardKit/` | CardGames |
+| `Packages/PlayTogetherUI/` | BoardGames, CardGames |
+| `Packages/PlayTogetherKit/`, `Packages/PlayTogetherAccess/`, `PlayTogether.xcworkspace/`, shared `ci_scripts/` and `scripts/` | All three |
+| Website, Markdown, docs, artwork sources, store and TestFlight notes, local QA | None |
 
 Directory rules include manifests, test plans, projects, shared schemes,
 resources and tests. The root Swift package is a Mahjong dependency.
-Update the consumer lists and tests as dependencies land. Put app-specific
-build scripts under their owning app and review new paths before rollout.
+Changes to the shared workspace select all three products, even when
+adding a single app. Use a separate app-only change to test isolation.
+
+For reproducible generation use a clean checkout named `FuzhouMahjong`.
+Run `xcodegen generate` in the root, then repeat with
+`--spec Apps/BoardGames/project.yml` and `--spec Apps/CardGames/project.yml`.
+Compare the generated plists, projects and shared schemes with the tracked
+versions. Review the input table when dependencies change or paths move.
 
 ## Set up and rehearse each product
 
@@ -52,12 +56,14 @@ build scripts under their owning app and review new paths before rollout.
    unrelated checks to be skipped. Verify with a single-app PR.
 3. For main, repeat the PR suites and add the extended phone, folded and iPad
    coverage. Use `FuzhouMahjongPurchases` with `Purchases` for Mahjong and
-   `BoardGames` with its matching plan for gameplay. Use
-   `BoardGamesPurchases` with `BoardPurchases` for its own StoreKit checks.
-   A failed test must stop distribution. Use the regular
-   release scheme for the archive and select TestFlight and App Store
-   preparation. Keep each internal distribution post-action scoped to the
-   approved group for that product.
+   the `BoardGames` and `CardGames` schemes with their matching plans for
+   gameplay. Pair `BoardGamesPurchases` with `BoardPurchases` and
+   `CardGamesPurchases` with `CardPurchases` for isolated StoreKit checks.
+   Before a Card Games archive verify CardKit, Big Two rules, private hands,
+   guest recovery and purchase tests on the same revision. A failed test
+   must stop distribution. Use the regular release scheme for the archive
+   and select TestFlight and App Store preparation. Keep each distribution
+   post-action scoped to the approved internal group for that product.
 4. To rehearse an authorized run, open the product's Xcode Cloud workflows,
    choose the named workflow and **Start Build**, pick the source branch,
    and check the resulting revision. Review the
@@ -69,12 +75,16 @@ build scripts under their owning app and review new paths before rollout.
    and availability to the designated internal group. Verify PR runs have
    no upload. Keep external testing, App Review and release manual.
 
-## Local routing evidence
+## Historical predictions for Mahjong and Board Games
+
+These results predate the Card Games dependency. “Both” refers only to
+Mahjong and Board Games. The current matrix also selects Card Games for
+the shared package and mixed ranges below.
 
 Each row used the Git changes between two local commits. The earlier commit
 is an ancestor of the later one, so the PR and push comparisons include the
-same paths. Both events were modeled with the script below. Every PR selected
-zero uploads. Each main push selected one upload per affected product.
+same paths. Both events were modeled with the two-product script. Every PR
+selected zero uploads. Each main push selected one upload per affected product.
 
 | Input | Revision range | Changed paths | PR workflows | Main workflows | Live evidence |
 | --- | --- | ---: | --- | --- | --- |
@@ -84,9 +94,32 @@ zero uploads. Each main push selected one upload per affected product.
 | Mixed | `2c20e23..f86e6e6` | 118 | Both PRs | Both TestFlight workflows | Pending |
 | Website | `4512e4d..138c177` | 1 | None | None | Pending |
 
-For the live matrix, record the actual event SHAs, run links, branch
-protection results and tester groups for each case. A local prediction
-cannot establish which Cloud workflows started or who received a build.
+## Verification for three products
+
+All six local routing tests passed. In the following 14 predictions the PR
+case selected the named products' PR workflows and zero uploads. The main
+case selected each listed product's TestFlight workflow and one upload
+per selected product. The shared UI row isolates just that directory from
+the commit. All other rows use the entire diff without rename detection.
+
+| Input | Local range | Files | Predicted products for both events |
+| --- | --- | ---: | --- |
+| Mahjong | `2c20e23..da51277` | 8 | Mahjong |
+| Board Games | `49bc717..7c12831` | 6 | Board Games |
+| Card Games | `7c12831..473dbae` | 49 | Card Games |
+| Shared networking | `13144ac..dea477d` | 4 | All three |
+| Shared UI | `61863ed^..61863ed -- Packages/PlayTogetherUI` | 5 | Board Games and Card Games |
+| Mixed | `2c20e23..473dbae` | 218 | All three |
+| Website | `4512e4d..138c177` | 1 | None |
+
+Rehearse isolated Mahjong, Board Games and Card Games changes, shared
+networking, shared UI, mixed changes and website-only changes. For each
+PR and main push record the source SHA, expected and observed workflow
+names, run links and branch protection results. On main also match the
+archive revision, bundle ID, build number and internal tester group for
+each upload. For a Card Games-only change check that neither of the other
+apps has a new run or build in the observation window. Live evidence for
+all six workflows remains pending.
 
 ## Check one change
 
@@ -96,15 +129,16 @@ PR use the merge base with its target. For a push use the previous and new
 branch tips, including every commit in that push.
 
 ```sh
-QA/check_cloud_routes.py --event pr Apps/BoardGames/project.yml Games/Board/Gomoku/Package.swift
+QA/check_cloud_routes.py --event pr Apps/CardGames/project.yml Games/Card/BigTwo/Package.swift
+QA/check_cloud_routes.py --event push Packages/PlayTogetherKit/Package.swift
 git diff --no-renames --name-only -z origin/main...HEAD | QA/check_cloud_routes.py --event pr --stdin0
 git diff --no-renames --name-only -z "$BEFORE" "$AFTER" | QA/check_cloud_routes.py --event push --stdin0
 ```
 
 `--branch` defaults to `main` and names the PR base or pushed branch.
-`future_additions` lists only additional workflows after planned dependencies
-land. Only `expected` is compared with observations. Exit 2 means invalid
-input or an unmapped path that needs review.
+All three products are included in `expected`. The `future_additions` field
+remains empty for compatibility. Exit 2 means invalid input or an unmapped
+path that needs review.
 
 ## Record actual results
 
@@ -112,11 +146,11 @@ Keep the event, exact commit range, product, run URLs, test outcomes and
 TestFlight build identifiers together. For no-run cases, record the checked
 products and observation window. Leave `observed` null until the evidence is
 available. To compare a completed event, supply `--observed results.json` with
-every started workflow and every uploaded product for that event. For example,
-a hypothetical Board Games PR with no upload would have this file.
+every started workflow and every uploaded product for that event.
+A hypothetical Card Games-only main push would have this file.
 
 ```json
-{"workflows":["BoardGames - PR"],"testflight":[]}
+{"workflows":["CardGames - TestFlight"],"testflight":["CardGames"]}
 ```
 
 Use two empty lists for a confirmed no-run case. Exit 1 means the observed

@@ -13,14 +13,11 @@ SHARED = ("Packages/PlayTogetherKit/", "Packages/PlayTogetherAccess/",
           "PlayTogether.xcworkspace/", "ci_scripts/", "scripts/")
 ROOT_FILES = {"Package.swift", "Package.resolved", "project.yml", "AppInfo.plist",
               "Purchases.xctestplan"}
+UI = ("Packages/PlayTogetherUI/",)
 CURRENT = {
     MAHJONG: ("App/", "Sources/", "Tests/", "PurchaseTests/", "UITests/",
               "FuzhouMahjong.xcodeproj/") + SHARED,
-    BOARD: ("Apps/BoardGames/", "Games/Board/", "Packages/PlayTogetherUI/", "Packages/BoardKit/") + SHARED,
-}
-# Keep proposals out of the expected runs until their dependencies land.
-UI = ("Packages/PlayTogetherUI/",)
-FUTURE = {
+    BOARD: ("Apps/BoardGames/", "Games/Board/", "Packages/BoardKit/") + SHARED + UI,
     CARD: ("Apps/CardGames/", "Games/Card/", "Packages/CardKit/") + SHARED + UI,
 }
 IGNORED = ("website/", "docs/", "Docs/", "AppStore/", "Artwork/", "TestFlight/", "QA/")
@@ -33,7 +30,7 @@ def workflows(products, event):
 
 
 def predict(paths, event, branch):
-    current, future, unmapped = set(), set(), set()
+    current, unmapped = set(), set()
     for path in paths:
         if any(part in ("", ".", "..") for part in path.split("/")):
             raise ValueError(f"Expected repository-relative file path: {path!r}")
@@ -43,16 +40,13 @@ def predict(paths, event, branch):
             current.add(MAHJONG)
             continue
         active = {app for app, roots in CURRENT.items() if path.startswith(roots)}
-        planned = {app for app, roots in FUTURE.items() if path.startswith(roots)}
-        if not active and not planned:
+        if not active:
             unmapped.add(path)
         current.update(active)
-        future.update(planned)
     if branch != "main":
         current.clear()
-        future.clear()
     return {"event": event, "branch": branch, "expected": workflows(current, event),
-            "future_additions": workflows(future - current, event),
+            "future_additions": workflows([], event),  # Retain the two-product report format.
             "unmapped": sorted(unmapped), "observed": None}
 
 
@@ -70,55 +64,85 @@ def self_test():
     import unittest
 
     class Routes(unittest.TestCase):
+        def check_routes(self, paths, products, branch="main"):
+            for event, suffix in (("pr", "PR"), ("push", "TestFlight")):
+                with self.subTest(paths=paths, event=event, branch=branch):
+                    report = predict(paths, event, branch)
+                    self.assertEqual(report["unmapped"], [])
+                    self.assertEqual(report["expected"], {
+                        "workflows": [f"{p} - {suffix}" for p in sorted(products)],
+                        "testflight": sorted(products) if event == "push" else [],
+                    })
+                    self.assertEqual(report["future_additions"], {"workflows": [], "testflight": []})
+
         def test_matrix(self):
-            both = [BOARD, MAHJONG]
+            all_apps = [MAHJONG, BOARD, CARD]
             rows = [
                 (["App/Game.swift", "Tests/A.swift", "Sources/B.swift", "PurchaseTests/F.storekit",
                   "UITests/C.swift", "Purchases.xctestplan", "AppInfo.plist", "project.yml",
-                  "Package.swift", "Package.resolved", "FuzhouMahjong.xcodeproj/project.pbxproj"],
-                 [MAHJONG], []),
+                  "Package.swift", "Package.resolved", "FuzhouMahjong.xcodeproj/project.pbxproj",
+                  "FuzhouMahjong.xcodeproj/xcshareddata/xcschemes/FuzhouMahjongCI.xcscheme"], [MAHJONG]),
                 (["Apps/BoardGames/project.yml", "Apps/BoardGames/BoardGames.xctestplan",
+                  "Apps/BoardGames/BoardPurchases.xctestplan", "Apps/BoardGames/AppInfo.plist",
                   "Apps/BoardGames/BoardGames.xcodeproj/project.pbxproj",
-                  "Games/Board/Gomoku/Package.swift", "Games/Board/Gomoku/Tests/A.swift"],
-                 [BOARD], []),
-                (["Packages/PlayTogetherKit/Package.swift", "ci_scripts/ci_pre_xcodebuild.sh",
-                  "scripts/build.sh", "PlayTogether.xcworkspace/contents.xcworkspacedata"],
-                 both, [CARD]),
-                (["Apps/CardGames/App/A.swift", "Games/Card/Poker/Package.swift",
-                  "Packages/CardKit/Package.swift"], [], [CARD]),
-                (["Packages/BoardKit/Package.swift"], [BOARD], []),
-                (["Packages/PlayTogetherUI/Package.swift"], [BOARD], [CARD]),
-                (["Packages/PlayTogetherAccess/Package.swift"], both, [CARD]),
-                (["website/package.json", "docs/design.txt", "Games/Board/Gomoku/README.md",
-                  "README.md", "TestFlight/WhatToTest.en-US.txt"], [], []),
+                  "Games/Board/Gomoku/Package.swift", "Games/Board/Chess/Tests/A.swift",
+                  "Packages/BoardKit/Package.swift"], [BOARD]),
+                (["Apps/CardGames/project.yml", "Apps/CardGames/AppInfo.plist",
+                  "Apps/CardGames/CardGames.xctestplan", "Apps/CardGames/CardPurchases.xctestplan",
+                  "Apps/CardGames/App/CardRoom.swift", "Apps/CardGames/Resources/Localizable.xcstrings",
+                  "Apps/CardGames/PurchaseTests/CardGames.storekit",
+                  "Apps/CardGames/CardGames.xcodeproj/project.pbxproj",
+                  "Apps/CardGames/CardGames.xcodeproj/xcshareddata/xcschemes/CardGamesCI.xcscheme",
+                  "Games/Card/BigTwo/Package.swift", "Games/Card/BigTwo/Tests/A.swift",
+                  "Packages/CardKit/Package.swift", "Packages/CardKit/Sources/CardKit/CardDeck.swift"], [CARD]),
+                (["Packages/PlayTogetherKit/Package.swift", "Packages/PlayTogetherAccess/Package.swift",
+                  "ci_scripts/ci_pre_xcodebuild.sh", "scripts/build.sh",
+                  "PlayTogether.xcworkspace/contents.xcworkspacedata"], all_apps),
+                (["Packages/PlayTogetherUI/Package.swift",
+                  "Packages/PlayTogetherUI/Sources/PlayTogetherUI/NearbyLobby.swift"], [BOARD, CARD]),
             ]
-            for files, apps, planned in rows:
-                for path in files:
-                    for event, suffix in (("pr", "PR"), ("push", "TestFlight")):
-                        with self.subTest(path=path, event=event):
-                            result = predict([path], event, "main")
-                            self.assertEqual(result["unmapped"], [])
-                            for key, names in (("expected", apps), ("future_additions", planned)):
-                                self.assertEqual(result[key]["workflows"], [f"{a} - {suffix}" for a in names])
-                                self.assertEqual(result[key]["testflight"], [] if event == "pr" else names)
+            for paths, apps in rows:
+                for path in paths:
+                    self.check_routes([path], apps)
 
-        def test_move_and_mixed(self):
-            paths = ["App/Old.swift", "Apps/BoardGames/New name.swift", "website/index.html",
-                     "Apps/BoardGames/project.yml", "Packages/PlayTogetherUI/Package.swift"]
-            result = predict(paths, "pr", "main")
-            self.assertEqual(result["expected"]["workflows"], ["BoardGames - PR", "Mahjong - PR"])
-            self.assertEqual(result["future_additions"]["workflows"], ["CardGames - PR"])
-            for event in ("pr", "push"):
-                self.assertEqual(predict(paths, event, "release")["expected"]["workflows"], [])
-            self.assertEqual(predict(["App2/A.swift"], "pr", "main")["unmapped"], ["App2/A.swift"])
+        def test_deleted_and_moved_paths(self):
+            # --no-renames reports deleted paths even though they no longer exist.
+            self.check_routes(["Games/Card/BigTwo/Removed.swift"], [CARD])
+            self.check_routes(["Apps/CardGames/Old name.swift", "Apps/BoardGames/New name.swift"],
+                              [CARD, BOARD])
+            self.check_routes(["App/Old.swift", "Apps/CardGames/New.swift"], [MAHJONG, CARD])
+            self.check_routes(["Apps/CardGames/Old.swift", "docs/archived.txt"], [CARD])
+
+        def test_mixed_and_branch(self):
+            paths = ["App/Game.swift", "Apps/BoardGames/project.yml", "website/index.html",
+                     "Apps/CardGames/project.yml", "Packages/PlayTogetherUI/Package.swift"]
+            self.check_routes(paths, [BOARD, CARD, MAHJONG])
+            self.check_routes(paths, [], branch="release")
+
+        def test_docs_only(self):
+            self.check_routes(["website/package.json", "docs/design.txt", "Games/Board/Gomoku/README.md",
+                               "Apps/CardGames/README.md", "README.md", "TestFlight/WhatToTest.en-US.txt",
+                               "AppStore/metadata.json", "QA/check_cloud_routes.py"], [])
+
+        def test_unmapped_and_invalid(self):
+            for path in ("App2/A.swift", "Apps/CardGamesOld/File.swift", "Packages/CardKit2/Package.swift"):
+                self.assertEqual(predict([path], "pr", "main")["unmapped"], [path])
+            with self.assertRaises(ValueError):
+                predict(["Apps/CardGames/../BoardGames/File.swift"], "push", "main")
 
         def test_observation(self):
-            report = predict(["App/A.swift"], "pr", "main")
+            report = predict(["Apps/CardGames/App/CardRoom.swift"], "pr", "main")
             self.assertIsNone(report["observed"])
-            compare(report, {"workflows": ["Mahjong - PR"], "testflight": []})
+            compare(report, {"workflows": ["CardGames - PR"], "testflight": []})
             self.assertTrue(report["matches"])
-            compare(report, {"workflows": ["Mahjong - PR"], "testflight": ["Mahjong"]})
+            compare(report, {"workflows": ["CardGames - PR"], "testflight": ["CardGames"]})
             self.assertFalse(report["matches"])
+            report = predict(["Packages/CardKit/Package.swift"], "push", "main")
+            for products in ([], [MAHJONG], [CARD, CARD], [BOARD, CARD]):
+                compare(report, {"workflows": ["CardGames - TestFlight"], "testflight": products})
+                self.assertFalse(report["matches"])
+            compare(report, {"workflows": ["CardGames - TestFlight"], "testflight": [CARD]})
+            self.assertTrue(report["matches"])
 
     return not unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Routes)).wasSuccessful()
 
