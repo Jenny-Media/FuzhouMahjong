@@ -7,13 +7,34 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		020AB527C8BC7B648D63DD66 /* BoardReservationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */; };
+		0E9FED03EC2F9A7556AF3099 /* GomokuMatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04E9CECBDB979F876F7AD63A /* GomokuMatchTests.swift */; };
+		20E904A7299E69D2CFA108E9 /* GomokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = EEB324E29F344124B9BDEAA6 /* GomokuCore */; };
+		26ABFD75045454C7609B7CD2 /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0CEC969BE7AD9E4607F5E083 /* PlayTogetherKit */; };
+		40B035173BE0E1A0E8A47F11 /* GomokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = FF188ED167FD1CF44A0EA95C /* GomokuCore */; };
+		52C335DFCEDC1177787EF12D /* GomokuFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46B729C6EE8FDC2DB21A5FB6 /* GomokuFlowTests.swift */; };
+		5D3A41DB4F99CB574667F5CA /* BoardLobby.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F3C9FF1A5A853D641C9201D /* BoardLobby.swift */; };
+		601A538FC2892196379A377F /* GomokuTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF32E0DC6F600A256EDC593 /* GomokuTable.swift */; };
+		76BCBFCE295FE82138FC0142 /* GomokuMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F344875511B0DDA11240CA /* GomokuMatch.swift */; };
+		7CFEE6B740A6BE2006621D29 /* BoardQRCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E062FA1E35EBA5910A59216 /* BoardQRCode.swift */; };
+		92CCC4EAF8950F6C0232B925 /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0A18D19C15B21DF037BD8C2 /* PlayTogetherKit */; };
+		9F28F32E965191D48890AC82 /* NearbyGomokuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F45C28698DD4AD55E7ADF9 /* NearbyGomokuTests.swift */; };
 		9FC3077F8E26C18F4DD32971 /* BoardInviteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB46202E1488A47E6145A595 /* BoardInviteTests.swift */; };
 		AE03A3CD2773635CBC9354FE /* BoardGamesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C591A33437475051BA26B45A /* BoardGamesApp.swift */; };
+		B9CBC4028A969157915FF510 /* GomokuBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E510789D5AD32AB6D62085 /* GomokuBoard.swift */; };
+		D18DB6ABBD3273391B74F35B /* BoardReservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FE10E91AEE9EA830778702 /* BoardReservation.swift */; };
 		D51D3DE685E24B23A8E78EF3 /* BoardInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A075041DBDB00EBF8D2DBEB /* BoardInvite.swift */; };
 		F640C3D7F2AAFF82364DE1DF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E1484E39EC01A89A6CDF926F /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		4A5527FBCF40773A42B2ACBB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B44FC1A32308BE4209A35AE5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FE6C43F7C5B97B0F6344C38F;
+			remoteInfo = BoardGames;
+		};
 		8771152E292CAD8E44FD4678 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = B44FC1A32308BE4209A35AE5 /* Project object */;
@@ -24,13 +45,47 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		04E9CECBDB979F876F7AD63A /* GomokuMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuMatchTests.swift; sourceTree = "<group>"; };
 		0F2F817D5AC4CFB64D5AB198 /* BoardGames.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BoardGames.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardReservationTests.swift; sourceTree = "<group>"; };
+		2E062FA1E35EBA5910A59216 /* BoardQRCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardQRCode.swift; sourceTree = "<group>"; };
+		34AF1908C3068686546983F2 /* Gomoku */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Gomoku; path = ../../Games/Board/Gomoku; sourceTree = SOURCE_ROOT; };
+		37E510789D5AD32AB6D62085 /* GomokuBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuBoard.swift; sourceTree = "<group>"; };
+		3CF32E0DC6F600A256EDC593 /* GomokuTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuTable.swift; sourceTree = "<group>"; };
+		46B729C6EE8FDC2DB21A5FB6 /* GomokuFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuFlowTests.swift; sourceTree = "<group>"; };
+		6F3C9FF1A5A853D641C9201D /* BoardLobby.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardLobby.swift; sourceTree = "<group>"; };
+		80FE10E91AEE9EA830778702 /* BoardReservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardReservation.swift; sourceTree = "<group>"; };
+		82F45C28698DD4AD55E7ADF9 /* NearbyGomokuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyGomokuTests.swift; sourceTree = "<group>"; };
+		86F344875511B0DDA11240CA /* GomokuMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GomokuMatch.swift; sourceTree = "<group>"; };
 		8A075041DBDB00EBF8D2DBEB /* BoardInvite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardInvite.swift; sourceTree = "<group>"; };
 		BB46202E1488A47E6145A595 /* BoardInviteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardInviteTests.swift; sourceTree = "<group>"; };
 		BEABD4867B594B119025AAC0 /* BoardGamesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BoardGamesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C003879DF0C37D39CEFC103F /* PlayTogetherKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherKit; path = ../../Packages/PlayTogetherKit; sourceTree = SOURCE_ROOT; };
 		C591A33437475051BA26B45A /* BoardGamesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardGamesApp.swift; sourceTree = "<group>"; };
 		E1484E39EC01A89A6CDF926F /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		FF79D0DAD1CFBC02483E38E3 /* BoardGamesUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BoardGamesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7B51ADF48D0B4A7C5547D533 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				26ABFD75045454C7609B7CD2 /* PlayTogetherKit in Frameworks */,
+				20E904A7299E69D2CFA108E9 /* GomokuCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B79DE7F5D6FDF92926A08FCA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				92CCC4EAF8950F6C0232B925 /* PlayTogetherKit in Frameworks */,
+				40B035173BE0E1A0E8A47F11 /* GomokuCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		0596C6CCCF20FCAB77713AAC /* App */ = {
@@ -38,8 +93,23 @@
 			children = (
 				C591A33437475051BA26B45A /* BoardGamesApp.swift */,
 				8A075041DBDB00EBF8D2DBEB /* BoardInvite.swift */,
+				6F3C9FF1A5A853D641C9201D /* BoardLobby.swift */,
+				2E062FA1E35EBA5910A59216 /* BoardQRCode.swift */,
+				80FE10E91AEE9EA830778702 /* BoardReservation.swift */,
+				37E510789D5AD32AB6D62085 /* GomokuBoard.swift */,
+				86F344875511B0DDA11240CA /* GomokuMatch.swift */,
+				3CF32E0DC6F600A256EDC593 /* GomokuTable.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		0DB5983D6840EAD82ADE20C4 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				34AF1908C3068686546983F2 /* Gomoku */,
+				C003879DF0C37D39CEFC103F /* PlayTogetherKit */,
+			);
+			name = Packages;
 			sourceTree = "<group>";
 		};
 		1BB1045D808BBF4CA3C90A0E /* Products */ = {
@@ -47,6 +117,7 @@
 			children = (
 				0F2F817D5AC4CFB64D5AB198 /* BoardGames.app */,
 				BEABD4867B594B119025AAC0 /* BoardGamesTests.xctest */,
+				FF79D0DAD1CFBC02483E38E3 /* BoardGamesUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,6 +126,9 @@
 			isa = PBXGroup;
 			children = (
 				BB46202E1488A47E6145A595 /* BoardInviteTests.swift */,
+				168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */,
+				04E9CECBDB979F876F7AD63A /* GomokuMatchTests.swift */,
+				82F45C28698DD4AD55E7ADF9 /* NearbyGomokuTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -67,12 +141,22 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		DE3F82F5354B8C0F495465F7 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				46B729C6EE8FDC2DB21A5FB6 /* GomokuFlowTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		DEA5EAFBC4110EBE64329665 = {
 			isa = PBXGroup;
 			children = (
 				0596C6CCCF20FCAB77713AAC /* App */,
+				0DB5983D6840EAD82ADE20C4 /* Packages */,
 				CE0A313421C585AA5F4CEBE7 /* Resources */,
 				8A40B96EFE828B0A5E835F6C /* Tests */,
+				DE3F82F5354B8C0F495465F7 /* UITests */,
 				1BB1045D808BBF4CA3C90A0E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -85,6 +169,7 @@
 			buildConfigurationList = C24A2D30431E42D41B5FB15E /* Build configuration list for PBXNativeTarget "BoardGamesTests" */;
 			buildPhases = (
 				DC791B6370991BEAFF298DF2 /* Sources */,
+				7B51ADF48D0B4A7C5547D533 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -93,10 +178,30 @@
 			);
 			name = BoardGamesTests;
 			packageProductDependencies = (
+				0CEC969BE7AD9E4607F5E083 /* PlayTogetherKit */,
+				EEB324E29F344124B9BDEAA6 /* GomokuCore */,
 			);
 			productName = BoardGamesTests;
 			productReference = BEABD4867B594B119025AAC0 /* BoardGamesTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		1A965FBA27410F832B1CE5B9 /* BoardGamesUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD5A0A55399A27AEF087E984 /* Build configuration list for PBXNativeTarget "BoardGamesUITests" */;
+			buildPhases = (
+				E91686B36C89C73BBAA79544 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DE1D9BBA2BB3B28DB841E383 /* PBXTargetDependency */,
+			);
+			name = BoardGamesUITests;
+			packageProductDependencies = (
+			);
+			productName = BoardGamesUITests;
+			productReference = FF79D0DAD1CFBC02483E38E3 /* BoardGamesUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		FE6C43F7C5B97B0F6344C38F /* BoardGames */ = {
 			isa = PBXNativeTarget;
@@ -104,6 +209,7 @@
 			buildPhases = (
 				2A0A479B62468D66BCC5B51F /* Sources */,
 				1162F06D697850D94DC283BF /* Resources */,
+				B79DE7F5D6FDF92926A08FCA /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -111,6 +217,8 @@
 			);
 			name = BoardGames;
 			packageProductDependencies = (
+				C0A18D19C15B21DF037BD8C2 /* PlayTogetherKit */,
+				FF188ED167FD1CF44A0EA95C /* GomokuCore */,
 			);
 			productName = BoardGames;
 			productReference = 0F2F817D5AC4CFB64D5AB198 /* BoardGames.app */;
@@ -127,6 +235,10 @@
 				TargetAttributes = {
 					09B2322782A54CBFBE26DA6B = {
 						DevelopmentTeam = 5736QK4NZX;
+					};
+					1A965FBA27410F832B1CE5B9 = {
+						DevelopmentTeam = 5736QK4NZX;
+						TestTargetID = FE6C43F7C5B97B0F6344C38F;
 					};
 					FE6C43F7C5B97B0F6344C38F = {
 						DevelopmentTeam = 5736QK4NZX;
@@ -145,6 +257,10 @@
 			);
 			mainGroup = DEA5EAFBC4110EBE64329665;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				59420E40CC73E27E00332518 /* XCLocalSwiftPackageReference "../../Games/Board/Gomoku" */,
+				2D5B8FE611C098E0D3602107 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1BB1045D808BBF4CA3C90A0E /* Products */;
 			projectDirPath = "";
@@ -152,6 +268,7 @@
 			targets = (
 				FE6C43F7C5B97B0F6344C38F /* BoardGames */,
 				09B2322782A54CBFBE26DA6B /* BoardGamesTests */,
+				1A965FBA27410F832B1CE5B9 /* BoardGamesUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -174,6 +291,12 @@
 			files = (
 				AE03A3CD2773635CBC9354FE /* BoardGamesApp.swift in Sources */,
 				D51D3DE685E24B23A8E78EF3 /* BoardInvite.swift in Sources */,
+				5D3A41DB4F99CB574667F5CA /* BoardLobby.swift in Sources */,
+				7CFEE6B740A6BE2006621D29 /* BoardQRCode.swift in Sources */,
+				D18DB6ABBD3273391B74F35B /* BoardReservation.swift in Sources */,
+				B9CBC4028A969157915FF510 /* GomokuBoard.swift in Sources */,
+				76BCBFCE295FE82138FC0142 /* GomokuMatch.swift in Sources */,
+				601A538FC2892196379A377F /* GomokuTable.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -182,6 +305,17 @@
 			buildActionMask = 2147483647;
 			files = (
 				9FC3077F8E26C18F4DD32971 /* BoardInviteTests.swift in Sources */,
+				020AB527C8BC7B648D63DD66 /* BoardReservationTests.swift in Sources */,
+				0E9FED03EC2F9A7556AF3099 /* GomokuMatchTests.swift in Sources */,
+				9F28F32E965191D48890AC82 /* NearbyGomokuTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E91686B36C89C73BBAA79544 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				52C335DFCEDC1177787EF12D /* GomokuFlowTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -192,6 +326,11 @@
 			isa = PBXTargetDependency;
 			target = FE6C43F7C5B97B0F6344C38F /* BoardGames */;
 			targetProxy = 8771152E292CAD8E44FD4678 /* PBXContainerItemProxy */;
+		};
+		DE1D9BBA2BB3B28DB841E383 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FE6C43F7C5B97B0F6344C38F /* BoardGames */;
+			targetProxy = 4A5527FBCF40773A42B2ACBB /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -298,6 +437,22 @@
 			};
 			name = Release;
 		};
+		A1062A6E52E7EBD5D7D66A6C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.BoardGames.UITests$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BoardGames;
+			};
+			name = Debug;
+		};
 		A6212FC97F74CF4F128E5AA8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -333,6 +488,22 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BoardGames.app/BoardGames";
 			};
 			name = Debug;
+		};
+		E3094AE3172894F2D8D9C452 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.BoardGames.UITests$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BoardGames;
+			};
+			name = Release;
 		};
 		E502F1D5B37FB42E8085F4E9 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -396,6 +567,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		AD5A0A55399A27AEF087E984 /* Build configuration list for PBXNativeTarget "BoardGamesUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1062A6E52E7EBD5D7D66A6C /* Debug */,
+				E3094AE3172894F2D8D9C452 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		C24A2D30431E42D41B5FB15E /* Build configuration list for PBXNativeTarget "BoardGamesTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -424,6 +604,36 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		2D5B8FE611C098E0D3602107 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/PlayTogetherKit;
+		};
+		59420E40CC73E27E00332518 /* XCLocalSwiftPackageReference "../../Games/Board/Gomoku" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Games/Board/Gomoku;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0CEC969BE7AD9E4607F5E083 /* PlayTogetherKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherKit;
+		};
+		C0A18D19C15B21DF037BD8C2 /* PlayTogetherKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherKit;
+		};
+		EEB324E29F344124B9BDEAA6 /* GomokuCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GomokuCore;
+		};
+		FF188ED167FD1CF44A0EA95C /* GomokuCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GomokuCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B44FC1A32308BE4209A35AE5 /* Project object */;
 }

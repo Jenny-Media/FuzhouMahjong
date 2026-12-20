@@ -1,0 +1,129 @@
+import XCTest
+
+@MainActor
+final class GomokuFlowTests: XCTestCase {
+    func testLocalWinRematchAndResignation() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["mode-nearby"].exists)
+        XCTAssertTrue(app.buttons["mode-computer"].exists)
+        capture("gomoku-home")
+        app.buttons["mode-local"].tap()
+
+        let turn = app.staticTexts["gomoku-turn"]
+        let result = app.staticTexts["gomoku-outcome"]
+        XCTAssertTrue(turn.waitForExistence(timeout: 5))
+        let black = try XCTUnwrap(turn.value as? String)
+        place(app.buttons["point-7-5"])
+        let white = try XCTUnwrap(turn.value as? String)
+        XCTAssertNotEqual(black, white)
+        place(app.buttons["point-6-5"])
+
+        for column in 6...8 {
+            XCTAssertEqual(turn.value as? String, black)
+            place(app.buttons["point-7-\(column)"])
+            XCTAssertEqual(turn.value as? String, white)
+            place(app.buttons["point-6-\(column)"])
+        }
+        XCTAssertEqual(turn.value as? String, black)
+        XCTAssertEqual(app.buttons["point-7-5"].value as? String, black)
+        XCTAssertEqual(app.buttons["point-6-5"].value as? String, white)
+        XCTAssertFalse(result.exists)
+        capture("gomoku-play")
+
+        place(app.buttons["point-7-9"])
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.value as? String, black)
+        let winningStone = try XCTUnwrap(app.buttons["point-7-5"].value as? String)
+        XCTAssertNotEqual(winningStone, black)
+        for column in 6...8 {
+            XCTAssertEqual(app.buttons["point-7-\(column)"].value as? String, winningStone)
+        }
+        XCTAssertEqual(app.buttons["point-6-5"].value as? String, white)
+        XCTAssertFalse(app.buttons["point-6-9"].isEnabled)
+        capture("gomoku-win")
+
+        app.buttons["gomoku-rematch"].tap()
+        XCTAssertTrue(turn.waitForExistence(timeout: 5))
+        XCTAssertFalse(result.exists)
+        XCTAssertEqual(turn.value as? String, black)
+        XCTAssertEqual(playablePoints(in: app).count, 15 * 15)
+
+        addTeardownBlock {
+            await MainActor.run { XCUIDevice.shared.orientation = .portrait }
+        }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let landscape = expectation(for: NSPredicate { _, _ in app.frame.width > app.frame.height },
+                                    evaluatedWith: app)
+        wait(for: [landscape], timeout: 5)
+        place(app.buttons["point-7-7"])
+        place(app.buttons["point-6-7"])
+        XCTAssertEqual(turn.value as? String, black)
+        capture("gomoku-landscape")
+
+        app.buttons["gomoku-resign"].tap()
+        let confirm = app.alerts.buttons.matching(identifier: "confirm-resign").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertEqual(result.value as? String, white)
+        XCTAssertFalse(app.buttons["point-8-7"].isEnabled)
+        app.buttons["match-leave"].tap()
+        XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 5))
+    }
+
+    func testComputerRepliesAndReturnsControl() throws {
+        let app = launch()
+        app.buttons["mode-computer"].tap()
+        let turn = app.staticTexts["gomoku-turn"]
+        XCTAssertTrue(turn.waitForExistence(timeout: 5))
+        let human = try XCTUnwrap(turn.value as? String)
+        let center = app.buttons["point-7-7"]
+        let empty = try XCTUnwrap(center.value as? String)
+        place(center)
+
+        // Wait for a second stone, independent of which reply the computer chooses.
+        let replies = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'point-' AND identifier != %@ AND value != %@",
+            center.identifier, empty
+        ))
+        XCTAssertTrue(replies.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(replies.count, 1)
+        XCTAssertFalse(replies.firstMatch.isEnabled)
+        let available = playablePoints(in: app)
+        XCTAssertTrue(available.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(available.count, 15 * 15 - 2)
+        XCTAssertEqual(turn.value as? String, human)
+        XCTAssertEqual(center.value as? String, human)
+        XCTAssertFalse(center.isEnabled)
+    }
+
+    private func launch() -> XCUIApplication {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 8))
+        return app
+    }
+
+    private func playablePoints(in app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'point-' AND enabled == YES"))
+    }
+
+    private func place(_ point: XCUIElement) {
+        XCTAssertTrue(point.isEnabled)
+        point.tap()
+        XCTAssertTrue(point.isSelected)
+        XCTAssertTrue(point.isEnabled)
+        point.tap()
+        XCTAssertFalse(point.isEnabled)
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

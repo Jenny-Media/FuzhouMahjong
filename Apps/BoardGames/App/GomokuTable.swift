@@ -1,0 +1,240 @@
+import GomokuCore
+import PlayTogetherKit
+import SwiftUI
+
+struct GomokuTable: View {
+    let mode: MatchMode
+    let nearby: NearbyRoomSession<GomokuMatch>
+    let exit: () -> Void
+
+    @State private var local = GomokuMatch()
+    @State private var prompt: Prompt?
+    @State private var resignRevision: Int?
+    @State private var moveFailed = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    private enum Prompt { case leave, resign }
+    private var online: Bool { mode == .nearby }
+    private var board: GomokuGame { online ? nearby.snapshot?.game ?? GomokuGame() : local.board }
+    private var activeSeat: Int? {
+        guard let color = board.turn else { return nil }
+        return color == .black ? board.blackSeat : 1 - board.blackSeat
+    }
+    private var computerTurn: Bool { mode == .computer && activeSeat == 1 }
+    private var finished: Bool { board.outcome != .playing }
+    private var connected: Bool {
+        !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
+    }
+    private var canPlay: Bool {
+        guard !finished, connected, !computerTurn else { return false }
+        return !online || (nearby.snapshot?.canAct == true && !nearby.pendingAction)
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Button {
+                    if finished || (!online && board.moves.isEmpty) { exit() } else { prompt = .leave }
+                } label: {
+                    Label("返回", systemImage: "chevron.left").frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("match-leave")
+                Spacer()
+                Text(mode.label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            }
+            GeometryReader { bounds in
+                if bounds.size.width > bounds.size.height * 1.25 && bounds.size.width > 560 {
+                    HStack(spacing: 20) {
+                        surface.frame(maxWidth: min(bounds.size.width * 0.62, bounds.size.height))
+                        ScrollView { VStack(spacing: 18) { status; actions }.padding(.vertical) }
+                            .frame(maxWidth: 420)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            status
+                            surface
+                            actions
+                        }
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: 700)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .onChange(of: nearby.snapshot?.revision) {
+            if online && prompt == .resign { prompt = nil }
+        }
+        .onChange(of: board.lastMove) {
+            guard UIAccessibility.isVoiceOverRunning, let point = board.lastMove else { return }
+            let position = String(localized: "第 \(point.row + 1) 行，第 \(point.column + 1) 列")
+            UIAccessibility.post(notification: .announcement, argument: position)
+        }
+        .alert("确认认输？", isPresented: showing(.resign)) {
+            Button("认输", role: .destructive) {
+                guard !finished, !online || nearby.snapshot?.revision == resignRevision else { return }
+                play(.resign)
+            }
+            .accessibilityIdentifier("confirm-resign")
+            Button("取消", role: .cancel) {}
+        }
+        .alert("离开棋局？", isPresented: showing(.leave)) {
+            Button("离开", role: .destructive, action: exit)
+            Button("取消", role: .cancel) {}
+        } message: {
+            if online && nearby.isHost { Text("离开会结束所有人的棋局。") }
+            else { Text("离开后将无法继续这局棋。") }
+        }
+        .task(id: computerTurn && scenePhase == .active) {
+            guard computerTurn, scenePhase == .active else { return }
+            do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
+            let start = local.board
+            let decision = await Task.detached(priority: .userInitiated) { start.computerMove() }.value
+            guard !Task.isCancelled, start == local.board, let decision else { return }
+            play(.place(decision))
+        }
+    }
+
+    private func showing(_ value: Prompt) -> Binding<Bool> {
+        Binding { prompt == value } set: { if !$0 { prompt = nil } }
+    }
+
+    private var status: some View {
+        VStack(spacing: 10) {
+            Text("五子棋").font(.subheadline.bold()).foregroundStyle(.secondary)
+            if finished {
+                Text(result)
+                    .font(.title.bold()).accessibilityIdentifier("gomoku-outcome")
+                    .accessibilityValue(stoneName(board.winner))
+            } else {
+                Text(board.turn == .black ? "黑棋落子" : "白棋落子")
+                    .font(.title.bold()).accessibilityIdentifier("gomoku-turn")
+                    .accessibilityValue(stoneName(board.turn))
+            }
+            HStack(spacing: 16) {
+                participant(.black)
+                Text("第 \(board.moves.count) 手").monospacedDigit().foregroundStyle(.secondary)
+                participant(.white)
+            }
+            .font(.subheadline)
+            if online {
+                if nearby.canRetry {
+                    Button("重新连接", action: nearby.retryConnection)
+                } else if nearby.status == .reconnecting {
+                    Label("正在重新连接…", systemImage: "wifi.exclamationmark")
+                } else if nearby.snapshot?.phase == .paused {
+                    Text("棋局暂停，等待对方返回")
+                    if nearby.isHost { VacancyControls(session: nearby) }
+                } else if !finished && nearby.pendingAction {
+                    Text("正在确认落子…")
+                } else if !finished {
+                    Text(canPlay ? "轮到你了" : "等待对方落子")
+                }
+            }
+            if moveFailed || (online && nearby.error == .moveRejected) {
+                Text("操作未生效，请根据当前棋盘重试。").foregroundStyle(.secondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var result: LocalizedStringKey {
+        switch board.outcome {
+        case .won(let color): color == .black ? "黑棋获胜" : "白棋获胜"
+        case .resigned(let color): color == .black ? "黑棋认输，白棋获胜" : "白棋认输，黑棋获胜"
+        case .draw: "和棋"
+        case .playing: "对弈中"
+        }
+    }
+
+    private func stoneName(_ stone: GomokuStone?) -> Text {
+        switch stone {
+        case .black: Text("黑子")
+        case .white: Text("白子")
+        case nil: Text("和棋")
+        }
+    }
+
+    private func participant(_ stone: GomokuStone) -> some View {
+        let seat = stone == .black ? board.blackSeat : 1 - board.blackSeat
+        return HStack(spacing: 6) {
+            Circle().fill(stone == .black ? Color.black : .white)
+                .overlay(Circle().stroke(.gray, lineWidth: 0.6))
+                .frame(width: 15, height: 15)
+                .accessibilityLabel(stoneName(stone))
+            switch mode {
+            case .nearby:
+                if nearby.snapshot?.viewer == seat { Text("你") }
+                else { Text(verbatim: nearby.snapshot?.seats.first { $0.id == seat }?.name ?? "—") }
+            case .local: Text("棋手 \(seat + 1)")
+            case .computer: Text(seat == 0 ? "你" : "电脑")
+            }
+        }
+        .lineLimit(2)
+        .fontWeight(board.turn == stone ? .bold : .regular)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var surface: some View {
+        GomokuBoard(game: board, enabled: canPlay) { point in
+            guard canPlay else { return }
+            play(.place(point))
+        }
+        .shadow(color: .black.opacity(0.15), radius: 9, y: 5)
+    }
+
+    @ViewBuilder private var actions: some View {
+        if finished {
+            if !online || nearby.isHost {
+                Button("再来一局") {
+                    do {
+                        if online, let game = nearby.hostRoom?.game {
+                            try nearby.rematch(game: game.nextRound())
+                        } else if !online {
+                            local = try local.nextRound()
+                        }
+                        moveFailed = false
+                    } catch { moveFailed = true }
+                }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+                .accessibilityIdentifier("gomoku-rematch")
+                Text("下一局交换黑白").font(.footnote).foregroundStyle(.secondary)
+            } else if nearby.status == .joined {
+                Text("等待房主再开一局").foregroundStyle(.secondary)
+            }
+        } else {
+            Text(computerTurn ? "电脑思考中…" : "轻点选位，再点一次落子")
+                .font(.callout).foregroundStyle(.secondary)
+            Button("认输", role: .destructive) {
+                resignRevision = nearby.snapshot?.revision
+                prompt = .resign
+            }
+                .accessibilityIdentifier("gomoku-resign")
+                .buttonStyle(.bordered).controlSize(.large)
+                .disabled(!connected || (online && nearby.pendingAction))
+        }
+    }
+
+    private func play(_ move: GomokuMatch.Move) {
+        do {
+            if online {
+                try nearby.submit(move)
+            } else if let activeSeat {
+                if case .resign = move, mode == .computer {
+                    try local.apply(move, by: 0)
+                } else {
+                    try local.apply(move, by: activeSeat)
+                }
+            }
+            moveFailed = false
+        } catch { moveFailed = true }
+    }
+}
+
+#Preview {
+    GomokuTable(mode: .local, nearby: .init(service: BoardInvite.service, gameID: "gomoku"), exit: {})
+}

@@ -15,6 +15,14 @@
         "name": "BoardGamesTests"
       },
       "parallelizable": false
+    },
+    {
+      "target": {
+        "containerPath": "container:BoardGames.xcodeproj",
+        "identifier": "1A965FBA27410F832B1CE5B9",
+        "name": "BoardGamesUITests"
+      },
+      "parallelizable": false
     }
   ],
   "version": 1

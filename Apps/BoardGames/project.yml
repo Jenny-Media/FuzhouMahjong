@@ -3,6 +3,11 @@ options:
   developmentLanguage: zh-Hans
   deploymentTarget:
     iOS: '17.0'
+packages:
+  PlayTogetherKit:
+    path: ../../Packages/PlayTogetherKit
+  GomokuCore:
+    path: ../../Games/Board/Gomoku
 settings:
   base:
     DEVELOPMENT_TEAM: 5736QK4NZX
@@ -14,6 +19,9 @@ targets:
     type: application
     platform: iOS
     sources: [App, Resources]
+    dependencies:
+      - package: PlayTogetherKit
+      - package: GomokuCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames$(VALIDATION_BUNDLE_SUFFIX)
@@ -43,12 +51,24 @@ targets:
     platform: iOS
     sources: [Tests]
     dependencies:
+      - package: PlayTogetherKit
+      - package: GomokuCore
       - target: BoardGames
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames.Tests$(VALIDATION_BUNDLE_SUFFIX)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/BoardGames.app/BoardGames
         BUNDLE_LOADER: $(TEST_HOST)
+  BoardGamesUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: BoardGames
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames.UITests$(VALIDATION_BUNDLE_SUFFIX)
+        TEST_TARGET_NAME: BoardGames
 schemes:
   BoardGames:
     build:
@@ -58,4 +78,4 @@ schemes:
       testPlans:
         - path: BoardGames.xctestplan
           defaultPlan: true
-      targets: [BoardGamesTests]
+      targets: [BoardGamesTests, BoardGamesUITests]

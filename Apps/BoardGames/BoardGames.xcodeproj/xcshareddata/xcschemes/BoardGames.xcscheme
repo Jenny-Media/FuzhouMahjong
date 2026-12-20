@@ -56,6 +56,17 @@
                ReferencedContainer = "container:BoardGames.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "1A965FBA27410F832B1CE5B9"
+               BuildableName = "BoardGamesUITests.xctest"
+               BlueprintName = "BoardGamesUITests"
+               ReferencedContainer = "container:BoardGames.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>
