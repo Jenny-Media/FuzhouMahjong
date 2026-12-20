@@ -29,6 +29,15 @@ private enum HostReply<View: Codable & Sendable>: Codable {
     case awaitingApproval, rejectedJoin, busy, closed
 }
 
+@MainActor
+protocol RoomBrowser: AnyObject {
+    func start(stateChanged: @escaping @MainActor (NearbyBrowser.State) -> Void,
+               roomsChanged: @escaping @MainActor ([NearbyService.Advertisement]) -> Void)
+    func cancel()
+}
+
+extension NearbyBrowser: RoomBrowser {}
+
 /// One nearby room per session. Host recovery is opt-in. Guests retain their own per-room tokens.
 @MainActor
 @Observable
@@ -55,7 +64,8 @@ public final class NearbyRoomSession<Game: RoomGame> {
     private let receiptTimeout: Duration
     private let hostRecovery: NearbyHostRecovery?
     let listener = NearbyListener()
-    private let browser: NearbyBrowser
+    @ObservationIgnored private var browser: (any RoomBrowser)?
+    @ObservationIgnored var makeBrowser: @MainActor (NearbyService) -> any RoomBrowser = { NearbyBrowser(service: $0) }
 
     private struct Hosting {
         let key: Curve25519.KeyAgreement.PrivateKey
@@ -104,7 +114,6 @@ public final class NearbyRoomSession<Game: RoomGame> {
         self.retryLimit = max(1, retryLimit)
         self.receiptTimeout = receiptTimeout
         self.hostRecovery = hostRecovery
-        browser = NearbyBrowser(service: service)
     }
 
     /// Feature hints only control optional interactions. A reconnecting device
@@ -141,22 +150,44 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     public func browse() {
         guard !isHost, reservation == nil else { return }
+        stopSearch()
         status = .browsing
         error = nil
         search()
     }
 
+    private func stopSearch() {
+        let previous = browser
+        browser = nil
+        if !rooms.isEmpty { rooms = [] }
+        previous?.cancel()
+    }
+
     private func search() {
-        guard !backgrounded else { return }
-        browser.start { [weak self] state in
-            guard let self, status == .browsing else { return }
+        guard !backgrounded, browser == nil else { return }
+        if status == .browsing { error = nil }
+        let current = makeBrowser(service)
+        browser = current
+        current.start { [weak self, weak current] state in
+            guard let self, let current, browser === current else { return }
+            if case .failed = state { stopSearch() }
+            guard status == .browsing else { return }
             switch state {
-            case .ready: error = nil
-            case .waiting: error = .unavailable
+            case .ready:
+                if error == .unavailable {
+                    // A resumed browser may have no change to report for a surviving
+                    // room. Start a fresh search before enabling an invitation again.
+                    stopSearch()
+                    search()
+                }
+            case .waiting:
+                rooms = []
+                error = .unavailable
             case .failed: status = .failed; error = .unavailable
             }
-        } roomsChanged: { [weak self] results in
-            self?.discovered(results)
+        } roomsChanged: { [weak self, weak current] results in
+            guard let self, let current, browser === current, error != .unavailable else { return }
+            discovered(results)
         }
     }
 
@@ -232,8 +263,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
             if createdCheckpoint { try hostRecovery?.discard(self, gameID: gameID) }
             throw error
         }
-        browser.cancel()
-        rooms = []
+        stopSearch()
         snapshot = room.hostSnapshot
         error = nil
         status = .hosting
@@ -490,8 +520,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         }
         let saved = Reservation(room: room, name: name, token: token)
         let channel = try makeChannel(saved)
-        browser.cancel()
-        rooms = []
+        stopSearch()
         reservation = saved
         status = .connecting
         error = nil
@@ -529,7 +558,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         case .closed: endGuest(.closed, reason: nil)
         case .awaitingApproval:
             peer.accepted()
-            browser.cancel()
+            stopSearch()
             status = .awaitingApproval
             attempts = 0
             snapshot = nil
@@ -543,7 +572,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
             guard view.roomID == reservation?.room.id, view.revision >= (snapshot?.revision ?? 0),
                   view.seats.indices.contains(view.viewer), view.viewer != 0 else { return }
             peer.accepted()
-            browser.cancel()
+            stopSearch()
             attempts = 0
             if case .rejectedMove = reply {
                 pendingID = nil
@@ -592,7 +621,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     private func stopRetries() {
         closeGuest()
-        browser.cancel()
+        stopSearch()
         status = .failed
         error = .disconnected
     }
@@ -614,7 +643,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     public func background() {
         backgrounded = true
-        browser.cancel()
+        stopSearch()
         if isHost {
             suspendHost()
             if let hostRoom, error != .checkpointFailed { try? saveHost(hostRoom) }
@@ -664,7 +693,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     private func endGuest(_ state: NearbyRoomStatus, reason: NearbyRoomError?) {
         closeGuest()
-        browser.cancel()
+        stopSearch()
         reservation = nil
         snapshot = nil
         pendingID = nil
@@ -699,7 +728,6 @@ public final class NearbyRoomSession<Game: RoomGame> {
             channel.send(Request.leave)
             channel.finishSending()
         }
-        rooms = []
         hosting = nil
         hostRoom = nil
         endGuest(.idle, reason: nil)

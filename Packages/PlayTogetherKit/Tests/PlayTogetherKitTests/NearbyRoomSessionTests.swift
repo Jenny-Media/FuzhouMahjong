@@ -19,12 +19,107 @@ private struct Relay: RoomGame {
     }
 }
 
+/// Keep callbacks after cancellation so tests can deliver a delayed result from an old search.
+@MainActor
+private final class TestRoomBrowser: RoomBrowser {
+    var state: (@MainActor (NearbyBrowser.State) -> Void)?
+    var results: (@MainActor ([NearbyService.Advertisement]) -> Void)?
+    var cancelled = false
+
+    func start(stateChanged: @escaping @MainActor (NearbyBrowser.State) -> Void,
+               roomsChanged: @escaping @MainActor ([NearbyService.Advertisement]) -> Void) {
+        state = stateChanged
+        results = roomsChanged
+    }
+
+    func cancel() { cancelled = true }
+}
+
 final class NearbyRoomSessionTests: XCTestCase {
     private let service = NearbyService(type: "_relay._tcp", inviteScheme: "relay")
 
     @MainActor
     private func session() -> NearbyRoomSession<Relay> {
         NearbyRoomSession(service: service, gameID: "relay")
+    }
+
+    private func advertisement() throws -> NearbyService.Advertisement {
+        let record = service.record(id: UUID(), name: "Host", publicKey: Data(repeating: 1, count: 32),
+                                    metadata: ["game": "relay"])
+        return try XCTUnwrap(service.advertisement(from: record, endpoint: .hostPort(host: "127.0.0.1", port: 9000)))
+    }
+
+    @MainActor
+    func testInvitationNeedsFreshDiscoveryAfterForeground() throws {
+        let preview = session(), room = try advertisement()
+        var searches: [TestRoomBrowser] = []
+        preview.makeBrowser = { _ in
+            let browser = TestRoomBrowser()
+            searches.append(browser)
+            return browser
+        }
+        let lookup = InvitationLookup<NearbyService.Advertisement>()
+        lookup.begin(roomID: room.id)
+        preview.browse()
+        let original = try XCTUnwrap(searches.last)
+        original.results?([room])
+        XCTAssertEqual(lookup.destination(in: preview.rooms)?.id, room.id)
+        preview.background()
+        XCTAssertTrue(original.cancelled)
+        XCTAssertTrue(preview.rooms.isEmpty)
+        preview.foreground()
+        let resumed = try XCTUnwrap(searches.last)
+        XCTAssertFalse(resumed === original)
+        original.results?([room])
+        original.state?(.failed)
+        resumed.state?(.ready)
+        XCTAssertEqual(preview.status, .browsing)
+        XCTAssertNil(lookup.destination(in: preview.rooms))
+        resumed.results?([room])
+        XCTAssertEqual(lookup.destination(in: preview.rooms)?.id, room.id)
+        preview.leave()
+        resumed.results?([room])
+        XCTAssertTrue(preview.rooms.isEmpty)
+    }
+
+    @MainActor
+    func testWaitingAndFailedDiscoveryInvalidateRoomCodesUntilFreshResults() throws {
+        let preview = session(), room = try advertisement()
+        defer { preview.leave() }
+        var searches: [TestRoomBrowser] = []
+        preview.makeBrowser = { _ in
+            let browser = TestRoomBrowser()
+            searches.append(browser)
+            return browser
+        }
+        let code = NearbyService.shortCode(for: room.id)
+        preview.browse()
+        let initial = try XCTUnwrap(searches.last)
+        initial.results?([room])
+        XCTAssertEqual(NearbyService.room(for: code, in: preview.rooms)?.id, room.id)
+        initial.state?(.waiting)
+        initial.results?([room])
+        XCTAssertEqual(preview.error, .unavailable)
+        XCTAssertNil(NearbyService.room(for: code, in: preview.rooms))
+        initial.state?(.ready)
+        XCTAssertTrue(initial.cancelled)
+        XCTAssertNil(preview.error)
+        let recovered = try XCTUnwrap(searches.last)
+        initial.results?([room])
+        XCTAssertTrue(preview.rooms.isEmpty)
+        recovered.results?([room])
+        XCTAssertEqual(preview.rooms.first?.id, room.id)
+        recovered.state?(.failed)
+        XCTAssertTrue(recovered.cancelled)
+        XCTAssertEqual(preview.status, .failed)
+        XCTAssertTrue(preview.rooms.isEmpty)
+        preview.browse()
+        recovered.results?([room])
+        XCTAssertTrue(preview.rooms.isEmpty)
+        XCTAssertNil(preview.error)
+        let retried = try XCTUnwrap(searches.last)
+        retried.results?([room])
+        XCTAssertEqual(NearbyService.room(for: code, in: preview.rooms)?.id, room.id)
     }
 
     @MainActor
