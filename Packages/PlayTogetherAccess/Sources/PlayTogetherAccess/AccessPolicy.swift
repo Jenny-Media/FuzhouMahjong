@@ -9,6 +9,7 @@ public protocol AccessPolicy {
     static var archiveKey: String { get }
     static var clockKey: String { get }
     static var keychainService: String? { get }
+    static func recoverArchive(_ data: Data, in defaults: UserDefaults) -> PracticeArchive<Self>?
     static func migrateSaves(_ saves: inout [String: Save], from defaults: UserDefaults)
 }
 
@@ -22,6 +23,29 @@ public extension AccessPolicy {
         return scope + ".verified-license.v1"
     }
     static func migrateSaves(_ saves: inout [String: Save], from defaults: UserDefaults) {}
+    static func recoverArchive(_ data: Data, in defaults: UserDefaults) -> PracticeArchive<Self>? { nil }
+}
+
+public extension AccessPolicy where Save == Data {
+    /// Recover independently encoded games without resetting usage or trial history.
+    /// Empty data is an unreadable game. Each app asks before replacing one.
+    static func recoverGames(_ data: Data, in defaults: UserDefaults, fallbackKey: String) -> PracticeArchive<Self> {
+        defaults.set(data, forKey: archiveKey + ".unreadable")
+        if var object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let saves = object["saves"] as? [String: Any] {
+            object["saves"] = saves.mapValues { value -> String in
+                guard let text = value as? String, Data(base64Encoded: text) != nil else { return "" }
+                return text
+            }
+            if let repaired = try? JSONSerialization.data(withJSONObject: object),
+               let archive = try? JSONDecoder().decode(PracticeArchive<Self>.self, from: repaired) {
+                return archive
+            }
+        }
+        var unreadable = PracticeArchive<Self>()
+        unreadable.saves[fallbackKey] = Data()
+        return unreadable
+    }
 }
 
 public enum AccessTier: Equatable, Sendable {

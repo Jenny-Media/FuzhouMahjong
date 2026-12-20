@@ -1,6 +1,48 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "房间已满，暂时无法加入。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This room is full." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sala está llena." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間已滿，目前無法加入。" } }
+      }
+    },
+    "仅限原玩家返回。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Returning players only." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solo pueden volver quienes ya estaban jugando." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "僅限原玩家返回。" } }
+      }
+    },
+    "替补加入需要房主同意。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Replacements need the host’s approval." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El anfitrión debe aprobar las sustituciones." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "替補加入需要房主同意。" } }
+      }
+    },
+    "无法读取陪练存档": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Can’t open saved practice game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se puede abrir la partida guardada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法讀取陪練存檔" } }
+      }
+    },
+    "开始新棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start a new game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Iniciar una partida nueva" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "開始新棋局" } }
+      }
+    },
+    "新棋局会替换原存档，并按当前方案计入陪练次数。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "A new game replaces this save and counts toward any practice limit on your plan." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Una partida nueva reemplazará la guardada y contará para el límite de práctica de tu plan, si lo hay." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "新棋局會取代原存檔，並依目前方案計入陪練次數。" } }
+      }
+    },
     "两人各自布阵，双方确认后公开全部棋子。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Deploy in private. All pieces are revealed once both players confirm." } },

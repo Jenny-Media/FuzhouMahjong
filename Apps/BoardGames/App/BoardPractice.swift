@@ -10,11 +10,23 @@ extension BoardRound {
 }
 
 extension BoardAccess {
-    func practice(_ title: BoardTitle, variant: JunqiVariant = .flip) -> BoardRound? {
+    enum Practice {
+        case fresh, saved(BoardRound), unreadable
+    }
+
+    func practiceState(_ title: BoardTitle, variant: JunqiVariant = .flip) -> Practice {
         let key = title == .junqi ? "junqi." + variant.rawValue : title.rawValue
-        guard let data = archive.saves[key + ".v1"],
-              let game = try? JSONDecoder().decode(BoardRound.self, from: data),
-              game.title == title, game.practiceKey == key + ".v1", game.turn != .finished else { return nil }
+        guard let data = archive.saves[key + ".v1"] else {
+            // Only ask once for a damaged outer archive, before starting the first new game.
+            return archive.saves.count == 1 && archive.saves[BoardPolicy.unreadableKey] != nil ? .unreadable : .fresh
+        }
+        guard let game = try? JSONDecoder().decode(BoardRound.self, from: data),
+              game.title == title, game.practiceKey == key + ".v1" else { return .unreadable }
+        return game.turn == .finished ? .fresh : .saved(game)
+    }
+
+    func practice(_ title: BoardTitle, variant: JunqiVariant = .flip) -> BoardRound? {
+        guard case .saved(let game) = practiceState(title, variant: variant) else { return nil }
         return game
     }
 

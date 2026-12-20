@@ -126,7 +126,7 @@ struct CardGamesRoot: View {
             Button("开始新牌局", role: .destructive) { begin(CardMatch(humanCount: 1)) }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("你可以更新应用后重试。新牌局会替换原存档，并按当前方案计入陪练次数。")
+            Text("新牌局会替换原存档，并按当前方案计入陪练次数。")
         }
         .alert("离开牌局？", isPresented: $confirmLeave) {
             Button("离开", role: .destructive, action: leave)

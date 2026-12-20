@@ -1,9 +1,11 @@
+import PlayTogetherKit
 import SwiftUI
 
 /// Each app supplies its terminology and translations from its own string catalog.
 public enum LobbyLabel {
     case nickname, nicknamePlaceholder, host, hostHint, hostFailed
     case joinSection, codePlaceholder, join, invalidCode, joinFailed, searchingNearby
+    case full, returningOnly, approvalRequired
     case receivedInvite, roomCode(String), searchingInvite, inviteUnavailable, searchAgain, dismissInvite
     case connecting, awaitingApproval, cancel, ended, rejected, connectionFailed, browse
     case localNetworkHint, openSettings, reconnect, reconnecting
@@ -15,6 +17,17 @@ public enum LobbyLabel {
 }
 
 public typealias LobbyLabels = @MainActor (LobbyLabel) -> LocalizedStringResource
+
+public extension RoomAdmission {
+    var lobbyHint: LobbyLabel? {
+        switch self {
+        case .open: nil
+        case .full: .full
+        case .returning: .returningOnly
+        case .replacement: .approvalRequired
+        }
+    }
+}
 
 struct LobbyProgress: View {
     let title: LocalizedStringResource

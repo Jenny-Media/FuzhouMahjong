@@ -1,4 +1,5 @@
 import PlayTogetherKit
+import PlayTogetherUI
 import SwiftUI
 
 struct BoardInvitation: Identifiable {
@@ -22,6 +23,9 @@ struct BoardInvitePreview: View {
                     Text("棋局 \(NearbyService.shortCode(for: id))").font(.headline)
                     if let room = lookup.destination(in: search.rooms) {
                         Text(verbatim: room.name)
+                        if let hint = room.admission?.lobbyHint {
+                            Text(boardLobbyLabel(hint)).font(.headline)
+                        }
                         Text(room.boardSetup.summary).font(.headline)
                         Text(room.boardSetup.title.rules)
                         Text(room.boardSetup.details)
@@ -66,8 +70,9 @@ struct BoardInvitePreview: View {
     }
 
     private var canSwitch: Bool {
-        phase == .active && search.status == .browsing && search.error == nil &&
-            lookup.destination(in: search.rooms)?.id == id
+        guard phase == .active, search.status == .browsing, search.error == nil,
+              let room = lookup.destination(in: search.rooms), room.id == id else { return false }
+        return room.admission != .full
     }
 
     private func begin() {

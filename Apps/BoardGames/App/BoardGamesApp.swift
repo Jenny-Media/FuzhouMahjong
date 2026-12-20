@@ -35,6 +35,7 @@ extension Color {
 struct BoardGamesRoot: View {
     let access: BoardAccess
     @State private var showPurchase = false
+    @State private var replacePractice = false
     @State private var mode: MatchMode?
     @State private var invitation: UUID?
     @State private var pending: BoardInvitation?
@@ -65,12 +66,12 @@ struct BoardGamesRoot: View {
                 BoardHome(title: $selected, players: $players, variant: $variant,
                           savedSeats: access.practice(selected, variant: variant)?.seatCount,
                           purchase: { showPurchase = true }) { choice in
-                    if choice == .computer && access.practice(selected, variant: variant) == nil &&
-                        !access.beginRound(selected.newRound(players: players, computers: players - 1, variant: variant)) {
-                        showPurchase = true
-                        return
+                    guard choice == .computer else { mode = choice; return }
+                    switch access.practiceState(selected, variant: variant) {
+                    case .fresh: beginPractice()
+                    case .saved: mode = .computer
+                    case .unreadable: replacePractice = true
                     }
-                    mode = choice
                 }
             case .nearby:
                 if let state = nearby.snapshot?.game {
@@ -89,8 +90,17 @@ struct BoardGamesRoot: View {
             }
         }
         .tint(scheme == .dark ? .mint : .jade)
+        .alert("无法读取陪练存档", isPresented: $replacePractice) {
+            Button("开始新棋局", role: .destructive, action: beginPractice)
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("新棋局会替换原存档，并按当前方案计入陪练次数。")
+        }
         .sheet(isPresented: $showPurchase, onDismiss: presentInvitation) {
             BoardPurchaseView(access: access)
+        }
+        .onChange(of: replacePractice) { _, showing in
+            if !showing { presentInvitation() }
         }
         .onChange(of: access.busy) { _, busy in
             if !busy { presentInvitation() }
@@ -139,7 +149,7 @@ struct BoardGamesRoot: View {
     }
 
     private func presentInvitation() {
-        guard !access.busy, let id = queuedInvitation else { return }
+        guard !access.busy, !replacePractice, let id = queuedInvitation else { return }
         if showPurchase {
             showPurchase = false
             return
@@ -158,6 +168,12 @@ struct BoardGamesRoot: View {
         invitation = id
         mode = .nearby
         nearby.browse()
+    }
+
+    private func beginPractice() {
+        let round = selected.newRound(players: players, computers: players - 1, variant: variant)
+        if access.beginRound(round) { mode = .computer }
+        else { showPurchase = true }
     }
 
     private func goHome() {

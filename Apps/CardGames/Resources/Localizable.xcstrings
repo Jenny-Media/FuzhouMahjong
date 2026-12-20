@@ -1,6 +1,27 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "房间已满，暂时无法加入。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This room is full." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sala está llena." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間已滿，目前無法加入。" } }
+      }
+    },
+    "仅限原玩家返回。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Returning players only." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solo pueden volver quienes ya estaban jugando." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "僅限原玩家返回。" } }
+      }
+    },
+    "替补加入需要房主同意。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Replacements need the host’s approval." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El anfitrión debe aprobar las sustituciones." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "替補加入需要房主同意。" } }
+      }
+    },
     "%@ 不出，已过 %lld 家": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "%@ passed · %lld total" } },
@@ -127,11 +148,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "你" } }
       }
     },
-    "你可以更新应用后重试。新牌局会替换原存档，并按当前方案计入陪练次数。": {
+    "新牌局会替换原存档，并按当前方案计入陪练次数。": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Try again after updating the app. Starting a new game replaces the saved one and counts toward any practice limit." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Inténtalo de nuevo tras actualizar la app. Una partida nueva sustituirá a la guardada y contará para el límite de práctica si lo hay." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你可以更新應用程式後重試。新牌局會取代原存檔，並按目前方案計入陪練次數。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Starting a new game replaces the saved one and counts toward any practice limit." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Una partida nueva sustituirá a la guardada y contará para el límite de práctica si lo hay." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "新牌局會取代原存檔，並按目前方案計入陪練次數。" } }
       }
     },
     "你已使用过 14 天免费体验。": {

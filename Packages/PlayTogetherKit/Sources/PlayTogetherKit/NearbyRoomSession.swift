@@ -7,6 +7,26 @@ public enum NearbyRoomStatus: Equatable, Sendable {
     case idle, browsing, hosting, connecting, awaitingApproval, joined, reconnecting, failed, closed
 }
 
+/// A discovery hint only. The host still checks the reservation and current seats on join.
+public enum RoomAdmission: String, Sendable {
+    case open, replacement, returning, full
+}
+
+public extension NearbyService.Advertisement {
+    /// Older hosts omit this field. They still support the original join flow.
+    var admission: RoomAdmission? { record["join"].flatMap(RoomAdmission.init(rawValue:)) }
+}
+
+private extension GameRoom {
+    var admission: RoomAdmission {
+        if phase == .lobby, seats.contains(where: { $0.status == .open }) { return .open }
+        if phase == .paused, seats.contains(where: { $0.status == .open && game.requiresPlayer(at: $0.id) }) {
+            return .replacement
+        }
+        return seats.contains(where: { $0.status == .disconnected }) ? .returning : .full
+    }
+}
+
 public struct NearbyReplacementRequest: Identifiable, Sendable {
     public let id: UUID
     public let name: String
@@ -275,7 +295,9 @@ public final class NearbyRoomSession<Game: RoomGame> {
     }
 
     private func restartListener() throws {
-        guard !backgrounded, let hosting, let hostRoom else { throw NearbyRoomError.unavailable }
+        guard !backgrounded, var hosting, let hostRoom else { throw NearbyRoomError.unavailable }
+        hosting.record["join"] = hostRoom.admission.rawValue
+        self.hosting = hosting
         listener.cancel()
         listening = false
         try listener.start(service: service, room: hostRoom.id, key: hosting.key,
@@ -354,7 +376,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
                 publish()
             } catch NearbyRoomError.checkpointFailed {
                 return
-            } catch RoomError.unavailableSeat where hasVacancy && game == current {
+            } catch RoomError.unavailableSeat where hostRoom?.admission == .replacement && game == current {
                 waiting[peer.id] = (name, token)
                 peer.accepted()
                 peer.send(Reply.awaitingApproval)
@@ -380,10 +402,20 @@ public final class NearbyRoomSession<Game: RoomGame> {
         }
     }
 
-    private func publish() {
+    private func publish(announcing title: String? = nil) {
         guard let room = hostRoom else { return }
+        // Publish title and seat availability together, only after the checkpoint succeeds.
+        if var host = hosting {
+            let admission = room.admission.rawValue
+            if host.record["join"] != admission || (title != nil && host.record["game"] != title) {
+                host.record["join"] = admission
+                if let title { host.record["game"] = title }
+                hosting = host
+                if host.advertise { listener.updateAdvertisement(host.record) }
+            }
+        }
         snapshot = room.hostSnapshot
-        if !hasVacancy {
+        if room.admission != .replacement {
             for id in waiting.keys { rejectReplacement(id) }
         }
         for peer in peers.values {
@@ -439,20 +471,9 @@ public final class NearbyRoomSession<Game: RoomGame> {
             }
             try room.rematch(game: game)
         }
-        // Do not expose the new title until the room and its checkpoint are committed.
-        if var host = hosting, host.record["game"] != next {
-            host.record["game"] = next
-            hosting = host
-            if host.advertise { listener.updateAdvertisement(host.record) }
-        }
-        publish()
+        publish(announcing: next)
     }
     public func openSeat(at seat: Int) throws { try updateHost { try $0.openSeat(at: seat) } }
-
-    private var hasVacancy: Bool {
-        guard let room = hostRoom, room.phase == .paused else { return false }
-        return room.seats.contains { $0.status == .open && room.game.requiresPlayer(at: $0.id) }
-    }
 
     public func admitReplacement(_ id: UUID, at seat: Int) throws {
         guard let request = waiting[id], peers[id] != nil, let room = hostRoom,

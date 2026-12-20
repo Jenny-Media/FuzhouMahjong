@@ -64,8 +64,9 @@ public final class PlayAccess<Policy: AccessPolicy> {
         // Earlier cache entries contain the verified start but no original transaction ID.
         let history = cached?.trialHistory ?? (cached?.trialStart).map { CachedTrialHistory(originalID: nil, start: $0) }
         lastVerifiedTrial = history
-        var stored = defaults.data(forKey: Self.archiveKey)
-            .flatMap { try? JSONDecoder().decode(Archive.self, from: $0) } ?? Archive()
+        var stored = defaults.data(forKey: Self.archiveKey).flatMap { data in
+            (try? JSONDecoder().decode(Archive.self, from: data)) ?? Policy.recoverArchive(data, in: defaults)
+        } ?? Archive()
         if stored.firstTrialStart == nil, let history {
             if let originalID = history.originalID { stored.selectTrial((originalID, history.start)) }
             else { stored.recordTrialStart(history.start) }

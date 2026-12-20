@@ -206,16 +206,21 @@ public struct NearbyLobby<Game: RoomGame, Header: View>: View {
                     if let roomDetails {
                         Text(roomDetails(room)).font(.footnote).foregroundStyle(.secondary)
                     }
+                    if let hint = room.admission?.lobbyHint {
+                        Text(labels(hint)).font(.footnote)
+                    }
                 }
                 Spacer()
                 Text(verbatim: NearbyService.shortCode(for: room.id))
                     .monospaced().fixedSize().speechSpellsOutCharacters()
-                if invitation == room.id { Text(labels(.join)).fontWeight(.semibold) }
+                if invitation == room.id && room.admission != .full { Text(labels(.join)).fontWeight(.semibold) }
             }
         }
+        .disabled(room.admission == .full)
     }
 
     private func joinRoom(_ room: NearbyService.Advertisement) {
+        guard room.admission != .full else { message = .full; return }
         // A short code and a row selection both lead to the same rules preview as a QR scan.
         if previewBeforeJoining && invitation != room.id {
             invitation = room.id

@@ -148,10 +148,12 @@ final class NearbyRoomSessionTests: XCTestCase {
         try host.host(GameRoom(game: Relay(), hostName: "Host"), name: "Relay", advertise: false)
         try await waitUntil([host]) { host.localAdvertisement != nil }
         let ad = try XCTUnwrap(host.localAdvertisement)
+        XCTAssertEqual(ad.admission, .open)
         try first.join(ad, name: "A", token: UUID())
         try await waitUntil([host, first]) { first.status == .joined }
         try second.join(ad, name: "B", token: UUID())
         try await waitUntil([host, first, second]) { second.status == .joined }
+        XCTAssertEqual(host.localAdvertisement?.admission, .full)
         try host.start()
         try await waitUntil { first.snapshot?.phase == .playing && second.snapshot?.phase == .playing }
         XCTAssertEqual(host.snapshot?.game?.hand, "hand-0")
@@ -176,10 +178,12 @@ final class NearbyRoomSessionTests: XCTestCase {
 
         first.background()
         try await waitUntil { host.snapshot?.phase == .paused && second.snapshot?.phase == .paused }
+        XCTAssertEqual(host.localAdvertisement?.admission, .returning)
         XCTAssertEqual(first.status, .reconnecting)
         XCTAssertThrowsError(try first.submit(1))
         first.foreground()
         try await waitUntil { first.status == .joined && second.snapshot?.phase == .playing }
+        XCTAssertEqual(host.localAdvertisement?.admission, .full)
         XCTAssertEqual(first.snapshot?.lastReceipt, receipt)
         XCTAssertEqual(first.snapshot?.viewer, 1)
 
@@ -200,6 +204,7 @@ final class NearbyRoomSessionTests: XCTestCase {
         XCTAssertEqual(second.snapshot?.game?.plays, [])
         second.leave()
         try await waitUntil { first.snapshot?.seats[2].status == .open }
+        XCTAssertEqual(host.localAdvertisement?.admission, .replacement)
         XCTAssertEqual(host.snapshot?.phase, .paused)
         host.leave()
         try await waitUntil { first.status == .closed }
