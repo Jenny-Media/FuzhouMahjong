@@ -2,7 +2,51 @@
 
 Run `QA/check_cloud_routes.py --self-test` with Python 3. The script predicts
 which workflows should run. It makes no network requests, builds or uploads.
-Live configuration, starts, distribution and tester availability are unverified.
+The proposed six workflows are unverified. The existing live setup is below.
+
+## Existing service on December 20, 2026
+
+Read-only inspection of [Mahjong](https://appstoreconnect.apple.com/apps/6836200456/distribution/info)
+confirmed `media.jenny.FuzhouMahjong`, version 1.6.0 ready for distribution.
+The Cloud product has two enabled workflows. Both use Jenny-Media/FuzhouMahjong,
+the root `FuzhouMahjong.xcodeproj` and the `FuzhouMahjong` scheme. Latest Release
+showed Xcode 27.3 (27C47) with clean builds. The next Cloud build number was
+**85** at inspection. The committed build number 76 is independent of that
+counter. Recheck before any authorized configuration or build.
+
+| Workflow | Starts | Actions | TestFlight post-actions |
+| --- | --- | --- | --- |
+| Main - TestFlight | Manual on `main` and every change to `main`, auto-cancel enabled, any file | iOS archive for App Store Connect, no test action | Internal Testers and External Testers |
+| Crash Fix - Internal TestFlight | Manual on `codex/mahjong-testflight-crash` | iOS archive prepared for internal testing only, no test action | Internal Testers |
+
+Neither workflow had PR or tag triggers. The internal group's Build Distribution
+setting was “Manual for Xcode Builds”. The visible Cloud products included
+FuzhouMahjong and had no Board Games or Card Games entry. Group identifiers,
+membership and authenticated run links are kept in the private QA record.
+No settings, groups, app records, versions, builds or tester access changed.
+
+### Actual runs before migration
+
+| Cloud build | Source and start | Observation |
+| --- | --- | --- |
+| 82 | [60ae034](https://github.com/Jenny-Media/FuzhouMahjong/commit/60ae034b1a56514067a35a7b0666792eb46e5892) · manual | Archive and both tester actions succeeded. TestFlight showed Complete and Testing for 1.6.0 (82) with both groups. |
+| 83 | [60ae034..4512e4d](https://github.com/Jenny-Media/FuzhouMahjong/pull/50) · push | All 174 changed paths were under `website/`. The upload failed and both tester actions were skipped. |
+| 84 | [4512e4d..2c20e23](https://github.com/Jenny-Media/FuzhouMahjong/pull/51) · push | Only one website file changed. The archive command and export succeeded. Final preparation failed and neither tester action ran. |
+
+The [TestFlight uploads](https://appstoreconnect.apple.com/apps/6836200456/testflight)
+reported errors 90186 and 90062 for both 83 and 84. Apple had closed
+version 1.6.0 to new submissions. A future Mahjong upload needs an approved
+higher marketing version. Increasing the build counter alone would fail.
+The local predictor selected no products for either website push. These
+two actual runs show why the existing trigger needs to change.
+
+**Before merging**, agree on the new distribution policy with the owner.
+Preserve the existing product, build history, tester memberships and manual
+recovery workflow. Avoid overlapping main triggers. Stage PR checks and
+file filters first, and validate them on the intended branch. The proposed
+automatic distribution is internal only. Moving external distribution to
+a separate manual action needs explicit approval. Keep the current release
+version until a new Mahjong version has been chosen.
 
 ## Expected workflows
 

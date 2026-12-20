@@ -1,6 +1,7 @@
 # Physical acceptance and independent releases (#71)
 
-All device, live Cloud and distribution results are pending. Copy the sheet
+All candidate device, Cloud and distribution results are pending. For prior
+Mahjong builds see [the live history](CloudRouting.md#actual-runs-before-migration). Copy the sheet
 for each candidate. Keep [simulator and loopback evidence](PlayTogetherMilestone.md)
 separate. A pass requires the observed outcome on the named devices.
 

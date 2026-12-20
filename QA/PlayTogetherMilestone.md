@@ -16,7 +16,7 @@ or publication is implied by the evidence below.
 
 | Issue | Automated evidence | Remaining checks |
 | --- | --- | --- |
-| #52 | [Baseline and reproducible tests](MahjongRegression.md) at `2c20e23`. Original 285 SwiftPM tests. At `da51277` both SwiftPM and Xcode ran 287. An isolated deliberate failure produced exit 65. | Read live Cloud and tester settings before editing. |
+| #52 | [Baseline and reproducible tests](MahjongRegression.md) at `2c20e23`. Original 285 SwiftPM tests. At `da51277` both SwiftPM and Xcode ran 287. An isolated deliberate failure produced exit 65. [Live Cloud and tester settings](CloudRouting.md) recorded. | Refresh before editing. |
 | #53 | `a18f6e0` clean generation and generic simulator builds for both apps. Both suffixed apps installed on one iPhone 17e simulator. Opening each invitation foregrounded its own app and reached the room code or search. | Recheck release identities on signed builds. |
 | #54 | `13144ac` old-host/new-guest and new-host/old-guest over encrypted loopback via `QA/check_mahjong_compatibility.py`. Both dealt, disconnected and recovered the same hand. The fixture supplies endpoint metadata. App service and invite parser tests cover cross-app isolation. | Confirm Bonjour discovery and QR isolation over real Wi-Fi. |
 | #55 | `74f49a9` passed 21 shared tests. Seat counts 2, 3, 4, 6 and 8 use game fixtures. Socket tests cover private views, reconnection, replacement, missing acknowledgements and rematches. | Repeat interrupted play on devices. |
@@ -47,8 +47,11 @@ localizations, plist, launch settings and source and resource build inputs.
 For #57 and #58 see [the routing matrix](CloudRouting.md). The local
 `BoardGamesCI` run passed 40 tests (8 app, 11 rules, 21 shared). The routing
 self-test passed. Five actual Git diffs were evaluated as both PRs and
-main pushes. All ten predictions matched the expected products. No live Cloud workflow,
-automatic start, tester access or upload has been verified.
+main pushes. All ten predictions matched the expected products. These were local
+predictions. The [actual pre-migration runs](CloudRouting.md#actual-runs-before-migration)
+show two website-only merges triggered the shipping app. Apple rejected
+both uploads because 1.6.0 is closed. The live main workflow still targets
+both internal and external groups. Resolve this before a merge.
 
 ## Shared access (#60)
 
@@ -328,8 +331,8 @@ and eligibility for distribution with separate archives.
 
 ## Remaining work
 
-- #52, #57, #58 and #69 need authenticated inspection of existing Cloud
-  and TestFlight settings, approved setup, actual routing and build records.
+- #57, #58 and #69 need approved setup, a new Mahjong version for any
+  future upload, actual routing and candidate build records.
 - #54–#68 and #71 need [physical runs and release evidence](PhysicalAcceptance.md).
   Prioritize a two-phone offline Gomoku game, then larger tables and private
   games. Check accessibility, sounds, recovery and real test accounts.
