@@ -1296,6 +1296,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅馬" } }
       }
     },
+    "继续上次的 %lld 人棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Continue your %lld-player game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Continuar la partida de %lld jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續上次的 %lld 人棋局" } }
+      }
+    },
     "继续上次的棋局": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Continue your game" } },

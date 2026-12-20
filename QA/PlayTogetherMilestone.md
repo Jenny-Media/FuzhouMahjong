@@ -15,6 +15,13 @@ distribution separate.
 | #55 | `74f49a9` passed 21 shared tests. Seat counts 2, 3, 4, 6 and 8 use game fixtures. Socket tests cover private views, reconnection, replacement, missing acknowledgements and rematches. | Repeat interrupted play on devices. |
 | #56 | `24aef60` passed 11 rules tests. Board Games ran 8 app tests and 2 UI tests on each of iPhone 17e and iPad Pro 13-inch (M5), including a complete two-client loopback match, reconnection, win and rematch. Mahjong reran 290 core tests, 61 purchase and presentation tests and a saved-hand claim flow on this package revision. | Offline two-phone QR and code joins, guest lock, same board and turn, finish and compare both results. Record the build and device versions. |
 
+For #53, regenerate from a clean checkout named `FuzhouMahjong`. Run
+`xcodegen generate` at the root and `xcodegen generate --spec Apps/BoardGames/project.yml`.
+At `a99effd`, both generated plists, projects and shared schemes matched
+the committed files. XcodeGen derives the root package reference name
+and identifier from the checkout directory. Include that reference when
+rehearsing a repository rename under #72.
+
 ### Mahjong parity after transport extraction
 
 A matched control uses the original app and packages at `2c20e23` with the
@@ -185,6 +192,18 @@ compatibility directions after the seating changes. The 292 Mahjong package
 tests passed with `swift test --build-system native` and temporary storage
 on the external drive after the default linker ran out of space. The
 Mahjong source guard passed.
+
+At `a99effd` all eight Mahjong UI cases passed. Outside system regions,
+20 of 25 scenes matched the original exactly. Two localized home screens
+differed by at most 2/255 on 55 and 70 pixels and three Duo table edges
+by at most 7/255 on 62–90 pixels. The iPad overview differences were in the
+rotated system status bar. All 50 full captures were paired by device,
+test and scene. No visible change to the Mahjong UI was identified.
+
+After review the practice button names the number of seats in the saved
+Chinese Checkers game. A 17e UI test changed the picker to two, resumed
+the advertised four-seat save at move four and undid the round of moves.
+The Xiangqi resume and undo case also passed.
 
 ## Remaining work
 

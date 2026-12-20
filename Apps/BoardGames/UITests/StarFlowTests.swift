@@ -64,6 +64,16 @@ final class StarFlowTests: XCTestCase {
         wait(for: [ready], timeout: 12)
         XCTAssertTrue(count.label.contains("4"))
         capture("star-computer")
+        app.buttons["match-leave"].tap()
+        let two = app.segmentedControls.buttons["2 人"]
+        XCTAssertTrue(two.waitForExistence(timeout: 5))
+        two.tap()
+        let resume = app.buttons["mode-computer"]
+        XCTAssertTrue(resume.label.contains("继续上次的 4 人棋局"))
+        capture("star-resume")
+        resume.tap()
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.label.contains("4"))
         undo.tap()
         XCTAssertEqual(count.label, opening)
         XCTAssertTrue(origin.isEnabled)

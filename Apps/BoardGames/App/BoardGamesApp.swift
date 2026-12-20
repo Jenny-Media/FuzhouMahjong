@@ -59,7 +59,7 @@ struct BoardGamesRoot: View {
             Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
             switch mode {
             case .none:
-                BoardHome(title: $selected, players: $players, continuing: access.practice(selected) != nil,
+                BoardHome(title: $selected, players: $players, savedSeats: access.practice(selected)?.seatCount,
                           purchase: { showPurchase = true }) { choice in
                     if choice == .computer && access.practice(selected) == nil && !access.beginRound(selected.newRound(players: players, computers: players - 1)) {
                         showPurchase = true
@@ -191,9 +191,15 @@ extension BoardTitle {
 private struct BoardHome: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
-    let continuing: Bool
+    let savedSeats: Int?
     let purchase: () -> Void
     let select: (MatchMode) -> Void
+
+    private var practiceHint: LocalizedStringKey {
+        guard let savedSeats else { return "独自练习，随时开局" }
+        if title == .star { return "继续上次的 \(savedSeats) 人棋局" }
+        return "继续上次的棋局"
+    }
 
     var body: some View {
         ScrollView {
@@ -226,7 +232,7 @@ private struct BoardHome: View {
                 VStack(spacing: 12) {
                     action(.nearby, icon: "person.2.wave.2", hint: "扫码或输入邀请码", id: "nearby")
                     action(.local, icon: "person.2", hint: title == .star ? "大家轮流走棋" : "两个人轮流落子", id: "local")
-                    action(.computer, icon: "cpu", hint: continuing ? "继续上次的棋局" : "独自练习，随时开局", id: "computer")
+                    action(.computer, icon: "cpu", hint: practiceHint, id: "computer")
                 }
                 Text(title == .gomoku ?
                      "黑棋先行，首手不限位置。横、竖或斜线连成五子或以上即胜，无禁手。棋盘下满仍未分胜负则和棋。再来一局时交换黑白。" : title.rules)
