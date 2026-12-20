@@ -1,0 +1,78 @@
+{
+  "identifier": "3B3835A0-8BF9-4A18-95A5-CFEDD54097DD",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0",
+      "familyShareable": false,
+      "internalID": "8D9810AE-5503-49E4-9E3E-03521E3C3D29",
+      "localizations": [
+        {
+          "description": "Host games and play the computer without limits for 14 days.",
+          "displayName": "14-Day Free Trial",
+          "locale": "en_US"
+        },
+        {
+          "description": "14 天内电脑陪练不限局数，还可创建附近牌局。到期不会自动扣费。",
+          "displayName": "14 天免费体验",
+          "locale": "zh_Hans"
+        },
+        {
+          "description": "14 天內電腦陪練不限局數，還能建立附近牌局。到期不會自動收費。",
+          "displayName": "14 天免費試用",
+          "locale": "zh_Hant"
+        },
+        {
+          "description": "Crea partidas y juega sin límites contra la máquina 14 días.",
+          "displayName": "Prueba gratuita de 14 días",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "media.jenny.CardGames.trial14",
+      "referenceName": "Card Games 14-Day Trial",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "1830B586-438F-42C0-A00F-2CB1461A0539",
+      "localizations": [
+        {
+          "description": "Host nearby games and play the computer without limits.",
+          "displayName": "Lifetime Unlock",
+          "locale": "en_US"
+        },
+        {
+          "description": "一次购买，永久解锁无限次电脑陪练和创建附近牌局的功能。",
+          "displayName": "永久解锁完整版",
+          "locale": "zh_Hans"
+        },
+        {
+          "description": "一次購買，永久解鎖無限次電腦陪練和建立附近牌局的功能。",
+          "displayName": "永久解鎖完整版",
+          "locale": "zh_Hant"
+        },
+        {
+          "description": "Crea partidas y juega sin límites contra la máquina.",
+          "displayName": "Desbloqueo permanente",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "media.jenny.CardGames.lifetime",
+      "referenceName": "Card Games Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_developerTeamID": "5736QK4NZX",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

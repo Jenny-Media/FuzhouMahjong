@@ -1,0 +1,863 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		083B48723A2E140A05AB6819 /* CardGames.storekit in Resources */ = {isa = PBXBuildFile; fileRef = BBEF0B7F849947DA0B6FCA0B /* CardGames.storekit */; };
+		0851788C9127AA420E3A7E66 /* CardHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65BDEB33781B6D3A58B8B32A /* CardHome.swift */; };
+		0ED38EF5EC0EB1DFEDF41976 /* CardPurchaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42365F1D4027E02B306D979A /* CardPurchaseView.swift */; };
+		201ED31B3291AEF7E1901AF4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E71817E24234D491900E94B3 /* Assets.xcassets */; };
+		282385D37DF3AF74B39DF0C8 /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = 91A5F629E425DC52CF94683F /* PlayTogetherKit */; };
+		2D794F36D2E3F638B1F67E35 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 1C651E13A25A78A1BD4BAD73 /* InfoPlist.xcstrings */; };
+		31D2D26DC752A6EFBCEAE6D4 /* CardReservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD175A286C90D2735838C407 /* CardReservation.swift */; };
+		32C6F897C80129D5AC1D2223 /* CardPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 497C0FF50151D05614430841 /* CardPersistenceTests.swift */; };
+		32E1E66E21C0DFFA375C63B9 /* CardKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8A3BFFB86B55A4E1CFF24CD4 /* CardKit */; };
+		3963A5DE7E30092AA1EC2672 /* CardKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1F29287535BC2AC5E12BCEC9 /* CardKit */; };
+		47B250E9EFF7391DC76E7EC2 /* CardGamesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4922CD91311ABED7B532BA02 /* CardGamesApp.swift */; };
+		57921FFB05CC12FAAA5A8028 /* BigTwoHand.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4AE0B3E8FCEA8449F698252 /* BigTwoHand.swift */; };
+		5FC478C5CF3A8C05CA7D6648 /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2FD659EA21707A221F1996CC /* PlayTogetherKit */; };
+		6185C46CC9C15E752320EC9C /* BigTwoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2D0E00A3D162BD9E01287EE7 /* BigTwoCore */; };
+		71B97AEE854681CC42AD1B29 /* LobbyLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8718ACFF066000B630CE21E4 /* LobbyLabels.swift */; };
+		7A9FE868CC8653839E94926E /* BigTwoCore in Frameworks */ = {isa = PBXBuildFile; productRef = F0304A6F57CC342C5F20521F /* BigTwoCore */; };
+		7F9639E22164258A3026D5CE /* CardInvitePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0126E24C6F48607550F6F6B0 /* CardInvitePreview.swift */; };
+		912A843B2DE8D7FF2E992D88 /* CardTableCue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D6F9DF35953945C6A3C58D /* CardTableCue.swift */; };
+		B7D34F5BA882C3E189BA1B04 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3CD4594A0A0FF9288D55F89F /* Localizable.xcstrings */; };
+		B9DB557DC5782A82F9C13648 /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = 66B6F961CA8442C9A117E90A /* PlayTogetherKit */; };
+		BA87A9EB865E4AC582F16F3C /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = E9E13AD978BCF95A737BBF6C /* PlayTogetherAccess */; };
+		C044F87D06F228BBB37C5A67 /* CardLobby.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C355862CEF2FBC550157014 /* CardLobby.swift */; };
+		C14E8CA8D4A5E67DBC99E58B /* CardPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831020E932DDB0D62469ACB6 /* CardPolicy.swift */; };
+		C64A8083FB78918B8252392A /* NearbyCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C8E3F58F854195266C9F88 /* NearbyCardTests.swift */; };
+		D6DA5E711DA5F0C18DB992F8 /* BigTwoTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC5D86E3602C19126CA236AC /* BigTwoTable.swift */; };
+		D72B8E8366BE9A481CC2FE6E /* CardRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE7AA359AE7D89FB70A4B041 /* CardRoom.swift */; };
+		DD436DE26A9BDF229F907CEF /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 6ABB5997702E56544E37A430 /* PlayTogetherAccess */; };
+		DFC196850EF5CDFED455DE34 /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = EEED7D1268B46A191DFD064A /* PlayTogetherAccess */; };
+		E0AACFFC0EC3E510A9BE543F /* BigTwoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 75FCB67B00E8497864469316 /* BigTwoCore */; };
+		E503CFEABE7C2E567BEC2E15 /* CardInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F20311D1623DEC552BF47D6 /* CardInvite.swift */; };
+		E5A88E7A7DD64A22079575FF /* CardFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 461A42E64F268BB8AE96364A /* CardFlowTests.swift */; };
+		EA3A1404B1A16169855A197F /* PlayTogetherUI in Frameworks */ = {isa = PBXBuildFile; productRef = 283716F67F267995AE28B160 /* PlayTogetherUI */; };
+		EA5B63AEF33939C480BB3C30 /* CardKit in Frameworks */ = {isa = PBXBuildFile; productRef = ABEED537446B4F33B59FF513 /* CardKit */; };
+		FAACAD077F715B63AA62BCBF /* CardPurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C4BB41D859BC54EEAB01F39 /* CardPurchaseTests.swift */; };
+		FF5370E71BE9BD5B053012D5 /* CardHostRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADCE9E87F415197D4CF69B5F /* CardHostRestore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BC1565FB438824DDFE8A4D5A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A913DFA8C8EA1728A6A81649 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 006005825C7D766595F1C1F1;
+			remoteInfo = CardGames;
+		};
+		C5A5357208D2ED2D9A797A99 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A913DFA8C8EA1728A6A81649 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 006005825C7D766595F1C1F1;
+			remoteInfo = CardGames;
+		};
+		DA5C9DD5760A7D8C9EC405E8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A913DFA8C8EA1728A6A81649 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 006005825C7D766595F1C1F1;
+			remoteInfo = CardGames;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0126E24C6F48607550F6F6B0 /* CardInvitePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardInvitePreview.swift; sourceTree = "<group>"; };
+		1C4BB41D859BC54EEAB01F39 /* CardPurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPurchaseTests.swift; sourceTree = "<group>"; };
+		1C651E13A25A78A1BD4BAD73 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		3430649A8574285C384E5CBF /* PlayTogetherKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherKit; path = ../../Packages/PlayTogetherKit; sourceTree = SOURCE_ROOT; };
+		3CD4594A0A0FF9288D55F89F /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		42365F1D4027E02B306D979A /* CardPurchaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPurchaseView.swift; sourceTree = "<group>"; };
+		43D6F9DF35953945C6A3C58D /* CardTableCue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardTableCue.swift; sourceTree = "<group>"; };
+		461A42E64F268BB8AE96364A /* CardFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFlowTests.swift; sourceTree = "<group>"; };
+		4922CD91311ABED7B532BA02 /* CardGamesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardGamesApp.swift; sourceTree = "<group>"; };
+		497C0FF50151D05614430841 /* CardPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPersistenceTests.swift; sourceTree = "<group>"; };
+		4C355862CEF2FBC550157014 /* CardLobby.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardLobby.swift; sourceTree = "<group>"; };
+		4EEF14C6DC52ACD9774CB823 /* PlayTogetherAccess */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherAccess; path = ../../Packages/PlayTogetherAccess; sourceTree = SOURCE_ROOT; };
+		65BDEB33781B6D3A58B8B32A /* CardHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardHome.swift; sourceTree = "<group>"; };
+		831020E932DDB0D62469ACB6 /* CardPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPolicy.swift; sourceTree = "<group>"; };
+		8718ACFF066000B630CE21E4 /* LobbyLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyLabels.swift; sourceTree = "<group>"; };
+		8F20311D1623DEC552BF47D6 /* CardInvite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardInvite.swift; sourceTree = "<group>"; };
+		91BCE51CA7E16927347CA4E7 /* CardGamesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CardGamesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		97E53FBC65F538FC61FD12BB /* CardPurchasesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CardPurchasesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		ADCE9E87F415197D4CF69B5F /* CardHostRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardHostRestore.swift; sourceTree = "<group>"; };
+		BBEF0B7F849947DA0B6FCA0B /* CardGames.storekit */ = {isa = PBXFileReference; path = CardGames.storekit; sourceTree = "<group>"; };
+		BE7AA359AE7D89FB70A4B041 /* CardRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardRoom.swift; sourceTree = "<group>"; };
+		CBDAF29FE2519497660DB487 /* PlayTogetherUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherUI; path = ../../Packages/PlayTogetherUI; sourceTree = SOURCE_ROOT; };
+		D497242A57DC603A66B42FA6 /* BigTwo */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BigTwo; path = ../../Games/Card/BigTwo; sourceTree = SOURCE_ROOT; };
+		D7C8E3F58F854195266C9F88 /* NearbyCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyCardTests.swift; sourceTree = "<group>"; };
+		DCECCBFA94081E2A0CB48AE6 /* CardGamesUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CardGamesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD175A286C90D2735838C407 /* CardReservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardReservation.swift; sourceTree = "<group>"; };
+		DFB343A8F0743D689EF26797 /* CardGames.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CardGames.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E0A97BA9B882403250E488FD /* CardKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CardKit; path = ../../Packages/CardKit; sourceTree = SOURCE_ROOT; };
+		E4AE0B3E8FCEA8449F698252 /* BigTwoHand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigTwoHand.swift; sourceTree = "<group>"; };
+		E71817E24234D491900E94B3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FC5D86E3602C19126CA236AC /* BigTwoTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigTwoTable.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5D3B016B094159C4897B3C20 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				32E1E66E21C0DFFA375C63B9 /* CardKit in Frameworks */,
+				EA3A1404B1A16169855A197F /* PlayTogetherUI in Frameworks */,
+				DFC196850EF5CDFED455DE34 /* PlayTogetherAccess in Frameworks */,
+				B9DB557DC5782A82F9C13648 /* PlayTogetherKit in Frameworks */,
+				7A9FE868CC8653839E94926E /* BigTwoCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8CEDE98635899331230E88F1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3963A5DE7E30092AA1EC2672 /* CardKit in Frameworks */,
+				DD436DE26A9BDF229F907CEF /* PlayTogetherAccess in Frameworks */,
+				282385D37DF3AF74B39DF0C8 /* PlayTogetherKit in Frameworks */,
+				E0AACFFC0EC3E510A9BE543F /* BigTwoCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7A94F8CE0AB3E900271DA74 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EA5B63AEF33939C480BB3C30 /* CardKit in Frameworks */,
+				BA87A9EB865E4AC582F16F3C /* PlayTogetherAccess in Frameworks */,
+				5FC478C5CF3A8C05CA7D6648 /* PlayTogetherKit in Frameworks */,
+				6185C46CC9C15E752320EC9C /* BigTwoCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		09941A09F7582100544C7ECA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DFB343A8F0743D689EF26797 /* CardGames.app */,
+				91BCE51CA7E16927347CA4E7 /* CardGamesTests.xctest */,
+				DCECCBFA94081E2A0CB48AE6 /* CardGamesUITests.xctest */,
+				97E53FBC65F538FC61FD12BB /* CardPurchasesTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		115D9D18ACAE52294A925037 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				D497242A57DC603A66B42FA6 /* BigTwo */,
+				E0A97BA9B882403250E488FD /* CardKit */,
+				4EEF14C6DC52ACD9774CB823 /* PlayTogetherAccess */,
+				3430649A8574285C384E5CBF /* PlayTogetherKit */,
+				CBDAF29FE2519497660DB487 /* PlayTogetherUI */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		247708D45FC4130C3DF5947F /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				E71817E24234D491900E94B3 /* Assets.xcassets */,
+				1C651E13A25A78A1BD4BAD73 /* InfoPlist.xcstrings */,
+				3CD4594A0A0FF9288D55F89F /* Localizable.xcstrings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		29C276F57DD084B900F5C526 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				497C0FF50151D05614430841 /* CardPersistenceTests.swift */,
+				D7C8E3F58F854195266C9F88 /* NearbyCardTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		ABC0C0EF0BBEF2DBBED2E8D1 = {
+			isa = PBXGroup;
+			children = (
+				E6DE575241000F7E313A4B8C /* App */,
+				115D9D18ACAE52294A925037 /* Packages */,
+				E1118E538E32015D8794926F /* PurchaseTests */,
+				247708D45FC4130C3DF5947F /* Resources */,
+				29C276F57DD084B900F5C526 /* Tests */,
+				C2CB65436B64502938840966 /* UITests */,
+				09941A09F7582100544C7ECA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C2CB65436B64502938840966 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				461A42E64F268BB8AE96364A /* CardFlowTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		E1118E538E32015D8794926F /* PurchaseTests */ = {
+			isa = PBXGroup;
+			children = (
+				BBEF0B7F849947DA0B6FCA0B /* CardGames.storekit */,
+				1C4BB41D859BC54EEAB01F39 /* CardPurchaseTests.swift */,
+			);
+			path = PurchaseTests;
+			sourceTree = "<group>";
+		};
+		E6DE575241000F7E313A4B8C /* App */ = {
+			isa = PBXGroup;
+			children = (
+				E4AE0B3E8FCEA8449F698252 /* BigTwoHand.swift */,
+				FC5D86E3602C19126CA236AC /* BigTwoTable.swift */,
+				4922CD91311ABED7B532BA02 /* CardGamesApp.swift */,
+				65BDEB33781B6D3A58B8B32A /* CardHome.swift */,
+				ADCE9E87F415197D4CF69B5F /* CardHostRestore.swift */,
+				8F20311D1623DEC552BF47D6 /* CardInvite.swift */,
+				0126E24C6F48607550F6F6B0 /* CardInvitePreview.swift */,
+				4C355862CEF2FBC550157014 /* CardLobby.swift */,
+				831020E932DDB0D62469ACB6 /* CardPolicy.swift */,
+				42365F1D4027E02B306D979A /* CardPurchaseView.swift */,
+				DD175A286C90D2735838C407 /* CardReservation.swift */,
+				BE7AA359AE7D89FB70A4B041 /* CardRoom.swift */,
+				43D6F9DF35953945C6A3C58D /* CardTableCue.swift */,
+				8718ACFF066000B630CE21E4 /* LobbyLabels.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		006005825C7D766595F1C1F1 /* CardGames */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5544108B2A1FD807EA9113B /* Build configuration list for PBXNativeTarget "CardGames" */;
+			buildPhases = (
+				2F3A076276D8453C55E4B730 /* Sources */,
+				67FECA9004E62AD2B406151F /* Resources */,
+				5D3B016B094159C4897B3C20 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CardGames;
+			packageProductDependencies = (
+				8A3BFFB86B55A4E1CFF24CD4 /* CardKit */,
+				283716F67F267995AE28B160 /* PlayTogetherUI */,
+				EEED7D1268B46A191DFD064A /* PlayTogetherAccess */,
+				66B6F961CA8442C9A117E90A /* PlayTogetherKit */,
+				F0304A6F57CC342C5F20521F /* BigTwoCore */,
+			);
+			productName = CardGames;
+			productReference = DFB343A8F0743D689EF26797 /* CardGames.app */;
+			productType = "com.apple.product-type.application";
+		};
+		501D9E26B069624A4A8F4F9D /* CardPurchasesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C67459FCF8DDF9D5CA0F438F /* Build configuration list for PBXNativeTarget "CardPurchasesTests" */;
+			buildPhases = (
+				B4041630A9A4080C923B88C7 /* Sources */,
+				35BFA9478F5A0D61DE97BCD3 /* Resources */,
+				D7A94F8CE0AB3E900271DA74 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5A003DA892E1B2B6467244E7 /* PBXTargetDependency */,
+			);
+			name = CardPurchasesTests;
+			packageProductDependencies = (
+				ABEED537446B4F33B59FF513 /* CardKit */,
+				E9E13AD978BCF95A737BBF6C /* PlayTogetherAccess */,
+				2FD659EA21707A221F1996CC /* PlayTogetherKit */,
+				2D0E00A3D162BD9E01287EE7 /* BigTwoCore */,
+			);
+			productName = CardPurchasesTests;
+			productReference = 97E53FBC65F538FC61FD12BB /* CardPurchasesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		56E4BEFFE22C543D73B677BF /* CardGamesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA50BE71BAF4661CB8E80160 /* Build configuration list for PBXNativeTarget "CardGamesTests" */;
+			buildPhases = (
+				1C294B3D56783C8AAC4773A8 /* Sources */,
+				8CEDE98635899331230E88F1 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C6D890B0B0993BB3B03AC4E1 /* PBXTargetDependency */,
+			);
+			name = CardGamesTests;
+			packageProductDependencies = (
+				1F29287535BC2AC5E12BCEC9 /* CardKit */,
+				6ABB5997702E56544E37A430 /* PlayTogetherAccess */,
+				91A5F629E425DC52CF94683F /* PlayTogetherKit */,
+				75FCB67B00E8497864469316 /* BigTwoCore */,
+			);
+			productName = CardGamesTests;
+			productReference = 91BCE51CA7E16927347CA4E7 /* CardGamesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		DD0C68791DFF6CABADADC9F8 /* CardGamesUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 98656BDC62D82FE68C9CEDBB /* Build configuration list for PBXNativeTarget "CardGamesUITests" */;
+			buildPhases = (
+				C0AA5794E8F0E416D2E4784D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BF473039CB535A066EB12C36 /* PBXTargetDependency */,
+			);
+			name = CardGamesUITests;
+			packageProductDependencies = (
+			);
+			productName = CardGamesUITests;
+			productReference = DCECCBFA94081E2A0CB48AE6 /* CardGamesUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A913DFA8C8EA1728A6A81649 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					006005825C7D766595F1C1F1 = {
+						DevelopmentTeam = 5736QK4NZX;
+					};
+					501D9E26B069624A4A8F4F9D = {
+						DevelopmentTeam = 5736QK4NZX;
+					};
+					56E4BEFFE22C543D73B677BF = {
+						DevelopmentTeam = 5736QK4NZX;
+					};
+					DD0C68791DFF6CABADADC9F8 = {
+						DevelopmentTeam = 5736QK4NZX;
+						TestTargetID = 006005825C7D766595F1C1F1;
+					};
+				};
+			};
+			buildConfigurationList = 297499C2A34DC3A8A740B341 /* Build configuration list for PBXProject "CardGames" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				es,
+				"zh-Hans",
+				"zh-Hant",
+			);
+			mainGroup = ABC0C0EF0BBEF2DBBED2E8D1;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				409594C3B8BEEA41AD1FB763 /* XCLocalSwiftPackageReference "../../Games/Card/BigTwo" */,
+				2EB4F89C4C156527845578C4 /* XCLocalSwiftPackageReference "../../Packages/CardKit" */,
+				51CD19EDD246678E9A321E80 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherAccess" */,
+				875702E623F4A7C408A2EBF5 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherKit" */,
+				706A0F926FC5C874BA2D8E51 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherUI" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 09941A09F7582100544C7ECA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				006005825C7D766595F1C1F1 /* CardGames */,
+				56E4BEFFE22C543D73B677BF /* CardGamesTests */,
+				501D9E26B069624A4A8F4F9D /* CardPurchasesTests */,
+				DD0C68791DFF6CABADADC9F8 /* CardGamesUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		35BFA9478F5A0D61DE97BCD3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				083B48723A2E140A05AB6819 /* CardGames.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		67FECA9004E62AD2B406151F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				201ED31B3291AEF7E1901AF4 /* Assets.xcassets in Resources */,
+				2D794F36D2E3F638B1F67E35 /* InfoPlist.xcstrings in Resources */,
+				B7D34F5BA882C3E189BA1B04 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1C294B3D56783C8AAC4773A8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				32C6F897C80129D5AC1D2223 /* CardPersistenceTests.swift in Sources */,
+				C64A8083FB78918B8252392A /* NearbyCardTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2F3A076276D8453C55E4B730 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				57921FFB05CC12FAAA5A8028 /* BigTwoHand.swift in Sources */,
+				D6DA5E711DA5F0C18DB992F8 /* BigTwoTable.swift in Sources */,
+				47B250E9EFF7391DC76E7EC2 /* CardGamesApp.swift in Sources */,
+				0851788C9127AA420E3A7E66 /* CardHome.swift in Sources */,
+				FF5370E71BE9BD5B053012D5 /* CardHostRestore.swift in Sources */,
+				E503CFEABE7C2E567BEC2E15 /* CardInvite.swift in Sources */,
+				7F9639E22164258A3026D5CE /* CardInvitePreview.swift in Sources */,
+				C044F87D06F228BBB37C5A67 /* CardLobby.swift in Sources */,
+				C14E8CA8D4A5E67DBC99E58B /* CardPolicy.swift in Sources */,
+				0ED38EF5EC0EB1DFEDF41976 /* CardPurchaseView.swift in Sources */,
+				31D2D26DC752A6EFBCEAE6D4 /* CardReservation.swift in Sources */,
+				D72B8E8366BE9A481CC2FE6E /* CardRoom.swift in Sources */,
+				912A843B2DE8D7FF2E992D88 /* CardTableCue.swift in Sources */,
+				71B97AEE854681CC42AD1B29 /* LobbyLabels.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B4041630A9A4080C923B88C7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FAACAD077F715B63AA62BCBF /* CardPurchaseTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0AA5794E8F0E416D2E4784D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E5A88E7A7DD64A22079575FF /* CardFlowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5A003DA892E1B2B6467244E7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 006005825C7D766595F1C1F1 /* CardGames */;
+			targetProxy = DA5C9DD5760A7D8C9EC405E8 /* PBXContainerItemProxy */;
+		};
+		BF473039CB535A066EB12C36 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 006005825C7D766595F1C1F1 /* CardGames */;
+			targetProxy = BC1565FB438824DDFE8A4D5A /* PBXContainerItemProxy */;
+		};
+		C6D890B0B0993BB3B03AC4E1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 006005825C7D766595F1C1F1 /* CardGames */;
+			targetProxy = C5A5357208D2ED2D9A797A99 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0B6B98E3A73F970E68BA79B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = AppInfo.plist;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0BD4E78EE5A1FA1EB87C2B48 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = AppInfo.plist;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		292BA3C9045C6670007D9F92 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 5736QK4NZX;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3CBDBDE4D6EED08A96771233 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames.Tests$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CardGames.app/CardGames";
+			};
+			name = Release;
+		};
+		685E4A1D0A8ADBE37643AE2C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames.UITests$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = CardGames;
+			};
+			name = Debug;
+		};
+		855DB6C46442200FC4593A7F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames.Tests$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CardGames.app/CardGames";
+			};
+			name = Debug;
+		};
+		8F184E539100CB3EC7D9208D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 5736QK4NZX;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		99EE4AB4BA31D7EA55CB8FBB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames.UITests$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = CardGames;
+			};
+			name = Release;
+		};
+		BA21D5FFCD91079E82B2F667 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames.Purchases$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CardGames.app/CardGames";
+			};
+			name = Release;
+		};
+		F5E690A69C428573D41A952A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "media.jenny.CardGames.Purchases$(VALIDATION_BUNDLE_SUFFIX)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CardGames.app/CardGames";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		297499C2A34DC3A8A740B341 /* Build configuration list for PBXProject "CardGames" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8F184E539100CB3EC7D9208D /* Debug */,
+				292BA3C9045C6670007D9F92 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		98656BDC62D82FE68C9CEDBB /* Build configuration list for PBXNativeTarget "CardGamesUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				685E4A1D0A8ADBE37643AE2C /* Debug */,
+				99EE4AB4BA31D7EA55CB8FBB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BA50BE71BAF4661CB8E80160 /* Build configuration list for PBXNativeTarget "CardGamesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				855DB6C46442200FC4593A7F /* Debug */,
+				3CBDBDE4D6EED08A96771233 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C67459FCF8DDF9D5CA0F438F /* Build configuration list for PBXNativeTarget "CardPurchasesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F5E690A69C428573D41A952A /* Debug */,
+				BA21D5FFCD91079E82B2F667 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E5544108B2A1FD807EA9113B /* Build configuration list for PBXNativeTarget "CardGames" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0BD4E78EE5A1FA1EB87C2B48 /* Debug */,
+				0B6B98E3A73F970E68BA79B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		2EB4F89C4C156527845578C4 /* XCLocalSwiftPackageReference "../../Packages/CardKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/CardKit;
+		};
+		409594C3B8BEEA41AD1FB763 /* XCLocalSwiftPackageReference "../../Games/Card/BigTwo" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Games/Card/BigTwo;
+		};
+		51CD19EDD246678E9A321E80 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherAccess" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/PlayTogetherAccess;
+		};
+		706A0F926FC5C874BA2D8E51 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/PlayTogetherUI;
+		};
+		875702E623F4A7C408A2EBF5 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/PlayTogetherKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1F29287535BC2AC5E12BCEC9 /* CardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CardKit;
+		};
+		283716F67F267995AE28B160 /* PlayTogetherUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherUI;
+		};
+		2D0E00A3D162BD9E01287EE7 /* BigTwoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BigTwoCore;
+		};
+		2FD659EA21707A221F1996CC /* PlayTogetherKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherKit;
+		};
+		66B6F961CA8442C9A117E90A /* PlayTogetherKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherKit;
+		};
+		6ABB5997702E56544E37A430 /* PlayTogetherAccess */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherAccess;
+		};
+		75FCB67B00E8497864469316 /* BigTwoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BigTwoCore;
+		};
+		8A3BFFB86B55A4E1CFF24CD4 /* CardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CardKit;
+		};
+		91A5F629E425DC52CF94683F /* PlayTogetherKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherKit;
+		};
+		ABEED537446B4F33B59FF513 /* CardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CardKit;
+		};
+		E9E13AD978BCF95A737BBF6C /* PlayTogetherAccess */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherAccess;
+		};
+		EEED7D1268B46A191DFD064A /* PlayTogetherAccess */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherAccess;
+		};
+		F0304A6F57CC342C5F20521F /* BigTwoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BigTwoCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A913DFA8C8EA1728A6A81649 /* Project object */;
+}
