@@ -1,4 +1,5 @@
 import Foundation
+import JunqiCore
 import PlayTogetherKit
 import StarCore
 import SwiftUI
@@ -9,12 +10,16 @@ struct GroupSetup {
     let players: Int
     let computers: Int
     let group: Bool
+    let variant: JunqiVariant
 
-    init(_ title: BoardTitle, players: Int = 2, computers: Int = 0, group: Bool = false) {
+    init(_ title: BoardTitle, players: Int = 2, computers: Int = 0, group: Bool = false,
+         variant: JunqiVariant = .flip) {
+        self.variant = variant
         self.title = title
-        self.players = title == .star && StarGame.supportedSeatCounts.contains(players) ? players : 2
+        self.players = title == .junqi ? variant.seatCount :
+            (title == .star && StarGame.supportedSeatCounts.contains(players) ? players : 2)
         self.computers = title == .star ? min(max(0, computers), self.players - 1) : 0
-        self.group = title == .star || group
+        self.group = title == .star || title == .junqi || group
     }
 
     init?(advertisement: String) {
@@ -22,7 +27,10 @@ struct GroupSetup {
         let group = fields.first == "party"
         let values = Array(fields.dropFirst(group ? 1 : 0))
         guard let raw = values.first, let title = BoardTitle(rawValue: raw) else { return nil }
-        if title == .star {
+        if title == .junqi {
+            guard group, values.count == 2, let variant = JunqiVariant(rawValue: values[1]) else { return nil }
+            self.init(title, variant: variant)
+        } else if title == .star {
             guard group, values.count == 3, let count = Int(values[1]),
                   StarGame.supportedSeatCounts.contains(count),
                   let bots = Int(values[2]), (0..<count).contains(bots) else { return nil }
@@ -33,12 +41,14 @@ struct GroupSetup {
         }
     }
 
-    var round: BoardRound { title.newRound(players: players, computers: computers) }
+    var round: BoardRound { title.newRound(players: players, computers: computers, variant: variant) }
     var summary: LocalizedStringKey {
+        if title == .junqi { return variant.boardName }
         if title == .star { return "跳棋 · \(players) 人" }
         return title.summary
     }
     var details: LocalizedStringKey {
+        if title == .junqi { return variant.instructions }
         if computers > 0 { return "真人 \(players - computers) 人，电脑 \(computers) 人。加入和重新连接免费。" }
         if group { return "全员真人。空闲棋友可在房间内等候下一局。" }
         return "双方都是真人，无电脑棋手。加入和重新连接免费。"

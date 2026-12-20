@@ -2,6 +2,7 @@ import BoardKit
 import GomokuCore
 import XiangqiCore
 import StarCore
+import JunqiCore
 import PlayTogetherAccess
 import PlayTogetherKit
 import PlayTogetherUI
@@ -17,7 +18,7 @@ struct BoardTable: View {
 
     @State private var local: BoardRound
 
-    init(title: BoardTitle, mode: MatchMode, players: Int = 2, nearby: GroupSession, access: BoardAccess,
+    init(title: BoardTitle, mode: MatchMode, players: Int = 2, variant: JunqiVariant = .flip, nearby: GroupSession, access: BoardAccess,
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
         self.title = title
         self.mode = mode
@@ -25,8 +26,8 @@ struct BoardTable: View {
         self.access = access
         self.purchase = purchase
         self.exit = exit
-        let game = title.newRound(players: players, computers: mode == .computer ? players - 1 : 0)
-        _local = State(initialValue: mode == .computer ? access.practice(title) ?? game : game)
+        let game = title.newRound(players: players, computers: mode == .computer ? players - 1 : 0, variant: variant)
+        _local = State(initialValue: mode == .computer ? access.practice(title, variant: variant) ?? game : game)
     }
 
     @State private var prompt: Prompt?
@@ -36,6 +37,7 @@ struct BoardTable: View {
     @State private var selection = XiangqiSelection()
     @State private var history: BoardHistory?
     @State private var route = StarSelection()
+    @State private var deployment: JunqiDraft?
     @State private var rotation = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var textSize
@@ -44,6 +46,7 @@ struct BoardTable: View {
     private var online: Bool { mode == .nearby }
     private var position: BoardPosition {
         if online, let state = nearby.snapshot?.game?.position { return state }
+        if mode == .local, case .junqi(let game) = local { return .junqi(game.view(for: game.turn)) }
         return local.view(for: 0)
     }
     private var viewer: Int? {
@@ -197,8 +200,8 @@ struct BoardTable: View {
             case .gomoku(let view):
                 guard let last = view.board.lastMove else { return }
                 (row, column) = (last.row, last.column)
-            case .star(let match):
-                guard let seat = match.board.turn else { return }
+            case .junqi, .star:
+                guard let seat = position.activeSeat else { return }
                 let label = String(localized: "棋手 \(seat + 1)")
                 UIAccessibility.post(notification: .announcement, argument: label)
                 return
@@ -247,7 +250,9 @@ struct BoardTable: View {
 
     private var status: some View {
         VStack(spacing: 10) {
-            Text(title.name).font(.subheadline.bold()).foregroundStyle(.secondary)
+            if title != .junqi {
+                Text(title.name).font(.subheadline.bold()).foregroundStyle(.secondary)
+            }
             switch position {
             case .gomoku(let view):
                 if finished {
@@ -261,10 +266,12 @@ struct BoardTable: View {
                 }
             case .xiangqi(let game):
                 XiangqiStatus(board: game.board)
+            case .junqi(let view):
+                JunqiStatus(view: view, mode: mode, snapshot: nearby.snapshot)
             case .star(let match):
                 StarStatus(match: match, mode: mode, snapshot: nearby.snapshot)
             }
-            if title != .star {
+            if title != .star && title != .junqi {
                 HStack(spacing: 16) {
                     participant(first: true)
                     Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
@@ -349,6 +356,11 @@ struct BoardTable: View {
                     guard canPlay else { return }
                     play(.gomoku(.place(point)))
                 }
+            case .junqi(let view):
+                JunqiTableContent(view: view, canAct: canPlay, flipped: flipped, draft: $deployment) { move in
+                    guard canPlay else { return }
+                    play(.junqi(move))
+                }
             case .star(let match):
                 StarBoardView(game: match.board, orientation: starOrientation, allowsInput: canPlay, selection: $route)
             case .xiangqi(let game):
@@ -380,7 +392,7 @@ struct BoardTable: View {
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .accessibilityIdentifier(title.rawValue + "-rematch")
-                if title == .star {
+                if title == .star || title == .junqi {
                     Text("下一局轮换先手").font(.footnote).foregroundStyle(.secondary)
                 } else {
                     Text(title == .gomoku ? "下一局交换黑白" : "下一局交换红黑").font(.footnote).foregroundStyle(.secondary)
@@ -401,14 +413,14 @@ struct BoardTable: View {
                     guard canPlay else { return }
                     play(.star(.play(move)))
                 }
-            } else {
+            } else if title != .junqi || computerTurn {
                 Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点选位，再点一次落子" : "选择棋子，轻点目标两次走棋"))
                     .font(.callout).foregroundStyle(.secondary)
             }
             let horizontal = proposal == nil && (title == .gomoku || mode == .computer) && !textSize.isAccessibilitySize
             let layout = horizontal ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout())
             layout {
-                if title != .star || mode == .computer { undoControls }
+                if title != .junqi && (title != .star || mode == .computer) { undoControls }
                 if title == .xiangqi && proposal == nil && mode != .computer {
                     Button("提议和棋") { play(position.offer(.request(.draw))) }
                         .accessibilityIdentifier("offer-draw")
@@ -417,6 +429,7 @@ struct BoardTable: View {
                     resignRevision = nearby.snapshot?.revision
                     prompt = .resign
                 }
+                .disabled(title == .junqi && !canPlay)
                 .accessibilityIdentifier(title.rawValue + "-resign")
             }
             .buttonStyle(.bordered).controlSize(.large)
@@ -458,7 +471,8 @@ struct BoardTable: View {
         }
     }
 
-    private func play(_ move: BoardMove, localSeat: Int? = nil) {
+    private func play(_ move: BoardMove?, localSeat: Int? = nil) {
+        guard let move else { return }
         do {
             if online {
                 try nearby.submitBoardMove(move)

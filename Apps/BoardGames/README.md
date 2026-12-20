@@ -2,15 +2,16 @@
 
 Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
 `BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md),
-[Xiangqi](../../Games/Board/Xiangqi/README.md) and
-[Chinese Checkers](../../Games/Board/Star/README.md) rules.
+[Xiangqi](../../Games/Board/Xiangqi/README.md),
+[Chinese Checkers](../../Games/Board/Star/README.md) and
+[Junqi](../../Games/Board/Junqi/README.md) rules.
 Run `xcodegen generate --spec Apps/BoardGames/project.yml` from the repository
 root after changing targets or adding files. Keep Mahjong at its existing path.
 
 | Scheme | Purpose |
 | --- | --- |
 | `BoardGames` | Regular app and `BoardGames` plan for app and UI tests |
-| `BoardGamesCI` | App tests plus all three rules engines, BoardKit, room and purchase policy suites |
+| `BoardGamesCI` | App tests plus all rules engines, BoardKit, room and purchase policy suites |
 | `BoardGamesPurchases` | Debug only local StoreKit catalog and `BoardPurchases` plan |
 
 Use a separate validation bundle suffix when running tests alongside existing
@@ -67,6 +68,23 @@ own camp and the same turn. Disconnect a guest partway through choosing
 a jump. The board must be unchanged when they return. Have them confirm
 the complete route once and compare all four move counts. Repeat with
 two people and two computers, then try a rotated opening on rematch.
+
+## Junqi
+
+Choose a variant before starting. 翻棋 lets two people share a screen.
+For a private setup use one device per player or play against computers.
+Each variant keeps an independent practice save. Swap two pieces in
+your formation or shuffle it, then confirm. Only the completed formation
+goes to the host. In 明棋 everyone sees the ranks after the last player
+confirms. In 暗棋 the opponent's ranks stay hidden. The host resolves
+battles. Undo is unavailable after hidden information has been revealed.
+
+For a team test, invite four players and a fifth waiting member. Compare
+opposite partners in 四暗 and 双明 before and after all four confirm.
+Only 双明 shares a partner's ranks after setup. Repeat after locking and
+rejoining. Compare the battle result and each player's replay. The
+waiting member should see names and no board. The first flag capture
+ends the team game under the current family rules.
 
 ## Two-phone acceptance run
 

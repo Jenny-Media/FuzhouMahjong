@@ -1,22 +1,31 @@
 import Foundation
+import JunqiCore
 import PlayTogetherAccess
 
+extension BoardRound {
+    var practiceKey: String {
+        if case .junqi = self { return advertisedTitle + ".v1" }
+        return title.rawValue + ".v1"
+    }
+}
+
 extension BoardAccess {
-    func practice(_ title: BoardTitle) -> BoardRound? {
-        guard let data = archive.saves[title.rawValue + ".v1"],
+    func practice(_ title: BoardTitle, variant: JunqiVariant = .flip) -> BoardRound? {
+        let key = title == .junqi ? "junqi." + variant.rawValue : title.rawValue
+        guard let data = archive.saves[key + ".v1"],
               let game = try? JSONDecoder().decode(BoardRound.self, from: data),
-              game.title == title, game.turn != .finished else { return nil }
+              game.title == title, game.practiceKey == key + ".v1", game.turn != .finished else { return nil }
         return game
     }
 
     func beginRound(_ game: BoardRound) -> Bool {
         guard let data = try? JSONEncoder().encode(game) else { return false }
-        return beginPractice(key: game.title.rawValue + ".v1", save: data)
+        return beginPractice(key: game.practiceKey, save: data)
     }
 
     func recordRound(_ game: BoardRound) {
         if let data = try? JSONEncoder().encode(game) {
-            savePractice(key: game.title.rawValue + ".v1", save: data)
+            savePractice(key: game.practiceKey, save: data)
         }
     }
 

@@ -57,6 +57,6 @@ final class GroupSetupTests: XCTestCase {
     private func endCurrentRound(_ room: inout GameRoom<BoardGroup>) throws {
         let host = try XCTUnwrap(room.hostSnapshot.game)
         let position = try XCTUnwrap(host.position)
-        try room.submitHost(.init(revision: room.revision, move: host.move(position.offer(.resign))))
+        try room.submitHost(.init(revision: room.revision, move: host.move(XCTUnwrap(position.offer(.resign)))))
     }
 }

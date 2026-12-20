@@ -1,6 +1,293 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "两人各自布阵，双方确认后公开全部棋子。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Deploy in private. All pieces are revealed once both players confirm." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Prepara tus piezas en privado. Se revelarán todas cuando ambos confirmen." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人各自布陣，雙方確認後公開全部棋子。" } }
+      }
+    },
+    "两人各自布阵，敌方军衔保密。交战时自动裁定。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Deploy in private. Enemy ranks stay hidden and battles resolve automatically." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Prepara tus piezas en privado. Los rangos rivales quedan ocultos y los combates se resuelven automáticamente." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人各自布陣，敵方軍階保密。交戰時自動裁定。" } }
+      }
+    },
+    "两人轮流翻棋或移动己方棋子。翻开的棋子双方可见。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Take turns revealing a piece or moving one of your own. Both players see revealed pieces." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Por turnos, revela una pieza o mueve una de las tuyas. Ambos ven las piezas reveladas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人輪流翻棋或移動己方棋子。翻開的棋子雙方可見。" } }
+      }
+    },
+    "再点一次翻开棋子。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap again to reveal this piece." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Vuelve a tocar para revelar esta pieza." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "再點一次翻開棋子。" } }
+      }
+    },
+    "军旗": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Flag" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Bandera" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍旗" } }
+      }
+    },
+    "军棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋" } }
+      }
+    },
+    "军棋 · 明棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi · Open" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi · Abierto" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋 · 明棋" } }
+      }
+    },
+    "军棋 · 暗棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi · Hidden" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi · Oculto" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋 · 暗棋" } }
+      }
+    },
+    "军棋 · 翻棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi · Flip" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi · Voltear" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋 · 翻棋" } }
+      }
+    },
+    "军棋玩法": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi variant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Variante de Junqi" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋玩法" } }
+      }
+    },
+    "军长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "General" } },
+        "es": { "stringUnit": { "state": "translated", "value": "General" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍長" } }
+      }
+    },
+    "双方阵亡": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Both removed" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ambas eliminadas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "雙方陣亡" } }
+      }
+    },
+    "可交换": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Can swap" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Se puede intercambiar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "可交換" } }
+      }
+    },
+    "司令": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Commander" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Comandante" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "司令" } }
+      }
+    },
+    "四人各自布阵，对座为队友。全部确认后可见队友的军衔。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your partner sits opposite. Deploy in private. You can see your partner’s ranks once all four players confirm." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu pareja está enfrente. Prepara tus piezas en privado. Verás los rangos de tu pareja cuando los cuatro confirmen." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四人各自布陣，對座為隊友。全部確認後可見隊友的軍階。" } }
+      }
+    },
+    "四人各自布阵，对座为队友。只能看见自己的军衔。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your partner sits opposite. All four players deploy in private and see only their own ranks." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu pareja está enfrente. Cada jugador prepara sus piezas en privado y solo ve sus propios rangos." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四人各自布陣，對座為隊友。只能看見自己的軍階。" } }
+      }
+    },
+    "四国军棋 · 双明": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Four-player Junqi · Shared ranks" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi en parejas · Rangos compartidos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四國軍棋 · 雙明" } }
+      }
+    },
+    "四国军棋 · 四暗": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Four-player Junqi · Hidden ranks" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi en parejas · Rangos ocultos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四國軍棋 · 四暗" } }
+      }
+    },
+    "团长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Colonel" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Coronel" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "團長" } }
+      }
+    },
+    "地雷": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Mine" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mina" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "地雷" } }
+      }
+    },
+    "大本营": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Headquarters" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cuartel general" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "大本營" } }
+      }
+    },
+    "夺得军旗": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Flag captured" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Bandera capturada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "奪得軍旗" } }
+      }
+    },
+    "工兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Engineer" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ingeniero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工兵" } }
+      }
+    },
+    "布阵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Deploy" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Desplegar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "布陣" } }
+      }
+    },
+    "师长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Division commander" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jefe de división" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "師長" } }
+      }
+    },
+    "排长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Lieutenant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Teniente" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "排長" } }
+      }
+    },
+    "旅长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Brigadier" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Brigadier" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "旅長" } }
+      }
+    },
+    "暗子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hidden piece" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Pieza oculta" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暗子" } }
+      }
+    },
+    "沿公路走一步，铁路可直行多步，工兵可转弯。炸弹同归于尽，工兵可排雷。夺旗获胜。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move one step by road or straight along a railway. Engineers can turn on rails and remove mines. Bombs remove both pieces. Capture the flag to win." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Avanza un paso por carretera o en línea recta por la vía. Los ingenieros pueden girar por las vías y retirar minas. Las bombas eliminan ambas piezas. Captura la bandera para ganar." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "沿公路走一步，鐵路可直行多步，工兵可轉彎。炸彈同歸於盡，工兵可排雷。奪旗獲勝。" } }
+      }
+    },
+    "炸弹": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Bomb" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Bomba" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "炸彈" } }
+      }
+    },
+    "点击两枚棋子交换位置，确认后完成布阵。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap two pieces to swap them. Confirm to finish deploying." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos piezas para intercambiarlas. Confirma para terminar el despliegue." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選兩枚棋子交換位置，確認後完成布陣。" } }
+      }
+    },
+    "确认布阵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Confirm setup" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Confirmar despliegue" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認布陣" } }
+      }
+    },
+    "营长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Major" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mayor" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "營長" } }
+      }
+    },
+    "行营": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Camp" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Campamento" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "行營" } }
+      }
+    },
+    "轻点两下交换位置": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to swap" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para intercambiar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下交換位置" } }
+      }
+    },
+    "轻点暗子两次翻棋，或选择己方棋子。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a hidden piece twice to reveal it or select one of your pieces." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces una pieza oculta para revelarla o elige una de las tuyas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輕點暗子兩次翻棋，或選擇己方棋子。" } }
+      }
+    },
+    "进攻方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Attacker wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Gana el atacante" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "進攻方獲勝" } }
+      }
+    },
+    "连长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Captain" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Capitán" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "連長" } }
+      }
+    },
+    "铁路布阵   ·   2 或 4 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Railways   ·   2 or 4 players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Vías   ·   2 o 4 jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "鐵路布陣   ·   2 或 4 人" } }
+      }
+    },
+    "防守方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Defender wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Gana el defensor" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "防守方獲勝" } }
+      }
+    },
+    "随机布阵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Shuffle" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mezclar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "隨機布陣" } }
+      }
+    },
     "%@，%lld 号营地": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "%@, camp %lld" } },

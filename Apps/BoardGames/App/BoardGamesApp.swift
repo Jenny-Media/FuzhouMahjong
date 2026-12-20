@@ -4,6 +4,7 @@ import PlayTogetherKit
 import SwiftUI
 import XiangqiCore
 import StarCore
+import JunqiCore
 
 @main
 struct BoardGamesApp: App {
@@ -38,6 +39,7 @@ struct BoardGamesRoot: View {
     @State private var pending: BoardInvitation?
     @State private var queuedInvitation: UUID?
     @State private var players = 2
+    @State private var variant: JunqiVariant = .flip
     @State private var selected: BoardTitle = .gomoku
     @State private var nearby = GroupSession.forGroups(
         recovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
@@ -59,9 +61,11 @@ struct BoardGamesRoot: View {
             Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
             switch mode {
             case .none:
-                BoardHome(title: $selected, players: $players, savedSeats: access.practice(selected)?.seatCount,
+                BoardHome(title: $selected, players: $players, variant: $variant,
+                          savedSeats: access.practice(selected, variant: variant)?.seatCount,
                           purchase: { showPurchase = true }) { choice in
-                    if choice == .computer && access.practice(selected) == nil && !access.beginRound(selected.newRound(players: players, computers: players - 1)) {
+                    if choice == .computer && access.practice(selected, variant: variant) == nil &&
+                        !access.beginRound(selected.newRound(players: players, computers: players - 1, variant: variant)) {
                         showPurchase = true
                         return
                     }
@@ -77,7 +81,7 @@ struct BoardGamesRoot: View {
                     }
                 } else {
                     BoardLobby(session: nearby, invitation: $invitation, title: $selected, players: $players,
-                               authorizeHost: authorizeHosting, exit: goHome)
+                               variant: variant, authorizeHost: authorizeHosting, exit: goHome)
                 }
             case .local, .computer:
                 if let mode { table(mode) }
@@ -119,7 +123,7 @@ struct BoardGamesRoot: View {
 
     private func table(_ mode: MatchMode) -> some View {
         let title = mode == .nearby ? nearby.snapshot?.game?.position?.title ?? selected : selected
-        return BoardTable(title: title, mode: mode, players: players, nearby: nearby, access: access,
+        return BoardTable(title: title, mode: mode, players: players, variant: variant, nearby: nearby, access: access,
                           purchase: { showPurchase = true }, exit: goHome)
             .id(title)
             .onAppear { selected = title }
@@ -167,6 +171,7 @@ extension BoardTitle {
         switch self {
         case .gomoku: "五子棋"
         case .star: "跳棋"
+        case .junqi: "军棋"
         case .xiangqi: "中国象棋"
         }
     }
@@ -175,12 +180,14 @@ extension BoardTitle {
         switch self {
         case .gomoku: "五子棋 · 2 人"
         case .star: "跳棋"
+        case .junqi: "军棋"
         case .xiangqi: "中国象棋 · 2 人"
         }
     }
 
     var rules: LocalizedStringKey {
         switch self {
+        case .junqi: "沿公路走一步，铁路可直行多步，工兵可转弯。炸弹同归于尽，工兵可排雷。夺旗获胜。"
         case .gomoku: "15 × 15，自由规则。黑棋先行，五子或以上连线即胜。"
         case .star: "相邻移一步，或跳过相邻棋子，可连续跳。确认后轮到下一位。先把十枚棋子全部移到对面营地者获胜。"
         case .xiangqi: "红方先行。将死或困毙对手即胜。三次重复局面时，单方长将或长捉判负，否则和棋。连续 120 手未吃子也判和。"
@@ -191,6 +198,7 @@ extension BoardTitle {
 private struct BoardHome: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
+    @Binding var variant: JunqiVariant
     let savedSeats: Int?
     let purchase: () -> Void
     let select: (MatchMode) -> Void
@@ -229,9 +237,12 @@ private struct BoardHome: View {
                 BoardCover(title: title)
                     .allowsHitTesting(false)
                 if title == .star { PlayerCountControl(players: $players) }
+                if title == .junqi { JunqiChoice(variant: $variant) }
                 VStack(spacing: 12) {
                     action(.nearby, icon: "person.2.wave.2", hint: "扫码或输入邀请码", id: "nearby")
-                    action(.local, icon: "person.2", hint: title == .star ? "大家轮流走棋" : "两个人轮流落子", id: "local")
+                    if title != .junqi || variant == .flip {
+                        action(.local, icon: "person.2", hint: title == .star || title == .junqi ? "大家轮流走棋" : "两个人轮流落子", id: "local")
+                    }
                     action(.computer, icon: "cpu", hint: practiceHint, id: "computer")
                 }
                 Text(title == .gomoku ?
@@ -274,6 +285,7 @@ private struct BoardCover: View {
         case .gomoku: "15 × 15   ·   自由规则"
         case .xiangqi: "九路十行   ·   家庭规则"
         case .star: "六角星盘   ·   2 至 6 人"
+        case .junqi: "铁路布阵   ·   2 或 4 人"
         }
     }
     private static let example: GomokuGame = {
@@ -300,6 +312,8 @@ private struct BoardCover: View {
             Group {
                 if title == .gomoku {
                     GomokuBoard(game: Self.example, enabled: false, place: { _ in })
+                } else if title == .junqi {
+                    JunqiCoverBoard()
                 } else if title == .star {
                     StarBoardView(game: StarGame(seatCount: 6) ?? StarGame(), orientation: 0,
                                   allowsInput: false, selection: .constant(StarSelection()), showsCampNumbers: false)

@@ -1,4 +1,5 @@
 import Foundation
+import JunqiCore
 import PlayTogetherKit
 
 /// Keep direct games in their original wire and checkpoint format. Only
@@ -102,7 +103,7 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
     func switching(to game: BoardRound, membersBySeat: [Int]) throws -> BoardGroup {
         switch self {
         case .direct:
-            guard game.title != .star, membersBySeat == [0, 1] else { throw RoomError.invalidConfiguration }
+            guard game.title != .star, game.title != .junqi, membersBySeat == [0, 1] else { throw RoomError.invalidConfiguration }
             return .direct(game)
         case .party:
             return try .party(round: game, membersBySeat: membersBySeat)
@@ -174,6 +175,7 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
 extension GroupSession {
     static func forGroups(recovery: NearbyHostRecovery? = nil) -> GroupSession {
         var titles: Set<String> = ["xiangqi", "party.gomoku", "party.xiangqi"]
+        for variant in JunqiVariant.allCases { titles.insert("party.junqi." + variant.rawValue) }
         for count in [2, 3, 4, 6] {
             for bots in 0..<count { titles.insert("party.star.\(count).\(bots)") }
         }

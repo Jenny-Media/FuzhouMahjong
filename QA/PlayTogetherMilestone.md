@@ -205,10 +205,35 @@ Chinese Checkers game. A 17e UI test changed the picker to two, resumed
 the advertised four-seat save at move four and undid the round of moves.
 The Xiangqi resume and undo case also passed.
 
+## Private military chess (#65)
+
+All five [Junqi variants](../Games/Board/Junqi/README.md) are available
+for local QA. Shared screens support 翻棋. Practice and nearby play also
+support 暗棋, 明棋, 四暗 and 双明. These use sequential private deployment
+and the first captured flag ends a team game. All variants need playgroup
+feedback before committing the rules for release.
+
+The 17e BoardGamesCI scheme passed 142 tests, including 17 Junqi rules
+tests and 27 app tests. The rules fixtures include complete games, legally
+shuffled armies, hidden information in encoded data and role-specific
+replay. In encrypted loopback, every deployment variant survived a guest
+disconnect. Guests saw their own ranks, with partner or opponent ranks
+added only when the chosen rules allowed them. A waiting participant got
+no position. Play continued through a resignation, replay and rematch.
+
+After review the board retains its draft when the phone rotates. Five
+focused app cases and two UI flows passed on both 17e and iPad. They
+covered changing orientation mid-setup, confirming, resuming practice,
+flipping a piece, replay and rematch. The first turn test had looked for
+a text node instead of the combined accessible player label. Verify the
+two- and four-device flows, including the role of a fifth waiting member.
+The Mahjong guard passed. Its inputs and shared packages stayed unchanged
+since the render check at `a99effd`.
+
 ## Remaining work
 
 - #59, #61 and #64 need real-device room switching and recovery checks.
   Check sound, haptics, VoiceOver and Reduce Motion across the new screens.
-- #65–66 cover 军棋 and 国际象棋.
+- #66 covers 国际象棋.
 - #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
 - #70–72 cover the next game choices, physical acceptance and the repository rehearsal.

@@ -4,31 +4,36 @@ import GomokuCore
 import PlayTogetherKit
 import XiangqiCore
 import StarCore
+import JunqiCore
 
 enum BoardTitle: String, CaseIterable, Sendable {
-    case gomoku, xiangqi, star
+    case gomoku, xiangqi, star, junqi
 
-    func newRound(players: Int = 2, computers: Int = 0) -> BoardRound {
+    func newRound(players: Int = 2, computers: Int = 0, variant: JunqiVariant = .flip) -> BoardRound {
         switch self {
         case .gomoku: .gomoku(GomokuMatch())
         case .xiangqi: .xiangqi(XiangqiMatch())
         case .star: .star(StarMatch(players: players, computers: computers))
+        case .junqi: .junqi(JunqiGame(variant: variant))
         }
     }
 }
 
 /// Wrap the rules, projection and input independently. Original Gomoku saves,
 /// room checkpoints and messages retain their flat, untagged representation.
-enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sendable>: Codable, Sendable {
+enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sendable, J: Codable & Sendable>: Codable, Sendable {
     case gomoku(G)
     case xiangqi(X)
     case star(S)
+    case junqi(J)
 
-    private enum Keys: CodingKey { case xiangqi, star }
+    private enum Keys: CodingKey { case xiangqi, star, junqi }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: Keys.self)
-        if values.contains(.star) {
+        if values.contains(.junqi) {
+            self = .junqi(try values.decode(J.self, forKey: .junqi))
+        } else if values.contains(.star) {
             self = .star(try values.decode(S.self, forKey: .star))
         } else if values.contains(.xiangqi) {
             self = .xiangqi(try values.decode(X.self, forKey: .xiangqi))
@@ -40,6 +45,9 @@ enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sen
     func encode(to encoder: Encoder) throws {
         switch self {
         case .gomoku(let value): try value.encode(to: encoder)
+        case .junqi(let value):
+            var values = encoder.container(keyedBy: Keys.self)
+            try values.encode(value, forKey: .junqi)
         case .star(let value):
             var values = encoder.container(keyedBy: Keys.self)
             try values.encode(value, forKey: .star)
@@ -54,25 +62,28 @@ enum BoardPayload<G: Codable & Sendable, X: Codable & Sendable, S: Codable & Sen
         case .gomoku: .gomoku
         case .xiangqi: .xiangqi
         case .star: .star
+        case .junqi: .junqi
         }
     }
 }
 
-extension BoardPayload: Equatable where G: Equatable, X: Equatable, S: Equatable {}
+extension BoardPayload: Equatable where G: Equatable, X: Equatable, S: Equatable, J: Equatable {}
 
-typealias BoardRound = BoardPayload<GomokuMatch, XiangqiMatch, StarMatch>
-typealias BoardPosition = BoardPayload<GomokuMatch.VisibleState, XiangqiMatch, StarMatch>
-typealias BoardMove = BoardPayload<GomokuMatch.Move, XiangqiMatch.Move, StarMatch.Move>
+typealias BoardRound = BoardPayload<GomokuMatch, XiangqiMatch, StarMatch, JunqiGame>
+typealias BoardPosition = BoardPayload<GomokuMatch.VisibleState, XiangqiMatch, StarMatch, JunqiView>
+typealias BoardMove = BoardPayload<GomokuMatch.Move, XiangqiMatch.Move, StarMatch.Move, JunqiMove>
 typealias BoardSession = NearbyRoomSession<BoardRound>
 
-extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S == StarMatch {
+extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S == StarMatch, J == JunqiGame {
     var seatCount: Int {
         if case .star(let match) = self { return match.seatCount }
+        if case .junqi(let game) = self { return game.seatCount }
         return 2
     }
 
     var advertisedTitle: String {
         if case .star(let match) = self { return match.advertisedTitle }
+        if case .junqi(let game) = self { return "junqi." + game.variant.rawValue }
         return title.rawValue
     }
 
@@ -81,6 +92,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .gomoku(let match): match.turn
         case .xiangqi(let match): match.turn
         case .star(let match): match.turn
+        case .junqi(let game): game.turn.map(RoomTurn.player) ?? .finished
         }
     }
 
@@ -89,6 +101,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .gomoku(let game): .gomoku(game.view(for: seat))
         case .xiangqi(let game): .xiangqi(game.view(for: seat))
         case .star(let game): .star(game.view(for: seat))
+        case .junqi(let game): .junqi(game.view(for: seat))
         }
     }
 
@@ -97,7 +110,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .gomoku(var game):
             game.cancelOffers(involving: seat)
             self = .gomoku(game)
-        case .star: break
+        case .star, .junqi: break
         case .xiangqi(var game):
             game.cancelOffers(involving: seat)
             self = .xiangqi(game)
@@ -124,6 +137,9 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case (.star(var game), .star(let input)):
             try game.apply(input, by: seat)
             self = .star(game)
+        case (.junqi(var game), .junqi(let input)):
+            guard game.play(input, by: seat) else { throw RoomError.staleRevision }
+            self = .junqi(game)
         default: throw RoomError.staleRevision
         }
     }
@@ -139,6 +155,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .star(var game):
             try game.undoPracticeTurn()
             self = .star(game)
+        case .junqi: throw RoomError.invalidConfiguration
         }
     }
 
@@ -152,6 +169,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .gomoku(let game): game.board.computerMove().map { .gomoku(.place($0)) }
         case .xiangqi(let game): game.board.computerMove().map { .xiangqi(.play($0)) }
         case .star(let game): game.board.computerMove().map { .star(.play($0)) }
+        case .junqi(let game): game.computerMove().map(BoardMove.junqi)
         }
     }
 
@@ -160,6 +178,7 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         case .gomoku(let game): .gomoku(try game.nextRound())
         case .xiangqi(let game): .xiangqi(try game.nextRound())
         case .star(let game): .star(try game.nextRound())
+        case .junqi(let game): .junqi(game.nextRound())
         }
     }
 }
@@ -169,6 +188,7 @@ extension BoardPosition {
         switch self {
         case .gomoku(let view): view.board.blackSeat
         case .star(let game): game.board.startingSeat
+        case .junqi(let view): view.startingSeat
         case .xiangqi(let game): game.board.redSeat
         }
     }
@@ -178,6 +198,7 @@ extension BoardPosition {
         case .gomoku(let view): view.board.moves.count
         case .xiangqi(let game): game.board.moves.count
         case .star(let game): game.board.moves.count
+        case .junqi(let view): view.moveCount
         }
     }
 
@@ -185,6 +206,7 @@ extension BoardPosition {
         switch self {
         case .gomoku(let view): view.board.turn.map { $0 == .black ? firstSeat : 1 - firstSeat }
         case .star(let game): game.board.turn
+        case .junqi(let view): view.turn
         case .xiangqi(let game): game.board.turn.map { $0 == .red ? firstSeat : 1 - firstSeat }
         }
     }
@@ -192,18 +214,21 @@ extension BoardPosition {
     var proposal: BoardAgreement.Proposal? {
         switch self {
         case .gomoku(let view): view.proposal
-        case .star: nil
+        case .star, .junqi: nil
         case .xiangqi(let game): game.proposal
         }
     }
 
-    func offer(_ action: BoardAgreement.Action) -> BoardMove {
+    func offer(_ action: BoardAgreement.Action) -> BoardMove? {
         switch self {
         case .gomoku:
             if case .resign = action { return .gomoku(.resign) }
             return .gomoku(.agreement(action))
         case .xiangqi: return .xiangqi(.agreement(action))
         case .star: return .star(.agreement(action))
+        case .junqi:
+            guard case .resign = action else { return nil }
+            return .junqi(.resign)
         }
     }
 }

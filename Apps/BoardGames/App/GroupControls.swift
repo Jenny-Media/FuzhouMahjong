@@ -1,6 +1,7 @@
 import PlayTogetherKit
 import PlayTogetherUI
 import StarCore
+import JunqiCore
 import SwiftUI
 
 struct GroupWaiting: View {
@@ -34,11 +35,18 @@ struct NextGroupRound {
     let game: BoardRound
     let members: [Int]
 
-    init?(room: GameRoom<BoardGroup>, title: BoardTitle, players: Int = 2, opponent: Int? = nil) {
+    init?(room: GameRoom<BoardGroup>, title: BoardTitle, players: Int = 2, opponent: Int? = nil,
+          variant: JunqiVariant = .flip) {
         let humans = room.seats.filter { $0.status == .connected }.map(\.id)
         let free = room.seats.filter { $0.status == .open }.map(\.id)
         let bots = room.seats.filter { $0.status == .computer }.map(\.id)
-        if title == .star {
+        if title == .junqi {
+            guard case .party = room.game else { return nil }
+            let seats = ([0] + humans + free).prefix(variant.seatCount)
+            guard seats.count == variant.seatCount else { return nil }
+            members = Array(seats)
+            game = title.newRound(variant: variant)
+        } else if title == .star {
             guard StarGame.supportedSeatCounts.contains(players), room.seats.count >= players else { return nil }
             let attending = [0] + humans.prefix(players - 1)
             let ai = min(bots.count, players - max(2, attending.count))
@@ -85,6 +93,12 @@ struct GroupNextGame: View {
                                 } label: { Text(title.name) }
                             } else {
                                 Button(title.name) { choose(room, title: title) }
+                            }
+                        }
+                        ForEach(JunqiVariant.allCases, id: \.self) { variant in
+                            if session.canSwitchGame(to: "party.junqi." + variant.rawValue),
+                               let next = NextGroupRound(room: room, title: .junqi, variant: variant) {
+                                Button(variant.boardName) { start(room, next) }
                             }
                         }
                         ForEach(StarGame.supportedSeatCounts, id: \.self) { count in

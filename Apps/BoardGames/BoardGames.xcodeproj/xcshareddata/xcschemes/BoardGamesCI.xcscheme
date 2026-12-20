@@ -99,6 +99,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "JunqiCoreTests"
+               BuildableName = "JunqiCoreTests"
+               BlueprintName = "JunqiCoreTests"
+               ReferencedContainer = "container:../../Games/Board/Junqi">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "PlayTogetherKitTests"
                BuildableName = "PlayTogetherKitTests"
                BlueprintName = "PlayTogetherKitTests"

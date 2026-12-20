@@ -12,6 +12,8 @@ struct BoardHistory: Identifiable {
         switch position {
         case .gomoku(let view):
             GomokuReplay(history: GomokuHistory(moves: view.board.moves, flipped: flipped))
+        case .junqi(let view):
+            JunqiReplay(view: view)
         case .star(let match):
             StarReplay(game: match.board, orientation: orientation)
         case .xiangqi(let match):
