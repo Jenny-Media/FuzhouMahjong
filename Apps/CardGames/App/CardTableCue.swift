@@ -1,11 +1,15 @@
 import AVFoundation
 
 /// A short, locally generated tap. Respect the silent switch and other audio.
-@MainActor
-final class CardTableCue {
+actor CardTableCue {
     private var player: AVAudioPlayer?
 
-    func tap() {
+    nonisolated func tap() {
+        // Creating and starting the player can activate the audio session synchronously.
+        Task { [weak self] in await self?.playTap() }
+    }
+
+    private func playTap() {
         if player == nil {
             guard (try? AVAudioSession.sharedInstance().setCategory(.ambient)) != nil else { return }
             player = try? AVAudioPlayer(data: Self.sample)
