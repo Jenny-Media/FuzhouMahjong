@@ -7,27 +7,36 @@ material out of this file. Check a box only after verifying the outcome.
 See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 [store copy](BoardGamesStoreDraft.md) and [device checks](PhysicalAcceptance.md).
 
+## Current checkpoint · 2026-12-20
+
+[Draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73) stays
+open. Do not merge it yet. The full diff would trigger the Mahjong release
+workflow on main and Apple has closed 1.6.0. No Mahjong or Card Games
+distribution is part of this release. Follow [TestFlight](https://appstoreconnect.apple.com/apps/6849987616/testflight)
+for 1.0.0 (1). Internal installation was observed. External beta review
+and physical sandbox purchases are separate open checks.
+
 ## 1. Keep the three products independent
 
 - [x] Confirm one repository. On 2026-12-20 GitHub main was 2c20e23. Local
   codex/play-together at c7b88fc included 40 commits, including shared
   libraries and Mahjong project changes. Leave Mahjong at the root and
   defer the repository rename, move and Card Games distribution.
-- [x] On 2026-12-20 confirmed the existing Mahjong main workflow watches
-  every file and distributes to both groups. The crash recovery workflow
+- [x] On 2026-12-20 confirmed the original Mahjong main workflow watched
+  every file and distributed to both groups. The crash recovery workflow
   remains separate. Current release is 1.6.0. No Mahjong build was started.
-- [ ] Protect main before
-  integrating changes. Limit triggers to app and dependency paths. Retain
-  manual recovery, history, tester access and existing distribution policy.
+- [x] Saved and reloaded 17 file exclusions on the existing Mahjong main
+  workflow. Preserved manual recovery, history, tester access and distribution.
   Former website-only builds 83 and 84 failed on the closed 1.6.0 version.
-- [x] Eight local routing tests passed, including single-app, shared, mixed
+- [x] Nine local routing tests passed, including single-app, shared, mixed
   and website-only paths. The Mahjong UI guard matched the main baseline.
   A second reviewer checked 25 retained screenshot pairs and found no
   visible Mahjong UI differences. Shared moves and recovery need playtesting.
 - [ ] Verify routing on Xcode Cloud.
   The first integration touches Mahjong dependencies. Use a non-distributing
   validation run for it. Do not publish a Mahjong build or bump its version.
-- [ ] Review changes on a branch, run regression and compare Mahjong UI.
+- [x] Pushed the full Play Together branch and opened draft PR 73.
+- [ ] Finish regression and review the branch before merging.
   Verify exact source and results before integration. Keep the current
   production branch and unrelated local changes safe.
 
@@ -65,10 +74,15 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 - [x] Built 16 pages with localized iPhone captures and five illustrated
   guides in Simplified and Traditional Chinese, English and Spanish.
   Owner confirmed board@jenny.media for support and TestFlight.
-- [ ] Deploy a separate Vercel project at https://board.jenny.media, verify
-  DNS, HTTPS, mobile layouts and all links. Keep mj.jenny.media unchanged.
-- [ ] Add the product to Games & play on https://jenny.media/en/apps/ and
-  localized pages. Use the product page until a public store link exists.
+- [x] Deployed a separate Vercel project from 65b7763 at
+  [board.jenny.media](https://board.jenny.media/). Verified DNS and HTTPS.
+  All 16 pages and 13 assets matched the local build, with 516 local
+  link and asset checks. The Mahjong site is unchanged.
+- [ ] Inspect mobile and desktop layouts on production.
+- [x] Prepared a local Games & play directory entry with translated images,
+  product and rules links. 408 site tests and both Chromium and WebKit
+  browser checks passed. Keep the entry local at the owner's request.
+  Revisit publication and the App Store link at launch.
 - [x] Added the app-only UserDefaults declaration (CA92.1) and localized
   help and privacy links. Eight URL variations covered in the app tests.
 - [ ] Check data flows and verify declarations and links in the release bundle.
@@ -78,20 +92,21 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 - [x] Created both groups. Matched the existing Mahjong rosters (one
   tester each). Internal Xcode builds distribute automatically. Cloud builds
   need the internal group post-action. No public invitation link.
-- [ ] Prepare beta description, What to Test, feedback contact and review
-  details. Review export compliance for local encrypted play.
+- [x] Saved beta information and What to Test in five locales. Supplied
+  feedback, marketing and privacy URLs and the private review contact.
 - [x] Build 1 at f97856b was archived with Xcode 27.2 (27B52) and processed
   on 2026-12-20. The release includes PrivacyInfo.xcprivacy and the production
   URL scheme, with no local StoreKit catalog or QA suffix. The betaUI01 runs
   passed 20 iPhone 17e cases, one iPad Pro 13-inch and one iPhone Duo case.
 - [x] Answered export compliance for build 1. The app uses Apple CryptoKit
-  and Security only. Verified the internal group lists build 1 and one invite.
+  and Security only. The internal tester installed 1.0.0 (1).
 - [ ] Test sandbox trial, lifetime purchase,
   cancellation, restore and offline access on an iPhone. Local Xcode
   StoreKit product lookup is separate evidence.
-- [ ] Add a stable build to External Testers, submit for TestFlight App Review,
-  track approval and verify tester access. Record invitation and installation
-  evidence separately. Beta review does not submit the app for public sale.
+- [x] Added build 1 to External Testers and submitted for TestFlight Beta
+  App Review with automatic notification. Observed Waiting for Review.
+- [ ] Check approval and external tester access. Record the private invitation
+  and installation separately. The public app remains unsubmitted.
 
 ## 5. Playtest and prepare the listing
 

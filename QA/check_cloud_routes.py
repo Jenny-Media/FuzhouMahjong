@@ -22,6 +22,18 @@ CURRENT = {
     CARD: ("Apps/CardGames/", "Games/Card/", "Packages/CardKit/") + SHARED + UI,
 }
 IGNORED = ("website/", "Sites/BoardGames/", "docs/", "Docs/", "AppStore/", "Artwork/", "TestFlight/", "QA/")
+# Snapshot of the 15 directory exclusions saved in Main - TestFlight.
+# Keep this separate from the proposed routing matrix, including for unknown paths.
+LIVE_MAHJONG_EXCLUSIONS = (
+    "website/", "Sites/BoardGames/", "Apps/BoardGames/", "Games/Board/",
+    "Packages/BoardKit/", "Packages/PlayTogetherUI/", "Apps/CardGames/",
+    "Games/Card/", "Packages/CardKit/", "QA/", "Artwork/", "AppStore/",
+    "TestFlight/", "docs/", "Docs/",
+)
+
+
+def ignored_name(path):
+    return path.endswith(".md") or path.rsplit("/", 1)[-1] == ".gitignore"
 
 
 def workflows(products, event):
@@ -32,10 +44,15 @@ def workflows(products, event):
 
 def predict(paths, event, branch, *, mahjong_transition=False):
     current, unmapped = set(), set()
+    live_mahjong_input = False
     for path in paths:
         if any(part in ("", ".", "..") for part in path.split("/")):
             raise ValueError(f"Expected repository-relative file path: {path!r}")
-        if path.startswith(IGNORED) or path.endswith(".md") or path == ".gitignore":
+        if ignored_name(path):
+            continue
+        if not path.startswith(LIVE_MAHJONG_EXCLUSIONS):
+            live_mahjong_input = True
+        if path.startswith(IGNORED):
             continue
         if mahjong_transition and path.startswith("Apps/Mahjong/"):
             relative = path[len("Apps/Mahjong/"):]
@@ -56,6 +73,7 @@ def predict(paths, event, branch, *, mahjong_transition=False):
     if branch != "main":
         current.clear()
     report = {"event": event, "branch": branch, "expected": workflows(current, event),
+              "mahjong_main_trigger": event == "push" and branch == "main" and live_mahjong_input,
               "future_additions": workflows([], event),  # Retain the two-product report format.
               "unmapped": sorted(unmapped), "observed": None}
     if mahjong_transition:
@@ -159,6 +177,19 @@ def self_test():
             self.check_routes(site, [])
             self.check_routes(site + ["Apps/BoardGames/App/BoardHome.swift"], [BOARD])
             self.check_routes(site + ["App/ContentView.swift"], [MAHJONG])
+
+        def test_mahjong_main_exclusions(self):
+            self.assertEqual(len(set(LIVE_MAHJONG_EXCLUSIONS)), 15)
+            excluded = [root + "Change.swift" for root in LIVE_MAHJONG_EXCLUSIONS]
+            excluded += ["App/notes.md", "folder/.gitignore", ".gitignore"]
+            self.assertFalse(predict(excluded, "push", "main")["mahjong_main_trigger"])
+            for path in ["App/File.swift", "Packages/PlayTogetherKit/Package.swift",
+                         "Packages/PlayTogetherAccess/Package.swift", "Apps/BoardGamesOther/B.swift",
+                         "NewInput/file", "folder/.gitignore.local"]:
+                mixed = excluded + [path]
+                self.assertTrue(predict(mixed, "push", "main")["mahjong_main_trigger"])
+                self.assertFalse(predict(mixed, "pr", "main")["mahjong_main_trigger"])
+                self.assertFalse(predict(mixed, "push", "codex/play-together")["mahjong_main_trigger"])
 
         def test_docs_only(self):
             self.check_routes(["website/package.json", "docs/design.txt", "Games/Board/Gomoku/README.md",

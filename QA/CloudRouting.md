@@ -2,11 +2,34 @@
 
 Run `QA/check_cloud_routes.py --self-test` with Python 3. The script predicts
 which workflows should run. It makes no network requests, builds or uploads.
-The proposed six workflows are unverified. The existing live setup is below.
+The six-workflow matrix is a proposal. The `mahjong_main_trigger` flag
+independently models the saved Mahjong filter, including unknown inputs.
+
+## Saved Mahjong configuration on December 20, 2026
+
+Changed only the file condition for the existing **Main - TestFlight**
+push to `main`. After saving, reopened the workflow and checked all 17 rules.
+Apple skips the push only if **every** change matches the list.
+
+- Excluded root directories are `website/`, `Sites/BoardGames/`,
+  `Apps/BoardGames/`, `Games/Board/`, `Packages/BoardKit/`,
+  `Packages/PlayTogetherUI/`, `Apps/CardGames/`, `Games/Card/`,
+  `Packages/CardKit/`, `QA/`, `Artwork/`, `AppStore/`, `TestFlight/`,
+  `docs/` and `Docs/`.
+- Excluded names anywhere are files with extension `md` and filename
+  `.gitignore`. A mixed push with a Mahjong dependency still starts a build.
+- Manual starts, automatic cancellation, project, scheme, archive and both
+  distribution actions are unchanged. Crash recovery remains independent.
+  No push to main or live Mahjong build was used to test the exclusions.
+
+**Integration warning.** [Draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73)
+includes shared changes. Its merge would still trigger the existing release
+workflow. Before merging, validate without distribution and agree on the
+Mahjong release plan. Apple has closed 1.6.0 to new uploads.
 
 ## Existing service on December 20, 2026
 
-Read-only inspection of [Mahjong](https://appstoreconnect.apple.com/apps/6836200456/distribution/info)
+Before the filter change, inspection of [Mahjong](https://appstoreconnect.apple.com/apps/6836200456/distribution/info)
 confirmed `media.jenny.FuzhouMahjong`, version 1.6.0 ready for distribution.
 The Cloud product has two enabled workflows. Both use Jenny-Media/FuzhouMahjong,
 the root `FuzhouMahjong.xcodeproj` and the `FuzhouMahjong` scheme. Latest Release
@@ -23,7 +46,7 @@ Neither workflow had PR or tag triggers. The internal group's Build Distribution
 setting was “Manual for Xcode Builds”. The visible Cloud products included
 FuzhouMahjong and had no Board Games or Card Games entry. Group identifiers,
 membership and authenticated run links are kept in the private QA record.
-No settings, groups, app records, versions, builds or tester access changed.
+These observations describe the baseline before configuration.
 
 ### Actual runs before migration
 
@@ -38,7 +61,7 @@ reported errors 90186 and 90062 for both 83 and 84. Apple had closed
 version 1.6.0 to new submissions. A future Mahjong upload needs an approved
 higher marketing version. Increasing the build counter alone would fail.
 The local predictor selected no products for either website push. These
-two actual runs show why the existing trigger needs to change.
+two actual runs motivated the new exclusions.
 
 **Before merging**, agree on the new distribution policy with the owner.
 Preserve the existing product, build history, tester memberships and manual
@@ -143,7 +166,7 @@ selected zero uploads. Each main push selected one upload per affected product.
 
 ## Verification for three products
 
-All six local routing tests passed. In the following 14 predictions the PR
+All nine local routing tests passed. In the following 14 predictions the PR
 case selected the named products' PR workflows and zero uploads. The main
 case selected each listed product's TestFlight workflow and one upload
 per selected product. The shared UI row isolates just that directory from

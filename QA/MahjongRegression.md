@@ -10,9 +10,9 @@ Use the existing container, seat archive and saved games. Both `.trial14` and
 the first four characters of the room UUID and both invitation URLs
 (`fuzhou-mahjong://join/<UUID>` and `fuzhou-mahjong://join-regional/<UUID>`).
 
-The [live baseline and build records](CloudRouting.md#existing-service-on-december-20-2026)
-were inspected on December 20, 2026. The current main workflow archives every
-change and targets both internal and external testers. The next Cloud number
+The [saved workflow and build records](CloudRouting.md#saved-mahjong-configuration-on-december-20-2026)
+were inspected on December 20, 2026. The main workflow skips changes covered
+entirely by its 17 exclusions and still targets both tester groups. The next Cloud number
 was 85. Build 76 above comes from the source tree. Recheck before any edits.
 
 ## Repeat locally
