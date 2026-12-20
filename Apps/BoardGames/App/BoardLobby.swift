@@ -50,6 +50,9 @@ struct BoardLobby: View {
                     discovery
                 }
                 if let message { Text(message).foregroundStyle(.secondary) }
+                if session.error == .checkpointFailed {
+                    Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
+                }
                 if session.error == .unavailable {
                     Section {
                         Text("请打开无线局域网，并在设置中允许访问本地网络。")
@@ -112,6 +115,7 @@ struct BoardLobby: View {
                 Button("取消邀请") { self.invitation = nil }
             }
         } else {
+            BoardHostRestore(session: session)
             Section("加入朋友的棋局") {
                 Button { scanning = true } label: {
                     Label("扫描邀请二维码", systemImage: "qrcode.viewfinder")
@@ -143,6 +147,10 @@ struct BoardLobby: View {
                         let room = try GameRoom(game: GomokuMatch(), hostName: name)
                         try session.host(room, name: name)
                         message = nil
+                    } catch NearbyRoomError.checkpointExists {
+                        message = "请先恢复或放弃上次的棋局。"
+                    } catch NearbyRoomError.checkpointFailed {
+                        message = "存档不可用。请解锁设备后重试。"
                     } catch { message = "无法创建棋局，请检查本地网络权限。" }
                 } label: {
                     Label("创建棋局", systemImage: "plus.circle.fill")

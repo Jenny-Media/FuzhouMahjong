@@ -31,6 +31,7 @@
 		AE5C2019451F58252CAC80DA /* GomokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = FF188ED167FD1CF44A0EA95C /* GomokuCore */; };
 		B9CBC4028A969157915FF510 /* GomokuBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E510789D5AD32AB6D62085 /* GomokuBoard.swift */; };
 		BD75AC16784430075DEE423A /* GomokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = AEB608E302F166C346ACE377 /* GomokuCore */; };
+		CFF148F17727F2E6BB3DAB9B /* BoardHostRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F582FCCD85D21CD040EF668 /* BoardHostRestore.swift */; };
 		D1539996E8E780E9BC1CFF96 /* BoardPurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FF4D1200340A2FAC8CD096 /* BoardPurchaseTests.swift */; };
 		D18DB6ABBD3273391B74F35B /* BoardReservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FE10E91AEE9EA830778702 /* BoardReservation.swift */; };
 		D51D3DE685E24B23A8E78EF3 /* BoardInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A075041DBDB00EBF8D2DBEB /* BoardInvite.swift */; };
@@ -67,6 +68,7 @@
 		07FF4D1200340A2FAC8CD096 /* BoardPurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPurchaseTests.swift; sourceTree = "<group>"; };
 		0F2F817D5AC4CFB64D5AB198 /* BoardGames.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BoardGames.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardReservationTests.swift; sourceTree = "<group>"; };
+		1F582FCCD85D21CD040EF668 /* BoardHostRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardHostRestore.swift; sourceTree = "<group>"; };
 		2480662D630CAC39CD81694A /* BoardPracticeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPracticeTests.swift; sourceTree = "<group>"; };
 		2E062FA1E35EBA5910A59216 /* BoardQRCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardQRCode.swift; sourceTree = "<group>"; };
 		3145087AC1F3A5D7161072D0 /* BoardGames.storekit */ = {isa = PBXFileReference; path = BoardGames.storekit; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 			isa = PBXGroup;
 			children = (
 				C591A33437475051BA26B45A /* BoardGamesApp.swift */,
+				1F582FCCD85D21CD040EF668 /* BoardHostRestore.swift */,
 				8A075041DBDB00EBF8D2DBEB /* BoardInvite.swift */,
 				6F3C9FF1A5A853D641C9201D /* BoardLobby.swift */,
 				A9460E6DF78F4BA99DC6F836 /* BoardPolicy.swift */,
@@ -382,6 +385,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AE03A3CD2773635CBC9354FE /* BoardGamesApp.swift in Sources */,
+				CFF148F17727F2E6BB3DAB9B /* BoardHostRestore.swift in Sources */,
 				D51D3DE685E24B23A8E78EF3 /* BoardInvite.swift in Sources */,
 				5D3A41DB4F99CB574667F5CA /* BoardLobby.swift in Sources */,
 				910D332952C1CAA020A296B8 /* BoardPolicy.swift in Sources */,

@@ -14,6 +14,7 @@ public struct NearbyReplacementRequest: Identifiable, Sendable {
 
 public enum NearbyRoomError: Error, Equatable {
     case unavailable, joinRejected, moveRejected, disconnected
+    case checkpointExists, incompatibleCheckpoint, invalidCheckpoint, checkpointFailed
 }
 
 private enum GuestRequest<Move: Codable & Sendable>: Codable {
@@ -28,7 +29,7 @@ private enum HostReply<View: Codable & Sendable>: Codable {
     case awaitingApproval, rejectedJoin, busy, closed
 }
 
-/// One nearby room per session. The app owns durable saves and the guest's per-room token.
+/// One nearby room per session. Host recovery is opt-in. Guests retain their own per-room tokens.
 @MainActor
 @Observable
 public final class NearbyRoomSession<Game: RoomGame> {
@@ -50,13 +51,17 @@ public final class NearbyRoomSession<Game: RoomGame> {
     private let gameID: String
     private let retryLimit: Int
     private let receiptTimeout: Duration
-    private let listener = NearbyListener()
+    private let hostRecovery: NearbyHostRecovery?
+    let listener = NearbyListener()
     private let browser: NearbyBrowser
 
     private struct Hosting {
         let key: Curve25519.KeyAgreement.PrivateKey
+        let name: String
+        let version: String
         let record: NWTXTRecord
         let advertise: Bool
+        var closePending = false
     }
 
     private struct Reservation {
@@ -78,11 +83,12 @@ public final class NearbyRoomSession<Game: RoomGame> {
     private var waiting: [UUID: (name: String, token: UUID)] = [:]
 
     public init(service: NearbyService, gameID: String, retryLimit: Int = 5,
-                receiptTimeout: Duration = .seconds(8)) {
+                receiptTimeout: Duration = .seconds(8), hostRecovery: NearbyHostRecovery? = nil) {
         self.service = service
         self.gameID = gameID
         self.retryLimit = max(1, retryLimit)
         self.receiptTimeout = receiptTimeout
+        self.hostRecovery = hostRecovery
         browser = NearbyBrowser(service: service)
     }
 
@@ -125,17 +131,57 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     /// Setting advertise to false binds only to loopback.
     public func host(_ room: GameRoom<Game>, name: String, advertise: Bool = true) throws {
-        guard !isHost, reservation == nil, let version = service.supportedVersions.sorted().first else {
+        guard let version = service.supportedVersions.sorted().first else {
             throw NearbyRoomError.unavailable
         }
-        let key = Curve25519.KeyAgreement.PrivateKey()
+        try beginHosting(room, name: name, version: version, key: .init(), advertise: advertise, creating: true)
+    }
+
+    public func savedHost() throws -> NearbySavedHost? {
+        guard let saved = try hostRecovery?.load(Game.self, service: service, gameID: gameID) else { return nil }
+        return NearbySavedHost(id: saved.room.id, name: saved.name,
+                               phase: saved.room.phase, revision: saved.room.revision)
+    }
+
+    /// Only resume at the host's request. No socket or pending admission survives a relaunch.
+    public func restoreHost(advertise: Bool = true) throws {
+        guard let saved = try hostRecovery?.load(Game.self, service: service, gameID: gameID) else {
+            throw NearbyRoomError.unavailable
+        }
+        try beginHosting(saved.room, name: saved.name, version: saved.version, key: saved.key,
+                         advertise: advertise, creating: false)
+    }
+
+    /// Also works when a newer or damaged checkpoint cannot be read.
+    public func discardSavedHost() throws {
+        guard !isHost, let hostRecovery else { throw NearbyRoomError.unavailable }
+        try hostRecovery.discard(self, gameID: gameID)
+    }
+
+    private func beginHosting(_ room: GameRoom<Game>, name: String, version: String,
+                              key: Curve25519.KeyAgreement.PrivateKey, advertise: Bool, creating: Bool) throws {
+        guard !isHost, reservation == nil, !backgrounded else { throw NearbyRoomError.unavailable }
+        try hostRecovery?.claim(self, gameID: gameID)
         let record = service.record(id: room.id, name: name, publicKey: key.publicKey.rawRepresentation,
                                     version: version, metadata: ["game": gameID])
-        hosting = Hosting(key: key, record: record, advertise: advertise)
-        hostRoom = room
-        do { try restartListener() } catch {
-            hosting = nil
-            hostRoom = nil
+        hosting = Hosting(key: key, name: record["name"] ?? name, version: version,
+                          record: record, advertise: advertise)
+        var createdCheckpoint = false
+        do {
+            if creating, hostRecovery != nil {
+                try saveHost(room, creating: true)
+                createdCheckpoint = true
+            }
+            hostRoom = room
+            try restartListener()
+        } catch {
+            defer {
+                hostRecovery?.release(self, gameID: gameID)
+                hosting = nil
+                hostRoom = nil
+            }
+            // Roll back only this attempt's new slot. A failed restore must remain retryable.
+            if createdCheckpoint { try hostRecovery?.discard(self, gameID: gameID) }
             throw error
         }
         browser.cancel()
@@ -167,7 +213,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
     }
 
     func listenerChanged(_ state: NearbyListener.State) {
-        guard isHost, !backgrounded else { return }
+        guard isHost, !backgrounded, hosting?.closePending != true else { return }
         switch state {
         case .ready, .advertised: listening = true; status = .hosting; error = nil
         case .waiting: listening = false; error = .unavailable
@@ -177,9 +223,13 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     private func resumeHost() {
         do {
+            if let hostRoom, error == .checkpointFailed { try saveHost(hostRoom) }
+            hosting?.closePending = false
             try restartListener()
             status = .hosting
             error = nil
+        } catch NearbyRoomError.checkpointFailed {
+            return
         } catch {
             listenerChanged(.failed)
         }
@@ -188,9 +238,12 @@ public final class NearbyRoomSession<Game: RoomGame> {
     private func disconnected(_ peer: NearbyChannel) {
         guard peers.removeValue(forKey: peer.id) != nil else { return }
         waiting[peer.id] = nil
-        let before = hostRoom?.revision
-        hostRoom?.disconnect(peer.id)
-        if hostRoom?.revision != before { publish() }
+        guard var room = hostRoom else { return }
+        room.disconnect(peer.id)
+        guard room.revision != hostRoom?.revision else { return }
+        // A closed socket cannot be rolled back, even if we must pause for a storage failure.
+        hostRoom = room
+        do { try saveHost(room); publish() } catch { return }
     }
 
     private func receiveRequest(_ bytes: Data, from peer: NearbyChannel) {
@@ -205,9 +258,11 @@ public final class NearbyRoomSession<Game: RoomGame> {
                       !waiting.values.contains(where: { $0.token == token }) else {
                     throw NearbyRoomError.joinRejected
                 }
-                try hostRoom?.join(name: name, token: token, connection: peer.id)
+                try commitHost { try $0.join(name: name, token: token, connection: peer.id) }
                 peer.accepted()
                 publish()
+            } catch NearbyRoomError.checkpointFailed {
+                return
             } catch RoomError.unavailableSeat where hasVacancy {
                 waiting[peer.id] = (name, token)
                 peer.accepted()
@@ -219,16 +274,16 @@ public final class NearbyRoomSession<Game: RoomGame> {
             }
         case .move(let action):
             do {
-                try hostRoom?.submit(action, from: peer.id)
-                publish()
+                try updateHost { try $0.submit(action, from: peer.id) }
+            } catch NearbyRoomError.checkpointFailed {
+                return
             } catch {
                 guard let view = try? hostRoom?.snapshot(for: peer.id) else { peer.close(); return }
                 peer.send(Reply.rejectedMove(view))
             }
         case .leave:
             do {
-                try hostRoom?.leave(peer.id)
-                publish()
+                try updateHost { try $0.leave(peer.id) }
             } catch { /* An unseated channel has no reservation to release. */ }
             peer.close()
         }
@@ -247,10 +302,34 @@ public final class NearbyRoomSession<Game: RoomGame> {
         }
     }
 
-    private func updateHost(_ change: (inout GameRoom<Game>) throws -> Void) throws {
+    private func saveHost(_ room: GameRoom<Game>, creating: Bool = false) throws {
+        guard let hostRecovery, let hosting else { return }
+        do {
+            try hostRecovery.save(room, name: hosting.name, key: hosting.key, service: service,
+                                  gameID: gameID, version: hosting.version, creating: creating)
+        } catch {
+            if !creating { checkpointFailed() }
+            throw error
+        }
+    }
+
+    private func checkpointFailed() {
+        // Preserve the last committed game. No peer may receive an uncommitted update or receipt.
+        suspendHost()
+        status = .failed
+        error = .checkpointFailed
+    }
+
+    private func commitHost(_ change: (inout GameRoom<Game>) throws -> Void) throws {
         guard var room = hostRoom else { throw NearbyRoomError.unavailable }
+        guard error != .checkpointFailed else { throw NearbyRoomError.checkpointFailed }
         try change(&room)
+        try saveHost(room)
         hostRoom = room
+    }
+
+    private func updateHost(_ change: (inout GameRoom<Game>) throws -> Void) throws {
+        try commitHost(change)
         publish()
     }
 
@@ -267,7 +346,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
               room.phase == .paused, room.seats.indices.contains(seat), room.seats[seat].status == .open else {
             throw RoomError.unavailableSeat
         }
-        try hostRoom?.replace(at: seat, name: request.name, token: request.token, connection: id)
+        try commitHost { try $0.replace(at: seat, name: request.name, token: request.token, connection: id) }
         waiting[id] = nil
         publish()
     }
@@ -450,26 +529,32 @@ public final class NearbyRoomSession<Game: RoomGame> {
         backgrounded = true
         browser.cancel()
         if isHost {
-            // Suspend discovery and sockets, keeping the live game, reservations and original host key.
-            listener.cancel()
-            listening = false
-            let closing = peers
-            peers.removeAll()
-            waiting.removeAll()
-            for (id, peer) in closing {
-                hostRoom?.disconnect(id)
-                peer.close()
-            }
-            snapshot = hostRoom?.hostSnapshot
+            suspendHost()
+            if let hostRoom, error != .checkpointFailed { try? saveHost(hostRoom) }
         } else if reservation != nil, !canRetry {
             closeGuest()
             status = .reconnecting
         }
     }
 
+    private func suspendHost() {
+        listener.cancel()
+        listening = false
+        let closing = peers
+        peers.removeAll()
+        waiting.removeAll()
+        for (id, peer) in closing {
+            hostRoom?.disconnect(id)
+            peer.close()
+        }
+        snapshot = hostRoom?.hostSnapshot
+    }
+
     public func foreground() {
         let wasBackgrounded = backgrounded
         backgrounded = false
+        // Returning to the app is not consent to reopen a room the host tried to close.
+        guard hosting?.closePending != true else { return }
         if isHost, wasBackgrounded || status == .failed {
             resumeHost()
         } else if status == .browsing {
@@ -499,7 +584,18 @@ public final class NearbyRoomSession<Game: RoomGame> {
         error = reason
     }
 
-    public func leave() {
+    /// Explicitly ending a hosted room also deletes its checkpoint. A failed deletion leaves
+    /// the room suspended so the host can retry without resurrecting a supposedly closed game.
+    @discardableResult
+    public func leave() -> Bool {
+        if isHost {
+            do { try hostRecovery?.discard(self, gameID: gameID) }
+            catch {
+                hosting?.closePending = true
+                checkpointFailed()
+                return false
+            }
+        }
         listener.cancel()
         listening = false
         let closing = peers
@@ -518,5 +614,6 @@ public final class NearbyRoomSession<Game: RoomGame> {
         hosting = nil
         hostRoom = nil
         endGuest(.idle, reason: nil)
+        return true
     }
 }

@@ -136,6 +136,11 @@ struct GomokuTable: View {
             .font(.subheadline)
             if online {
                 if nearby.canRetry {
+                    if nearby.error == .checkpointFailed {
+                        Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
+                    } else if !nearby.isHost {
+                        Text("未找到房主。请让房主在附近恢复棋局后重试。")
+                    }
                     Button("重新连接", action: nearby.retryConnection)
                 } else if nearby.status == .reconnecting {
                     Label("正在重新连接…", systemImage: "wifi.exclamationmark")

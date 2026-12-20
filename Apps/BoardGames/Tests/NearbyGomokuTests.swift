@@ -53,6 +53,58 @@ final class NearbyGomokuTests: XCTestCase {
         XCTAssertEqual(host.snapshot?.game?.winner, .white)
     }
 
+    @MainActor
+    func testKeychainRestoresOriginalHostAndGuestThenForgetsClosedRoom() async throws {
+        typealias Session = NearbyRoomSession<GomokuMatch>
+        let service = "BoardGames.host.tests." + UUID().uuidString
+        let recovery = NearbyHostRecovery.keychain(service: service, rulesVersion: "1")
+        func hostSession() -> Session {
+            Session(service: BoardInvite.service, gameID: "gomoku", hostRecovery: recovery)
+        }
+        var original: Session? = hostSession()
+        let restored = hostSession()
+        let guest = Session(service: BoardInvite.service, gameID: "gomoku")
+        defer {
+            guest.leave()
+            original?.leave()
+            restored.leave()
+            try? restored.discardSavedHost()
+        }
+        let room = try GameRoom(game: GomokuMatch(), hostName: "A")
+        let token = UUID()
+        try original?.host(room, name: "A", advertise: false)
+        try await until { original?.localAdvertisement != nil }
+        let endpoint = try XCTUnwrap(original?.localAdvertisement)
+        try guest.join(endpoint, name: "B", token: token)
+        try await until { guest.status == .joined }
+        try original?.start()
+        try original?.submit(.place(.init(row: 7, column: 7)))
+        try await until { guest.snapshot?.game?.moves.count == 1 }
+        let before = try XCTUnwrap(guest.snapshot)
+        guest.background()
+        original?.background()
+        weak var previous = original
+        original = nil
+        try await until { previous == nil }
+        let preview = try XCTUnwrap(restored.savedHost())
+        XCTAssertEqual(preview.id, room.id)
+        XCTAssertEqual(preview.phase, .paused)
+        try restored.restoreHost(advertise: false)
+        try await until { restored.localAdvertisement != nil }
+        let reopened = try XCTUnwrap(restored.localAdvertisement)
+        XCTAssertEqual(reopened.publicKey, endpoint.publicKey)
+        let returning = Session(service: BoardInvite.service, gameID: "gomoku")
+        defer { returning.leave() }
+        try returning.join(reopened, name: "B", token: token)
+        try await until { returning.snapshot?.canAct == true }
+        XCTAssertEqual(returning.snapshot?.viewer, before.viewer)
+        XCTAssertEqual(returning.snapshot?.game, before.game)
+        try returning.submit(.place(.init(row: 7, column: 8)))
+        try await until { restored.snapshot?.game?.moves.count == 2 && !returning.pendingAction }
+        XCTAssertTrue(restored.leave())
+        XCTAssertNil(try hostSession().savedHost())
+    }
+
     private enum Failure: Error { case timedOut }
 
     @MainActor

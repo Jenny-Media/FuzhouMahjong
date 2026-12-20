@@ -63,9 +63,27 @@ accounts before distribution. The 17e UI tests exercised leaving and
 resuming practice and opening and closing the access sheet. The latter passed
 on a focused rerun after the decorative cover stopped intercepting taps.
 
+## Host recovery and shared groups (#61 and #59)
+
+The 17e simulator `BoardGamesCI` run passed 58 tests (10 app, 11 rules,
+29 nearby, 8 access). One app-hosted test uses a unique device-only Keychain
+service. It released the original host session, loaded the committed move in
+a new session, rejoined the guest with the same reservation, submitted the
+next move and checked explicit deletion. This simulates a session restart.
+Verify full process termination on real phones separately.
+
+The 29 nearby tests also passed on macOS. In-memory failure fixtures cover
+interruptions around receipts, rules version mismatch, failed saves and
+deletions, aborted listener startup and a completed game. The two original
+Mahjong compatibility directions passed again on encrypted loopback.
+Four connected clients switched from a two-seat fixture to a four-seat
+fixture, rotated seats and rematched. Waiting members received no private
+hand, and the host rejected stale moves. A disconnected waiting member still
+pauses the group. Switching between playable titles requires another title.
+
 ## Remaining work
 
-- #59 and #61 cover shared rooms, switching games and host recovery.
+- #59 and #61 need end-to-end room switching and device recovery checks.
 - #62–66 cover BoardKit, 中国象棋, 跳棋, 军棋 and 国际象棋.
 - #67–69 cover Card Games, private hands, 大老二 and the six-workflow matrix.
 - #70–72 cover the next game choices, physical acceptance and the repository rehearsal.

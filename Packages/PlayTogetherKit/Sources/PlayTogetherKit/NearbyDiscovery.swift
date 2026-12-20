@@ -55,6 +55,7 @@ public final class NearbyListener {
     /// A socket can be bound before Bonjour has published the room.
     public enum State { case ready, advertised, waiting, failed }
     private var current: NWListener?
+    var makeListener: (NWParameters) throws -> NWListener = { try NWListener(using: $0) }
     public var port: NWEndpoint.Port? { current?.port }
 
     public init() {}
@@ -68,7 +69,7 @@ public final class NearbyListener {
         if advertisement == nil {
             parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         }
-        let listener = try NWListener(using: parameters)
+        let listener = try makeListener(parameters)
         if let advertisement {
             listener.service = NWListener.Service(name: room.uuidString, type: service.type, txtRecord: advertisement)
             listener.serviceRegistrationUpdateHandler = { [weak self, weak listener] change in

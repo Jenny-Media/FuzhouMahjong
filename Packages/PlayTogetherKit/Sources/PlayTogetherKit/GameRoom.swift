@@ -128,6 +128,28 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
         }
     }
 
+    /// Check structural invariants before deriving any views from a decoded save.
+    var validCheckpoint: Bool {
+        guard occupants.count >= 2, teams.count == occupants.count, connections.isEmpty,
+              Self.validTurn(game, seats: occupants.count), case .host = occupants[0],
+              revision >= 0, revision < Int.max - occupants.count, (0...revision).contains(turnRevision),
+              accepted.count <= revision, submitted.allSatisfy(occupants.indices.contains),
+              started || (game.turn != .finished && submitted.isEmpty) else { return false }
+        var tokens = Set<UUID>()
+        for occupant in occupants.dropFirst() {
+            switch occupant {
+            case .host: return false
+            case .computer where !allowsComputers: return false
+            case .guest(_, let token) where !tokens.insert(token).inserted: return false
+            default: break
+            }
+        }
+        return receipts.allSatisfy { seat, receipt in
+            occupants.indices.contains(seat) && accepted.contains(receipt.id)
+                && receipt.revision > 0 && receipt.revision <= revision
+        }
+    }
+
     public var seats: [RoomSeat] {
         occupants.enumerated().map { index, occupant in
             let name: String?

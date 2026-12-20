@@ -34,7 +34,11 @@ struct BoardGamesRoot: View {
     @State private var mode: MatchMode?
     @State private var invitation: UUID?
     @State private var pending: UUID?
-    @State private var nearby = NearbyRoomSession<GomokuMatch>(service: BoardInvite.service, gameID: "gomoku")
+    @State private var nearby = NearbyRoomSession<GomokuMatch>(
+        service: BoardInvite.service, gameID: "gomoku",
+        hostRecovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
+                                rulesVersion: "1")
+    )
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
 
@@ -104,14 +108,14 @@ struct BoardGamesRoot: View {
     }
 
     private func openInvite(_ id: UUID) {
-        nearby.leave()
+        guard nearby.leave() else { return }
         invitation = id
         mode = .nearby
         nearby.browse()
     }
 
     private func goHome() {
-        nearby.leave()
+        guard nearby.leave() else { return }
         invitation = nil
         mode = nil
     }
