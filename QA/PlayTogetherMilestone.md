@@ -458,8 +458,10 @@ repeat across schemes. The counts are per run.
 
 ## Remaining work
 
-- #57, #58 and #69 need approved setup, a new Mahjong version for any
-  future upload, actual routing and candidate build records.
+- #57, #58 and #69 have [manual Cloud validation](CloudRouting.md#mahjong-integration-check)
+  and a [Board Games beta record](BoardGamesRelease.md). Verify automatic
+  routing at integration. A future Mahjong upload needs a new version.
+  Card Games distribution remains deferred.
 - #54–#68 and #71 need [physical runs and release evidence](PhysicalAcceptance.md).
   Prioritize a two-phone offline Gomoku game, then larger tables and private
   games. Check accessibility, sounds, recovery and real test accounts.

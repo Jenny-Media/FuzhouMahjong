@@ -13,7 +13,9 @@ the first four characters of the room UUID and both invitation URLs
 The [saved workflow and build records](CloudRouting.md#saved-mahjong-configuration-on-december-20-2026)
 were inspected on December 20, 2026. The main workflow skips changes covered
 entirely by its 17 exclusions and still targets both tester groups. The next Cloud number
-was 85. Build 76 above comes from the source tree. Recheck before any edits.
+was 85. [Manual validation 85](CloudRouting.md#mahjong-integration-check)
+subsequently passed all 301 tests without distribution. Build 76 above comes
+from the source tree. Recheck the Cloud counter before any release.
 
 ## Repeat locally
 

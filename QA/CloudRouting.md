@@ -20,12 +20,33 @@ Apple skips the push only if **every** change matches the list.
   `.gitignore`. A mixed push with a Mahjong dependency still starts a build.
 - Manual starts, automatic cancellation, project, scheme, archive and both
   distribution actions are unchanged. Crash recovery remains independent.
-  No push to main or live Mahjong build was used to test the exclusions.
+  No push to main was made to exercise the exclusions.
 
 **Integration warning.** [Draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73)
 includes shared changes. Its merge would still trigger the existing release
-workflow. Before merging, validate without distribution and agree on the
-Mahjong release plan. Apple has closed 1.6.0 to new uploads.
+workflow. Agree on the Mahjong release plan before merging. Apple has closed
+1.6.0 to new uploads.
+
+### Mahjong integration check
+
+On December 20 we added a separate **Mahjong - CI** workflow. Its only
+start condition is a manual branch start on `codex/play-together`. It uses
+the root `FuzhouMahjong.xcodeproj`, with one required iOS Test action using
+`FuzhouMahjongCI`, no Archive and no post-actions. The two distribution
+workflows keep their existing manual triggers and tester groups.
+
+[Cloud run 85](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/b044aea4-4670-416f-b972-81691677ee07/builds/90772477-c771-4dc2-995f-61ca83febaaa/summary)
+at [c663808](https://github.com/Jenny-Media/FuzhouMahjong/commit/c6638088c3672cc2b7c6d528fc34c143ef50fdb3)
+succeeded. Apple's 34 suite totals matched the 301 individual passed tests.
+The two warnings concerned an actor-isolated geometry method in
+`App/DiscardFlight.swift:71` and a captured variable in
+`Tests/FuzhouNearbyTests/NearbyLoopbackTests.swift:942`. Both source locations
+and the trial-expiry test body matched `2c20e23`. No UI files changed.
+
+Afterward the [Mahjong upload history](https://appstoreconnect.apple.com/apps/6836200456/testflight)
+still ended with failed upload 84 and completed upload 82. Run 85 consumed
+a Cloud number only. The main push condition still needs observation on a
+future authorized change consisting entirely of excluded paths.
 
 ## Board Games on December 20, 2026
 
@@ -52,7 +73,7 @@ release branch and PR triggers when the workspace is integrated into main.
 
 Before the filter change, inspection of [Mahjong](https://appstoreconnect.apple.com/apps/6836200456/distribution/info)
 confirmed `media.jenny.FuzhouMahjong`, version 1.6.0 ready for distribution.
-The Cloud product has two enabled workflows. Both use Jenny-Media/FuzhouMahjong,
+At that point the Cloud product had two enabled workflows. Both used Jenny-Media/FuzhouMahjong,
 the root `FuzhouMahjong.xcodeproj` and the `FuzhouMahjong` scheme. Latest Release
 showed Xcode 27.3 (27C47) with clean builds. The next Cloud build number was
 **85** at inspection. The committed build number 76 is independent of that

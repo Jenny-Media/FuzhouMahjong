@@ -25,7 +25,8 @@ External beta access is still pending Apple review.
   defer the repository rename, move and Card Games distribution.
 - [x] On 2026-12-20 confirmed the original Mahjong main workflow watched
   every file and distributed to both groups. The crash recovery workflow
-  remains separate. Current release is 1.6.0. No Mahjong build was started.
+  remains separate. Current release is 1.6.0. No Mahjong archive or
+  distribution workflow was started for this milestone.
 - [x] Saved and reloaded 17 file exclusions on the existing Mahjong main
   workflow. Preserved manual recovery, history, tester access and distribution.
   Former website-only builds 83 and 84 failed on the closed 1.6.0 version.
@@ -33,9 +34,13 @@ External beta access is still pending Apple review.
   and website-only paths. The Mahjong UI guard matched the main baseline.
   A second reviewer checked 25 retained screenshot pairs and found no
   visible Mahjong UI differences. Shared moves and recovery need playtesting.
-- [ ] Verify routing on Xcode Cloud.
-  The first integration touches Mahjong dependencies. Use a non-distributing
-  validation run for it. Do not publish a Mahjong build or bump its version.
+- [x] Validated the full integration on [Mahjong CI 85](CloudRouting.md#mahjong-integration-check).
+  The manual run at c663808 passed 301 tests across 34 suites. It had
+  only a test action. After completion, the newest Mahjong upload was
+  still 84 and the latest successful upload was 82.
+- [ ] Observe the automatic main filter on the next authorized isolated
+  change. Manual build 85 cannot exercise an automatic trigger. The full
+  PR touches shared dependencies. Do not merge or change the Mahjong version.
 - [x] Pushed the full Play Together branch and opened draft PR 73.
 - [ ] Finish regression and review the branch before merging.
   Verify exact source and results before integration. Keep the current
