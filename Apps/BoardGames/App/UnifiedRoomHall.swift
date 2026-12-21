@@ -1,0 +1,227 @@
+import PlayTogetherAccess
+import PlayTogetherKit
+import PlayTogetherUI
+import SwiftUI
+
+extension RoomSnapshot where View == GroupPosition {
+    /// A disconnected member still owns their place. Leaving removes it permanently for this round.
+    var activePlayerLeft: Bool {
+        guard unified != nil, phase == .paused, let game else { return false }
+        return seats.contains { $0.status == .open && game.membersBySeat.contains($0.id) }
+    }
+
+    var viewerIsPlaying: Bool {
+        (phase == .playing || phase == .paused) && game?.membersBySeat.contains(viewer) == true
+    }
+
+    var pauseMessage: LocalizedStringKey {
+        guard activePlayerLeft else { return "棋局暂停，等待对方返回" }
+        return viewer == 0 ? "棋手已离开，请在房间结束本局" : "棋手已离开，等待房主结束本局"
+    }
+}
+
+/// No live position is needed here, including during a hidden deployment.
+struct UnifiedRoomHall: View {
+    let session: GroupSession
+    let access: BoardAccess
+    let exit: () -> Void
+    var fromTable = false
+    @Environment(\.dismiss) private var dismiss
+    @Binding var history: BoardHistory?
+    @State private var leaving = false
+    @State private var stopping: UUID?
+    @State private var release: Reservation?
+    @State private var failed = false
+
+    private struct Reservation: Identifiable {
+        let id: UUID
+        let seat: Int
+        let label: String
+        let revision: Int
+    }
+
+    var body: some View {
+        NavigationStack {
+            if let snapshot = session.snapshot, let state = snapshot.unified {
+                let host = session.isHost
+                let live = snapshot.phase == .playing || snapshot.phase == .paused
+                let members = snapshot.seats.prefix(state.capacity).filter { $0.status != .open }
+                let suggested = suggestedMembers(snapshot)
+                List {
+                    Section {
+                        header(snapshot, state)
+                        if session.error == .checkpointFailed {
+                            Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
+                        }
+                        NearbyReconnectControls(session: session, labels: boardLobbyLabel)
+                        if host && snapshot.activePlayerLeft { stopButton(state.epoch) }
+                        if !fromTable {
+                            UnifiedRoundActions(session: session, access: access)
+                                .buttonStyle(.borderless)
+                        }
+                        if let position = snapshot.publicResult?.position, position.moveCount > 0 {
+                            Button("复盘") {
+                                history = BoardHistory(position: position, flipped: false, orientation: 0)
+                            }
+                            .accessibilityIdentifier("room-replay")
+                        }
+                    }
+                    Section("房间成员 · \(members.count)/6") {
+                        ForEach(members) { member in
+                            memberRow(member, snapshot, state, suggested: suggested.contains(member.id))
+                            if member.status == .disconnected, let id = member.membershipID, host, !live {
+                                Button("释放离线座位", role: .destructive) {
+                                    let label = BoardNickname.label(for: member, among: snapshot.seats)
+                                    release = Reservation(id: id, seat: member.id, label: label, revision: snapshot.revision)
+                                }
+                                .accessibilityIdentifier("room-release-\(member.id)")
+                            }
+                        }
+                        if snapshot.phase != .lobby {
+                            ForEach(snapshot.seats.filter { $0.status == .computer }) { bot in
+                                Label(bot.name ?? GameLanguage.text("电脑"), systemImage: "cpu")
+                            }
+                        }
+                    }
+                    if host, let url = URL(string: BoardInvite.url(for: snapshot.roomID)) {
+                        Section {
+                            ShareLink(item: url) { Label("分享邀请", systemImage: "square.and.arrow.up") }
+                            DisclosureGroup("棋局邀请二维码") {
+                                InvitationQRCode(url: url, labels: boardLobbyLabel)
+                                    .frame(maxWidth: 196).frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
+                    if host && live && !snapshot.activePlayerLeft { stopButton(state.epoch) }
+                    Button(host ? "结束房间" : "离开房间", role: .destructive) { leaving = true }
+                        .accessibilityIdentifier("nearby-leave")
+                }
+                .navigationTitle("房间 \(NearbyService.shortCode(for: snapshot.roomID))")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if fromTable {
+                        ToolbarItem(placement: .confirmationAction) { Button("返回") { dismiss() } }
+                    }
+                }
+                .alert(host ? "结束房间？" : "离开房间？", isPresented: $leaving) {
+                    Button(host ? "结束房间" : "离开房间", role: .destructive, action: exit)
+                        .accessibilityIdentifier("confirm-end-room")
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    if host { Text("房间内的 \(members.count - 1) 位棋友将断开连接。") }
+                    else if snapshot.viewerIsPlaying {
+                        Text("离开后你无法再回到本局，其他棋手也无法继续。房主需要结束本局才能重新开局。")
+                    } else { Text("离开后将无法继续这局棋。") }
+                }
+            }
+        }
+        .alert("结束本局？", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
+               presenting: stopping) { epoch in
+            Button("结束本局", role: .destructive) {
+                do { try session.stopUnifiedRound(epoch: epoch) } catch { failed = true }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { _ in Text("本局不计胜负。所有人留在房间，可重新安排棋手。") }
+        .alert("释放离线座位", isPresented: Binding(get: { release != nil }, set: { if !$0 { release = nil } }),
+               presenting: release) { reservation in
+            Button("释放座位", role: .destructive) {
+                guard let current = session.snapshot, current.revision == reservation.revision,
+                      current.unified?.members[reservation.seat] == reservation.id else { failed = true; return }
+                do { try session.openSeat(at: reservation.seat) } catch { failed = true }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { reservation in
+            Text("\(reservation.label) 将无法自动回到这个座位。")
+        }
+        .alert("座位已变化，请重试。", isPresented: $failed) { Button("关闭") {} }
+    }
+
+    private func stopButton(_ epoch: UUID) -> some View {
+        Button("结束本局", role: .destructive) { stopping = epoch }
+            .accessibilityIdentifier("room-stop")
+            .disabled(session.status != .hosting)
+    }
+
+    @ViewBuilder private func header(_ snapshot: RoomSnapshot<GroupPosition>, _ state: UnifiedRoomState) -> some View {
+        if let setup = snapshot.lobbyTitle.flatMap(GroupSetup.init(advertisement:)) {
+            HStack {
+                BoardIllustration(game: setup.title).frame(width: 78, height: 66).clipShape(RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(setup.summary).font(.headline)
+                    switch snapshot.phase {
+                    case .lobby:
+                        if state.stopped { Text("本局已结束，不计胜负。") }
+                        Text("上场 \(setup.players) 人 · 最多 6 人入房")
+                    case .paused: Text(snapshot.pauseMessage)
+                    case .playing:
+                        if !fromTable { Text("你正在等候下一局") }
+                        if let turn = state.turnMember, let player = snapshot.seats.first(where: { $0.id == turn }) {
+                            Text("轮到 \(BoardNickname.label(for: player, among: snapshot.seats))")
+                        } else { Text("正在布阵") }
+                    case .finished: result(state.outcome, roster: snapshot.resultSeats ?? snapshot.seats)
+                    }
+                }
+                .font(.subheadline)
+            }
+        }
+        if let active = snapshot.game?.membersBySeat {
+            let roster = snapshot.resultSeats ?? snapshot.seats
+            let players = active.compactMap { id in roster.first { $0.id == id } }
+            Text(verbatim: players.map { BoardNickname.label(for: $0, among: roster) }.joined(separator: " · "))
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func result(_ outcome: RoomOutcome?, roster: [RoomSeat]) -> some View {
+        let name: (Int) -> String = { id in
+            roster.first { $0.id == id }.map { BoardNickname.label(for: $0, among: roster) } ?? "—"
+        }
+        switch outcome {
+        case .won(let ids): Text("\(ids.map(name).joined(separator: " · ")) 获胜")
+        case .resigned(let id): Text("\(name(id)) 认输")
+        case .draw: Text("和棋")
+        case nil: Text("本局结束")
+        }
+    }
+
+    /// Show the same default picks on every phone without publishing the host's private edits.
+    private func suggestedMembers(_ snapshot: RoomSnapshot<GroupPosition>) -> Set<Int> {
+        guard snapshot.phase == .lobby, let setup = snapshot.lobbyTitle.flatMap(GroupSetup.init(advertisement:))
+        else { return [] }
+        let people = LineupMember.roster(seats: snapshot.seats, state: snapshot.unified)
+        return Set(LineupDraft(setup: setup, mode: .players, people: people).selected.map(\.number))
+    }
+
+    private func memberRow(_ seat: RoomSeat, _ snapshot: RoomSnapshot<GroupPosition>,
+                           _ state: UnifiedRoomState, suggested: Bool) -> some View {
+        let preference = state.preferences[seat.id] ?? RoomPreference()
+        let playing = snapshot.game?.membersBySeat.contains(seat.id) == true &&
+            (snapshot.phase == .playing || snapshot.phase == .paused)
+        return HStack {
+            Image(systemName: seat.id == 0 ? "crown.fill" : "person.fill")
+                .foregroundStyle(.tint).frame(width: 24)
+            VStack(alignment: .leading) {
+                Text(verbatim: BoardNickname.label(for: seat, among: snapshot.seats)).font(.body.weight(.medium))
+                HStack {
+                    if seat.id == 0 { Text("房主") }
+                    if seat.id == snapshot.viewer { Text("你") }
+                    if let title = preference.suggestion.flatMap(BoardTitle.init(rawValue:)) {
+                        Label(title.name, systemImage: "lightbulb")
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Group {
+                if seat.status == .disconnected { Text("已离线") }
+                else if preference.resting { Text("休息中") }
+                else if suggested { Text("预计上场").foregroundStyle(.tint) }
+                else if preference.wantsSeat { Text("下局想上场").foregroundStyle(.tint) }
+                else if playing { Text("对弈中") }
+                else { Text("等候下一局") }
+            }
+            .font(.subheadline)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

@@ -12,7 +12,7 @@ final class GoFlowTests: XCTestCase {
         XCTAssertTrue(go.waitForExistence(timeout: 8))
         go.tap()
         app.segmentedControls.buttons[size].tap()
-        app.buttons["mode-" + mode].tap()
+        app.startBoardGame(mode)
         XCTAssertTrue(app.buttons["go-point-0-0"].waitForExistence(timeout: 6))
         return app
     }
@@ -97,7 +97,7 @@ final class GoFlowTests: XCTestCase {
         let undo = app.buttons["undo-move"]
         XCTAssertTrue(undo.wait(for: \.isEnabled, toEqual: true, timeout: 8))
         app.buttons["match-leave"].tap()
-        app.buttons["mode-computer"].tap()
+        app.tapBoardAction("continue-practice")
         XCTAssertTrue(undo.waitForExistence(timeout: 6))
         XCTAssertFalse(point.isEnabled)
         capture("go-practice")
@@ -122,14 +122,15 @@ final class GoFlowTests: XCTestCase {
             let go = app.buttons["choose-go"]
             XCTAssertTrue(go.waitForExistence(timeout: 8))
             XCTAssertEqual(go.label, name)
+            capture("six-home-" + language)
             go.tap()
             XCTAssertTrue(app.segmentedControls.buttons["9×9"].isSelected)
-            capture("six-home-" + language)
+            capture("go-setup-" + language)
             app.buttons["board-rules"].tap()
             XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 4))
             capture("go-rules-" + language)
             app.navigationBars.buttons.firstMatch.tap()
-            app.buttons["mode-local"].tap()
+            app.startBoardGame("local")
             let pass = app.buttons["go-pass"]
             XCTAssertTrue(pass.waitForExistence(timeout: 5))
             capture("go-layout-" + language)

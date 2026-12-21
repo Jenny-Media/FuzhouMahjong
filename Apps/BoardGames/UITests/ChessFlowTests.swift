@@ -4,7 +4,7 @@ import XCTest
 final class ChessFlowTests: XCTestCase {
     func testSlideFromHighlightedDestination() {
         let app = open()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let pawn = app.buttons["chess-point-6-4"]
         XCTAssertTrue(pawn.waitForExistence(timeout: 6))
         app.buttons["move-mode"].tap()
@@ -33,14 +33,14 @@ final class ChessFlowTests: XCTestCase {
         app.buttons["choose-gomoku"].tap()
         XCTAssertTrue(app.segmentedControls.buttons["进阶"].isSelected)
         capture("practice-difficulty")
-        app.buttons["mode-computer"].tap()
+        app.startBoardGame("computer")
         app.buttons["move-mode"].tap()
         XCTAssertTrue(app.buttons["陪练难度"].waitForExistence(timeout: 4))
     }
 
     func testSpecialMovePreviews() {
         let app = open()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         XCTAssertTrue(app.buttons["chess-point-6-4"].waitForExistence(timeout: 5))
         app.buttons["move-mode"].tap()
         app.buttons["move-mode-confirm"].tap()
@@ -68,7 +68,7 @@ final class ChessFlowTests: XCTestCase {
 
     func testConfirmCanChangePawnDestination() {
         let app = open()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let pawn = app.buttons["chess-point-6-4"]
         XCTAssertTrue(pawn.waitForExistence(timeout: 5))
         let frame = pawn.frame
@@ -92,7 +92,7 @@ final class ChessFlowTests: XCTestCase {
 
     func testCheckmateReplayAndColorSwap() {
         let app = open()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let turn = app.staticTexts["chess-turn"]
         XCTAssertTrue(turn.waitForExistence(timeout: 6))
         let pawn = app.buttons["chess-point-6-5"]
@@ -146,9 +146,10 @@ final class ChessFlowTests: XCTestCase {
                 XCTAssertTrue(app.buttons["choose-" + title].isHittable, title)
             }
             XCTAssertEqual(game.label, name)
+            capture("board-home-" + language)
             game.tap()
             XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
-            capture("board-home-" + language)
+            capture("board-setup-" + language)
             app.terminate()
         }
     }
@@ -158,7 +159,7 @@ final class ChessFlowTests: XCTestCase {
         let easy = app.segmentedControls.buttons["入门"]
         easy.tap()
         XCTAssertTrue(easy.isSelected)
-        app.buttons["mode-computer"].tap()
+        app.startBoardGame("computer")
         let turn = app.staticTexts["chess-turn"]
         XCTAssertTrue(turn.waitForExistence(timeout: 6))
         let human = turn.label
@@ -169,8 +170,9 @@ final class ChessFlowTests: XCTestCase {
         XCTAssertEqual(turn.label, human)
         XCTAssertTrue(app.buttons["chess-point-4-4"].isEnabled)
         app.buttons["match-leave"].tap()
+        app.openBoardSetup("chess")
         XCTAssertTrue(easy.isSelected)
-        app.buttons["mode-computer"].tap()
+        app.tapBoardAction("setup-resume")
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertTrue(undo.isEnabled)
         undo.tap()

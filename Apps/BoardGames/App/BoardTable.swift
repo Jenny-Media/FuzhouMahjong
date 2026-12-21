@@ -35,7 +35,15 @@ struct BoardTable: View {
     let mode: MatchMode
     let nearby: GroupSession
     let access: BoardAccess
+    let launch: (MatchMode, BoardRound) -> Void
     let purchase: () -> Void
+    @State private var roomDetails = false
+    @State private var chooseNext = false
+    @State private var changeTitle: BoardTitle
+    @State private var changeVariant: JunqiVariant
+    @State private var changeSize: GoSize
+    @State private var changePlayers: Int
+    @State private var changePurchase = false
     let exit: () -> Void
 
     @State private var local: BoardRound
@@ -43,16 +51,25 @@ struct BoardTable: View {
     @AppStorage("board.sounds") private var sounds = true
 
     init(title: BoardTitle, mode: MatchMode, players: Int = 2, variant: JunqiVariant = .flip, goSize: GoSize = .nine, nearby: GroupSession, access: BoardAccess,
+         initialRound: BoardRound? = nil, launch: @escaping (MatchMode, BoardRound) -> Void = { _, _ in },
+         history: Binding<BoardHistory?> = .constant(nil),
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
         self.title = title
+        self.launch = launch
+        _history = history
+        _changeTitle = State(initialValue: title)
+        _changeVariant = State(initialValue: variant)
+        _changeSize = State(initialValue: goSize)
+        _changePlayers = State(initialValue: players)
         _difficulty = AppStorage(wrappedValue: .medium, title.difficultyKey)
         self.mode = mode
         self.nearby = nearby
         self.access = access
         self.purchase = purchase
         self.exit = exit
-        let game = title.newRound(players: players, computers: mode == .computer ? players - 1 : 0, variant: variant, goSize: goSize)
-        _local = State(initialValue: mode == .computer ? access.practice(title, variant: variant, goSize: goSize) ?? game : game)
+        let saved = mode == .computer && initialRound == nil ? access.practice(title, variant: variant, goSize: goSize) : nil
+        _local = State(initialValue: initialRound ?? saved ?? title.newRound(players: players,
+            computers: mode == .computer ? players - 1 : 0, variant: variant, goSize: goSize))
     }
 
     @State private var prompt: Prompt?
@@ -62,7 +79,9 @@ struct BoardTable: View {
     @State private var selection = XiangqiSelection()
     @State private var chessSelection = ChessSelection()
     @AppStorage private var difficulty: BoardDifficulty
-    @State private var history: BoardHistory?
+    @Binding private var history: BoardHistory?
+    @State private var saveFailed = false
+    @State private var retryTurn = 0
     @State private var route = StarSelection()
     @State private var deployment: JunqiDraft?
     @State private var rotation = 0
@@ -83,9 +102,11 @@ struct BoardTable: View {
         let count: Int
     }
     private var turn: Turn {
-        Turn(room: nearby.snapshot?.roomID, revision: nearby.snapshot?.revision,
+        Turn(room: nearby.snapshot?.roomID, revision: playRevision,
              seat: activeSeat, count: position.moveCount)
     }
+    private var playRevision: Int? { nearby.snapshot?.unified?.playRevision ?? nearby.snapshot?.revision }
+    private var unified: Bool { online && nearby.snapshot?.unified != nil }
     private var online: Bool { mode == .nearby }
     private var position: BoardPosition {
         if online, let state = nearby.snapshot?.game?.position { return state }
@@ -126,8 +147,8 @@ struct BoardTable: View {
         return match.computers > 0
     }
     private var botJob: String? {
-        guard computerTurn, scenePhase == .active, connected, !online || nearby.isHost else { return nil }
-        return "\(difficulty.rawValue):\(position.moveCount):\(activeSeat ?? -1):\(nearby.snapshot?.revision ?? 0)"
+        guard !unified, computerTurn, scenePhase == .active, connected, !online || nearby.isHost else { return nil }
+        return "\(difficulty.rawValue):\(position.moveCount):\(activeSeat ?? -1):\(playRevision ?? 0):\(retryTurn)"
     }
     private var connected: Bool {
         !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
@@ -163,9 +184,11 @@ struct BoardTable: View {
         HStack(spacing: 6) {
             Button {
                 cancelMove()
-                if mode == .computer || finished || (!online && position.moveCount == 0) { exit() } else { prompt = .leave }
+                if unified { roomDetails = true }
+                else if mode == .computer || (finished && !nearby.isHost) || (!online && position.moveCount == 0) { exit() }
+                else { prompt = .leave }
             } label: {
-                Label("返回", systemImage: "chevron.left").frame(minHeight: 44)
+                Label(unified ? "房间" : "返回", systemImage: unified ? "person.3" : "chevron.left").frame(minHeight: 44)
             }
             .accessibilityIdentifier("match-leave")
             Spacer()
@@ -324,18 +347,34 @@ struct BoardTable: View {
 
     var body: some View {
         layout
-        .sheet(item: $history) { $0.replay }
+        .sheet(isPresented: $roomDetails) {
+            UnifiedRoomHall(session: nearby, access: access, exit: exit, fromTable: true, history: $history)
+        }
+        .sheet(isPresented: $chooseNext) {
+            HomeGameSetup(title: $changeTitle, players: $changePlayers, variant: $changeVariant,
+                          goSize: $changeSize, mode: .constant(mode), access: access, changingFrom: local,
+                          cancel: { chooseNext = false }, purchase: { changePurchase = true }) { choice, round in
+                chooseNext = false
+                launch(choice, round)
+            }
+            .sheet(isPresented: $changePurchase) { BoardPurchaseView(access: access) }
+        }
         .onChange(of: moveMode) { cancelMove() }
         .onChange(of: turn) { cancelMove() }
         .onChange(of: scenePhase) { if scenePhase != .active { cancelMove() } }
         .onChange(of: nearby.status) { if online && !connected { cancelMove() } }
         .onOpenURL { url in
-            if let id = BoardInvite.id(from: url), id != nearby.snapshot?.roomID { cancelMove() }
+            if let id = BoardInvite.id(from: url), id != nearby.snapshot?.roomID {
+                roomDetails = false
+                history = nil
+                chooseNext = false
+                cancelMove()
+            }
         }
         .onChange(of: moveCue) { previous, next in
             if next.follows(previous) { cue.tap() }
         }
-        .onChange(of: nearby.snapshot?.revision) {
+        .onChange(of: playRevision) {
             if online && prompt == .resign { prompt = nil }
         }
         .onChange(of: position.moveCount) {
@@ -367,7 +406,7 @@ struct BoardTable: View {
         }
         .alert("确认认输？", isPresented: showing(.resign)) {
             Button("认输", role: .destructive) {
-                guard !finished, !online || nearby.snapshot?.revision == resignRevision else { return }
+                guard !finished, !online || playRevision == resignRevision else { return }
                 play(position.offer(.resign), localSeat: mode == .computer ? 0 : nil)
             }
             .accessibilityIdentifier("confirm-resign")
@@ -382,7 +421,7 @@ struct BoardTable: View {
         }
         .task(id: botJob) {
             guard let job = botJob, let seat = activeSeat else { return }
-            let revision = nearby.snapshot?.revision
+            let revision = playRevision
             let start = online ? nearby.hostRoom?.game.round : local
             guard let start else { return }
             do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
@@ -416,8 +455,8 @@ struct BoardTable: View {
                        !nearby.replacementRequests.isEmpty {
                         VacancyControls(session: nearby)
                     }
-                } else if nearby.snapshot?.phase == .paused {
-                    Text("棋局暂停，等待对方返回")
+                } else if let snapshot = nearby.snapshot, snapshot.phase == .paused {
+                    Text(snapshot.pauseMessage)
                     if nearby.isHost { VacancyControls(session: nearby) }
                 } else if !finished && nearby.pendingAction {
                     Text("正在确认落子…")
@@ -425,7 +464,13 @@ struct BoardTable: View {
                     Text(canPlay ? "轮到你了" : "等待对方落子")
                 }
             }
-            if moveFailed || (online && nearby.error == .moveRejected) {
+            if saveFailed {
+                Text("无法保存进度，请检查存储空间后重试。")
+                if computerTurn {
+                    Button("重试") { saveFailed = false; retryTurn += 1 }
+                        .accessibilityIdentifier("retry-practice-turn")
+                }
+            } else if moveFailed || (online && nearby.error == .moveRejected) {
                 Text("操作未生效，请根据当前棋盘重试。").foregroundStyle(.secondary)
             }
             if title != .junqi {
@@ -580,7 +625,9 @@ struct BoardTable: View {
     @ViewBuilder private var actions: some View {
         if deploying { junqiControls }
         if finished {
-            if !online || nearby.isHost {
+            if unified {
+                UnifiedRoundActions(session: nearby, access: access)
+            } else if !online || nearby.isHost {
                 Button("再来一局") {
                     do {
                         if online, let game = nearby.hostRoom?.game {
@@ -588,7 +635,10 @@ struct BoardTable: View {
                             try nearby.rematch(game: game.rematchRound())
                         } else if !online {
                             let next = try local.nextRound()
-                            if mode == .computer && !access.beginRound(next) { purchase(); return }
+                            if mode == .computer && !access.beginRound(next) {
+                                if access.canBeginPractice { moveFailed = true } else { purchase() }
+                                return
+                            }
                             lastLocalStar = nil
                             local = next
                         }
@@ -601,6 +651,11 @@ struct BoardTable: View {
                     Text("下一局轮换先手").font(.footnote).foregroundStyle(.secondary)
                 } else {
                     Text(title == .xiangqi ? "下一局交换红黑" : "下一局交换黑白").font(.footnote).foregroundStyle(.secondary)
+                }
+                if !online {
+                    Button("换个游戏") { chooseNext = true }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("change-game")
                 }
                 if online {
                     VacancyControls(session: nearby)
@@ -646,7 +701,7 @@ struct BoardTable: View {
                         .accessibilityIdentifier("offer-draw")
                 }
                 Button("认输", role: .destructive) {
-                    resignRevision = nearby.snapshot?.revision
+                    resignRevision = playRevision
                     prompt = .resign
                 }
                 .disabled(title == .junqi && !canPlay)
@@ -688,8 +743,11 @@ struct BoardTable: View {
         if mode == .computer {
             Button("悔棋") {
                 do {
-                    try local.undoPracticeTurn()
-                    access.recordRound(local)
+                    var next = local
+                    try next.undoPracticeTurn()
+                    guard access.recordRound(next) else { saveFailed = true; return }
+                    saveFailed = false
+                    local = next
                     moveFailed = false
                 } catch { moveFailed = true }
             }
@@ -756,10 +814,12 @@ struct BoardTable: View {
             if online {
                 try nearby.submitBoardMove(move)
             } else if let activeSeat {
-                let previous = local
-                try local.apply(move, by: localSeat ?? activeSeat)
-                if mode == .local && title == .star { lastLocalStar = previous }
-                if mode == .computer { access.recordRound(local) }
+                var next = local
+                try next.apply(move, by: localSeat ?? activeSeat)
+                if mode == .computer && !access.recordRound(next) { saveFailed = true; return }
+                saveFailed = false
+                if mode == .local && title == .star { lastLocalStar = local }
+                local = next
             }
             moveFailed = false
         } catch { moveFailed = true }

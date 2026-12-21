@@ -1,7 +1,12 @@
 import GoCore
+import ChessCore
+import GomokuCore
+import StarCore
+import XiangqiCore
 import Foundation
 import JunqiCore
 import PlayTogetherKit
+import PlayTogetherUI
 
 /// Keep direct games in their original wire and checkpoint format. Only
 /// group rooms add a round ID and a map from player seats to room members.
@@ -67,6 +72,51 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
                              membersBySeat: membersBySeat))
     }
 
+    /// Slots 0...5 belong to people. The last four exist only for this round's computers.
+    static func unified(round: BoardRound, humans: [Int]) throws -> BoardGroup {
+        let bots = round.seatCount - humans.count
+        guard humans.count >= 2, humans.allSatisfy({ (0..<6).contains($0) }),
+              (0...4).contains(bots), round.title != .junqi || humans.contains(0),
+              GroupSetup(advertisement: "room." + round.advertisedTitle)?.computers == bots
+        else { throw RoomError.invalidConfiguration }
+        return .party(try PartyGame(memberCount: 10, gameID: round.title.rawValue, game: round,
+                                    membersBySeat: humans + Array(6..<(6 + bots))))
+    }
+
+    var unseatedView: GroupPosition? {
+        guard case .party(let party) = self, party.seatCount == 10 else { return nil }
+        return .party(party.view(for: -1))
+    }
+
+    var publicOutcome: RoomOutcome? {
+        guard turn == .finished else { return nil }
+        let seats = membersBySeat
+        func win(_ first: Int, _ firstWon: Bool) -> RoomOutcome {
+            .won([seats[firstWon ? first : 1 - first]])
+        }
+        switch round {
+        case .gomoku(let match):
+            return match.board.winner.map { win(match.board.blackSeat, $0 == .black) } ?? .draw
+        case .go(let match):
+            return match.board.winner.map { win(match.board.blackSeat, $0 == .black) } ?? .draw
+        case .chess(let match):
+            return match.board.winner.map { win(match.board.whiteSeat, $0 == .white) } ?? .draw
+        case .xiangqi(let match):
+            return match.board.winner.map { win(match.board.redSeat, $0 == .red) } ?? .draw
+        case .junqi(let match):
+            guard case .win(let player) = match.result else { return .draw }
+            return .won(seats.count == 4 ? [seats[player], seats[(player + 2) % 4]] : [seats[player]])
+        case .star(let match):
+            if case .resigned(let player) = match.board.outcome { return .resigned(seats[player]) }
+            return match.board.winner.map { .won([seats[$0]]) } ?? .draw
+        }
+    }
+
+    var publicResult: GroupPosition? {
+        guard round.title == .gomoku, turn == .finished else { return nil }
+        return .direct(round.view(for: 0))
+    }
+
     var round: BoardRound {
         switch self {
         case .direct(let game): game
@@ -84,7 +134,7 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
     var advertisedTitle: String {
         switch self {
         case .direct(let game): game.advertisedTitle
-        case .party(let party): "party." + party.game.advertisedTitle
+        case .party(let party): (party.seatCount == 10 ? "room." : "party.") + party.game.advertisedTitle
         }
     }
 
@@ -184,6 +234,11 @@ extension GroupSession {
         for count in [2, 3, 4, 6] {
             for bots in 0..<count { titles.insert("party.star.\(count).\(bots)") }
         }
+        let supported = titles.filter { $0.hasPrefix("party.") }.compactMap { id -> String? in
+            guard let setup = GroupSetup(advertisement: id), setup.players - setup.computers >= 2 else { return nil }
+            return setup.unifiedTitle
+        }
+        titles.formUnion(supported)
         return GroupSession(service: BoardInvite.service, gameID: BoardTitle.gomoku.rawValue,
                             hostRecovery: recovery, features: [GomokuMatch.undoFeature],
                             additionalGameIDs: titles, advertisedGame: { $0.advertisedTitle })
@@ -198,7 +253,7 @@ extension GroupSession {
     /// revision captured before computing a move off the main actor.
     func submitBoardComputer(_ move: BoardMove, at seat: Int, revision: Int? = nil) throws {
         guard let room = hostRoom else { throw NearbyRoomError.unavailable }
-        if let revision, room.revision != revision { throw RoomError.staleRevision }
+        if let revision, (room.unified?.playRevision ?? room.revision) != revision { throw RoomError.staleRevision }
         let members = room.game.membersBySeat
         guard members.indices.contains(seat) else { throw RoomError.unavailableSeat }
         let member = members[seat]

@@ -1,6 +1,7 @@
 import GoCore
 import BoardKit
 import JunqiCore
+import PlayTogetherAccess
 import PlayTogetherUI
 import SwiftUI
 
@@ -33,12 +34,45 @@ struct DifficultyPicker: View {
 
     var body: some View {
         Picker("陪练难度", selection: $difficulty) {
-            Text("入门").tag(BoardDifficulty.easy)
-            Text("标准").tag(BoardDifficulty.medium)
-            Text("进阶").tag(BoardDifficulty.hard)
+            ForEach(BoardDifficulty.allCases, id: \.self) { level in
+                Text(level.homeName).tag(level)
+            }
         }
         .accessibilityIdentifier(title.rawValue + "-difficulty")
     }
+}
+
+extension BoardDifficulty {
+    var homeName: LocalizedStringKey {
+        switch self {
+        case .easy: "入门"
+        case .medium: "标准"
+        case .hard: "进阶"
+        }
+    }
+}
+
+extension HomeRules {
+    var summary: LocalizedStringKey {
+        switch title {
+        case .go: "围棋 · \(goSize.label)"
+        case .junqi: variant.boardName
+        case .star: "跳棋 · \(players) 人"
+        default: title.summary
+        }
+    }
+}
+
+extension Color {
+    static let homePaper = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 0.086, green: 0.114, blue: 0.114, alpha: 1)
+            : UIColor(red: 0.961, green: 0.965, blue: 0.949, alpha: 1)
+    })
+    static let homeTile = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 0.137, green: 0.176, blue: 0.176, alpha: 1) : .white
+    })
 }
 
 struct BoardHome: View {
@@ -46,335 +80,393 @@ struct BoardHome: View {
     @Binding var players: Int
     @Binding var variant: JunqiVariant
     @Binding var goSize: GoSize
-    @State private var showRules = false
-    @Environment(\.dynamicTypeSize) private var textSize
-    @Environment(\.locale) private var locale
-    @AppStorage("board.sounds") private var sounds = true
-    let savedSeats: Int?
+    @Binding var mode: MatchMode
+    let access: BoardAccess
     let purchase: () -> Void
-    let select: (MatchMode) -> Void
+    let join: () -> Void
+    let launch: (MatchMode, BoardRound) -> Void
 
-    private var practiceHint: LocalizedStringKey {
-        guard let savedSeats else { return "独自练习，随时开局" }
-        if title == .star { return "继续上次的 \(savedSeats) 人棋局" }
-        return "继续上次的棋局"
+    private enum Panel: Int, Identifiable {
+        case settings, saves
+        var id: Int { rawValue }
     }
+    @State private var configuring = false
+    @State private var panel: Panel?
+    @State private var pendingPurchase = false
+    @State private var resumeFailed = false
+    @State private var pendingResumeFailure = false
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        GeometryReader { proxy in
-            let wide = proxy.size.width >= 740 && !textSize.isAccessibilitySize
-            let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
-                              : AnyLayout(VStackLayout(spacing: 20))
-            ScrollView {
-                VStack(spacing: 14) {
-                    HStack(spacing: 8) {
-                        Text("同桌棋院").font(.system(.title2, design: .serif, weight: .bold))
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: 0)
-                        GameLanguageButton()
-                        Button(action: purchase) {
-                            Text("完整版").font(.subheadline.bold())
-                                .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(.tint.opacity(0.1), in: Capsule())
-                                .frame(minHeight: 44)
-                        }
-                        .accessibilityIdentifier("board-access")
+        if configuring {
+            HomeGameSetup(title: $title, players: $players, variant: $variant, goSize: $goSize,
+                          mode: $mode, access: access, cancel: { configuring = false },
+                          purchase: purchase, launch: launch)
+        } else {
+            home
+                .sheet(item: $panel, onDismiss: {
+                    if pendingPurchase {
+                        pendingPurchase = false
+                        purchase()
+                    } else if pendingResumeFailure {
+                        pendingResumeFailure = false
+                        resumeFailed = true
                     }
-                    layout {
-                        shelf
-                        VStack(spacing: 14) {
-                            gameOptions
-                            actions
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("落子方式").font(.subheadline)
-                                BoardMovePicker()
-                            }
-                            if title != .junqi {
-                                BoardLoupeToggle().font(.subheadline).frame(minHeight: 44)
-                            }
-                            Toggle("落子音效", isOn: $sounds)
-                                .font(.subheadline)
-                                .frame(minHeight: 44)
-                                .accessibilityIdentifier("board-sounds")
-                            websiteLinks
+                }) { panel in
+                    switch panel {
+                    case .settings:
+                        HomeSettings {
+                            pendingPurchase = true
+                            self.panel = nil
                         }
-                        .frame(maxWidth: wide ? 400 : .infinity)
+                    case .saves: library
                     }
                 }
-                .frame(maxWidth: wide ? 1040 : 530)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity, minHeight: wide ? proxy.size.height : nil)
+                .onOpenURL { _ in
+                    pendingPurchase = false
+                    pendingResumeFailure = false
+                    panel = nil
+                }
+                .alert("无法继续棋局", isPresented: $resumeFailed) {
+                    Button("关闭", role: .cancel) {}
+                } message: {
+                    Text("存档已变更或暂时不可用，请重新选择。")
+                }
+        }
+    }
+
+    private var home: some View {
+        let entries = access.practiceLibrary
+        // An undated legacy save is always reachable in the list.
+        let recent = entries.first { $0.playedAt != nil }
+        return GeometryReader { proxy in
+            let wide = proxy.size.width >= 680
+            let threeAcross = wide && proxy.size.width >= proxy.size.height
+            let rows: CGFloat = threeAcross ? 2 : 3
+            let available = proxy.size.height - (recent == nil ? 320 : 440)
+            let tileHeight = min(wide ? (threeAcross ? 230 : 282) : 112, max(64, available / rows))
+            ScrollView {
+                VStack(spacing: wide ? 16 : 10) {
+                    header(wide: wide)
+                    if let recent {
+                        Button { resume(recent) } label: {
+                            HomeResumeCard(entry: recent).id(recent.id)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("continue-practice")
+                    }
+                    HStack {
+                        Text("选择棋类").font(.headline).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        if entries.count > 1 || (recent == nil && !entries.isEmpty) {
+                            Button { panel = .saves } label: {
+                                HStack(spacing: 4) {
+                                    Text("全部存档 \(entries.count)")
+                                    Image(systemName: "chevron.forward").font(.caption.bold())
+                                }
+                                .font(.subheadline.weight(.medium))
+                                .frame(minHeight: 44)
+                            }
+                            .accessibilityIdentifier("all-practice")
+                        }
+                    }
+                    .frame(minHeight: 36)
+                    HomeGameGrid(selection: nil, wide: threeAcross, artHeight: tileHeight) { choice in
+                        title = choice
+                        configuring = true
+                    }
+                    if !wide { Spacer(minLength: 4) }
+                    quickJoin
+                }
+                .frame(maxWidth: wide ? 960 : 540, minHeight: max(0, proxy.size.height - 24))
+                .padding(.horizontal, 17).padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Color.jade.opacity(0.035).ignoresSafeArea())
-        .sheet(isPresented: $showRules) {
-            NavigationStack {
-                ScrollView {
-                    Text(title == .gomoku ?
-                         "黑棋先行，首手不限位置。横、竖或斜线连成五子或以上即胜，无禁手。棋盘下满仍未分胜负则和棋。再来一局时交换黑白。" : title.rules)
-                        .lineSpacing(5).padding(22)
+        .background(Color.homePaper.ignoresSafeArea())
+    }
+
+    private func header(wide: Bool) -> some View {
+        let wrap = textSize > .xLarge || (!wide && !locale.identifier.hasPrefix("zh"))
+        let layout = wrap ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                          : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            HStack(spacing: 8) {
+                HomeBrand()
+                Text("同桌棋院")
+                    .font(.system(.title2, design: .serif, weight: .bold))
+                    .minimumScaleFactor(0.8)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .layoutPriority(1)
+            HStack(spacing: 0) {
+                if !wrap { Spacer(minLength: 0) }
+                BoardNicknameButton()
+                if wrap { Spacer(minLength: 0) }
+                GameLanguageButton()
+                Button { panel = .settings } label: {
+                    Label("设置", systemImage: "gearshape")
+                        .labelStyle(.iconOnly).font(.title3)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .navigationTitle(title.name)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("关闭") { showRules = false }
+                .accessibilityIdentifier("board-settings")
+            }
+        }
+    }
+
+    private var quickJoin: some View {
+        Button(action: join) {
+            HStack(spacing: 10) {
+                Image(systemName: "wifi")
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("加入房间")
+                        Spacer(minLength: 6)
+                        Text("附近房间或邀请码").font(.footnote).foregroundStyle(.secondary)
                     }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("加入房间")
+                        Text("附近房间或邀请码").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Image(systemName: "chevron.forward").font(.footnote.bold())
+            }
+            .font(.headline)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(.tint.opacity(0.095), in: RoundedRectangle(cornerRadius: 17))
+        }
+        .accessibilityIdentifier("board-join")
+    }
+
+    private var library: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(access.practiceLibrary) { entry in
+                        Button { resume(entry) } label: {
+                            HStack(spacing: 12) {
+                                if !textSize.isAccessibilitySize {
+                                    BoardIllustration(game: entry.rules.title)
+                                        .frame(width: 74, height: 48)
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(entry.rules.summary).font(.headline)
+                                    HomeProgress(entry: entry).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.forward").foregroundStyle(.tint)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("resume-" + entry.id)
+                    }
+                } footer: {
+                    Text("继续已保存的棋局不消耗陪练次数。")
                 }
             }
-            .presentationDetents([.medium, .large])
+            .navigationTitle("陪练存档")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("关闭") { panel = nil } }
+            }
         }
-        .onOpenURL { _ in showRules = false }
     }
 
-    private var websiteLinks: some View {
-        let language = GameLanguage(rawValue: locale.identifier) ?? .current
-        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0))
-                                                 : AnyLayout(HStackLayout(spacing: 20))
-        return layout {
-            Link("帮助与支持", destination: BoardWebsite.support.url(for: language))
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("board-support")
-            Link("隐私政策", destination: BoardWebsite.privacy.url(for: language))
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("board-privacy")
-        }
-        .font(.footnote)
-    }
-
-    private var shelf: some View {
-        VStack(spacing: 12) {
-            if textSize.isAccessibilitySize {
-                ForEach(BoardTitle.allCases, id: \.self) { tile($0, height: 80) }
+    private func resume(_ entry: HomePractice) {
+        guard let round = access.resumePractice(entry) else {
+            if panel == .saves {
+                pendingResumeFailure = true
+                panel = nil
             } else {
-                HStack(alignment: .top, spacing: 12) {
-                    tile(.gomoku, height: 80)
-                    tile(.go, height: 80)
-                    tile(.star, height: 80)
-                }
-                HStack(alignment: .top, spacing: 12) {
-                    tile(.xiangqi, height: 80)
-                    tile(.chess, height: 80)
-                    tile(.junqi, height: 80)
-                }
+                resumeFailed = true
+            }
+            return
+        }
+        panel = nil
+        launch(.computer, round)
+    }
+}
+
+struct HomeGameGrid: View {
+    let selection: BoardTitle?
+    var idPrefix = "choose-"
+    var wide = false
+    var artHeight: CGFloat = 53
+    let choose: (BoardTitle) -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private var compact: Bool { selection != nil }
+    private let order: [BoardTitle] = [.gomoku, .go, .star, .xiangqi, .chess, .junqi]
+
+    var body: some View {
+        let count = textSize.isAccessibilitySize ? 1 : ((compact || wide) && textSize <= .xLarge ? 3 : 2)
+        let gap: CGFloat = wide ? 14 : 9
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: gap), count: count), spacing: gap) {
+            ForEach(order, id: \.self) { game in
+                tile(game)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("选择棋类")
     }
 
-    private func tile(_ game: BoardTitle, height: CGFloat) -> some View {
-        let selected = title == game
+    private func seats(_ game: BoardTitle) -> LocalizedStringKey {
+        switch game {
+        case .star: "2/3/4/6 人"
+        case .junqi: "2 / 4 人"
+        default: "\(2) 人"
+        }
+    }
+
+    private func tile(_ game: BoardTitle) -> some View {
+        let selected = selection == game
         let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
-        return Button { title = game } label: {
+        return Button { choose(game) } label: {
             VStack(spacing: 0) {
                 BoardIllustration(game: game)
-                    .frame(height: height)
+                    .frame(height: artHeight)
                     .clipped()
                     .overlay(alignment: .topTrailing) {
                         if selected {
                             Image(systemName: "checkmark.circle.fill").font(.title3)
                                 .symbolRenderingMode(.palette).foregroundStyle(.white, Color.jade)
-                                .background(.white, in: Circle()).padding(7)
+                                .background(.white, in: Circle()).padding(6)
                         }
                     }
-                Text(game.name)
-                    .font(.system(.subheadline, design: .serif, weight: .bold))
-                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
-                    .minimumScaleFactor(0.85)
-                    .frame(maxWidth: .infinity, minHeight: 37)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
+                let name = Text(game.name).font(compact ? .subheadline.bold() : .callout.bold())
+                if compact {
+                    name
+                        .minimumScaleFactor(0.83)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .padding(.horizontal, 4)
+                } else {
+                    let count = Text(seats(game)).font(.caption).foregroundStyle(.secondary)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) { name; Spacer(minLength: 0); count }
+                        VStack(alignment: .leading, spacing: 1) { name; count }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                }
             }
-            .background(Color(uiColor: .secondarySystemGroupedBackground))
+            .background(Color.homeTile)
             .clipShape(shape)
             .overlay { if selected { shape.strokeBorder(.tint, lineWidth: 2.5) } }
             .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(game.name))
-        .accessibilityIdentifier("choose-" + game.rawValue)
+        .accessibilityValue(Text(seats(game)))
+        .accessibilityIdentifier(idPrefix + game.rawValue)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private var gameOptions: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Text(title.name).font(.system(.title2, design: .serif, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button { showRules = true } label: {
-                    Label("玩法", systemImage: "book").font(.subheadline.weight(.medium)).frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("board-rules")
-            }
-            if title == .go {
-                Picker("棋盘大小", selection: $goSize) {
-                    ForEach(GoSize.allCases, id: \.self) { size in
-                        Text(verbatim: size.label).tag(size)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("go-size")
-            }
-            if title == .star { PlayerCountControl(players: $players) }
-            if title == .junqi { JunqiChoice(variant: $variant) }
-            DifficultyPicker(title: title).id(title).pickerStyle(.segmented)
-        }
-    }
-
-    private var actions: some View {
-        VStack(spacing: 12) {
-            Button { select(.computer) } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: savedSeats == nil ? "cpu" : "play.fill").font(.title2)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(MatchMode.computer.label).font(.headline)
-                        Text(practiceHint).font(.subheadline).opacity(0.88)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.forward").font(.footnote.bold())
-                }
-                .padding(.horizontal, 18).padding(.vertical, 14)
-                .foregroundStyle(.white)
-                .background(Color.jade, in: RoundedRectangle(cornerRadius: 18))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("mode-computer")
-            let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12))
-                                                  : AnyLayout(HStackLayout(spacing: 12))
-            row {
-                if title != .junqi || variant == .flip {
-                    action(.local, icon: "person.2", id: "local")
-                }
-                action(.nearby, icon: "person.2.wave.2", id: "nearby")
-            }
-        }
-    }
-
-    private func action(_ mode: MatchMode, icon: String, id: String) -> some View {
-        Button { select(mode) } label: {
-            Label(mode.label, systemImage: icon).font(.headline)
-                .foregroundStyle(.tint).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 58)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("mode-" + id)
     }
 }
 
-/// The shelf is purely decorative. Do not instantiate a second live game or its input targets.
-private struct BoardIllustration: View {
-    let game: BoardTitle
-    private let ink = Color(red: 0.09, green: 0.14, blue: 0.18)
-    private let ivory = Color(red: 1, green: 0.94, blue: 0.79)
-    private let cinnabar = Color(red: 0.76, green: 0.19, blue: 0.1)
+private struct HomeResumeCard: View {
+    let entry: HomePractice
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        Canvas { g, size in
-            let h = size.height
-            let mid = CGPoint(x: size.width / 2, y: h / 2)
-            let unit = h / (game == .go ? 6.2 : 3.5)
-            g.translateBy(x: mid.x, y: mid.y)
-            g.rotate(by: .degrees(-11))
-            let span = Int(ceil(size.width / unit)) + 2
-            func point(_ x: Int, _ y: Int) -> CGPoint {
-                CGPoint(x: CGFloat(x) * unit, y: CGFloat(y) * unit)
+        VStack(alignment: .leading, spacing: 5) {
+            Label {
+                Text("\(Text(entry.rules.summary)) · \(Text(MatchMode.computer.label))")
+            } icon: {
+                Image(systemName: "clock.arrow.circlepath")
             }
-            func piece(_ p: CGPoint, radius: CGFloat, color: Color, symbol: String? = nil, print: Color = .black) {
-                let box = CGRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius)
-                g.fill(Path(ellipseIn: box.offsetBy(dx: 0, dy: 2)), with: .color(.black.opacity(0.32)))
-                let disc = Path(ellipseIn: box)
-                g.fill(disc, with: .color(color))
-                g.fill(disc, with: .radialGradient(Gradient(colors: [.white.opacity(0.44), .clear, .black.opacity(0.19)]),
-                       center: CGPoint(x: p.x - radius * 0.35, y: p.y - radius * 0.38), startRadius: 0, endRadius: radius * 1.48))
-                if let symbol {
-                    g.stroke(Path(ellipseIn: box.insetBy(dx: 3, dy: 3)), with: .color(print), lineWidth: 1.1)
-                    g.draw(Text(verbatim: symbol).font(.system(size: radius * 1.15, design: .serif).bold())
-                        .foregroundColor(print), at: p)
-                }
+            .font(.footnote.weight(.medium)).opacity(0.9)
+            HStack(spacing: 6) {
+                Text("继续棋局").font(.system(.title, design: .serif, weight: .bold))
+                Image(systemName: "chevron.forward").font(.headline.bold())
             }
-            switch game {
-            case .gomoku, .go, .xiangqi, .junqi:
-                let rail = game == .junqi
-                var lines = Path()
-                for index in -span...span {
-                    lines.move(to: point(index, -span))
-                    lines.addLine(to: point(index, span))
-                    lines.move(to: point(-span, index))
-                    lines.addLine(to: point(span, index))
+            HomeProgress(entry: entry).opacity(0.95)
+        }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.white)
+        .padding(.leading, 16).padding(.vertical, 12)
+        .padding(.trailing, textSize.isAccessibilitySize ? 16 : 115)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+        .background {
+            if !textSize.isAccessibilitySize {
+                GeometryReader { proxy in
+                    BoardIllustration(game: entry.rules.title, hero: true)
+                        .frame(width: proxy.size.width * 0.45)
+                        .mask(LinearGradient(colors: [.clear, .white], startPoint: .leading,
+                                             endPoint: UnitPoint(x: 0.6, y: 0.5)))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                g.stroke(lines, with: .color(rail ? ivory.opacity(0.46) : ink.opacity(0.45)), lineWidth: rail ? 2 : 1)
-                if rail {
-                    g.stroke(lines, with: .color(ink.opacity(0.6)), style: StrokeStyle(lineWidth: 4, dash: [1, 5]))
-                    for i in [-1, 1] {
-                        let x = CGFloat(i) * unit * 0.85
-                        let r = CGRect(x: x - 16, y: -23, width: 32, height: 46)
-                        g.fill(Path(roundedRect: r.offsetBy(dx: 0, dy: 3), cornerRadius: 5), with: .color(ink))
-                        g.fill(Path(roundedRect: r, cornerRadius: 5), with: .color(i == 1 ? cinnabar : ivory))
-                        let flag = Image(systemName: i == 1 ? "flag.fill" : "star.fill")
-                        g.draw(Text(flag).font(.system(size: 19)).foregroundColor(i == 1 ? ivory : ink), at: CGPoint(x: x, y: 0))
-                    }
-                } else if game == .go {
-                    for (x, y) in [(-3, -1), (-2, -1), (-2, 0), (-1, 0), (0, 0),
-                                   (0, -1), (1, -1), (1, -2), (2, -2), (3, -1)] {
-                        piece(point(x, y), radius: unit * 0.48, color: ink)
-                    }
-                    for (x, y) in [(-3, 1), (-2, 1), (-1, 1), (-1, 2), (0, 1),
-                                   (1, 1), (1, 0), (2, 0), (2, 1), (3, 0)] {
-                        piece(point(x, y), radius: unit * 0.48, color: .white)
-                    }
-                    let ring = CGRect(origin: .zero, size: .zero).insetBy(dx: -unit * 0.23, dy: -unit * 0.23)
-                    g.stroke(Path(ellipseIn: ring), with: .color(ivory), lineWidth: 1.3)
-                } else if game == .gomoku {
-                    for (x, y) in [(-2, -1), (-1, 0), (0, 1), (1, -1), (2, 0)] {
-                        piece(point(x, y), radius: unit * 0.46, color: ink)
-                    }
-                    for (x, y) in [(-2, 0), (-1, 1), (0, 0), (1, 0), (1, 1)] {
-                        piece(point(x, y), radius: unit * 0.46, color: .white)
-                    }
-                } else {
-                    piece(point(-1, 0), radius: unit * 0.94, color: ivory, symbol: "帥", print: cinnabar)
-                    piece(point(1, 0), radius: unit * 0.94, color: ivory, symbol: "馬", print: ink)
-                }
-            case .chess:
-                for y in -span...span {
-                    for x in -span...span where (x + y).isMultiple(of: 2) {
-                        g.fill(Path(CGRect(origin: point(x, y), size: CGSize(width: unit, height: unit))),
-                               with: .color(ivory.opacity(0.32)))
-                    }
-                }
-                g.rotate(by: .degrees(11))
-                g.draw(Text(verbatim: "♞").font(.system(size: h * 0.87)).foregroundColor(ivory), at: .zero)
-            case .star:
-                let colors: [Color] = [.yellow, .orange, .pink, .purple, .cyan, .mint]
-                for i in colors.indices {
-                    for row in 0...2 {
-                        for col in 0...row {
-                            piece(CGPoint(x: CGFloat(col - 1) * 8 + CGFloat(2 - row) * 4, y: -h * 0.415 + CGFloat(row) * 7),
-                                  radius: 3.8, color: colors[i])
-                        }
-                    }
-                    g.rotate(by: .degrees(60))
-                }
-                piece(.zero, radius: 5, color: ivory)
             }
         }
-        .background(backdrop.gradient)
-        .accessibilityHidden(true)
+        .background(Color(red: 0.04, green: 0.34, blue: 0.29))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+private struct HomeProgress: View {
+    let entry: HomePractice
+    @AppStorage private var difficulty: BoardDifficulty
+
+    init(entry: HomePractice) {
+        self.entry = entry
+        _difficulty = AppStorage(wrappedValue: .medium, entry.rules.title.difficultyKey)
     }
 
-    private var backdrop: Color {
-        switch game {
-        case .go: Color(red: 0.86, green: 0.57, blue: 0.30)
-        case .gomoku: Color(red: 0.93, green: 0.71, blue: 0.41)
-        case .xiangqi: Color(red: 0.83, green: 0.44, blue: 0.25)
-        case .star: Color(red: 0.05, green: 0.36, blue: 0.47)
-        case .chess: Color(red: 0.17, green: 0.21, blue: 0.35)
-        case .junqi: Color(red: 0.2, green: 0.39, blue: 0.27)
+    var body: some View {
+        Text("第 \(entry.moves ?? 0) 手 · \(Text(difficulty.homeName))")
+            .font(.subheadline).monospacedDigit()
+    }
+}
+
+private struct HomeSettings: View {
+    let purchase: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    @AppStorage("board.sounds") private var sounds = true
+
+    var body: some View {
+        let language = GameLanguage(rawValue: locale.identifier) ?? .current
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("你的昵称") { BoardNicknameButton() }
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("落子方式")
+                        BoardMovePicker()
+                    }
+                    BoardLoupeToggle()
+                    Toggle("落子音效", isOn: $sounds)
+                        .accessibilityIdentifier("board-sounds")
+                } header: {
+                    Text("对弈偏好")
+                } footer: {
+                    Text("军棋不使用落点放大镜。")
+                }
+                Section {
+                    Button(action: purchase) {
+                        Label("完整版", systemImage: "heart")
+                    }
+                    .accessibilityIdentifier("board-access")
+                    Link("帮助与支持", destination: BoardWebsite.support.url(for: language))
+                        .accessibilityIdentifier("board-support")
+                    Link("隐私政策", destination: BoardWebsite.privacy.url(for: language))
+                        .accessibilityIdentifier("board-privacy")
+                }
+            }
+            .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }.accessibilityIdentifier("settings-close")
+                }
+            }
         }
     }
 }

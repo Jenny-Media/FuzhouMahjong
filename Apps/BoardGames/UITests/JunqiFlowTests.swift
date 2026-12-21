@@ -4,7 +4,7 @@ import XCTest
 final class JunqiFlowTests: XCTestCase {
     func testSharedFlipReplayAndRematch() {
         let app = launch()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let first = app.buttons["jq-point-30"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(first.isEnabled)
@@ -54,7 +54,7 @@ final class JunqiFlowTests: XCTestCase {
 
     func testConfirmFlipNeverRevealsOnHoldOrDoubleTap() {
         let app = launch()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let first = app.buttons["jq-point-30"]
         let second = app.buttons["jq-point-31"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
@@ -88,8 +88,11 @@ final class JunqiFlowTests: XCTestCase {
         let app = launch()
         app.buttons["junqi-variant"].tap()
         app.buttons["军棋 · 暗棋"].tap()
-        XCTAssertFalse(app.buttons["mode-local"].exists)
-        app.buttons["mode-computer"].tap()
+        app.tapBoardAction("mode-local")
+        app.assertLocalJunqiSetup()
+        app.tapBoardAction("mode-computer")
+        XCTAssertTrue(app.staticTexts["两人各自布阵，敌方军衔保密。交战时自动裁定。"].waitForExistence(timeout: 4))
+        app.tapBoardAction("setup-start")
         let deploy = app.buttons["jq-deploy"]
         XCTAssertTrue(deploy.waitForExistence(timeout: 8))
         let row = (30...34).map { app.buttons["jq-point-\($0)"] }
@@ -123,7 +126,7 @@ final class JunqiFlowTests: XCTestCase {
         wait(for: [ready], timeout: 10)
         capture("junqi-hidden")
         app.buttons["match-leave"].tap()
-        app.buttons["mode-computer"].tap()
+        app.tapBoardAction("continue-practice")
         XCTAssertTrue(resign.waitForExistence(timeout: 5))
         XCTAssertFalse(deploy.exists)
         XCTAssertFalse(app.buttons["undo-move"].exists)

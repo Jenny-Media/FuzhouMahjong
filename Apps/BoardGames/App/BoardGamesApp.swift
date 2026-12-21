@@ -1,3 +1,4 @@
+import BoardKit
 import GoCore
 import PlayTogetherAccess
 import PlayTogetherKit
@@ -38,7 +39,19 @@ struct BoardGamesRoot: View {
     let access: BoardAccess
     var initialURL: URL? = nil
     @State private var showPurchase = false
-    @State private var replacePractice = false
+    @State private var preferredMode = MatchMode.computer
+    @State private var initialRound: BoardRound?
+    @State private var history: BoardHistory?
+    @State private var localID = UUID()
+    private struct RoomRequest: Identifiable {
+        let id = UUID()
+        let round: BoardRound
+    }
+    @State private var roomRequest: RoomRequest?
+    @State private var hostSave = BoardHostSave()
+    @State private var hostError: LocalizedStringKey?
+    @State private var purchaseAfterRecovery = false
+    @AppStorage(BoardTitle.star.difficultyKey) private var level = BoardDifficulty.medium
     @State private var mode: MatchMode?
     @State private var invitation: UUID?
     @State private var pending: BoardInvitation?
@@ -68,17 +81,12 @@ struct BoardGamesRoot: View {
             switch mode {
             case .none:
                 BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
-                          savedSeats: access.practice(selected, variant: variant, goSize: goSize)?.seatCount,
-                          purchase: { showPurchase = true }) { choice in
-                    guard choice == .computer else { mode = choice; return }
-                    switch access.practiceState(selected, variant: variant, goSize: goSize) {
-                    case .fresh: beginPractice()
-                    case .saved: mode = .computer
-                    case .unreadable: replacePractice = true
-                    }
-                }
+                          mode: $preferredMode, access: access, purchase: { showPurchase = true },
+                          join: joinRoom, launch: launch)
             case .nearby:
-                if let state = nearby.snapshot?.game {
+                if let snapshot = nearby.snapshot, snapshot.unified != nil, snapshot.game?.position == nil {
+                    UnifiedRoomHall(session: nearby, access: access, exit: goHome, history: $history)
+                } else if let state = nearby.snapshot?.game {
                     if state.position != nil {
                         table(.nearby)
                             .id(state.roundID)
@@ -86,25 +94,37 @@ struct BoardGamesRoot: View {
                         GroupWaiting(session: nearby, exit: goHome)
                     }
                 } else {
-                    BoardLobby(session: nearby, invitation: $invitation, title: $selected, players: $players,
-                               variant: variant, goSize: goSize, authorizeHost: authorizeHosting, exit: goHome)
+                    BoardLobby(session: nearby, invitation: $invitation,
+                               authorizeHost: authorizeHosting, exit: goHome)
                 }
             case .local, .computer:
-                if let mode { table(mode) }
+                if let mode { table(mode).id(localID) }
             }
         }
         .tint(scheme == .dark ? .mint : .jade)
-        .alert("无法读取陪练存档", isPresented: $replacePractice) {
-            Button("开始新棋局", role: .destructive, action: beginPractice)
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text("新棋局会替换原存档，并按当前方案计入陪练次数。")
+        .task(id: botJob) { await runComputer() }
+        // Keep the sheet and its scroll position above both the table and the waiting hall.
+        .sheet(item: $history) { $0.replay }
+        .onChange(of: nearby.snapshot?.game?.roundID) {
+            if nearby.snapshot?.game?.position != nil { history = nil }
+        }
+        .onChange(of: nearby.snapshot?.roomID) { history = nil }
+        .sheet(item: $roomRequest, onDismiss: {
+            if purchaseAfterRecovery {
+                purchaseAfterRecovery = false
+                showPurchase = true
+            }
+            presentInvitation()
+        }) { request in
+            recovery(request)
+        }
+        .alert(hostError ?? "无法打开棋局", isPresented: Binding(
+            get: { hostError != nil }, set: { if !$0 { hostError = nil } }
+        )) {
+            Button("关闭", role: .cancel) {}
         }
         .sheet(isPresented: $showPurchase, onDismiss: presentInvitation) {
             BoardPurchaseView(access: access)
-        }
-        .onChange(of: replacePractice) { _, showing in
-            if !showing { presentInvitation() }
         }
         .onChange(of: access.busy) { _, busy in
             if !busy { presentInvitation() }
@@ -122,6 +142,7 @@ struct BoardGamesRoot: View {
             if new == .background { nearby.background() }
         }
         .onChange(of: initialURL, initial: true) { _, url in
+            if !hostedTest { BoardNickname.prepareStoredName() }
             guard let url, let id = BoardInvite.id(from: url), id != nearby.snapshot?.roomID else { return }
             queuedInvitation = id
             presentInvitation()
@@ -132,7 +153,7 @@ struct BoardGamesRoot: View {
             presentInvitation()
         }
         .sheet(item: $pending) { invitation in
-            BoardInvitePreview(id: invitation.id, endsRoom: nearby.isHost) {
+            BoardInvitePreview(id: invitation.id, inRoom: nearby.snapshot != nil) {
                 guard invitation.id == pending?.id, invitation.id != nearby.snapshot?.roomID else { return }
                 openInvite(invitation.id)
             }
@@ -144,6 +165,7 @@ struct BoardGamesRoot: View {
     private func table(_ mode: MatchMode) -> some View {
         let title = mode == .nearby ? nearby.snapshot?.game?.position?.title ?? selected : selected
         return BoardTable(title: title, mode: mode, players: players, variant: variant, goSize: goSize, nearby: nearby, access: access,
+                          initialRound: mode == .nearby ? nil : initialRound, launch: launch, history: $history,
                           purchase: { showPurchase = true }, exit: goHome)
             .id(title)
             .onAppear { selected = title }
@@ -158,13 +180,18 @@ struct BoardGamesRoot: View {
     }
 
     private func presentInvitation() {
-        guard !access.busy, !replacePractice, let id = queuedInvitation else { return }
+        guard !access.busy, let id = queuedInvitation else { return }
+        if roomRequest != nil {
+            roomRequest = nil
+            return
+        }
         if showPurchase {
             showPurchase = false
             return
         }
         queuedInvitation = nil
         guard id != nearby.snapshot?.roomID else { return }
+        history = nil
         if mode == nil || (mode == .nearby && nearby.status == .browsing) {
             openInvite(id)
         } else {
@@ -179,15 +206,106 @@ struct BoardGamesRoot: View {
         nearby.browse()
     }
 
-    private func beginPractice() {
-        let round = selected.newRound(players: players, computers: players - 1, variant: variant, goSize: goSize)
-        if access.beginRound(round) { mode = .computer }
-        else { showPurchase = true }
+    private func joinRoom() {
+        preferredMode = .nearby
+        mode = .nearby
+        nearby.browse()
+    }
+
+    private func launch(_ choice: MatchMode, _ round: BoardRound) {
+        guard mode != .nearby else { return }
+        preferredMode = choice
+        if choice == .nearby { createRoom(round); return }
+        let rules = HomeRules(round)
+        selected = round.title
+        if selected == .go { goSize = rules.goSize }
+        if selected == .star { players = rules.players }
+        if selected == .junqi && choice != .local { variant = rules.variant }
+        initialRound = round
+        localID = UUID()
+        mode = choice
+    }
+
+    private func createRoom(_ round: BoardRound) {
+        guard authorizeHosting() else { return }
+        let name = BoardNickname.clean(UserDefaults.standard.string(forKey: BoardNickname.storageKey) ?? "")
+        do {
+            try nearby.host(.gathering(round, host: name), name: name)
+            roomRequest = nil
+            mode = .nearby
+        } catch NearbyRoomError.checkpointExists {
+            hostSave.refresh(nearby)
+            roomRequest = RoomRequest(round: round)
+        } catch {
+            if roomRequest != nil {
+                hostSave.failed(error)
+            } else if error as? NearbyRoomError == .checkpointFailed {
+                hostError = "存档不可用。请解锁设备后重试。"
+            } else {
+                hostError = "无法创建棋局，请检查本地网络权限。"
+            }
+        }
+    }
+
+    private func recovery(_ request: RoomRequest) -> some View {
+        let rules = HomeRules(request.round)
+        return NavigationStack {
+            List {
+                BoardHostRestore(session: nearby, state: $hostSave, authorizeHost: {
+                    guard access.authorizeHosting() else {
+                        purchaseAfterRecovery = true
+                        roomRequest = nil
+                        return false
+                    }
+                    return true
+                }, replacement: rules, resumed: {
+                    roomRequest = nil
+                    mode = .nearby
+                }, create: { createRoom(request.round) })
+            }
+            .navigationTitle("上次创建的棋局")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { roomRequest = nil }.accessibilityIdentifier("cancel-host-recovery")
+                }
+            }
+            .onChange(of: phase) { if phase == .active { hostSave.refresh(nearby) } }
+        }
+        .tint(scheme == .dark ? .mint : .jade)
+        .presentationDetents([.height(440), .large])
+        .presentationBackground(Color.homePaper)
+    }
+
+    /// The host runs computer turns even while both human players are guests.
+    private struct BotJob: Equatable {
+        let epoch: UUID
+        let revision: Int
+        let seat: Int
+        let level: BoardDifficulty
+    }
+
+    private var botJob: BotJob? {
+        guard phase == .active, nearby.status == .hosting, let room = nearby.hostRoom,
+              let state = room.unified, room.phase == .playing, case .player(let member) = room.game.turn,
+              room.seats[member].status == .computer, let seat = room.game.membersBySeat.firstIndex(of: member)
+        else { return nil }
+        return BotJob(epoch: state.epoch, revision: state.playRevision, seat: seat, level: level)
+    }
+
+    private func runComputer() async {
+        guard let job = botJob, let game = nearby.hostRoom?.game.round else { return }
+        do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
+        let decision = await Task.detached(priority: .userInitiated) { game.computerMove(difficulty: job.level) }.value
+        guard !Task.isCancelled, job == botJob, let decision else { return }
+        // A failed checkpoint puts the session into its recoverable paused state.
+        try? nearby.submitBoardComputer(decision, at: job.seat, revision: job.revision)
     }
 
     private func goHome() {
         guard nearby.leave() else { return }
         invitation = nil
+        initialRound = nil
         mode = nil
     }
 }

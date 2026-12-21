@@ -7,7 +7,7 @@ import SwiftUI
 
 extension BoardNickname {
     static func label(for member: RoomSeat, among seats: [RoomSeat]) -> String {
-        let number = GameLanguage.text("房间座位 \(member.id + 1)")
+        let number = member.membershipID == nil ? GameLanguage.text("房间座位 \(member.id + 1)") : "#\(member.id + 1)"
         guard let name = member.name, !name.isEmpty else { return number }
         guard seats.contains(where: { $0.id != member.id && $0.name == name }) else { return name }
         return "\(number) · \(name)"
@@ -19,9 +19,11 @@ extension RoomSnapshot where View == GroupPosition {
     func boardPlayerLabel(at seat: Int) -> String? {
         guard let members = game?.membersBySeat, members.indices.contains(seat) else { return nil }
         let id = members[seat]
-        if id == viewer { return GameLanguage.text("你") }
         let roster = resultSeats ?? seats
         guard let player = roster.first(where: { $0.id == id }) else { return nil }
+        if id == viewer, player.membershipID == seats.first(where: { $0.id == viewer })?.membershipID {
+            return GameLanguage.text("你")
+        }
         return BoardNickname.label(for: player, among: roster)
     }
 }

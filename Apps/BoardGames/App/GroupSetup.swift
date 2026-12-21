@@ -27,7 +27,7 @@ struct GroupSetup {
 
     init?(advertisement: String) {
         let fields = advertisement.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
-        let group = fields.first == "party"
+        let group = fields.first == "party" || fields.first == "room"
         let values = Array(fields.dropFirst(group ? 1 : 0))
         guard let raw = values.first, let title = BoardTitle(rawValue: raw) else { return nil }
         if title == .go {
@@ -40,7 +40,8 @@ struct GroupSetup {
         } else if title == .star {
             guard group, values.count == 3, let count = Int(values[1]),
                   StarGame.supportedSeatCounts.contains(count),
-                  let bots = Int(values[2]), (0..<count).contains(bots) else { return nil }
+                  let bots = Int(values[2]), (0..<count).contains(bots),
+                  fields.first != "room" || count - bots >= 2 else { return nil }
             self.init(title, players: count, computers: bots)
         } else {
             guard values.count == 1 else { return nil }
@@ -49,6 +50,15 @@ struct GroupSetup {
     }
 
     var round: BoardRound { title.newRound(players: players, computers: computers, variant: variant, goSize: goSize) }
+    var unifiedTitle: String {
+        switch title {
+        case .star: "room.star.\(players).\(computers)"
+        case .go: "room.go.\(goSize.rawValue)"
+        case .junqi: "room.junqi." + variant.rawValue
+        default: "room." + title.rawValue
+        }
+    }
+
     var summary: LocalizedStringKey {
         if title == .go { return "围棋 · \(goSize.label)" }
         if title == .junqi { return variant.boardName }

@@ -13,7 +13,7 @@ final class XiangqiFlowTests: XCTestCase {
         xiangqi.tap()
         XCTAssertTrue(app.staticTexts["中国象棋"].waitForExistence(timeout: 5))
         capture("xiangqi-home")
-        app.buttons["mode-" + mode].tap()
+        app.startBoardGame(mode)
         XCTAssertTrue(app.staticTexts["xiangqi-turn"].waitForExistence(timeout: 5))
         return app
     }
@@ -103,7 +103,7 @@ final class XiangqiFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["xiangqi-turn"].label, turn)
         capture("xiangqi-practice")
         app.buttons["match-leave"].tap()
-        app.buttons["mode-computer"].tap()
+        app.tapBoardAction("continue-practice")
         XCTAssertTrue(undo.waitForExistence(timeout: 4))
         XCTAssertTrue(undo.isEnabled)
         undo.tap()
