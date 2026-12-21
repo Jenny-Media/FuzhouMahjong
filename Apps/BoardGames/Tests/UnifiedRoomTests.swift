@@ -206,6 +206,115 @@ final class UnifiedRoomTests: XCTestCase {
         XCTAssertEqual(host.snapshot?.seats[1].name, "B")
     }
 
+    private struct InviteFixture: View {
+        let room: NearbyService.Advertisement
+        let directory: URL
+        let update: (BoardJoinPreview?) -> Void
+        @State private var checked: BoardJoinPreview?
+
+        var body: some View {
+            BoardInviteIdentity(room: room, nickname: "Guest", checked: $checked, historyDirectory: directory)
+                .onChange(of: checked?.seat?.status) { update(checked) }
+        }
+    }
+
+    @MainActor
+    func testOpenPreviewRecoversWhenOldConnectionClosesWithoutAdvertisementChange() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let host = GroupSession.forGroups(), guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        try host.host(.gathering(BoardTitle.gomoku.newRound(), host: "A"), name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        let token = try BoardReservation.token(room: ad.id, hostKey: ad.publicKey, directory: directory)
+        try guest.join(ad, name: "B", token: token)
+        try await until { guest.status == .joined }
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        var preview: BoardJoinPreview?
+        window.rootViewController = UIHostingController(rootView: InviteFixture(room: ad, directory: directory) {
+            preview = $0
+        })
+        window.isHidden = false
+        try await until { preview?.seat?.status == .connected }
+        XCTAssertFalse(try XCTUnwrap(preview).permits(ad, directory: directory))
+        let member = try XCTUnwrap(preview?.seat?.membershipID)
+        guest.background()
+        try await until { preview?.seat?.status == .disconnected }
+        XCTAssertEqual(host.localAdvertisement?.record, ad.record)
+        XCTAssertEqual(preview?.seat?.membershipID, member)
+        XCTAssertTrue(try XCTUnwrap(preview).permits(ad, directory: directory))
+    }
+
+    @MainActor
+    func testLostFirstSnapshotRetriesOnlyAnExistingReservation() async throws {
+        for release in [false, true] {
+            let host = GroupSession.forGroups(), guest = GroupSession.forGroups(), friend = GroupSession.forGroups()
+            defer { guest.leave(); friend.leave(); host.leave() }
+            try host.host(.gathering(BoardTitle.gomoku.newRound(), host: "A"), name: "A", advertise: false)
+            try await until { host.localAdvertisement != nil }
+            let ad = try XCTUnwrap(host.localAdvertisement)
+            try friend.join(ad, name: "B", token: UUID())
+            try await until { friend.status == .joined }
+            let token = UUID()
+            try guest.join(ad, name: "C", token: token)
+            // Interrupt the guest after the host commits admission, before the membership ID arrives.
+            let channel = try XCTUnwrap(guest.guest)
+            channel.received = { [weak guest] _, _ in guest?.background() }
+            try await until { host.snapshot?.seats[2].status == .disconnected }
+            let member = try XCTUnwrap(host.snapshot?.seats[2].membershipID)
+            XCTAssertNil(guest.snapshot)
+            if release { try host.openSeat(at: 2) }
+            try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: XCTUnwrap(host.hostRoom))
+            guest.foreground()
+            try await until { guest.status == .joined || guest.status == .failed }
+            if release {
+                XCTAssertEqual(guest.error, .joinRejected)
+                XCTAssertEqual(host.snapshot?.seats[2].status, .open)
+                try guest.join(XCTUnwrap(host.localAdvertisement), name: "C", token: token)
+                try await until { guest.status == .joined }
+                XCTAssertNotEqual(guest.snapshot?.seats[2].membershipID, member)
+            } else {
+                XCTAssertEqual(guest.status, .joined)
+                XCTAssertEqual(guest.snapshot?.seats[2].membershipID, member)
+            }
+            XCTAssertNil(guest.snapshot?.game?.position)
+            XCTAssertEqual(host.snapshot?.phase, .playing)
+        }
+    }
+
+    func testActiveDepartureRequiresEndingTheRoundEvenAfterRejoining() throws {
+        var room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        let guest = UUID(), token = UUID(), observer = UUID()
+        try room.join(name: "B", token: token, connection: guest)
+        try room.join(name: "C", token: UUID(), connection: observer)
+        try room.startUnifiedRound(room.game, expectedRevision: room.revision, computers: [])
+        XCTAssertTrue(try room.snapshot(for: guest).viewerIsPlaying)
+        XCTAssertFalse(try room.snapshot(for: observer).viewerIsPlaying)
+        try room.leave(observer)
+        XCTAssertEqual(room.phase, .playing)
+        room.disconnect(guest)
+        XCTAssertEqual(room.phase, .paused)
+        XCTAssertFalse(room.hostSnapshot.activePlayerLeft)
+        try room.join(name: "B", token: token, connection: guest)
+        XCTAssertEqual(room.phase, .playing)
+        try room.leave(guest)
+        XCTAssertTrue(room.hostSnapshot.activePlayerLeft)
+        XCTAssertEqual(try room.join(name: "B", token: token, connection: guest), 2)
+        let waiting = try room.snapshot(for: guest)
+        XCTAssertFalse(waiting.viewerIsPlaying)
+        XCTAssertTrue(waiting.activePlayerLeft)
+        XCTAssertTrue(room.hostSnapshot.activePlayerLeft)
+        try room.stopUnifiedRound(epoch: XCTUnwrap(room.unified?.epoch))
+        XCTAssertFalse(room.hostSnapshot.activePlayerLeft)
+        XCTAssertEqual(room.phase, .lobby)
+        XCTAssertNil(room.hostSnapshot.resultSeats)
+        XCTAssertEqual(room.seats[2].status, .connected)
+    }
+
     @MainActor
     private final class Storage: NearbyHostStorage {
         let namespace = UUID().uuidString

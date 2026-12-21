@@ -45,7 +45,8 @@ public enum NearbyRoomError: Error, Equatable {
 private enum GuestRequest<Move: Codable & Sendable>: Codable {
     case inspectReservation(UUID)
     case wish(RoomWish, epoch: UUID)
-    case join(game: String, name: String, token: UUID, features: Set<String>?, supportedGames: Set<String>?, membership: UUID?)
+    case join(game: String, name: String, token: UUID, features: Set<String>?, supportedGames: Set<String>?,
+              membership: UUID?, reservationOnly: Bool?)
     case move(RoomAction<Move>)
     case leave
 }
@@ -117,6 +118,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         let name: String
         let token: UUID
         let expectedMembership: UUID?
+        var sentJoin = false
     }
 
     @ObservationIgnored private var hosting: Hosting?
@@ -382,7 +384,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
             // This lookup cannot claim a seat or subscribe to future game updates.
             peer.send(Reply.reservation(room.reservation(for: token).map { room.seats[$0] }))
             peer.finishSending()
-        case .join(let game, let name, let token, let features, let supportedGames, let membership):
+        case .join(let game, let name, let token, let features, let supportedGames, let membership, let reservationOnly):
             let current = hosting?.record["game"]
             do {
                 let games = supportedGameIDs.intersection((supportedGames ?? []).union([game]))
@@ -396,9 +398,10 @@ public final class NearbyRoomSession<Game: RoomGame> {
                     // A compatible returning player can still have the previous
                     // round's advertisement. New players must preview the current one.
                     let previous = room.seats
-                    if let membership {
-                        // An automatic reconnect must never create a new person after an explicit release.
-                        guard let seat = room.reservation(for: token), room.unified?.members[seat] == membership
+                    if membership != nil || reservationOnly == true {
+                        // A retry may have missed the very first snapshot. It must never create a new person.
+                        guard let seat = room.reservation(for: token), let currentID = room.unified?.members[seat],
+                              membership == nil || membership == currentID
                         else { throw NearbyRoomError.joinRejected }
                     }
                     let seat = try room.join(name: name, token: token, connection: peer.id)
@@ -636,10 +639,15 @@ public final class NearbyRoomSession<Game: RoomGame> {
         let channel = try NearbyChannel(connectingTo: room.endpoint, room: room.id, hostKey: room.publicKey)
         channel.opened = { [weak self] peer in
             guard let self, guest === peer else { peer.close(); return }
-            peer.send(Request.join(game: game, name: saved.name, token: saved.token,
-                                   features: features.isEmpty ? nil : features,
-                                   supportedGames: supportedGameIDs.count > 1 ? supportedGameIDs : nil,
-                                   membership: snapshot.flatMap { $0.unified?.members[$0.viewer] } ?? saved.expectedMembership))
+            let member = snapshot.flatMap { $0.unified?.members[$0.viewer] } ?? saved.expectedMembership
+            // Only unified rooms advertise a phase. Keep legacy admission and replacement requests unchanged.
+            let retry = saved.sentJoin && room.record["phase"] != nil && member == nil
+            if peer.send(Request.join(game: game, name: saved.name, token: saved.token,
+                                      features: features.isEmpty ? nil : features,
+                                      supportedGames: supportedGameIDs.count > 1 ? supportedGameIDs : nil,
+                                      membership: member, reservationOnly: retry ? true : nil)) {
+                reservation?.sentJoin = true
+            }
         }
         channel.received = { [weak self] peer, bytes in self?.receiveReply(bytes, from: peer) }
         channel.ended = { [weak self] peer in

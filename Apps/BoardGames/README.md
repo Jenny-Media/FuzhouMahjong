@@ -100,7 +100,8 @@ result until a new round starts.
   priority in suggestions, followed by waiting time and room order.
 - **换个游戏** lets you change the rules, size, number of players or game. Check
   the selected and waiting names before starting. A change in availability
-  during editing requires another review.
+  during editing requires another review. Browsing a different game and
+  coming back preserves the seat order and any places left vacant.
 
 Guests can ask to play, withdraw a request, rest until they return or
 suggest a game. Up to six people can stay connected. Offline reservations
@@ -110,8 +111,13 @@ the room, except in Junqi, where the host plays and all seats are human.
 Waiting members receive public status and results without private boards.
 
 An active player's disconnection pauses play. A waiting player's absence
-does not. Rejoin on the original device. If a player cannot return, the
-host can end that round without scoring and keep the room. In the lobby
+does not. Rejoin on the original device. The invitation checks again while
+the previous connection closes. Use **Search Again** if the seat still looks busy.
+After the host releases a reservation, tap Join to enter as a new member.
+
+If an active guest chooses Leave Room, their place in that round is gone.
+Rejoining puts them on the waiting list. The host must choose Room, then
+End Round to keep the room and start again without scoring. In the lobby
 or after a result, the host may explicitly release an offline reservation.
 Wait for offline members to reconnect before changing rules, or release
 their seats. To close the room for everyone, confirm **结束房间**.

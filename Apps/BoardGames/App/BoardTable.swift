@@ -455,8 +455,8 @@ struct BoardTable: View {
                        !nearby.replacementRequests.isEmpty {
                         VacancyControls(session: nearby)
                     }
-                } else if nearby.snapshot?.phase == .paused {
-                    Text("棋局暂停，等待对方返回")
+                } else if let snapshot = nearby.snapshot, snapshot.phase == .paused {
+                    Text(snapshot.pauseMessage)
                     if nearby.isHost { VacancyControls(session: nearby) }
                 } else if !finished && nearby.pendingAction {
                     Text("正在确认落子…")

@@ -3,6 +3,23 @@ import PlayTogetherKit
 import PlayTogetherUI
 import SwiftUI
 
+extension RoomSnapshot where View == GroupPosition {
+    /// A disconnected member still owns their place. Leaving removes it permanently for this round.
+    var activePlayerLeft: Bool {
+        guard unified != nil, phase == .paused, let game else { return false }
+        return seats.contains { $0.status == .open && game.membersBySeat.contains($0.id) }
+    }
+
+    var viewerIsPlaying: Bool {
+        (phase == .playing || phase == .paused) && game?.membersBySeat.contains(viewer) == true
+    }
+
+    var pauseMessage: LocalizedStringKey {
+        guard activePlayerLeft else { return "棋局暂停，等待对方返回" }
+        return viewer == 0 ? "棋手已离开，请在房间结束本局" : "棋手已离开，等待房主结束本局"
+    }
+}
+
 /// No live position is needed here, including during a hidden deployment.
 struct UnifiedRoomHall: View {
     let session: GroupSession
@@ -37,6 +54,7 @@ struct UnifiedRoomHall: View {
                             Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
                         }
                         NearbyReconnectControls(session: session, labels: boardLobbyLabel)
+                        if host && snapshot.activePlayerLeft { stopButton(state.epoch) }
                         if !fromTable {
                             UnifiedRoundActions(session: session, access: access)
                                 .buttonStyle(.borderless)
@@ -74,11 +92,7 @@ struct UnifiedRoomHall: View {
                             }
                         }
                     }
-                    if host && live {
-                        Button("结束本局", role: .destructive) { stopping = state.epoch }
-                            .accessibilityIdentifier("room-stop")
-                            .disabled(session.status != .hosting)
-                    }
+                    if host && live && !snapshot.activePlayerLeft { stopButton(state.epoch) }
                     Button(host ? "结束房间" : "离开房间", role: .destructive) { leaving = true }
                         .accessibilityIdentifier("nearby-leave")
                 }
@@ -95,7 +109,9 @@ struct UnifiedRoomHall: View {
                     Button("取消", role: .cancel) {}
                 } message: {
                     if host { Text("房间内的 \(members.count - 1) 位棋友将断开连接。") }
-                    else { Text("离开后将无法继续这局棋。") }
+                    else if snapshot.viewerIsPlaying {
+                        Text("离开后你无法再回到本局，其他棋手也无法继续。房主需要结束本局才能重新开局。")
+                    } else { Text("离开后将无法继续这局棋。") }
                 }
             }
         }
@@ -120,6 +136,12 @@ struct UnifiedRoomHall: View {
         .alert("座位已变化，请重试。", isPresented: $failed) { Button("关闭") {} }
     }
 
+    private func stopButton(_ epoch: UUID) -> some View {
+        Button("结束本局", role: .destructive) { stopping = epoch }
+            .accessibilityIdentifier("room-stop")
+            .disabled(session.status != .hosting)
+    }
+
     @ViewBuilder private func header(_ snapshot: RoomSnapshot<GroupPosition>, _ state: UnifiedRoomState) -> some View {
         if let setup = snapshot.lobbyTitle.flatMap(GroupSetup.init(advertisement:)) {
             HStack {
@@ -130,7 +152,7 @@ struct UnifiedRoomHall: View {
                     case .lobby:
                         if state.stopped { Text("本局已结束，不计胜负。") }
                         Text("上场 \(setup.players) 人 · 最多 6 人入房")
-                    case .paused: Text("棋局暂停，等待对方返回")
+                    case .paused: Text(snapshot.pauseMessage)
                     case .playing:
                         if !fromTable { Text("你正在等候下一局") }
                         if let turn = state.turnMember, let player = snapshot.seats.first(where: { $0.id == turn }) {

@@ -110,6 +110,46 @@ final class LineupDraftTests: XCTestCase {
         XCTAssertEqual(draft.notices.last?.change, .resting)
     }
 
+    func testBrowsingPreservesVacancyAfterDepartureAndNumberReuse() {
+        var people = roster(4)
+        var draft = LineupDraft(setup: GroupSetup(.star, players: 4), mode: .game, people: people)
+        people[2] = LineupMember(id: UUID(), number: 2, label: "New", requested: true)
+        draft.reconcile(people)
+        XCTAssertEqual(draft.vacancies, 1)
+        let before = draft.slots
+        draft.choose(.go)
+        draft.choose(.star)
+        XCTAssertEqual(draft.slots, before)
+        XCTAssertEqual(draft.waiting, [people[2]])
+        draft.confirm()
+        XCTAssertNil(draft.readyMembers(current: people, compatible: true))
+        draft.toggle(people[2].id)
+        XCTAssertTrue(draft.needsReview)
+        draft.confirm()
+        XCTAssertEqual(draft.readyMembers(current: people, compatible: true), [0, 1, 2, 3])
+    }
+
+    func testHiddenLineupTracksRestAndDepartureWithoutLosingComputersOrSeatOrder() {
+        var people = roster(5)
+        var draft = LineupDraft(setup: GroupSetup(.star, players: 6), mode: .game, people: people)
+        draft.setComputers(1)
+        draft.moveUp(people[4].id)
+        draft.choosePlayers(3)
+        draft.choose(.junqi)
+        draft.chooseVariant(.teamOpen)
+        people[3].resting = true
+        people[1] = LineupMember(id: UUID(), number: 1, label: "New")
+        draft.reconcile(people)
+        people[3].resting = false
+        draft.reconcile(people)
+        draft.choose(.star)
+        draft.choosePlayers(6)
+        XCTAssertEqual(draft.setup.computers, 1)
+        XCTAssertEqual(draft.slots, [people[0].id, nil, people[2].id, people[4].id, nil])
+        XCTAssertTrue(draft.needsReview)
+        XCTAssertNil(draft.readyMembers(current: people, compatible: true))
+    }
+
     func testNewArrivalFillsOnlyOpenSeatAndAReconnectionNeverDuplicatesTheMember() {
         var people = roster(3)
         var draft = LineupDraft(setup: GroupSetup(.star, players: 4), mode: .players, people: people)

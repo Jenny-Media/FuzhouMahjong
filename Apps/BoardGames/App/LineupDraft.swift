@@ -70,6 +70,37 @@ struct LineupDraft: Equatable {
     // Preserve the exact hole in a team lineup. A replacement must be chosen by the host.
     private var protectedSlots: Set<Int> = []
 
+    // Public duels share a pair. A different seat count or a Junqi variant can change
+    // who must play, so keep the original order and deliberate gaps while browsing.
+    private enum Layout: Hashable {
+        case duel, star(Int), junqi(JunqiVariant)
+    }
+
+    private struct Seating: Equatable {
+        var slots: [UUID?]
+        var protectedSlots: Set<Int>
+
+        mutating func remove(_ id: UUID) {
+            guard let index = slots.firstIndex(of: id) else { return }
+            slots[index] = nil
+            protectedSlots.insert(index)
+        }
+    }
+
+    private var saved: [Layout: Seating] = [:]
+
+    private var layout: Layout {
+        switch title {
+        case .star: .star(starPlayers)
+        case .junqi: .junqi(variant)
+        default: .duel
+        }
+    }
+
+    private mutating func rememberSeats() {
+        saved[layout] = Seating(slots: slots, protectedSlots: protectedSlots)
+    }
+
     init(setup: GroupSetup, mode: LineupMode, people: [LineupMember], previous: [UUID] = []) {
         self.mode = mode
         title = setup.title
@@ -160,6 +191,7 @@ struct LineupDraft: Equatable {
     mutating func choose(_ game: BoardTitle) {
         mode = .game
         guard title != game else { return }
+        rememberSeats()
         title = game
         adaptSeats()
     }
@@ -167,6 +199,7 @@ struct LineupDraft: Equatable {
     mutating func choosePlayers(_ count: Int) {
         guard mode == .game, title == .star, StarGame.supportedSeatCounts.contains(count),
               starPlayers != count else { return }
+        rememberSeats()
         starPlayers = count
         starComputers = 0
         adaptSeats()
@@ -174,11 +207,18 @@ struct LineupDraft: Equatable {
 
     mutating func chooseVariant(_ choice: JunqiVariant) {
         guard mode == .game, title == .junqi, variant != choice else { return }
+        rememberSeats()
         variant = choice
         adaptSeats()
     }
 
     private mutating func adaptSeats() {
+        if let previous = saved.removeValue(forKey: layout) {
+            slots = previous.slots
+            protectedSlots = previous.protectedSlots
+            if title == .star { starComputers = starPlayers - slots.count }
+            return
+        }
         let capacity = setup.players - setup.computers
         if slots.count > capacity {
             fill(keeping: slots.compactMap { $0 })
@@ -240,6 +280,7 @@ struct LineupDraft: Equatable {
         for old in previous {
             let new = person(at: old.id)
             if new == nil || (new?.resting == true && !old.resting) {
+                for key in saved.keys { saved[key]?.remove(old.id) }
                 if let index = slots.firstIndex(of: old.id) {
                     slots[index] = nil
                     protectedSlots.insert(index)

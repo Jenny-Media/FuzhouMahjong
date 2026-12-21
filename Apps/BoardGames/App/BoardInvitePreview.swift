@@ -10,26 +10,49 @@ struct BoardInviteIdentity: View {
     let room: NearbyService.Advertisement
     let nickname: String
     @Binding var checked: BoardJoinPreview?
+    var historyDirectory: URL = .applicationSupportDirectory
     @State private var lookup: NearbyChannel?
     @State private var requestID = UUID()
     @State private var failed = false
+    @State private var retries = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("房主 · #1 · \(room.name)").font(.headline)
             if failed {
-                Button("重新查找", action: inspect)
+                Button("重新查找", action: refresh)
             } else if checked == nil {
                 ProgressView("正在查找棋局…")
             } else if let existing = checked?.seat, let name = existing.name {
                 Text("你 · #\(existing.id + 1) · \(name)")
+                if existing.status == .connected {
+                    // The host can lose the previous socket without changing its discovery record.
+                    if retries < 3 {
+                        Text("正在等待原连接断开…")
+                            .foregroundStyle(.secondary)
+                            .task(id: requestID) { [requestID] in
+                                do { try await Task.sleep(for: .seconds(1 << retries)) } catch { return }
+                                guard !Task.isCancelled, requestID == self.requestID else { return }
+                                retries += 1
+                                inspect()
+                            }
+                    } else {
+                        Button("重新查找", action: refresh)
+                            .accessibilityIdentifier("refresh-reservation")
+                    }
+                }
             } else {
                 Text("新加入时的昵称 · \(nickname)")
             }
             if room.roundInProgress { Text("对弈中 · 新成员等候下一局").foregroundStyle(.secondary) }
         }
-        .onChange(of: room.record, initial: true) { inspect() }
+        .onChange(of: room.record, initial: true) { refresh() }
         .onDisappear { requestID = UUID(); lookup?.close(); lookup = nil }
+    }
+
+    private func refresh() {
+        retries = 0
+        inspect()
     }
 
     private func inspect() {
@@ -38,7 +61,8 @@ struct BoardInviteIdentity: View {
         lookup?.close()
         failed = false
         checked = nil
-        guard room.record["phase"] != nil, let token = try? NearbySeatHistory.board.savedToken(for: room) else {
+        guard room.record["phase"] != nil,
+              let token = try? NearbySeatHistory.board.savedToken(for: room, in: historyDirectory) else {
             checked = BoardJoinPreview(room, seat: nil)
             return
         }

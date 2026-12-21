@@ -1,6 +1,34 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "棋手已离开，等待房主结束本局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Player left. Waiting for the host to end the round." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Alguien salió. Espera a que el anfitrión finalice la ronda." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋手已離開，等待房主結束本局" } }
+      }
+    },
+    "棋手已离开，请在房间结束本局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Player left. End this round in Room." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Alguien salió. Finaliza la ronda en Sala." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋手已離開，請在房間結束本局" } }
+      }
+    },
+    "正在等待原连接断开…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for the previous connection to close…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando a que se cierre la conexión anterior…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在等待原連線中斷…" } }
+      }
+    },
+    "离开后你无法再回到本局，其他棋手也无法继续。房主需要结束本局才能重新开局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "If you leave, nobody can resume this round. The host will need to end it before starting another one." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Si sales, nadie podrá reanudar esta ronda. El anfitrión tendrá que finalizarla antes de empezar otra." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "離開後你無法再回到本局，其他棋手也無法繼續。房主需要結束本局才能重新開局。" } }
+      }
+    },
     "预计上场": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Suggested" } },
