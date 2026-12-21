@@ -7,7 +7,7 @@ import JunqiCore
 struct BoardLobby: View {
     let session: GroupSession
     @Binding var invitation: UUID?
-    let hostProblem: LocalizedStringKey?
+    @State private var hostSave = BoardHostSave()
     let authorizeHost: @MainActor () -> Bool
     let exit: () -> Void
     @AppStorage(BoardNickname.storageKey) private var nickname = ""
@@ -119,8 +119,7 @@ struct BoardLobby: View {
                     Button("取消邀请") { self.invitation = nil }.accessibilityIdentifier("cancel-invite-search")
                 }
             } else {
-                if let hostProblem { Text(hostProblem).foregroundStyle(.secondary) }
-                BoardHostRestore(session: session, authorizeHost: authorizeHost)
+                BoardHostRestore(session: session, state: $hostSave, authorizeHost: authorizeHost)
                 Section {
                     Button { editName = true } label: {
                         HStack {
@@ -176,6 +175,9 @@ struct BoardLobby: View {
                 Text(boardLobbyLabel(.localNetworkHint))
                 if let url = URL(string: UIApplication.openSettingsURLString) { Link("打开设置", destination: url) }
             }
+        }
+        .onChange(of: phase == .active && invitation == nil, initial: true) { _, visible in
+            if visible { hostSave.refresh(session) }
         }
         .sheet(isPresented: $scanning) {
             InvitationScanner(labels: boardLobbyLabel) { address in

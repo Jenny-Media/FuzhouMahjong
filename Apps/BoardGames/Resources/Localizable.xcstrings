@@ -1,6 +1,20 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "放弃存档并创建新房间": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Discard and Create New Room" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Descartar y crear otra sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "放棄存檔並建立新房間" } }
+      }
+    },
+    "新房间": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "New room" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Nueva sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "新房間" } }
+      }
+    },
     "棋手已离开，等待房主结束本局": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Player left. Waiting for the host to end the round." } },

@@ -43,7 +43,14 @@ struct BoardGamesRoot: View {
     @State private var initialRound: BoardRound?
     @State private var history: BoardHistory?
     @State private var localID = UUID()
-    @State private var hostProblem: LocalizedStringKey?
+    private struct RoomRequest: Identifiable {
+        let id = UUID()
+        let round: BoardRound
+    }
+    @State private var roomRequest: RoomRequest?
+    @State private var hostSave = BoardHostSave()
+    @State private var hostError: LocalizedStringKey?
+    @State private var purchaseAfterRecovery = false
     @AppStorage(BoardTitle.star.difficultyKey) private var level = BoardDifficulty.medium
     @State private var mode: MatchMode?
     @State private var invitation: UUID?
@@ -87,7 +94,7 @@ struct BoardGamesRoot: View {
                         GroupWaiting(session: nearby, exit: goHome)
                     }
                 } else {
-                    BoardLobby(session: nearby, invitation: $invitation, hostProblem: hostProblem,
+                    BoardLobby(session: nearby, invitation: $invitation,
                                authorizeHost: authorizeHosting, exit: goHome)
                 }
             case .local, .computer:
@@ -102,6 +109,20 @@ struct BoardGamesRoot: View {
             if nearby.snapshot?.game?.position != nil { history = nil }
         }
         .onChange(of: nearby.snapshot?.roomID) { history = nil }
+        .sheet(item: $roomRequest, onDismiss: {
+            if purchaseAfterRecovery {
+                purchaseAfterRecovery = false
+                showPurchase = true
+            }
+            presentInvitation()
+        }) { request in
+            recovery(request)
+        }
+        .alert(hostError ?? "无法打开棋局", isPresented: Binding(
+            get: { hostError != nil }, set: { if !$0 { hostError = nil } }
+        )) {
+            Button("关闭", role: .cancel) {}
+        }
         .sheet(isPresented: $showPurchase, onDismiss: presentInvitation) {
             BoardPurchaseView(access: access)
         }
@@ -160,6 +181,10 @@ struct BoardGamesRoot: View {
 
     private func presentInvitation() {
         guard !access.busy, let id = queuedInvitation else { return }
+        if roomRequest != nil {
+            roomRequest = nil
+            return
+        }
         if showPurchase {
             showPurchase = false
             return
@@ -182,7 +207,6 @@ struct BoardGamesRoot: View {
     }
 
     private func joinRoom() {
-        hostProblem = nil
         preferredMode = .nearby
         mode = .nearby
         nearby.browse()
@@ -191,28 +215,66 @@ struct BoardGamesRoot: View {
     private func launch(_ choice: MatchMode, _ round: BoardRound) {
         guard mode != .nearby else { return }
         preferredMode = choice
-        if choice == .nearby {
-            guard authorizeHosting() else { return }
-            let name = BoardNickname.clean(UserDefaults.standard.string(forKey: BoardNickname.storageKey) ?? "")
-            hostProblem = nil
-            do {
-                try nearby.host(.gathering(round, host: name), name: name)
-            } catch NearbyRoomError.checkpointExists {
-                hostProblem = "请先恢复或放弃上次的棋局。"
-            } catch {
-                hostProblem = "存档不可用。请解锁设备后重试。"
-            }
-            if hostProblem != nil { nearby.browse() }
-        } else {
-            let rules = HomeRules(round)
-            selected = round.title
-            if selected == .go { goSize = rules.goSize }
-            if selected == .star { players = rules.players }
-            if selected == .junqi && choice != .local { variant = rules.variant }
-            initialRound = round
-            localID = UUID()
-        }
+        if choice == .nearby { createRoom(round); return }
+        let rules = HomeRules(round)
+        selected = round.title
+        if selected == .go { goSize = rules.goSize }
+        if selected == .star { players = rules.players }
+        if selected == .junqi && choice != .local { variant = rules.variant }
+        initialRound = round
+        localID = UUID()
         mode = choice
+    }
+
+    private func createRoom(_ round: BoardRound) {
+        guard authorizeHosting() else { return }
+        let name = BoardNickname.clean(UserDefaults.standard.string(forKey: BoardNickname.storageKey) ?? "")
+        do {
+            try nearby.host(.gathering(round, host: name), name: name)
+            roomRequest = nil
+            mode = .nearby
+        } catch NearbyRoomError.checkpointExists {
+            hostSave.refresh(nearby)
+            roomRequest = RoomRequest(round: round)
+        } catch {
+            if roomRequest != nil {
+                hostSave.failed(error)
+            } else if error as? NearbyRoomError == .checkpointFailed {
+                hostError = "存档不可用。请解锁设备后重试。"
+            } else {
+                hostError = "无法创建棋局，请检查本地网络权限。"
+            }
+        }
+    }
+
+    private func recovery(_ request: RoomRequest) -> some View {
+        let rules = HomeRules(request.round)
+        return NavigationStack {
+            List {
+                BoardHostRestore(session: nearby, state: $hostSave, authorizeHost: {
+                    guard access.authorizeHosting() else {
+                        purchaseAfterRecovery = true
+                        roomRequest = nil
+                        return false
+                    }
+                    return true
+                }, replacement: rules, resumed: {
+                    roomRequest = nil
+                    mode = .nearby
+                }, create: { createRoom(request.round) })
+            }
+            .navigationTitle("上次创建的棋局")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { roomRequest = nil }.accessibilityIdentifier("cancel-host-recovery")
+                }
+            }
+            .onChange(of: phase) { if phase == .active { hostSave.refresh(nearby) } }
+        }
+        .tint(scheme == .dark ? .mint : .jade)
+        .presentationDetents([.height(440), .large])
+        .presentationBackground(Color.homePaper)
     }
 
     /// The host runs computer turns even while both human players are guests.
@@ -244,7 +306,6 @@ struct BoardGamesRoot: View {
         guard nearby.leave() else { return }
         invitation = nil
         initialRound = nil
-        hostProblem = nil
         mode = nil
     }
 }

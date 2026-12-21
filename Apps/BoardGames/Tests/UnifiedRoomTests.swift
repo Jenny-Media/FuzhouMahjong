@@ -320,12 +320,80 @@ final class UnifiedRoomTests: XCTestCase {
         let namespace = UUID().uuidString
         var data: Data?
         var failing = false
-        func read(gameID: String) -> Data? { data }
+        var reads = 0
+        var locked = false
+        func read(gameID: String) throws -> Data? {
+            reads += 1
+            guard !locked else { throw NearbyRoomError.checkpointFailed }
+            return data
+        }
         func write(_ data: Data, gameID: String, creating: Bool) throws {
             if failing { throw NearbyRoomError.checkpointFailed }
             self.data = data
         }
         func remove(gameID: String) { data = nil }
+    }
+
+    @MainActor
+    private final class EmptyBrowser: RoomBrowser {
+        func start(stateChanged: @escaping @MainActor (NearbyBrowser.State) -> Void,
+                   roomsChanged: @escaping @MainActor ([NearbyService.Advertisement]) -> Void) {
+            stateChanged(.ready)
+        }
+        func cancel() {}
+    }
+
+    @MainActor
+    func testJoinScreenLoadsSavedRoomEvenWhenRestoreSectionStartsEmpty() async throws {
+        let store = Storage()
+        let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
+        var host: GroupSession? = .forGroups(recovery: recovery)
+        let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        try host?.host(room, name: "A", advertise: false)
+        host = nil
+        let session = GroupSession.forGroups(recovery: recovery)
+        session.makeBrowser = { _ in EmptyBrowser() }
+        defer { session.leave() }
+        let reads = store.reads
+        let lobby = BoardLobby(session: session, invitation: .constant(nil), authorizeHost: { false }, exit: {})
+        // The test window is hosted outside the application's SwiftUI scene.
+        try await capture(lobby.environment(\.scenePhase, .active), name: "join-saved-room")
+        XCTAssertGreaterThan(store.reads, reads)
+        XCTAssertNil(session.snapshot)
+        XCTAssertEqual(try session.savedHost()?.id, room.id)
+    }
+
+    @MainActor
+    func testRecoveryRejectsAnOutdatedConfirmationOrLockedSave() throws {
+        let store = Storage()
+        let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
+        let host = GroupSession.forGroups(recovery: recovery)
+        let reader = GroupSession.forGroups(recovery: recovery)
+        defer { host.leave() }
+        var state = BoardHostSave()
+        state.refresh(reader)
+        XCTAssertFalse(state.canDiscard)
+        try host.host(.gathering(BoardTitle.gomoku.newRound(), host: "A"), name: "A", advertise: false)
+        state.refresh(reader)
+        let first = state
+        XCTAssertTrue(state.matches(first, in: reader))
+        XCTAssertTrue(host.leave())
+        let second = try Room.gathering(BoardTitle.chess.newRound(), host: "B")
+        try host.host(second, name: "B", advertise: false)
+        XCTAssertFalse(state.matches(first, in: reader))
+        XCTAssertEqual(state.saved?.id, second.id)
+        let updated = state
+        store.locked = true
+        XCTAssertFalse(state.matches(updated, in: reader))
+        XCTAssertFalse(state.canDiscard)
+        store.locked = false
+        XCTAssertTrue(state.matches(updated, in: reader))
+        XCTAssertThrowsError(try reader.discardSavedHost())
+        XCTAssertEqual(try reader.savedHost()?.id, second.id)
+        store.data = Data("unreadable".utf8)
+        XCTAssertFalse(state.matches(updated, in: reader))
+        XCTAssertEqual(state.issue, .invalidCheckpoint)
+        XCTAssertTrue(state.canDiscard)
     }
 
     @MainActor

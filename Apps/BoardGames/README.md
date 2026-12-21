@@ -122,8 +122,12 @@ or after a result, the host may explicitly release an offline reservation.
 Wait for offline members to reconnect before changing rules, or release
 their seats. To close the room for everyone, confirm **结束房间**.
 
-Recover a saved host session from Join Room. Check Wi-Fi and Local Network
-permission before retrying or discarding a save. New rooms use distinct
+If a previously hosted room is saved, **Create Room** shows its game and
+room code. Resume it, cancel to keep both the save and your new setup, or
+confirm **Discard and Create New Room**. Discarding ends recovery for every
+player in the old room. **Join Room** also shows the saved room above the
+invitation controls. Check Wi-Fi and Local Network permission before retrying
+a failed connection. New rooms use distinct
 advertised game IDs. Earlier rooms and their checkpoints retain their
 original rules, including the previous replacement approval flow. Finish
 those rooms before creating a new one.
