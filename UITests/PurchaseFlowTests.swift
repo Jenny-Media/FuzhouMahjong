@@ -739,15 +739,33 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(shareTitle.waitForNonExistence(timeout: 5), "Reopening an unanswered invite should dismiss sharing")
         XCTAssertTrue(stay.isHittable)
         stay.tap()
+        XCTAssertTrue(stay.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["host-start"].exists)
+
+        // The host cannot switch until the destination's rules are available to preview.
         XCUIDevice.shared.system.open(invitation)
         let switchTables = app.buttons["invite-switch"]
         XCTAssertTrue(switchTables.waitForExistence(timeout: 5))
-        switchTables.tap()
-        XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
+        XCTAssertFalse(switchTables.isEnabled)
+        let cancel = app.buttons["cancel-invite-search"]
+        XCTAssertFalse(cancel.exists)
+        XCTAssertTrue(app.buttons["host-start"].exists)
+        stay.tap()
+        XCTAssertTrue(stay.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(rules.label.contains(desiredTitle))
+        XCTAssertTrue(handReviewRule.label.contains("开启"))
+        XCTAssertTrue(app.staticTexts["测试房主"].exists)
+        XCTAssertTrue(app.buttons["host-start"].exists)
+
+        // Lobby searches can be cancelled after the host explicitly leaves.
+        app.buttons["离开牌桌"].tap()
+        XCTAssertTrue(scan.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(invitation)
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["host-start"].exists)
-        app.buttons["cancel-invite-search"].tap()
-        XCTAssertTrue(scan.exists)
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(scan.isHittable)
     }
 
     func testIncomingInviteDismissesHostingSheetsInTheLobby() async throws {
@@ -936,10 +954,15 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["lifetime-buy"].exists)
         XCUIDevice.shared.orientation = .portrait
     }
-    func testHomeSetupSettingsAndPurchaseUseSelectedAppLanguage() {
+    func testHomeSetupSettingsAndPurchaseUseSelectedAppLanguage() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
+        // Register a fresh QA bundle with the local store before clearing its transactions.
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        app.terminate()
         let languages = [
             (id: "en", region: "en_US", brand: "Mahjong · Play Together", start: "Start Game",
              done: "Done", language: "Language", allowance: "2 more solo hands", purchase: "Free & Full Game"),
@@ -953,10 +976,15 @@ final class PurchaseFlowTests: XCTestCase {
 
         for language in languages {
             app.launchArguments = ["-AppleLanguages", "(\(language.id))", "-AppleLocale", language.region,
-                                   "-play-access.archive.v1", "", "-solo-match.v2", ""]
+                                   "-play-access.archive.v1", "", "-solo-match.v2", "", "-solo-match.second.v1", ""]
             app.launchForTesting()
             XCTAssertTrue(app.staticTexts[language.brand].waitForExistence(timeout: 8), language.id)
-            XCTAssertTrue(app.buttons["solo-remaining"].label.contains(language.allowance), language.id)
+            // The previous launch's cached license may appear until StoreKit finishes refreshing.
+            let allowance = app.buttons["solo-remaining"]
+            let freeTier = expectation(for: NSPredicate(format: "label CONTAINS %@", language.allowance),
+                                       evaluatedWith: allowance)
+            XCTAssertEqual(XCTWaiter.wait(for: [freeTier], timeout: 10), .completed,
+                           "\(language.id) expected \(language.allowance), saw \(allowance.label)")
             capture("localized-home-\(language.id)")
 
             app.buttons["practice-entry"].tap()
@@ -972,8 +1000,11 @@ final class PurchaseFlowTests: XCTestCase {
             XCTAssertTrue(languageRow.label.contains(language.language), languageRow.label)
             app.buttons[language.done].tap()
 
-            app.buttons["solo-remaining"].tap()
+            allowance.tap()
             XCTAssertTrue(app.staticTexts[language.purchase].waitForExistence(timeout: 5), language.id)
+            let catalog = expectation(for: NSPredicate(format: "enabled == true"),
+                                      evaluatedWith: app.buttons["lifetime-buy"])
+            XCTAssertEqual(XCTWaiter.wait(for: [catalog], timeout: 10), .completed, language.id)
             capture("localized-purchase-\(language.id)")
             app.terminate()
         }

@@ -3,6 +3,7 @@ import Foundation
 import FuzhouCore
 import Network
 import Observation
+import PlayTogetherKit
 
 public struct DiscoveredRoom: Identifiable, Sendable {
     public let id: UUID
@@ -12,7 +13,7 @@ public struct DiscoveredRoom: Identifiable, Sendable {
     public var advertisedRuleset: FuzhouRuleset? = nil
     public var advertisesCustomRules = false
 
-    public var code: String { String(id.uuidString.prefix(4)) }
+    public var code: String { NearbyService.shortCode(for: id) }
 }
 
 private extension TableResponseWindow {
@@ -39,9 +40,7 @@ private extension TableResponseWindow {
 @Observable
 public final class NearbySession: MatchSession {
     public enum Recovery: Equatable, Sendable { case reconnecting, unavailable }
-    public enum InviteSearch: Equatable, Sendable {
-        case searching, unavailable, confirmJoin, confirmSwitch, switchUnavailable
-    }
+    public typealias InviteSearch = InvitationState
 
     public struct RoomSwitch: Identifiable, Equatable, Sendable {
         public let id: UUID
@@ -60,10 +59,12 @@ public final class NearbySession: MatchSession {
         case readFailed, clearFailed, saveFailed
     }
 
-    static let service = "_fuzhou._tcp"
+    static let discovery = NearbyService(type: "_fuzhou._tcp", inviteScheme: "fuzhou-mahjong",
+                                         inviteHosts: ["join", "join-regional"], supportedVersions: ["1", "2"])
+    static let service = discovery.type
     private let advertises: Bool
     private let recoveryTimeout: Duration
-    private let inviteTimeout: Duration
+    private let invitations: InvitationLookup<DiscoveredRoom>
     private let moveReplyTimeout: Duration
 
     private struct GuestSeat: Codable, Equatable {
@@ -159,7 +160,7 @@ public final class NearbySession: MatchSession {
         self.seatFile = seatFile
         advertises = !loopback
         self.recoveryTimeout = recoveryTimeout
-        self.inviteTimeout = inviteTimeout
+        invitations = InvitationLookup(timeout: inviteTimeout)
         self.moveReplyTimeout = moveReplyTimeout
         readSeats()
     }
@@ -203,8 +204,7 @@ public final class NearbySession: MatchSession {
     }
 
     private struct Link {
-        let wire: NearbyWire
-        var cipher: NearbyCipher?
+        let wire: NearbyChannel
         var seat: Seat?
     }
 
@@ -225,8 +225,8 @@ public final class NearbySession: MatchSession {
         var acknowledged = false
     }
 
-    private var browser: NWBrowser?
-    private var listener: NWListener?
+    private var browser: NearbyBrowser?
+    private var listener: NearbyListener?
     private var host: HostedRoom?
     private var links: [UUID: Link] = [:]
     private var guest: Link?
@@ -238,7 +238,6 @@ public final class NearbySession: MatchSession {
     private var inviteJoiningDeferred = false
     private var retry: Task<Void, Never>?
     private var recoveryDeadline: Task<Void, Never>?
-    private var inviteDeadline: Task<Void, Never>?
     private var computerTurn: Task<Void, Never>?
     private var wantsDiscovery = false
     private var suspended = false
@@ -257,17 +256,14 @@ public final class NearbySession: MatchSession {
     public private(set) var notice: Notice?
     public private(set) var openingRound: Int?
     public private(set) var recovery: Recovery?
-    public private(set) var inviteSearch: InviteSearch?
+    public var inviteSearch: InviteSearch? { invitations.state }
     public private(set) var latestInvitationID: UUID?
     public var roomSwitch: RoomSwitch? {
         guard inviteSearch == .confirmSwitch || inviteSearch == .switchUnavailable,
               let pendingInvite, let from = pendingInvite.previousRoomID else { return nil }
         return RoomSwitch(id: pendingInvite.id, from: from, to: pendingInvite.roomID)
     }
-    public var inviteDestination: DiscoveredRoom? {
-        guard let pendingInvite else { return nil }
-        return rooms.first { $0.id == pendingInvite.roomID }
-    }
+    public var inviteDestination: DiscoveredRoom? { invitations.destination(in: rooms) }
     public var inviteNeedsRulesPreview: Bool { pendingInvite?.previewsRules == true }
     public var rackOrder: [Tile.ID]?
 
@@ -301,31 +297,28 @@ public final class NearbySession: MatchSession {
     public func browse() {
         wantsDiscovery = true
         guard advertises, !suspended, browser == nil else { return }
-        let search = NWBrowser(for: .bonjourWithTXTRecord(type: Self.service, domain: nil),
-                               using: Self.parameters())
+        let search = NearbyBrowser(service: Self.discovery)
         browser = search
-        search.stateUpdateHandler = { [weak self, weak search] state in
-            Task { @MainActor [weak self] in
-                guard let self, let search, browser === search else { return }
-                switch state {
-                case .ready:
-                    if !isInRoom, inviteSearch == nil { notice = nil }
-                case .waiting:
-                    if !isInRoom { notice = .discoveryWaiting }
-                case .failed:
-                    notice = .discoveryFailed
-                    closeBrowser()
-                default: break
-                }
+        search.start(stateChanged: { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case .ready:
+                if !isInRoom, inviteSearch == nil { notice = nil }
+            case .waiting:
+                if !isInRoom { notice = .discoveryWaiting }
+            case .failed:
+                notice = .discoveryFailed
+                closeBrowser()
             }
-        }
-        search.browseResultsChangedHandler = { [weak self, weak search] results, _ in
-            Task { @MainActor [weak self] in
-                guard let self, let search, browser === search else { return }
-                readRooms(results)
+        }, roomsChanged: { [weak self] results in
+            guard let self else { return }
+            var available: [UUID: DiscoveredRoom] = [:]
+            for result in results {
+                guard result.id != host?.id, let room = Self.discoveredRoom(from: result) else { continue }
+                available[room.id] = room
             }
-        }
-        search.start(queue: .main)
+            discoveredRoomsChanged(available)
+        })
     }
 
     public func stopBrowsing() {
@@ -514,7 +507,7 @@ public final class NearbySession: MatchSession {
         beginLobbyChoice()
         if isInRoom || unansweredOffer != nil {
             pendingInvite = invite
-            inviteSearch = .confirmSwitch
+            invitations.begin(roomID: invite.roomID, switching: true)
             if previewsRules {
                 advanceInviteSearch()
                 browse()
@@ -554,7 +547,7 @@ public final class NearbySession: MatchSession {
     private func findRoom(_ invite: PendingInvite) {
         guard !isInRoom, !needsSeatRead || readSeats() else { return }
         pendingInvite = invite
-        inviteSearch = .searching
+        invitations.begin(roomID: invite.roomID)
         notice = .searchingForInvite
         advanceInviteSearch()
         if pendingInvite != nil { browse() }
@@ -570,7 +563,7 @@ public final class NearbySession: MatchSession {
     public func retryInviteSearch() {
         guard let pendingInvite else { return }
         if roomSwitch != nil {
-            inviteSearch = .confirmSwitch
+            invitations.retry()
             advanceInviteSearch()
             browse()
         } else {
@@ -580,51 +573,30 @@ public final class NearbySession: MatchSession {
     }
 
     public func cancelInviteSearch() {
-        cancelInviteDeadline()
         if notice == .searchingForInvite || notice == .invitedRoomUnavailable ||
             (roomSwitch != nil && notice == .hostUnverified) {
             notice = nil
         }
         pendingInvite = nil
-        inviteSearch = nil
-    }
-
-    private func cancelInviteDeadline() {
-        inviteDeadline?.cancel()
-        inviteDeadline = nil
+        invitations.cancel()
     }
 
     private func advanceInviteSearch() {
-        guard let pendingInvite, !suspended else { return }
-        if roomSwitch != nil {
-            guard pendingInvite.previewsRules else { return }
-            if inviteDestination != nil {
-                cancelInviteDeadline()
-                inviteSearch = .confirmSwitch
-            } else if inviteSearch == .confirmSwitch, inviteDeadline == nil {
-                startInviteDeadline(for: pendingInvite.id)
-            }
-            return
+        guard let pendingInvite, !suspended, roomSwitch != nil || !isInRoom else { return }
+        let previous = inviteSearch
+        let room = invitations.resolve(in: rooms, needsPreview: pendingInvite.previewsRules,
+                                       deferred: inviteJoiningDeferred, isApproved: {
+            isSameInvitationRoom(pendingInvite.approvedRoom, as: $0)
+        }, timedOut: { [weak self] in
+            if self?.inviteSearch == .unavailable { self?.notice = .invitedRoomUnavailable }
+        })
+        if let room {
+            startJoin(room, name: pendingInvite.name)
+        } else if previous == .confirmJoin && inviteSearch == .searching {
+            notice = .searchingForInvite
+        } else if inviteSearch == .confirmJoin && !inviteJoiningDeferred {
+            notice = nil
         }
-        guard inviteSearch == .searching || inviteSearch == .confirmJoin, !isInRoom else { return }
-        guard let room = inviteDestination else {
-            if inviteSearch == .confirmJoin {
-                inviteSearch = .searching
-                notice = .searchingForInvite
-            }
-            if inviteDeadline == nil { startInviteDeadline(for: pendingInvite.id) }
-            return
-        }
-        if inviteJoiningDeferred || (pendingInvite.previewsRules
-            && !isSameInvitationRoom(pendingInvite.approvedRoom, as: room)) {
-            cancelInviteDeadline()
-            if !inviteJoiningDeferred {
-                inviteSearch = .confirmJoin
-                notice = nil
-            }
-            return
-        }
-        startJoin(room, name: pendingInvite.name)
     }
 
     private func isSameInvitationRoom(_ preview: DiscoveredRoom?, as room: DiscoveredRoom) -> Bool {
@@ -632,24 +604,6 @@ public final class NearbySession: MatchSession {
         return preview.id == room.id && preview.publicKey == room.publicKey
             && preview.advertisedRuleset == room.advertisedRuleset
             && preview.advertisesCustomRules == room.advertisesCustomRules
-    }
-
-    private func startInviteDeadline(for invitationID: UUID) {
-        let delay = inviteTimeout
-        inviteDeadline = Task { [weak self] in
-            do { try await Task.sleep(for: delay) } catch { return }
-            guard let self, pendingInvite?.id == invitationID, !suspended else { return }
-            inviteDeadline = nil
-            switch inviteSearch {
-            case .searching:
-                inviteSearch = .unavailable
-                notice = .invitedRoomUnavailable
-            case .confirmSwitch:
-                inviteSearch = .switchUnavailable
-            default:
-                break
-            }
-        }
     }
 
     public func startMatch() {
@@ -760,7 +714,7 @@ public final class NearbySession: MatchSession {
         if suspended {
             openingRound = nil
             closeBrowser()
-            cancelInviteDeadline()
+            invitations.pause()
             stopListener()
             retry?.cancel()
             retry = nil
@@ -869,40 +823,18 @@ public final class NearbySession: MatchSession {
         revision += 1
     }
 
-    private static func parameters() -> NWParameters {
-        let tcp = NWProtocolTCP.Options()
-        tcp.enableKeepalive = true
-        tcp.keepaliveIdle = 5
-        tcp.keepaliveInterval = 3
-        tcp.keepaliveCount = 3
-        tcp.noDelay = true
-        let parameters = NWParameters(tls: nil, tcp: tcp)
-        parameters.includePeerToPeer = true
-        return parameters
-    }
-
-    private func readRooms(_ results: Set<NWBrowser.Result>) {
-        var available: [UUID: DiscoveredRoom] = [:]
-        for result in results {
-            guard case .bonjour(let txt) = result.metadata,
-                  let room = Self.discoveredRoom(from: txt, endpoint: result.endpoint),
-                  room.id != host?.id else { continue }
-            available[room.id] = room
-        }
-        discoveredRoomsChanged(available)
-    }
-
     static func discoveredRoom(from txt: NWTXTRecord, endpoint: NWEndpoint) -> DiscoveredRoom? {
-        let rawRules = txt["rules"]
+        guard let room = discovery.advertisement(from: txt, endpoint: endpoint) else { return nil }
+        return discoveredRoom(from: room)
+    }
+
+    private static func discoveredRoom(from room: NearbyService.Advertisement) -> DiscoveredRoom? {
+        let rawRules = room.record["rules"]
         let ruleset = rawRules.flatMap(FuzhouRuleset.init(rawValue:))
-        guard txt["v"] == "1" || (txt["v"] == "2" && ruleset != nil),
-              rawRules == nil || ruleset != nil,
-              let rawID = txt["id"], let id = UUID(uuidString: rawID),
-              let name = txt["name"], let rawKey = txt["key"], let key = Data(base64Encoded: rawKey),
-              key.count == 32 else { return nil }
-        return DiscoveredRoom(id: id, name: NearbyMatch.normalizedName(name),
-                              endpoint: endpoint, publicKey: key, advertisedRuleset: ruleset,
-                              advertisesCustomRules: ruleset?.isFuzhou == true && txt["custom"] == "1")
+        guard room.version == "1" || ruleset != nil, rawRules == nil || ruleset != nil else { return nil }
+        return DiscoveredRoom(id: room.id, name: NearbyMatch.normalizedName(room.name),
+                              endpoint: room.endpoint, publicKey: room.publicKey, advertisedRuleset: ruleset,
+                              advertisesCustomRules: ruleset?.isFuzhou == true && room.record["custom"] == "1")
     }
 
     func discoveredRoomsChanged(_ available: [UUID: DiscoveredRoom]) {
@@ -915,74 +847,47 @@ public final class NearbySession: MatchSession {
 
     static func roomTXTRecord(id: UUID, name: String, publicKey: Data, ruleset: FuzhouRuleset? = nil,
                               usesCustomRules: Bool = false) -> NWTXTRecord {
-        // A single TXT entry must fit its key, separator, and value in 255 bytes.
-        var remainingBytes = 240
-        var label = ""
-        for character in name {
-            let bytes = String(character).utf8.count
-            guard bytes <= remainingBytes else { break }
-            label.append(character)
-            remainingBytes -= bytes
-        }
         // Version 1.5.1 only discovers v1 records and can only join Fuzhou games.
         // Advertise regional tables with v2 so those clients skip them before joining.
         let version = switch ruleset {
         case nil, .legacy, .pureSuit, .oldThree: "1"
         default: "2"
         }
-        var fields = ["v": version, "id": id.uuidString, "name": NearbyMatch.normalizedName(label),
-                      "key": publicKey.base64EncodedString()]
+        var fields: [String: String] = [:]
         if let ruleset { fields["rules"] = ruleset.rawValue }
         if usesCustomRules, ruleset?.isFuzhou == true { fields["custom"] = "1" }
-        return NWTXTRecord(fields)
+        return discovery.record(id: id, name: name, publicKey: publicKey, version: version, metadata: fields) {
+            NearbyMatch.normalizedName($0)
+        }
     }
 
     private func openListener() {
         guard let host, !suspended, listener == nil else { return }
         do {
-            let parameters = Self.parameters()
-            if !advertises {
-                parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-            }
-            let open = try NWListener(using: parameters)
-            if advertises {
-                let txt = Self.roomTXTRecord(id: host.id, name: host.name,
-                                             publicKey: host.agreementKey.publicKey.rawRepresentation,
-                                             ruleset: host.match.ruleset, usesCustomRules: host.match.usesCustomRules)
-                open.service = NWListener.Service(name: host.id.uuidString, type: Self.service, txtRecord: txt)
-                open.serviceRegistrationUpdateHandler = { [weak self, weak open] change in
-                    guard case .add = change else { return }
-                    Task { @MainActor [weak self] in
-                        guard let self, let open, listener === open else { return }
-                        // A bound socket alone does not make a Bonjour room discoverable.
-                        self.host?.becameReady = true
-                    }
+            let open = NearbyListener()
+            let txt = advertises ? Self.roomTXTRecord(id: host.id, name: host.name,
+                                                      publicKey: host.agreementKey.publicKey.rawRepresentation,
+                                                      ruleset: host.match.ruleset, usesCustomRules: host.match.usesCustomRules) : nil
+            try open.start(service: Self.discovery, room: host.id, key: host.agreementKey, advertisement: txt,
+                           stateChanged: { [weak self] state in
+                guard let self else { return }
+                switch state {
+                case .ready:
+                    notice = nil
+                    if !advertises { self.host?.becameReady = true }
+                case .advertised:
+                    self.host?.becameReady = true
+                case .waiting:
+                    notice = .hostingWaiting
+                case .failed:
+                    notice = .hostingFailed
+                    stopListener()
                 }
-            }
+            }, accept: { [weak self] channel in
+                guard let self else { channel.close(); return }
+                accept(channel)
+            })
             listener = open
-            open.newConnectionHandler = { [weak self, weak open] connection in
-                Task { @MainActor [weak self] in
-                    guard let self, let open, listener === open else { connection.cancel(); return }
-                    accept(connection)
-                }
-            }
-            open.stateUpdateHandler = { [weak self, weak open] state in
-                Task { @MainActor [weak self] in
-                    guard let self, let open, listener === open else { return }
-                    switch state {
-                    case .ready:
-                        notice = nil
-                        if !advertises { self.host?.becameReady = true }
-                    case .waiting:
-                        notice = .hostingWaiting
-                    case .failed:
-                        notice = .hostingFailed
-                        stopListener()
-                    default: break
-                    }
-                }
-            }
-            open.start(queue: .main)
         } catch {
             notice = .hostingFailed
         }
@@ -994,26 +899,18 @@ public final class NearbySession: MatchSession {
         open?.cancel()
     }
 
-    private func accept(_ connection: NWConnection) {
-        guard links.count < 8 else { connection.cancel(); return }
-        let wire = NearbyWire(connection)
+    private func accept(_ wire: NearbyChannel) {
+        guard links.count < 8 else { wire.close(); return }
         links[wire.id] = Link(wire: wire)
         wire.received = { [weak self] wire, data in self?.hostReceived(data, from: wire) }
         wire.ended = { [weak self] wire in self?.hostLost(wire) }
         wire.start()
     }
 
-    private func hostReceived(_ data: Data, from wire: NearbyWire) {
-        guard let host, var link = links[wire.id] else { wire.close(); return }
+    private func hostReceived(_ data: Data, from wire: NearbyChannel) {
+        guard let host, let link = links[wire.id] else { wire.close(); return }
         do {
-            if link.cipher == nil {
-                link.cipher = try NearbyCipher(own: host.agreementKey, peer: data, room: host.id, host: true)
-                links[wire.id] = link
-                return
-            }
-            guard let clear = try link.cipher?.open(data) else { wire.close(); return }
-            links[wire.id] = link
-            switch try JSONDecoder().decode(GuestMessage.self, from: clear) {
+            switch try JSONDecoder().decode(GuestMessage.self, from: data) {
             case let .join(key, name, supportsHandReview, acceptsHandReview, supportedRegionalRules):
                 guard link.seat == nil else { wire.close(); return }
                 if !host.match.ruleset.isFuzhou, supportedRegionalRules?.contains(host.match.ruleset.rawValue) != true {
@@ -1056,7 +953,7 @@ public final class NearbySession: MatchSession {
         }
     }
 
-    private func hostLost(_ wire: NearbyWire) {
+    private func hostLost(_ wire: NearbyChannel) {
         if let link = links.removeValue(forKey: wire.id), let seat = link.seat {
             host?.match.disconnect(seat)
             broadcast()
@@ -1091,13 +988,9 @@ public final class NearbySession: MatchSession {
         }
     }
 
-    private func sendToGuest(_ message: HostMessage, wire: NearbyWire) {
-        guard var link = links[wire.id] else { return }
-        do {
-            guard let data = try link.cipher?.seal(JSONEncoder().encode(message)) else { wire.close(); return }
-            links[wire.id] = link
-            wire.send(data)
-        } catch { wire.close() }
+    private func sendToGuest(_ message: HostMessage, wire: NearbyChannel) {
+        guard links[wire.id] != nil else { return }
+        if !wire.send(message) { wire.close() }
     }
 
     private func prepareSeatForJoin(_ room: DiscoveredRoom) -> Bool {
@@ -1112,23 +1005,22 @@ public final class NearbySession: MatchSession {
 
     private func connect(_ room: DiscoveredRoom) {
         guard guest == nil, !suspended else { return }
-        let own = Curve25519.KeyAgreement.PrivateKey()
         do {
-            let cipher = try NearbyCipher(own: own, peer: room.publicKey, room: room.id, host: false)
-            let wire = NearbyWire(NWConnection(to: room.endpoint, using: Self.parameters()))
-            guest = Link(wire: wire, cipher: cipher)
-            let guestKey = own.publicKey.rawRepresentation
+            let wire = try NearbyChannel(connectingTo: room.endpoint, room: room.id, hostKey: room.publicKey)
+            guest = Link(wire: wire)
             wire.opened = { [weak self] wire in
                 guard let self, guest?.wire.id == wire.id else { return }
-                guard prepareSeatForJoin(room) else { resetRoom(); return }
-                wire.send(guestKey)
                 _ = sendToHost(.join(seatKey, guestName, supportsHandReview: true,
                                      acceptsHandReview: seat(in: room.id)?.acceptsHandReview,
                                      supportedRegionalRules: (FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets).map(\.rawValue)))
             }
             wire.received = { [weak self] wire, frame in self?.guestReceived(frame, from: wire) }
             wire.ended = { [weak self] wire in self?.guestLost(wire) }
-            wire.start()
+            wire.start { [weak self] wire in
+                guard let self, guest?.wire.id == wire.id else { return false }
+                guard prepareSeatForJoin(room) else { resetRoom(); return false }
+                return true
+            }
         } catch {
             automaticallyReturning = false
             notice = .roomUnreachable
@@ -1136,12 +1028,10 @@ public final class NearbySession: MatchSession {
         }
     }
 
-    private func guestReceived(_ data: Data, from wire: NearbyWire) {
-        guard var link = guest, link.wire.id == wire.id, let target else { return }
+    private func guestReceived(_ data: Data, from wire: NearbyChannel) {
+        guard guest?.wire.id == wire.id, let target else { return }
         do {
-            guard let clear = try link.cipher?.open(data) else { wire.close(); return }
-            guest = link
-            switch try JSONDecoder().decode(HostMessage.self, from: clear) {
+            switch try JSONDecoder().decode(HostMessage.self, from: data) {
             case .update(let update):
                 guard !leaving else { return }
                 let resuming = !connected && (didConnect || returningToSeat)
@@ -1188,7 +1078,7 @@ public final class NearbySession: MatchSession {
         } catch { wire.close() }
     }
 
-    private func guestLost(_ wire: NearbyWire) {
+    private func guestLost(_ wire: NearbyChannel) {
         guard guest?.wire.id == wire.id else { return }
         guest = nil
         connected = false
@@ -1243,16 +1133,7 @@ public final class NearbySession: MatchSession {
     }
 
     private func sendToHost(_ message: GuestMessage) -> Bool {
-        guard var link = guest else { return false }
-        do {
-            guard let data = try link.cipher?.seal(JSONEncoder().encode(message)) else { return false }
-            guest = link
-            link.wire.send(data)
-            return true
-        } catch {
-            link.wire.close()
-            return false
-        }
+        guest?.wire.send(message) ?? false
     }
 
     private func publish(_ update: RoomUpdate, resuming: Bool = false) {

@@ -16,6 +16,10 @@ final class TablePresentationTests: XCTestCase {
         XCTAssertEqual(RoomInvite.id(from: try XCTUnwrap(URL(string: regional))), id)
         let invalid = try XCTUnwrap(URL(string: "fuzhou-mahjong://join-regional/\(id.uuidString)/extra"))
         XCTAssertNil(RoomInvite.id(from: invalid))
+        for scheme in ["board-games", "board-games.PurchaseQA19"] {
+            let boardInvite = try XCTUnwrap(URL(string: "\(scheme)://join/\(id.uuidString)"))
+            XCTAssertNil(RoomInvite.id(from: boardInvite))
+        }
     }
 
     func testAutomaticTileLabelsFollowLanguageAndManualChoicesOverrideIt() {

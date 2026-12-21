@@ -471,6 +471,8 @@ final class PurchaseTests: XCTestCase {
         await access.complete(.success(.unverified(transaction, .invalidSignature)))
         XCTAssertEqual(access.tier, .free)
         session.clearTransactions()
+        // Start listening only after removing the signed fixture used for the unverified result.
+        await access.start()
         try await session.setSimulatedError(.purchase(.purchaseNotAllowed), forAPI: .purchase)
         await access.purchase(GameAccess.lifetimeID)
         try await session.setSimulatedError(nil, forAPI: .purchase)
@@ -556,6 +558,7 @@ final class PurchaseTests: XCTestCase {
         let service = "FuzhouPurchasesTests.Cache." + UUID().uuidString
         defer { SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary) }
         let access = GameAccess(defaults: defaults, keychainService: service)
+        await access.start()
         await access.purchase(GameAccess.lifetimeID)
         XCTAssertEqual(access.tier, .lifetime)
         let offlineRelaunch = GameAccess(defaults: defaults, keychainService: service)

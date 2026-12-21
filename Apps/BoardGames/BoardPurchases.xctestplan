@@ -1,0 +1,32 @@
+{
+  "configurations": [
+    {
+      "id": "1E9D025F-8E87-431A-B140-41E28693BB7C",
+      "name": "Local StoreKit purchases",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "language": "zh-Hans",
+    "region": "CN",
+    "storeKitConfiguration": {
+      "identifier": "PurchaseTests/BoardGames.storekit"
+    },
+    "targetForVariableExpansion": {
+      "containerPath": "container:BoardGames.xcodeproj",
+      "identifier": "FE6C43F7C5B97B0F6344C38F",
+      "name": "BoardGames"
+    }
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:BoardGames.xcodeproj",
+        "identifier": "174FDD80D00964D667B699EC",
+        "name": "BoardPurchasesTests"
+      },
+      "parallelizable": false
+    }
+  ],
+  "version": 1
+}

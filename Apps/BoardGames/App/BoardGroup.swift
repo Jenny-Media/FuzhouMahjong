@@ -1,0 +1,202 @@
+import Foundation
+import JunqiCore
+import PlayTogetherKit
+
+/// Keep direct games in their original wire and checkpoint format. Only
+/// group rooms add a round ID and a map from player seats to room members.
+enum BoardEnvelope<Direct: Codable & Sendable, Group: Codable & Sendable>: Codable, Sendable {
+    case direct(Direct)
+    case party(Group)
+
+    private enum Keys: CodingKey { case party }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: Keys.self)
+        if values.contains(.party) {
+            self = .party(try values.decode(Group.self, forKey: .party))
+        } else {
+            self = .direct(try Direct(from: decoder))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        switch self {
+        case .direct(let value): try value.encode(to: encoder)
+        case .party(let value):
+            var values = encoder.container(keyedBy: Keys.self)
+            try values.encode(value, forKey: .party)
+        }
+    }
+}
+
+typealias BoardGroup = BoardEnvelope<BoardRound, PartyGame<BoardRound>>
+typealias GroupPosition = BoardEnvelope<BoardPosition, PartyGame<BoardRound>.View>
+typealias GroupMove = BoardEnvelope<BoardMove, PartyGame<BoardRound>.Move>
+typealias GroupSession = NearbyRoomSession<BoardGroup>
+
+extension GroupPosition {
+    /// A waiting member receives the round identity and seats but no position.
+    var position: BoardPosition? {
+        switch self {
+        case .direct(let board): board
+        case .party(let view): view.game
+        }
+    }
+
+    var membersBySeat: [Int] {
+        switch self {
+        case .direct: [0, 1]
+        case .party(let view): view.membersBySeat
+        }
+    }
+
+    func playerSeat(for member: Int) -> Int? { membersBySeat.firstIndex(of: member) }
+
+    func move(_ input: BoardMove) -> GroupMove {
+        switch self {
+        case .direct: .direct(input)
+        case .party(let view): .party(view.move(input))
+        }
+    }
+}
+
+extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame<BoardRound> {
+    static func party(round: BoardRound, membersBySeat: [Int]) throws -> BoardGroup {
+        .party(try PartyGame(memberCount: 6, gameID: round.title.rawValue, game: round,
+                             membersBySeat: membersBySeat))
+    }
+
+    var round: BoardRound {
+        switch self {
+        case .direct(let game): game
+        case .party(let party): party.game
+        }
+    }
+
+    var membersBySeat: [Int] {
+        switch self {
+        case .direct: [0, 1]
+        case .party(let party): party.membersBySeat
+        }
+    }
+
+    var advertisedTitle: String {
+        switch self {
+        case .direct(let game): game.advertisedTitle
+        case .party(let party): "party." + party.game.advertisedTitle
+        }
+    }
+
+    var lobbyTitle: String? {
+        if case .party = self { return advertisedTitle }
+        return nil
+    }
+
+    var fillActiveSeatsFirst: Bool { true }
+
+    func rematchRound() throws -> BoardGroup {
+        try switching(to: round.nextRound(), membersBySeat: membersBySeat)
+    }
+
+    /// Preserve the outer capacity and every member's reservation. A group
+    /// switch creates a fresh round ID even when the same players rematch.
+    func switching(to game: BoardRound, membersBySeat: [Int]) throws -> BoardGroup {
+        switch self {
+        case .direct:
+            guard game.title != .star, game.title != .junqi, membersBySeat == [0, 1] else { throw RoomError.invalidConfiguration }
+            return .direct(game)
+        case .party:
+            return try .party(round: game, membersBySeat: membersBySeat)
+        }
+    }
+
+    var seatCount: Int {
+        switch self {
+        case .direct(let game): game.seatCount
+        case .party(let party): party.seatCount
+        }
+    }
+
+    var turn: RoomTurn {
+        switch self {
+        case .direct(let game): game.turn
+        case .party(let party): party.turn
+        }
+    }
+
+    var decisionID: Int? { round.decisionID }
+
+    func requiresPlayer(at member: Int) -> Bool {
+        switch self {
+        case .direct(let game): game.requiresPlayer(at: member)
+        case .party(let party): party.requiresPlayer(at: member)
+        }
+    }
+
+    func view(for member: Int) -> GroupPosition {
+        switch self {
+        case .direct(let game): .direct(game.view(for: member))
+        case .party(let party): .party(party.view(for: member))
+        }
+    }
+
+    mutating func cancelOffers(involving member: Int) {
+        switch self {
+        case .direct(var game):
+            game.cancelOffers(involving: member)
+            self = .direct(game)
+        case .party(var party):
+            party.cancelOffers(involving: member)
+            self = .party(party)
+        }
+    }
+
+    func allowsOutOfTurn(_ move: GroupMove, by member: Int) -> Bool {
+        switch (self, move) {
+        case (.direct(let game), .direct(let input)): game.allowsOutOfTurn(input, by: member)
+        case (.party(let party), .party(let input)): party.allowsOutOfTurn(input, by: member)
+        default: false
+        }
+    }
+
+    mutating func apply(_ move: GroupMove, by member: Int) throws {
+        switch (self, move) {
+        case (.direct(var game), .direct(let input)):
+            try game.apply(input, by: member)
+            self = .direct(game)
+        case (.party(var party), .party(let input)):
+            try party.apply(input, by: member)
+            self = .party(party)
+        default: throw RoomError.staleRevision
+        }
+    }
+}
+
+extension GroupSession {
+    static func forGroups(recovery: NearbyHostRecovery? = nil) -> GroupSession {
+        var titles: Set<String> = ["xiangqi", "chess", "party.gomoku", "party.xiangqi", "party.chess"]
+        for variant in JunqiVariant.allCases { titles.insert("party.junqi." + variant.rawValue) }
+        for count in [2, 3, 4, 6] {
+            for bots in 0..<count { titles.insert("party.star.\(count).\(bots)") }
+        }
+        return GroupSession(service: BoardInvite.service, gameID: BoardTitle.gomoku.rawValue,
+                            hostRecovery: recovery, features: [GomokuMatch.undoFeature],
+                            additionalGameIDs: titles, advertisedGame: { $0.advertisedTitle })
+    }
+
+    func submitBoardMove(_ move: BoardMove) throws {
+        guard let view = snapshot?.game, view.position != nil else { throw NearbyRoomError.unavailable }
+        try submit(view.move(move))
+    }
+
+    /// Use the computer's game seat, even when the host is waiting. Pass the
+    /// revision captured before computing a move off the main actor.
+    func submitBoardComputer(_ move: BoardMove, at seat: Int, revision: Int? = nil) throws {
+        guard let room = hostRoom else { throw NearbyRoomError.unavailable }
+        if let revision, room.revision != revision { throw RoomError.staleRevision }
+        let members = room.game.membersBySeat
+        guard members.indices.contains(seat) else { throw RoomError.unavailableSeat }
+        let member = members[seat]
+        try submitComputer(room.game.view(for: member).move(move), at: member)
+    }
+}

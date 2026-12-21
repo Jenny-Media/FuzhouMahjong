@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     iOS: '17.0'
 packages:
+  PlayTogetherAccess:
+    path: Packages/PlayTogetherAccess
   FuzhouCore:
     path: .
 targets:
@@ -23,6 +25,7 @@ targets:
         product: FuzhouNearby
       - package: FuzhouCore
         product: FuzhouAccess
+      - package: PlayTogetherAccess
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.FuzhouMahjong$(VALIDATION_BUNDLE_SUFFIX)
@@ -68,6 +71,7 @@ targets:
       - target: FuzhouMahjong
       - package: FuzhouCore
         product: FuzhouAccess
+      - package: PlayTogetherAccess
       - package: FuzhouCore
         product: FuzhouCore
     settings:
@@ -95,6 +99,16 @@ targets:
         SWIFT_VERSION: '6.0'
         TEST_TARGET_NAME: FuzhouMahjong
 schemes:
+  FuzhouMahjongCI:
+    build:
+      targets:
+        FuzhouMahjong: [test]
+    test:
+      targets:
+        - package: FuzhouCore/FuzhouCoreTests
+        - package: FuzhouCore/FuzhouAccessTests
+        - package: FuzhouCore/FuzhouNearbyTests
+        - package: PlayTogetherAccess/PlayTogetherAccessTests
   FuzhouMahjongPurchases:
     build:
       targets:

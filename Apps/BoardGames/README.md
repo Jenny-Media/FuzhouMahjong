@@ -1,0 +1,154 @@
+# 同桌棋院 · Board Games
+
+Track the first TestFlight build and launch in the [1.0 release checklist](../../QA/BoardGamesRelease.md).
+
+Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
+`BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md),
+[Xiangqi](../../Games/Board/Xiangqi/README.md),
+[Chinese Checkers](../../Games/Board/Star/README.md),
+[Junqi](../../Games/Board/Junqi/README.md) and
+[Chess](../../Games/Board/Chess/README.md) rules.
+Run `xcodegen generate --spec Apps/BoardGames/project.yml` from the repository
+root after changing targets or adding files. Keep Mahjong at its existing path.
+
+| Scheme | Purpose |
+| --- | --- |
+| `BoardGames` | Regular app and `BoardGames` plan for app and UI tests |
+| `BoardGamesCI` | App tests plus all rules engines, BoardKit, room and purchase policy suites |
+| `BoardGamesPurchases` | Debug only local StoreKit catalog and `BoardPurchases` plan |
+
+Use a separate validation bundle suffix when running tests alongside existing
+installs. Set the same suffix on both QA builds. Public QR codes use
+`board-games://join/<UUID>`. In-app scanning accepts the public scheme, while
+system routing in QA uses the scheme registered by that build. Bonjour uses
+`_boards._tcp`. Each app owns its purchase products, license cache and saves.
+Prices in the local fixture are for automated testing.
+
+## Play
+
+On first launch, choose 简体中文, 繁體中文, English or Español. The globe on
+the home screen changes this app's language independently of Card Games
+and the device. Choose one of the five illustrated boards to see its
+rules, available modes and setup options.
+
+In Gomoku, tap once or drag to an intersection and lift. In Xiangqi,
+tap a piece and its destination, or drag it there. The current side faces the player in
+shared-screen mode. Each nearby player sees their own side at the bottom.
+The family rules simplify perpetual check and chase. Flip the board
+without changing seats. Replay shows the stone sequence as it was when opened.
+The live game continues and closing replay returns to its current state.
+
+Quick Undo lasts 2.5 seconds, or 5 with VoiceOver. In public-information
+practice and shared-screen games, the board updates immediately. A new
+human move replaces the previous undo opportunity. In nearby play, only
+the moving player sees the tentative move until the window closes.
+Back, leaving the foreground or a changed room revision cancels it.
+An opponent never needs to roll back a move during that window.
+
+Move sounds are on by default. The switch below the modes on the home
+screen changes only this device. Previewing, undoing or replaying a move
+is silent. The app respects Silent mode.
+
+In computer practice, leaving preserves the match. Undo returns to the previous
+human decision. In shared or nearby Gomoku and Xiangqi the player who moved last can
+request a takeback. The opponent may agree, decline or play on. Both devices
+need a build with undo support. A new host or guest hides the control when
+the other device lacks support. Gomoku uses freestyle rules with no clock.
+Xiangqi players may also offer a draw. A replacement cancels pending offers.
+Reconnecting to your own seat preserves them. Practice saves are independent
+and share the app's daily allowance. Nearby games use the same invitation
+and host recovery slot. After a result the host may rematch or choose the other
+title if supported by everyone. Wait for offline players to reconnect or
+explicitly release the seat.
+
+If a restored room cannot advertise, check Wi-Fi and Local Network access
+and try reconnecting before releasing any seats. When replacing a player,
+ask the new player to read their seat request number. Match the number
+and the intended position in the confirmation before approving.
+
+## Chess
+
+Select a practice level on the home screen. Each move starts by choosing
+a piece. Tap the destination once or drag directly there. On the last rank,
+choose a queen, rook, bishop or knight before the move is sent. Games are
+untimed. A third occurrence or the fifty-move rule draws automatically.
+
+Try a nearby game with 1. a4 c5 2. Ra3 c4 3. Ra1 a6 4. b4. Lock and
+unlock Black's phone before capturing en passant with cxb3. Finish with
+5. f3 e5 6. g4 Qh4#. Compare both replays, then swap colors on rematch.
+
+## Group games
+
+Choose 2, 3, 4 or 6 seats for Chinese Checkers. Computer practice fills all
+other seats. On a shared screen everyone takes a turn. For a nearby match
+choose how many computer players to add, leaving at least two human places.
+Each player sees their own camp at the bottom. A symbol on each marble and
+a numbered goal distinguish the camps. Tap a marble, then tap a highlighted
+destination or drag to it. The game finds a shortest legal route, including
+multiple jumps. Replay advances by one complete turn at a time.
+
+To start with a duel while others wait, enable the waiting option before
+hosting Gomoku or Xiangqi. Invite everyone before starting. A group holds
+up to six members, including any computer seats. Waiting members see the
+active names without a board. At the end the host can choose an opponent
+or change games. Chinese Checkers uses connected people first and then
+available computers. If additional players are needed, the group returns
+to the lobby with its existing invitation. A regular two-person room
+retains support for earlier clients and stays limited to duels.
+
+Try four devices in one room. Let two guests wait through a Gomoku game,
+then start four-player Chinese Checkers. Check that each player sees their
+own camp and the same turn. Disconnect a guest partway through choosing
+a jump. The board must be unchanged when they return. Have them play
+the complete route once and compare all four move counts. Repeat with
+two people and two computers, then try a rotated opening on rematch.
+
+## Junqi
+
+Choose a variant before starting. 翻棋 lets two people share a screen.
+For a private setup use one device per player or play against computers.
+Each variant keeps an independent practice save. Swap two pieces in
+your formation or shuffle it, then confirm. Only the completed formation
+goes to the host. In 明棋 everyone sees the ranks after the last player
+confirms. In 暗棋 the opponent's ranks stay hidden. The host resolves
+battles. Tap a face-down piece once to flip it. Move by tapping a piece
+and a destination or by dragging between them. The destination is marked
+during Quick Undo. Ranks and battle results stay hidden until it expires.
+
+For a team test, invite four players and a fifth waiting member. Compare
+opposite partners in 四暗 and 双明 before and after all four confirm.
+Only 双明 shares a partner's ranks after setup. Repeat after locking and
+rejoining. Compare the battle result and each player's replay. The
+waiting member should see names and no board. The first flag capture
+ends the team game under the current family rules.
+
+## Two-phone acceptance run
+
+Record the source revision, version and build, both models and OS versions,
+languages, network state and purchase fixtures in the [milestone log](../../QA/PlayTogetherMilestone.md).
+Use the test catalog on the host to start a trial before disconnecting from
+the internet. Use a free guest. For the offline run keep Wi-Fi enabled on both
+devices with cellular data off and no shared access point.
+
+1. Host a room. On the other phone check the rules before joining by QR. Start
+   another game with a four-character code. Verify the other app's rooms and
+   invitation links cannot be used.
+2. Tap H8 and use Quick Undo. Check that White never sees a stone or gets
+   a turn. Play black at H8, white at H9 and black at I8. Lock and unlock the guest.
+   Check the same three stones, seat, turn and names on both devices. Try an
+   undo request, first declining and then accepting it.
+3. Interrupt the host before and after a confirmed placement. Relaunch and
+   choose to resume. Rejoin with the guest's original phone. Inspect both
+   positions and verify the interrupted move appears at most once. Check
+   missing-host feedback and retry.
+4. Finish a line of five, compare the result, replay the final move and
+   rematch. Check black changes sides. Verify a missing invitation preserves
+   the active board. End the game and confirm the save has been removed.
+5. Repeat with the local network permission denied, then restored. Check
+   VoiceOver, Reduce Motion and independent languages. Recheck a saved
+   Mahjong hand and invitation using the same shared package revision.
+6. At a Gomoku result, switch to Xiangqi. Keep the same invitation. Send a
+   takeback, interrupt the guest, reopen and accept. Play to a result. Compare
+   move order and position, then rematch and verify the guest starts as red.
+
+Keep physical results separate from simulator, loopback and TestFlight records.

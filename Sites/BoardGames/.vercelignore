@@ -1,0 +1,6 @@
+.vercel/
+.env*
+.git/
+public/
+README.md
+.qa/

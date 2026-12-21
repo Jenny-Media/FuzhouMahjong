@@ -9,10 +9,14 @@ let package = Package(
         .library(name: "FuzhouNearby", targets: ["FuzhouNearby"]),
         .library(name: "FuzhouAccess", targets: ["FuzhouAccess"]),
     ],
+    dependencies: [
+        .package(path: "Packages/PlayTogetherKit"),
+        .package(path: "Packages/PlayTogetherAccess"),
+    ],
     targets: [
-        .target(name: "FuzhouCore"),
-        .target(name: "FuzhouAccess"),
-        .target(name: "FuzhouNearby", dependencies: ["FuzhouCore"]),
+        .target(name: "FuzhouCore", dependencies: ["PlayTogetherKit"]),
+        .target(name: "FuzhouAccess", dependencies: ["PlayTogetherAccess"]),
+        .target(name: "FuzhouNearby", dependencies: ["FuzhouCore", "PlayTogetherKit"]),
         .testTarget(name: "FuzhouCoreTests", dependencies: ["FuzhouCore"]),
         .testTarget(name: "FuzhouAccessTests", dependencies: ["FuzhouAccess"]),
         .testTarget(name: "FuzhouNearbyTests", dependencies: ["FuzhouNearby", "FuzhouCore"]),

@@ -1,0 +1,2316 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "帮助与支持": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Help & Support" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ayuda y soporte" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "說明與支援" } }
+      }
+    },
+    "隐私政策": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Privacy Policy" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Política de privacidad" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "隱私權政策" } }
+      }
+    },
+    "游戏语言": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Game language" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Idioma del juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "遊戲語言" } }
+      }
+    },
+    "选择游戏语言": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose the game language" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige el idioma del juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇遊戲語言" } }
+      }
+    },
+    "游戏语言可以与设备语言不同。你可以随时在首页更改。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The game can use a different language from your device. You can change it anytime on the home screen." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Puedes jugar en un idioma distinto al de tu dispositivo. Puedes cambiarlo en cualquier momento desde la pantalla de inicio." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "遊戲語言可以和裝置語言不同。你可以隨時在首頁更改。" } }
+      }
+    },
+    "撤销": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Deshacer" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "復原" } }
+      }
+    },
+    "玩法": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Rules" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Reglas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "玩法" } }
+      }
+    },
+    "即将发送，可撤销": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move pending. You can still undo." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada pendiente. Aún puedes deshacerla." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "即將送出，仍可復原" } }
+      }
+    },
+    "轻点两下吃子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to capture" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para capturar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下吃子" } }
+      }
+    },
+    "轻点两下翻棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to reveal" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para revelar la pieza" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下翻棋" } }
+      }
+    },
+    "轻点两下落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to place a stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para colocar una ficha" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下落子" } }
+      }
+    },
+    "轻点两下走到这里": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to move here" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para mover aquí" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下移到這裡" } }
+      }
+    },
+    "轻点两下走棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para mover" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下走棋" } }
+      }
+    },
+    "轻点暗子翻棋，或拖动己方棋子。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a hidden piece to reveal it, or drag one of your pieces." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una pieza oculta para revelarla o arrastra una de tus piezas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點一下暗子翻棋，或拖曳己方棋子。" } }
+      }
+    },
+    "轻点棋子再点目标，或直接拖动。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a piece and its destination, or drag it." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una pieza y su destino o arrástrala." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選棋子再點目標，或直接拖曳。" } }
+      }
+    },
+    "轻点棋子再点落点，或直接拖动。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a marble and its destination, or drag it." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una canica y su destino o arrástrala." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選棋子再點落點，或直接拖曳。" } }
+      }
+    },
+    "轻点落子，或拖到交叉点后松开": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap to place a stone or drag it to an intersection." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca para colocar una ficha o arrástrala a una intersección." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點一下落子，或拖曳到交叉點後放開" } }
+      }
+    },
+    "轻点落点，可直接连跳。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap the landing spot to make all the jumps." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca el destino para hacer todos los saltos." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選落點，即可連跳。" } }
+      }
+    },
+    "连跳 %lld 步": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld jumps" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%lld saltos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "連跳 %lld 步" } }
+      }
+    },
+    "相邻移一步，或跳过相邻棋子。选择落点即可连跳。先把十枚棋子全部移到对面营地者获胜。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Step to a neighboring space or jump over an adjacent marble. Choose the final spot to chain jumps. Move all ten marbles to the opposite camp first to win." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Avanza a una casilla contigua o salta sobre una canica adyacente. Elige el destino para encadenar saltos. Gana quien lleve primero sus diez canicas al campamento opuesto." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "相鄰移一步，或跳過相鄰棋子。選擇落點即可連跳。先把十枚棋子全部移到對面營地者獲勝。" } }
+      }
+    },
+    "接替申请 %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Seat request %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solicitud de asiento %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "接替申請 %lld" } }
+      }
+    },
+    "落子音效": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move sounds" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sonidos de jugadas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "落子音效" } }
+      }
+    },
+    "房间已满，暂时无法加入。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This room is full." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sala está llena." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間已滿，目前無法加入。" } }
+      }
+    },
+    "仅限原玩家返回。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Returning players only." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solo pueden volver quienes ya estaban jugando." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "僅限原玩家返回。" } }
+      }
+    },
+    "替补加入需要房主同意。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Replacements need the host’s approval." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El anfitrión debe aprobar las sustituciones." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "替補加入需要房主同意。" } }
+      }
+    },
+    "无法读取陪练存档": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Can’t open saved practice game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se puede abrir la partida guardada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法讀取陪練存檔" } }
+      }
+    },
+    "开始新棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start a new game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Iniciar una partida nueva" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "開始新棋局" } }
+      }
+    },
+    "新棋局会替换原存档，并按当前方案计入陪练次数。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "A new game replaces this save and counts toward any practice limit on your plan." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Una partida nueva reemplazará la guardada y contará para el límite de práctica de tu plan, si lo hay." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "新棋局會取代原存檔，並依目前方案計入陪練次數。" } }
+      }
+    },
+    "两人各自布阵，双方确认后公开全部棋子。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Deploy in private. All pieces are revealed once both players confirm." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Prepara tus piezas en privado. Se revelarán todas cuando ambos confirmen." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人各自布陣，雙方確認後公開全部棋子。" } }
+      }
+    },
+    "两人各自布阵，敌方军衔保密。交战时自动裁定。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Deploy in private. Enemy ranks stay hidden and battles resolve automatically." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Prepara tus piezas en privado. Los rangos rivales quedan ocultos y los combates se resuelven automáticamente." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人各自布陣，敵方軍階保密。交戰時自動裁定。" } }
+      }
+    },
+    "两人轮流翻棋或移动己方棋子。翻开的棋子双方可见。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Take turns revealing a piece or moving one of your own. Both players see revealed pieces." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Por turnos, revela una pieza o mueve una de las tuyas. Ambos ven las piezas reveladas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩人輪流翻棋或移動己方棋子。翻開的棋子雙方可見。" } }
+      }
+    },
+    "军旗": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Flag" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Bandera" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍旗" } }
+      }
+    },
+    "军棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋" } }
+      }
+    },
+    "军棋 · 明棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi · Open" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi · Abierto" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋 · 明棋" } }
+      }
+    },
+    "军棋 · 暗棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi · Hidden" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi · Oculto" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋 · 暗棋" } }
+      }
+    },
+    "军棋 · 翻棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi · Flip" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi · Voltear" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋 · 翻棋" } }
+      }
+    },
+    "军棋玩法": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Junqi variant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Variante de Junqi" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍棋玩法" } }
+      }
+    },
+    "军长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "General" } },
+        "es": { "stringUnit": { "state": "translated", "value": "General" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "軍長" } }
+      }
+    },
+    "双方阵亡": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Both removed" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ambas eliminadas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "雙方陣亡" } }
+      }
+    },
+    "可交换": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Can swap" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Se puede intercambiar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "可交換" } }
+      }
+    },
+    "司令": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Commander" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Comandante" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "司令" } }
+      }
+    },
+    "四人各自布阵，对座为队友。全部确认后可见队友的军衔。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your partner sits opposite. Deploy in private. You can see your partner’s ranks once all four players confirm." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu pareja está enfrente. Prepara tus piezas en privado. Verás los rangos de tu pareja cuando los cuatro confirmen." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四人各自布陣，對座為隊友。全部確認後可見隊友的軍階。" } }
+      }
+    },
+    "四人各自布阵，对座为队友。只能看见自己的军衔。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your partner sits opposite. All four players deploy in private and see only their own ranks." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu pareja está enfrente. Cada jugador prepara sus piezas en privado y solo ve sus propios rangos." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四人各自布陣，對座為隊友。只能看見自己的軍階。" } }
+      }
+    },
+    "四国军棋 · 双明": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Four-player Junqi · Shared ranks" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi en parejas · Rangos compartidos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四國軍棋 · 雙明" } }
+      }
+    },
+    "四国军棋 · 四暗": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Four-player Junqi · Hidden ranks" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Junqi en parejas · Rangos ocultos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "四國軍棋 · 四暗" } }
+      }
+    },
+    "团长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Colonel" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Coronel" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "團長" } }
+      }
+    },
+    "地雷": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Mine" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mina" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "地雷" } }
+      }
+    },
+    "大本营": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Headquarters" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cuartel general" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "大本營" } }
+      }
+    },
+    "夺得军旗": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Flag captured" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Bandera capturada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "奪得軍旗" } }
+      }
+    },
+    "工兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Engineer" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ingeniero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工兵" } }
+      }
+    },
+    "布阵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Deploy" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Desplegar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "布陣" } }
+      }
+    },
+    "师长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Division commander" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jefe de división" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "師長" } }
+      }
+    },
+    "排长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Lieutenant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Teniente" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "排長" } }
+      }
+    },
+    "旅长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Brigadier" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Brigadier" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "旅長" } }
+      }
+    },
+    "暗子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hidden piece" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Pieza oculta" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暗子" } }
+      }
+    },
+    "沿公路走一步，铁路可直行多步，工兵可转弯。炸弹同归于尽，工兵可排雷。夺旗获胜。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move one step by road or straight along a railway. Engineers can turn on rails and remove mines. Bombs remove both pieces. Capture the flag to win." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Avanza un paso por carretera o en línea recta por la vía. Los ingenieros pueden girar por las vías y retirar minas. Las bombas eliminan ambas piezas. Captura la bandera para ganar." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "沿公路走一步，鐵路可直行多步，工兵可轉彎。炸彈同歸於盡，工兵可排雷。奪旗獲勝。" } }
+      }
+    },
+    "炸弹": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Bomb" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Bomba" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "炸彈" } }
+      }
+    },
+    "点击两枚棋子交换位置，确认后完成布阵。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap two pieces to swap them. Confirm to finish deploying." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos piezas para intercambiarlas. Confirma para terminar el despliegue." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選兩枚棋子交換位置，確認後完成布陣。" } }
+      }
+    },
+    "确认布阵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Confirm setup" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Confirmar despliegue" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認布陣" } }
+      }
+    },
+    "营长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Major" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mayor" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "營長" } }
+      }
+    },
+    "行营": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Camp" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Campamento" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "行營" } }
+      }
+    },
+    "轻点两下交换位置": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to swap" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para intercambiar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下交換位置" } }
+      }
+    },
+    "进攻方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Attacker wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Gana el atacante" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "進攻方獲勝" } }
+      }
+    },
+    "连长": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Captain" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Capitán" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "連長" } }
+      }
+    },
+    "防守方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Defender wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Gana el defensor" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "防守方獲勝" } }
+      }
+    },
+    "随机布阵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Shuffle" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mezclar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "隨機布陣" } }
+      }
+    },
+    "五十回合规则": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Fifty-move rule" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Regla de los cincuenta movimientos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "五十回合規則" } }
+      }
+    },
+    "入门": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Easy" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Fácil" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "入門" } }
+      }
+    },
+    "吃过路兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "En passant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Captura al paso" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "吃過路兵" } }
+      }
+    },
+    "国际象棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Chess" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ajedrez" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "國際象棋" } }
+      }
+    },
+    "国际象棋 · 2 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Chess · 2 players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ajedrez · 2 jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "國際象棋 · 2 人" } }
+      }
+    },
+    "子力不足": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Insufficient material" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Material insuficiente" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "子力不足" } }
+      }
+    },
+    "标准": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Medium" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Media" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "標準" } }
+      }
+    },
+    "王车易位": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Castling" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Enroque" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "王車易位" } }
+      }
+    },
+    "白方": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方" } }
+      }
+    },
+    "白方先行，不计时。将死获胜。无子可动且未被将军、子力不足、三次重复局面或触发五十回合规则时和棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White moves first. There is no clock. Checkmate wins. Stalemate, insufficient material, threefold repetition and the fifty-move rule end in a draw." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empiezan las blancas. Sin reloj. El jaque mate gana. Hay tablas por ahogado, material insuficiente, triple repetición o la regla de los cincuenta movimientos." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方先行，不計時。將死獲勝。無子可動且未被將軍、子力不足、三次重複局面或觸發五十回合規則時和棋。" } }
+      }
+    },
+    "白方兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White pawn" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Peón blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方兵" } }
+      }
+    },
+    "白方后": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White queen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dama blanca" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方后" } }
+      }
+    },
+    "白方王": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White king" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rey blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方王" } }
+      }
+    },
+    "白方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ganan las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方獲勝" } }
+      }
+    },
+    "白方象": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White bishop" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Alfil blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方象" } }
+      }
+    },
+    "白方走棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegan las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方走棋" } }
+      }
+    },
+    "白方车": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White rook" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Torre blanca" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方車" } }
+      }
+    },
+    "白方马": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White knight" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Caballo blanco" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方馬" } }
+      }
+    },
+    "进阶": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hard" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Difícil" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "進階" } }
+      }
+    },
+    "选择升变棋子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose promotion" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige la promoción" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇升變棋子" } }
+      }
+    },
+    "陪练难度": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Practice difficulty" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dificultad de práctica" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "陪練難度" } }
+      }
+    },
+    "黑方兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black pawn" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Peón negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方兵" } }
+      }
+    },
+    "黑方后": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black queen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dama negra" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方后" } }
+      }
+    },
+    "黑方王": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black king" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rey negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方王" } }
+      }
+    },
+    "黑方象": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black bishop" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Alfil negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方象" } }
+      }
+    },
+    "黑方车": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black rook" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Torre negra" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方車" } }
+      }
+    },
+    "黑方马": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black knight" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Caballo negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方馬" } }
+      }
+    },
+    "%@，%lld 号营地": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, camp %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, campamento %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，%lld 號營地" } }
+      }
+    },
+    "%@，可吃": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, can be captured" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, se puede capturar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，可吃" } }
+      }
+    },
+    "%@，可走": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, legal destination" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, destino válido" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，可走" } }
+      }
+    },
+    "%@，已预选": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, move preview" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, vista previa de la jugada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，已預選" } }
+      }
+    },
+    "%@，无合法走法": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, no legal moves" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, sin jugadas legales" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，無合法走法" } }
+      }
+    },
+    "%@，最后一手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, last move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, última jugada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，最後一手" } }
+      }
+    },
+    "%@，最后一手，获胜连线": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, last move, part of the winning line" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, última jugada, parte de la línea ganadora" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，最後一手，獲勝連線" } }
+      }
+    },
+    "%@，获胜连线": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, part of the winning line" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, parte de la línea ganadora" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，獲勝連線" } }
+      }
+    },
+    "%@，被将军": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@, in check" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@, en jaque" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@，被將軍" } }
+      }
+    },
+    "%lld 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%lld jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%lld 人" } }
+      }
+    },
+    "15 × 15，自由规则。黑棋先行，五子或以上连线即胜。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "15 × 15, freestyle. Black goes first. Get five or more stones in a row to win." } },
+        "es": { "stringUnit": { "state": "translated", "value": "15 × 15, estilo libre. Empiezan las negras. Alinea cinco o más piedras para ganar." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "15 × 15，自由規則。黑棋先下，連成五子以上就獲勝。" } }
+      }
+    },
+    "4 位邀请码": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "4-character invite code" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Código de 4 caracteres" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "4 碼邀請碼" } }
+      }
+    },
+    "三次重复局面": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Threefold repetition" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Triple repetición" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "三次重複局面" } }
+      }
+    },
+    "上一手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Previous move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada anterior" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "上一手" } }
+      }
+    },
+    "上一手起点": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start of the last move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Origen de la última jugada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "上一手起點" } }
+      }
+    },
+    "上次创建的棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your saved room" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu partida guardada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "上次建立的棋局" } }
+      }
+    },
+    "下一局交换红黑": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Swap colors next game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Intercambiar colores en la próxima partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一局交換紅黑" } }
+      }
+    },
+    "下一局交换黑白": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Colors switch in the next game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Se intercambian los colores en la próxima partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一局交換黑白" } }
+      }
+    },
+    "下一局轮换先手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "A different player starts next time" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Otra persona empieza la siguiente partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一局輪換先手" } }
+      }
+    },
+    "下一手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Next move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada siguiente" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一手" } }
+      }
+    },
+    "中国象棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Xiangqi" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ajedrez chino" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "中國象棋" } }
+      }
+    },
+    "中国象棋 · 2 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Xiangqi · 2 players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ajedrez chino · 2 jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "中國象棋 · 2 人" } }
+      }
+    },
+    "二维码取景框": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "QR code viewfinder" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Visor de códigos QR" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "QR Code 取景框" } }
+      }
+    },
+    "五子棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Gomoku" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Gomoku" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "五子棋" } }
+      }
+    },
+    "五子棋 · 2 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Gomoku · 2 Players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Gomoku · 2 jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "五子棋 · 2 人" } }
+      }
+    },
+    "今日剩余免费陪练局数：%lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free computer games left today: %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Partidas gratis contra la computadora disponibles hoy: %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "今天剩餘的免費陪練局數：%lld" } }
+      }
+    },
+    "你": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tú" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你" } }
+      }
+    },
+    "你已使用过 14 天免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You’ve already used the 14-day free trial." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ya has utilizado la prueba gratuita de 14 días." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你已使用過 14 天免費試用。" } }
+      }
+    },
+    "你正在等候下一局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for the next game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando la próxima partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你正在等候下一局" } }
+      }
+    },
+    "你的昵称": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your Nickname" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu apodo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你的暱稱" } }
+      }
+    },
+    "允许棋友等候下一局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Let others wait for the next round" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Permitir que otras personas esperen la próxima partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "允許棋友等候下一局" } }
+      }
+    },
+    "免费体验将于 %@ 到期": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free trial ends %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "La prueba gratuita finaliza el %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "免費試用將於 %@ 到期" } }
+      }
+    },
+    "免费体验已结束。恢复购买不会重新开始计时。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your free trial has ended. Restoring purchases won’t restart it." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu prueba gratuita ha finalizado. Restaurar las compras no la reiniciará." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "免費試用已結束。回復購買項目不會重新開始計時。" } }
+      }
+    },
+    "全员真人。空闲棋友可在房间内等候下一局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Human players only. Others can wait here for the next game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solo personas. Los demás pueden esperar aquí la siguiente partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "全員真人。空閒棋友可在房間內等候下一局。" } }
+      }
+    },
+    "关闭": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Close" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cerrar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "關閉" } }
+      }
+    },
+    "再来一局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Play Again" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a jugar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "再來一局" } }
+      }
+    },
+    "准备落白子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ready to place a white stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "A punto de colocar una piedra blanca" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "準備落白子" } }
+      }
+    },
+    "准备落黑子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ready to place a black stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "A punto de colocar una piedra negra" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "準備落黑子" } }
+      }
+    },
+    "分享邀请": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Share Invite" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Compartir invitación" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分享邀請" } }
+      }
+    },
+    "创建棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Host a Game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Crear partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "建立棋局" } }
+      }
+    },
+    "加入": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Join" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Unirse" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "加入" } }
+      }
+    },
+    "加入朋友的棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Join a Friend’s Game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Unirse a la partida de un amigo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "加入朋友的棋局" } }
+      }
+    },
+    "原棋手将无法自动回到这个座位。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The original player won’t be able to return to this seat automatically." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El jugador anterior ya no podrá recuperar este asiento automáticamente." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "原本的棋手將無法自動回到這個座位。" } }
+      }
+    },
+    "双方同意和棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Draw by agreement" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tablas por acuerdo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "雙方同意和棋" } }
+      }
+    },
+    "双方都是真人，无电脑棋手。加入和重新连接免费。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Two human players, no computer players. Join or reconnect for free." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dos personas, sin rivales virtuales. Unirse o volver a conectarse es gratis." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "雙方都是真人，沒有電腦棋手。加入與重新連線免費。" } }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Cancel" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cancelar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "取消" } }
+      }
+    },
+    "取消邀请": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Dismiss Invite" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Descartar invitación" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "關閉邀請" } }
+      }
+    },
+    "可选落点": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Available landing" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Destino disponible" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "可選落點" } }
+      }
+    },
+    "同屏对弈": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Pass and Play" } },
+        "es": { "stringUnit": { "state": "translated", "value": "En el mismo dispositivo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "共用螢幕對弈" } }
+      }
+    },
+    "同屏对弈免费，不限局数。加入朋友的附近棋局和断线重连也免费。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Pass and play for free with no limits. Joining or reconnecting to a friend’s nearby game is always free." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugar en el mismo dispositivo es gratis y sin límites. Unirte o volver a conectarte a la partida cercana de un amigo también es gratis." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "共用螢幕對弈免費，不限局數。加入朋友的附近棋局和斷線重連也免費。" } }
+      }
+    },
+    "同意和棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Accept draw" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Aceptar tablas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同意和棋" } }
+      }
+    },
+    "同意悔棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Accept undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Aceptar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同意悔棋" } }
+      }
+    },
+    "同意接替": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Approve Replacement" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Aceptar al sustituto" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同意接替" } }
+      }
+    },
+    "同桌棋院": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board Games · Play Together" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegos de mesa en compañía" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同桌棋院" } }
+      }
+    },
+    "同桌棋院完整版": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board Games Full Access" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Acceso completo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "同桌棋院完整版" } }
+      }
+    },
+    "和棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Draw" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empate" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "和棋" } }
+      }
+    },
+    "困毙": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stalemate" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ahogado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "困斃" } }
+      }
+    },
+    "在两台设备上打开无线局域网，无需连接互联网。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Turn on Wi-Fi on both devices. No internet connection needed." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Activa el Wi-Fi en ambos dispositivos. No necesitas conexión a internet." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請在兩部裝置上開啟 Wi-Fi，無須連上網際網路。" } }
+      }
+    },
+    "复盘": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Replay" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Repetición" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "覆盤" } }
+      }
+    },
+    "存档不可用。请解锁设备后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Storage unavailable. Unlock this device and retry." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se puede guardar la partida. Desbloquea el dispositivo y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "存檔無法使用。請解鎖裝置後重試。" } }
+      }
+    },
+    "存档操作失败，棋局已暂停。请解锁设备后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The game is paused because the save couldn’t be updated. Unlock this device and retry." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La partida está en pausa porque no se pudo actualizar el guardado. Desbloquea el dispositivo y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "存檔操作失敗，棋局已暫停。請解鎖裝置後重試。" } }
+      }
+    },
+    "完整版": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Full access" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Versión completa" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "完整版" } }
+      }
+    },
+    "完整版可创建附近棋局，电脑陪练不限局数。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Full access lets you host nearby games and play the computer without limits." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Con el acceso completo puedes crear partidas cercanas y jugar sin límites contra la computadora." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "完整版可建立附近棋局，電腦陪練不限局數。" } }
+      }
+    },
+    "对弈中": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Game in progress" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Partida en curso" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "對弈中" } }
+      }
+    },
+    "对弈人数": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "對弈人數" } }
+      }
+    },
+    "对方想撤回上一手。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your opponent wants to take back the last move." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu rival quiere deshacer la última jugada." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "對方想撤回上一手。" } }
+      }
+    },
+    "对方提议和棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your opponent offers a draw." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu rival ofrece tablas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "對方提議和棋。" } }
+      }
+    },
+    "将军": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Check" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jaque" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "將軍" } }
+      }
+    },
+    "将死": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Checkmate" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jaque mate" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "將死" } }
+      }
+    },
+    "已恢复免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free trial restored." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Se restauró la prueba gratuita." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已回復免費試用。" } }
+      }
+    },
+    "已恢复完整版。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Lifetime access restored." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Se restauró el acceso permanente." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已回復完整版。" } }
+      }
+    },
+    "已永久解锁完整版": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Lifetime access unlocked" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Acceso permanente desbloqueado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已永久解鎖完整版" } }
+      }
+    },
+    "已离线": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Offline" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sin conexión" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已離線" } }
+      }
+    },
+    "座位已变化，请重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The seat’s status changed. Try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El estado del asiento ha cambiado. Vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "座位狀態已變更，請再試一次。" } }
+      }
+    },
+    "开始 14 天免费体验": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start 14-Day Free Trial" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Iniciar prueba gratuita de 14 días" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "開始 14 天免費試用" } }
+      }
+    },
+    "开始对弈": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start Game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empezar partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "開始對弈" } }
+      }
+    },
+    "当前 App Store 地区暂不提供此项目。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This item is unavailable in your App Store region." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Este producto no está disponible en tu región del App Store." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "目前的 App Store 地區暫不提供此項目。" } }
+      }
+    },
+    "恢复棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Resume game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Reanudar la partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "恢復棋局" } }
+      }
+    },
+    "恢复购买": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Restore Purchases" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Restaurar compras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "回復購買項目" } }
+      }
+    },
+    "悔棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Deshacer" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "悔棋" } }
+      }
+    },
+    "房间座位 %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Room seat %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Asiento %lld de la sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間座位 %lld" } }
+      }
+    },
+    "房主已结束棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The host ended the game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El anfitrión terminó la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房主已結束棋局。" } }
+      }
+    },
+    "打开设置": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Open Settings" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Abrir Ajustes" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "打開設定" } }
+      }
+    },
+    "扫描邀请二维码": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Scan Invite QR Code" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Escanear código QR de invitación" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "掃描邀請 QR Code" } }
+      }
+    },
+    "拒绝": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Decline" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rechazar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "拒絕" } }
+      }
+    },
+    "换游戏或对手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Change game or opponent" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cambiar de juego o rival" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "換遊戲或對手" } }
+      }
+    },
+    "提议和棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Offer draw" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ofrecer tablas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "提議和棋" } }
+      }
+    },
+    "撤回请求": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Withdraw request" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Retirar solicitud" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "撤回請求" } }
+      }
+    },
+    "操作未生效，请根据当前棋盘重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "That didn’t work. Check the board and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo completar la acción. Revisa el tablero y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "操作未生效，請確認目前的棋盤再試一次。" } }
+      }
+    },
+    "收到邀请": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Game Invitation" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Invitación a una partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "收到邀請" } }
+      }
+    },
+    "放弃后所有棋手都不能再继续这局棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Discarding the game ends it for everyone." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Si descartas la partida, nadie podrá reanudarla." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "放棄後所有棋手都不能再繼續這局棋。" } }
+      }
+    },
+    "放弃存档": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Discard saved game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Descartar la partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "放棄存檔" } }
+      }
+    },
+    "无法使用相机": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Camera Unavailable" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cámara no disponible" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法使用相機" } }
+      }
+    },
+    "无法创建棋局，请检查本地网络权限。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t create a game. Check Local Network access." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo crear la partida. Revisa el acceso a la red local." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法建立棋局，請檢查區域網路權限。" } }
+      }
+    },
+    "无法加入棋局，请重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t join the game. Try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo entrar en la partida. Vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法加入棋局，請再試一次。" } }
+      }
+    },
+    "无法在本机保存解锁记录。离线游玩前，请先联网恢复购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This device couldn’t save your access for offline play. Restore purchases while connected to the internet before playing offline." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El dispositivo no pudo guardar tu acceso para jugar sin conexión. Conéctate a internet y restaura las compras antes de jugar sin conexión." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法在此裝置上儲存解鎖記錄。離線遊玩前，請先連網並回復購買項目。" } }
+      }
+    },
+    "无法生成邀请二维码": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t create the invite QR code" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo crear el código QR de invitación" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法產生邀請 QR Code" } }
+      }
+    },
+    "无法确认上次请求的审批状态，请重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t check the status of your previous request. Try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo comprobar el estado de tu solicitud anterior. Vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法確認上次申請的核准狀態，請再試一次。" } }
+      }
+    },
+    "无法确认是否用过免费体验，请尝试恢复购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "We couldn’t verify your trial history. Try restoring purchases." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No pudimos verificar si ya usaste la prueba. Intenta restaurar las compras." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法確認是否用過免費試用，請嘗試回復購買項目。" } }
+      }
+    },
+    "无法读取存档。请更新应用再试，或放弃这局棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t read this game. Update the app and try again, or discard the saved game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo leer la partida. Actualiza la app y vuelve a intentarlo o descarta la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法讀取存檔。請更新 App 再試，或放棄這局棋。" } }
+      }
+    },
+    "无法验证购买记录，请尝试恢复购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t verify the purchase. Try restoring purchases." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo verificar la compra. Intenta restaurar las compras." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法驗證購買記錄，請嘗試回復購買項目。" } }
+      }
+    },
+    "暂时无法恢复棋局。请解锁设备并检查本地网络后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t resume. Unlock this device and check the local network before trying again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo reanudar la partida. Desbloquea el dispositivo y comprueba la red local antes de volver a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法恢復棋局。請解鎖裝置並檢查區域網路後重試。" } }
+      }
+    },
+    "暂时无法恢复购买，请联网后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t restore purchases. Connect to the internet and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudieron restaurar las compras. Conéctate a internet y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法回復購買項目，請連網後再試。" } }
+      }
+    },
+    "暂时无法获取免费体验，请稍后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The free trial is unavailable. Try again later." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La prueba gratuita no está disponible. Vuelve a intentarlo más tarde." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法取得免費試用，請稍後再試。" } }
+      }
+    },
+    "暂时无法获取完整版价格，请检查网络后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The lifetime price is unavailable. Check your connection and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo obtener el precio del acceso permanente. Comprueba tu conexión y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法取得完整版價格，請檢查網路後再試。" } }
+      }
+    },
+    "暂时无法获取购买信息，请检查网络后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t load purchase options. Check your connection and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudieron cargar las opciones de compra. Comprueba tu conexión y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法取得購買資訊，請檢查網路後再試。" } }
+      }
+    },
+    "暂时无法连接到棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Can’t connect to the game right now." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Por ahora no se puede conectar con la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "暫時無法連線到棋局。" } }
+      }
+    },
+    "未允许访问相机": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Camera Access Denied" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Acceso a la cámara denegado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "未允許取用相機" } }
+      }
+    },
+    "未找到房主。请让房主在附近恢复棋局后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Host not found. Ask the host to resume nearby, then retry." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se encontró al anfitrión. Pídele que reanude la partida cerca de ti y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "未找到房主。請讓房主在附近恢復棋局後重試。" } }
+      }
+    },
+    "未找到这局棋，请确认房主仍在附近。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t find the game. Check that the host is still nearby." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se encontró la partida. Comprueba que el anfitrión siga cerca." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "找不到這局棋，請確認房主仍在附近。" } }
+      }
+    },
+    "查看上次的结果": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "View last result" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ver el último resultado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "查看上次的結果" } }
+      }
+    },
+    "棋友": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Player" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugador" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋友" } }
+      }
+    },
+    "棋局 %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Room %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sala %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋局 %@" } }
+      }
+    },
+    "棋局已满或原座位已被替换。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The game is full or someone else has taken your seat." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La partida está llena o alguien más ha ocupado tu asiento." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋局已滿，或你的座位已由其他棋手接替。" } }
+      }
+    },
+    "棋局暂停，等待对方返回": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Game paused. Waiting for your opponent to return." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Partida en pausa. Esperando a que vuelva tu rival." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋局暫停，等待對手返回" } }
+      }
+    },
+    "棋局邀请二维码": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Game invitation QR code" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Código QR de invitación a la partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋局邀請 QR Code" } }
+      }
+    },
+    "棋手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋手" } }
+      }
+    },
+    "棋手 %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Player %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugador %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋手 %lld" } }
+      }
+    },
+    "橙色心形": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Orange heart" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Corazón naranja" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "橙色心形" } }
+      }
+    },
+    "正在处理…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Processing…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Procesando…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在處理⋯" } }
+      }
+    },
+    "正在打开相机…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Opening the camera…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Abriendo la cámara…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在開啟相機…" } }
+      }
+    },
+    "正在查找棋局…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Looking for the game…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Buscando la partida…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在尋找棋局…" } }
+      }
+    },
+    "正在查找附近的棋局…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Looking for nearby games…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Buscando partidas cercanas…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在搜尋附近的棋局…" } }
+      }
+    },
+    "正在确认落子…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Confirming your move…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Confirmando tu jugada…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在確認落子…" } }
+      }
+    },
+    "正在等待购买批准，批准后将自动解锁。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for approval. Access will unlock automatically once approved." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando aprobación. El acceso se desbloqueará automáticamente al recibirla." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在等候購買核准，核准後會自動解鎖。" } }
+      }
+    },
+    "正在获取 App Store 价格…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Getting App Store prices…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Obteniendo precios del App Store…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在取得 App Store 價格⋯" } }
+      }
+    },
+    "正在连接棋局…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Connecting to the game…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Conectando con la partida…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在連線到棋局…" } }
+      }
+    },
+    "正在重新连接…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reconnecting…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Reconectando…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在重新連線…" } }
+      }
+    },
+    "此设备或账号限制了 App 内购买。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This device or account restricts in-app purchases." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El dispositivo o la cuenta restringe las compras dentro de la app." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此裝置或帳號限制了 App 內購買。" } }
+      }
+    },
+    "此项目暂时无法购买，请重新获取价格。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This item is unavailable. Reload prices and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Este producto no está disponible. Vuelve a cargar los precios e inténtalo de nuevo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此項目暫時無法購買，請重新取得價格。" } }
+      }
+    },
+    "每天可免费新开 %lld 局电脑陪练。继续上次的棋局不扣次数。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Start %lld free games against the computer each day. Resuming a game doesn’t count toward this limit." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empieza %lld partidas gratis al día contra la computadora. Reanudar una partida no cuenta para el límite." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "每天可免費新開 %lld 局電腦陪練。繼續上次的棋局不扣次數。" } }
+      }
+    },
+    "永久解锁 · %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Unlock for Life · %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Acceso permanente · %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "永久解鎖 · %@" } }
+      }
+    },
+    "永久解锁只需付费一次，无需订阅。开启体验或购买时需要联网，激活后可离线使用。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Pay once for lifetime access. No subscription. Connect to the internet to start a trial or make a purchase. Once activated, you can play offline." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El acceso permanente se paga una sola vez, sin suscripción. Necesitas internet para iniciar la prueba o comprar. Una vez activado el acceso, puedes jugar sin conexión." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "永久解鎖只需付費一次，無須訂閱。開始試用或購買時需要連網，啟用後可離線使用。" } }
+      }
+    },
+    "没有找到已购买的完整版或仍有效的免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No lifetime purchase or active free trial found." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se encontró una compra de acceso permanente ni una prueba gratuita activa." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "找不到已購買的完整版或仍有效的免費試用。" } }
+      }
+    },
+    "独自练习，随时开局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Practice on your own anytime" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Practica a solas cuando quieras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "隨時開始單人練習" } }
+      }
+    },
+    "电脑": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Computer" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Computadora" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "電腦" } }
+      }
+    },
+    "电脑 %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Computer %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Máquina %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "電腦 %lld" } }
+      }
+    },
+    "电脑思考中…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Computer is thinking…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "La computadora está pensando…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "電腦思考中…" } }
+      }
+    },
+    "电脑棋手 %lld 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Computer players · %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugadores automáticos · %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "電腦棋手 %lld 人" } }
+      }
+    },
+    "电脑陪练": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Play vs. Computer" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Contra la computadora" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "電腦陪練" } }
+      }
+    },
+    "留在这里": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stay Here" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Quedarme aquí" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "留在這裡" } }
+      }
+    },
+    "白子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Piedra blanca" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白子" } }
+      }
+    },
+    "白棋获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ganan las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白棋獲勝" } }
+      }
+    },
+    "白棋落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegan las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白棋落子" } }
+      }
+    },
+    "白棋认输，黑棋获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White resigns. Black wins." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Las blancas se rinden. Ganan las negras." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白棋認輸，黑棋獲勝" } }
+      }
+    },
+    "目标为 %lld 号营地": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Goal camp %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Campamento de destino %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "目標為 %lld 號營地" } }
+      }
+    },
+    "真人 %lld 人，电脑 %lld 人。加入和重新连接免费。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld people and %lld computer players. Join and reconnect for free." } },
+        "es": { "stringUnit": { "state": "translated", "value": "%lld personas y %lld jugadores automáticos. Unirse y reconectarse es gratis." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "真人 %lld 人，電腦 %lld 人。加入和重新連線免費。" } }
+      }
+    },
+    "确认后可免费体验完整版 14 天。到期后恢复免费版，不会自动扣费。你也可以选择一次支付 %@ 永久解锁。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your 14-day free trial of full access starts when you confirm. Afterward, you’ll return to the free version with no automatic charge. Lifetime access is available for a one-time payment of %@." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Al confirmar, tendrás acceso completo gratis durante 14 días. Después volverás a la versión gratuita sin cargos automáticos. Puedes obtener acceso permanente con un único pago de %@." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認後可免費試用完整版 14 天。到期後會恢復免費版，不會自動收費。你也可以選擇一次支付 %@ 永久解鎖。" } }
+      }
+    },
+    "确认认输？": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Resign this game?" } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Rendirse en esta partida?" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確定要認輸嗎？" } }
+      }
+    },
+    "离开": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Leave" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Salir" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "離開" } }
+      }
+    },
+    "离开会结束所有人的棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Leaving will end the game for everyone." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Si sales, la partida terminará para todos." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "離開會結束所有人的棋局。" } }
+      }
+    },
+    "离开后将无法继续这局棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You won’t be able to resume this game if you leave." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Si sales, no podrás reanudar esta partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "離開後將無法繼續這局棋。" } }
+      }
+    },
+    "离开并查看": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Leave and View Invite" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Salir y ver invitación" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "離開並查看" } }
+      }
+    },
+    "离开棋局？": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Leave this game?" } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Salir de la partida?" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "要離開棋局嗎？" } }
+      }
+    },
+    "空位": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Empty" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Libre" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "空位" } }
+      }
+    },
+    "第 %lld 手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Jugada %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "第 %lld 手" } }
+      }
+    },
+    "第 %lld 行，第 %lld 列": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Row %lld, column %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Fila %lld, columna %lld" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "第 %lld 橫列，第 %lld 直行" } }
+      }
+    },
+    "等候下一局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for next game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "En espera" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等候下一局" } }
+      }
+    },
+    "等待对方落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for your opponent’s move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando la jugada de tu rival" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等待對手落子" } }
+      }
+    },
+    "等待房主再开一局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for the host to start a rematch" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando a que el anfitrión inicie la revancha" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等待房主再開一局" } }
+      }
+    },
+    "等待房主同意接替空位": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for the host to approve your seat" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando a que el anfitrión apruebe tu solicitud de asiento" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等待房主同意你接替空位" } }
+      }
+    },
+    "等待房主开始": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for the host to start" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando a que el anfitrión empiece" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等待房主開局" } }
+      }
+    },
+    "紫色月牙": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Purple crescent" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Luna morada" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紫色月牙" } }
+      }
+    },
+    "红仕": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red advisor" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Consejero rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅仕" } }
+      }
+    },
+    "红兵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red soldier" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Soldado rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅兵" } }
+      }
+    },
+    "红帅": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red general" } },
+        "es": { "stringUnit": { "state": "translated", "value": "General rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅帥" } }
+      }
+    },
+    "红方": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rojas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅方" } }
+      }
+    },
+    "红方先行。将死或困毙对手即胜。三次重复局面时，单方长将或长捉判负，否则和棋。连续 120 手未吃子也判和。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red starts. Win by checkmate or stalemate. On a third repetition, a lone perpetual checker or chaser loses. Otherwise it’s a draw. A run of 120 moves without a capture also draws." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empiezan las rojas. Se gana por mate o ahogado. En la tercera repetición pierde quien da jaque o persigue sin cesar si solo lo hace un bando. En los demás casos y tras 120 jugadas sin capturas hay tablas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅方先行。將死或困斃對手即勝。三次重複局面時，單方長將或長捉判負，否則和棋。連續 120 手未吃子也判和。" } }
+      }
+    },
+    "红方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ganan las rojas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅方獲勝" } }
+      }
+    },
+    "红方走棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegan las rojas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅方走棋" } }
+      }
+    },
+    "红炮": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red cannon" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cañón rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅炮" } }
+      }
+    },
+    "红相": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red elephant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elefante rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅相" } }
+      }
+    },
+    "红色菱形": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red diamond" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rombo rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅色菱形" } }
+      }
+    },
+    "红车": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red chariot" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Carro rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅車" } }
+      }
+    },
+    "红马": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Red horse" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Caballo rojo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "紅馬" } }
+      }
+    },
+    "继续上次的 %lld 人棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Continue your %lld-player game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Continuar la partida de %lld jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續上次的 %lld 人棋局" } }
+      }
+    },
+    "继续上次的棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Continue your game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Continuar la partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續上次的棋局" } }
+      }
+    },
+    "绿色三角形": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Green triangle" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Triángulo verde" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "綠色三角形" } }
+      }
+    },
+    "翻转棋盘": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Flip board" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Girar tablero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "翻轉棋盤" } }
+      }
+    },
+    "获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "gana" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "獲勝" } }
+      }
+    },
+    "蓝色星形": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Blue star" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Estrella azul" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "藍色星形" } }
+      }
+    },
+    "认输": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Resign" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rendirse" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "認輸" } }
+      }
+    },
+    "请先恢复或放弃上次的棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Resume or discard your saved game first." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Primero reanuda o descarta la partida guardada." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請先恢復或放棄上次的棋局。" } }
+      }
+    },
+    "请先联网获取完整版价格，再开启免费体验。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Connect to the internet to see the lifetime price before starting the trial." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Conéctate a internet para ver el precio del acceso permanente antes de iniciar la prueba." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請先連網取得完整版價格，再開始免費試用。" } }
+      }
+    },
+    "请在“设置”中允许访问相机，或输入邀请码加入棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Allow camera access in Settings or enter the invite code to join the game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Permite el acceso a la cámara en Ajustes o escribe el código de invitación para unirte a la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請在「設定」中允許取用相機，或輸入邀請碼加入棋局。" } }
+      }
+    },
+    "请好友扫码加入棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ask your friend to scan this code to join the game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Pide a tu amigo que escanee el código para unirse a la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請好友掃描 QR Code 加入棋局。" } }
+      }
+    },
+    "请将相机对准好友的棋局邀请二维码。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Point the camera at your friend’s invite QR code." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Apunta la cámara al código QR de invitación de tu amigo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請將相機對準好友的棋局邀請 QR Code。" } }
+      }
+    },
+    "请打开无线局域网，并在设置中允许访问本地网络。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Turn on Wi-Fi and allow Local Network access in Settings." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Activa el Wi-Fi y permite el acceso a la red local en Ajustes." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請開啟 Wi-Fi，並在「設定」中允許存取區域網路。" } }
+      }
+    },
+    "请求悔棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Request undo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Pedir deshacer" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請求悔棋" } }
+      }
+    },
+    "请确认邀请码，或从列表中选择棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Check the invite code or choose a game from the list." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revisa el código de invitación o elige una partida de la lista." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請確認邀請碼，或從清單中選擇棋局。" } }
+      }
+    },
+    "请等待对方加入。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Wait for your opponent to join." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Espera a que se una tu rival." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請等對手加入。" } }
+      }
+    },
+    "请返回并输入好友的邀请码加入棋局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Go back and enter your friend’s invite code to join the game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Vuelve atrás y escribe el código de invitación de tu amigo para unirte a la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請返回並輸入好友的邀請碼加入棋局。" } }
+      }
+    },
+    "购买已退款或撤销，你可以下完当前这局棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This purchase was refunded or revoked. You can finish your current game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esta compra se reembolsó o se revocó. Puedes terminar la partida actual." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "購買已退款或撤銷，你可以下完目前這局棋。" } }
+      }
+    },
+    "购买未完成，请稍后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Purchase incomplete. Try again later." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La compra no se completó. Vuelve a intentarlo más tarde." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "購買未完成，請稍後再試。" } }
+      }
+    },
+    "购买记录已更新。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Purchases updated." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Compras actualizadas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "購買記錄已更新。" } }
+      }
+    },
+    "走棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "juega" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "走棋" } }
+      }
+    },
+    "路线第 %lld 步": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Route step %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Paso %lld del recorrido" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "路線第 %lld 步" } }
+      }
+    },
+    "跳棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Chinese Checkers" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Damas chinas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "跳棋" } }
+      }
+    },
+    "跳棋 · %lld 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Chinese Checkers · %lld players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Damas chinas · %lld jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "跳棋 · %lld 人" } }
+      }
+    },
+    "轮到你了": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your turn" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Te toca" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輪到你了" } }
+      }
+    },
+    "轻点两下取消选择": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to deselect" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para anular la selección" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下取消選取" } }
+      }
+    },
+    "轻点两下选择棋子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Double-tap to select the piece" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para seleccionar la pieza" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下選取棋子" } }
+      }
+    },
+    "轻点标记的落点。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a marked landing spot." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una de las posiciones marcadas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輕點標記的落點。" } }
+      }
+    },
+    "返回": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Back" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "返回" } }
+      }
+    },
+    "返回附近棋局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Back to Nearby Games" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a las partidas cercanas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "返回附近棋局" } }
+      }
+    },
+    "这不是有效的棋局邀请，请重新扫描。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This game invite is invalid. Scan again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esta invitación no es válida. Vuelve a escanear el código." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這個棋局邀請無效，請重新掃描。" } }
+      }
+    },
+    "这个棋局已在另一个窗口打开。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This room is open in another window." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La partida está abierta en otra ventana." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這個棋局已在另一個視窗開啟。" } }
+      }
+    },
+    "这枚棋子暂时不能移动。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This marble has no moves." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esta canica no puede moverse." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這枚棋子暫時不能移動。" } }
+      }
+    },
+    "连续 120 手未吃子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "120 moves without a capture" } },
+        "es": { "stringUnit": { "state": "translated", "value": "120 jugadas sin capturas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "連續 120 手未吃子" } }
+      }
+    },
+    "选择棋类": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose a game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige un juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇棋類" } }
+      }
+    },
+    "邀请好友": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Invite a Friend" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Invitar a un amigo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "邀請好友" } }
+      }
+    },
+    "邀请码 %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Invite code %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Código de invitación %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "邀請碼 %@" } }
+      }
+    },
+    "释放座位": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free Up Seat" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Liberar asiento" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "釋出座位" } }
+      }
+    },
+    "释放离线座位": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free Up the Offline Player’s Seat" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Liberar el asiento del jugador sin conexión" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "釋出離線棋手的座位" } }
+      }
+    },
+    "重新查找": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Search Again" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Buscar de nuevo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重新搜尋" } }
+      }
+    },
+    "重新获取价格": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reload Prices" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a cargar precios" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重新取得價格" } }
+      }
+    },
+    "重新连接": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reconnect" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a conectar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重新連線" } }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Retry" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Reintentar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重試" } }
+      }
+    },
+    "长将判负": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Loss by perpetual check" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Derrota por jaque perpetuo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "長將判負" } }
+      }
+    },
+    "长捉判负": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Loss by perpetual chase" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Derrota por persecución perpetua" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "長捉判負" } }
+      }
+    },
+    "附近对弈": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Play Nearby" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Partidas cercanas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "附近對弈" } }
+      }
+    },
+    "青色方形": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Teal square" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cuadrado turquesa" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "青色方形" } }
+      }
+    },
+    "黑卒": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black soldier" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Soldado negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑卒" } }
+      }
+    },
+    "黑士": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black advisor" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Consejero negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑士" } }
+      }
+    },
+    "黑子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Piedra negra" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑子" } }
+      }
+    },
+    "黑将": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black general" } },
+        "es": { "stringUnit": { "state": "translated", "value": "General negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑將" } }
+      }
+    },
+    "黑方": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Negras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方" } }
+      }
+    },
+    "黑方获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ganan las negras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方獲勝" } }
+      }
+    },
+    "黑方走棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegan las negras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方走棋" } }
+      }
+    },
+    "黑棋先行，首手不限位置。横、竖或斜线连成五子或以上即胜，无禁手。棋盘下满仍未分胜负则和棋。再来一局时交换黑白。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black goes first and can start anywhere. Win by lining up five or more stones horizontally, vertically, or diagonally. There are no forbidden moves. If the board fills up without a winner, the game is a draw. Switch colors for the rematch." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Las negras empiezan en cualquier punto del tablero. Para ganar, alinea cinco o más piedras en horizontal, vertical o diagonal. No hay jugadas prohibidas. Si el tablero se llena sin que nadie gane, hay empate. En la revancha se intercambian los colores." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑棋先下，第一手可以下在任何位置。橫、直或斜向連成五子以上就獲勝，沒有禁手。棋盤下滿仍未分出勝負就算和棋。再來一局時交換黑白。" } }
+      }
+    },
+    "黑棋获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black wins" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ganan las negras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑棋獲勝" } }
+      }
+    },
+    "黑棋落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black to move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juegan las negras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑棋落子" } }
+      }
+    },
+    "黑棋认输，白棋获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black resigns. White wins." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Las negras se rinden. Ganan las blancas." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑棋認輸，白棋獲勝" } }
+      }
+    },
+    "黑炮": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black cannon" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cañón negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑砲" } }
+      }
+    },
+    "黑象": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black elephant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elefante negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑象" } }
+      }
+    },
+    "黑车": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black chariot" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Carro negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑車" } }
+      }
+    },
+    "黑马": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black horse" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Caballo negro" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑馬" } }
+      }
+    }
+  },
+  "version": "1.0"
+}

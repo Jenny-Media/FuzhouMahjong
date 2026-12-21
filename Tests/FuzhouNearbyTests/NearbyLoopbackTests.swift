@@ -1522,6 +1522,55 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testSanmaGuestKeepsTheLastSeatAfterDecliningAnotherTableAndReconnecting() async throws {
+        let host = NearbySession(loopback: true), south = NearbySession(loopback: true)
+        let west = NearbySession(loopback: true), fourth = NearbySession(loopback: true)
+        defer { south.leave(); west.leave(); fourth.leave(); host.leave() }
+        host.create(name: "Original", ruleset: .sanma)
+        try await until("three-seat room ready") { host.loopbackRoom != nil }
+        let original = try XCTUnwrap(host.loopbackRoom)
+        south.join(original, name: "South")
+        try await until("South seated") { south.connected }
+        west.join(original, name: "West")
+        try await until("West seated") { west.connected }
+        fourth.join(original, name: "Fourth")
+        try await until("full lobby declines fourth player") { fourth.notice == .roomFullOrStarted }
+        XCTAssertEqual(host.players.map(\.seat), [.east, .south, .west])
+
+        var random = FixtureRandom(seed: 52)
+        host.startMatch(using: &random)
+        try await until("both Sanma guests receive their hands") { south.table != nil && west.table != nil }
+        let deal = try XCTUnwrap(west.table)
+        XCTAssertEqual(deal.viewer, .west)
+        XCTAssertEqual(deal.ruleset, .sanma)
+        XCTAssertEqual(deal.players.map(\.seat), [.east, .south, .west])
+        let order = deal.hand.reversed().map(\.id)
+        west.rackOrder = order
+
+        fourth.create(name: "Alternative", ruleset: .taiwanese16)
+        try await until("alternative room ready") { fourth.loopbackRoom != nil }
+        let invited = try XCTUnwrap(fourth.loopbackRoom)
+        west.joinInvite(invited.id, name: { "West" }, previewsRules: true)
+        west.discoveredRoomsChanged([original.id: original, invited.id: invited])
+        let offer = try XCTUnwrap(west.roomSwitch)
+        XCTAssertEqual(west.inviteDestination?.advertisedRuleset, .taiwanese16)
+        west.respond(to: offer, switchTables: false)
+        XCTAssertNil(west.inviteSearch)
+        XCTAssertEqual(west.roomID, original.id)
+        XCTAssertEqual(west.table, deal)
+
+        west.setBackgrounded(true)
+        try await until("original table waits for West") { host.paused && south.paused }
+        west.setBackgrounded(false)
+        try await until("West returns to the original table") { west.connected && !host.paused && !south.paused }
+        XCTAssertEqual(west.lastRoomName, original.name)
+        XCTAssertEqual(west.rackOrder, order)
+        XCTAssertEqual(west.table, deal)
+        XCTAssertEqual(west.players.map(\.seat), [.east, .south, .west])
+        XCTAssertEqual(fourth.players.map(\.seat), [.east])
+    }
+
+    @MainActor
     func testFourClientsPlayAndReconnectAcrossRealEncryptedSockets() async throws {
         let host = NearbySession(loopback: true)
         let guests = (0..<3).map { _ in NearbySession(loopback: true) }
@@ -1731,6 +1780,43 @@ final class NearbyLoopbackTests: XCTestCase {
             try await play(next, by: host)
         }
         XCTAssertNil(claimant.table?.discardClaimFeedback)
+    }
+
+    @MainActor
+    func testLostReceiptKeepsACommittedMissingSuitPrivateUntilEveryoneChooses() async throws {
+        let host = NearbySession(loopback: true), guest = NearbySession(loopback: true)
+        defer { guest.leave(); host.leave() }
+        host.create(name: "Host", ruleset: .sichuanBloodBattle)
+        try await until("Sichuan room ready") { host.loopbackRoom != nil }
+        let proxy = try MoveTimeoutProxy(target: XCTUnwrap(host.loopbackRoom))
+        defer { proxy.stop() }
+        try await until("proxy ready") { proxy.room != nil }
+        guest.join(try XCTUnwrap(proxy.room), name: "South")
+        try await until("South seated") { guest.connected }
+        var random = FixtureRandom(seed: 52)
+        host.startMatch(using: &random)
+        try await until("South can choose a missing suit") { guest.table?.step == .chooseMissingSuit }
+        let revision = try XCTUnwrap(host.update?.revision)
+        proxy.block(.hostToGuest)
+        XCTAssertTrue(guest.submit(.chooseMissingSuit(.bamboo)))
+        try await until("host records the choice") { host.update?.revision != revision }
+        XCTAssertEqual(guest.moveStatus, .sending)
+        guest.setBackgrounded(true)
+        try await until("host waits for South") { host.paused }
+        guest.setBackgrounded(false)
+        try await until("South reconnects without a receipt") { guest.connected && !host.paused }
+
+        // The fresh table acknowledges South's move, but East has not chosen yet.
+        XCTAssertEqual(guest.moveStatus, .waitingForResolution)
+        XCTAssertFalse(guest.submit(.chooseMissingSuit(.characters)))
+        XCTAssertEqual(guest.table?.players[Seat.south.id].missingSuit, .bamboo)
+        XCTAssertNil(host.table?.players[Seat.south.id].missingSuit)
+        XCTAssertTrue(host.submit(.chooseMissingSuit(.circles)))
+        for _ in 0..<2 { host.advanceComputer() }
+        try await until("all choices are public") { guest.table?.step == .turn }
+        XCTAssertNil(guest.moveStatus)
+        XCTAssertEqual(host.table?.players[Seat.south.id].missingSuit, .bamboo)
+        XCTAssertEqual(guest.table?.players[Seat.east.id].missingSuit, .circles)
     }
 
     @MainActor

@@ -1,0 +1,94 @@
+import BoardKit
+import ChessCore
+import PlayTogetherKit
+import XiangqiCore
+
+/// The two chess games share consent, turn ownership and rematch behavior.
+protocol DuelBoard: Codable, Sendable, Equatable {
+    associatedtype Side: Equatable
+    associatedtype Input: Codable & Sendable
+    init()
+    var turn: Side? { get }
+    var moves: [Input] { get }
+    func side(for seat: Int) -> Side
+    mutating func play(_ move: Input, by side: Side) -> Bool
+    mutating func resign(_ side: Side) -> Bool
+    mutating func agreeDraw() -> Bool
+    mutating func undo() -> Bool
+    mutating func rematch() -> Bool
+}
+
+extension XiangqiGame: DuelBoard {
+    func side(for seat: Int) -> XiangqiSide { seat == redSeat ? .red : .black }
+}
+
+extension ChessGame: DuelBoard {
+    func side(for seat: Int) -> ChessSide { seat == whiteSeat ? .white : .black }
+}
+
+typealias XiangqiMatch = DuelMatch<XiangqiGame>
+typealias ChessMatch = DuelMatch<ChessGame>
+
+/// Keep the original Xiangqi wire keys for moves, the board and pending offers.
+struct DuelMatch<Game: DuelBoard>: RoomGame, Equatable {
+    enum Move: Codable, Sendable {
+        case play(Game.Input)
+        case agreement(BoardAgreement.Action)
+    }
+
+    enum Invalid: Error { case action }
+    private(set) var board = Game()
+    private var agreement = BoardAgreement()
+    var proposal: BoardAgreement.Proposal? { agreement.pending }
+
+    var seatCount: Int { 2 }
+    var turn: RoomTurn {
+        guard let side = board.turn else { return .finished }
+        return .player(side == board.side(for: 0) ? 0 : 1)
+    }
+
+    func view(for seat: Int) -> Self { self }
+
+    mutating func cancelOffers(involving seat: Int) { agreement.positionChanged() }
+
+    func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool {
+        if case .agreement = move { return true }
+        return false
+    }
+
+    mutating func apply(_ move: Move, by seat: Int) throws {
+        guard (0..<seatCount).contains(seat) else { throw Invalid.action }
+        let side = board.side(for: seat)
+        switch move {
+        case .play(let input):
+            guard board.play(input, by: side) else { throw Invalid.action }
+            agreement.positionChanged()
+        case .agreement(let action):
+            if case .request(.undo) = action, turn == .player(seat) { throw Invalid.action }
+            var decision = agreement
+            let effect = try decision.apply(action, by: seat, moveCount: board.moves.count,
+                                            playing: board.turn != nil, permitted: [.undo, .draw])
+            switch effect {
+            case .none: break
+            case .undo: guard board.undo() else { throw Invalid.action }
+            case .draw: guard board.agreeDraw() else { throw Invalid.action }
+            case .resign: guard board.resign(side) else { throw Invalid.action }
+            }
+            agreement = decision
+        }
+    }
+
+    mutating func undoPracticeTurn() throws {
+        var prior = board
+        guard turn == .player(0), prior.undo(), prior.undo() else { throw Invalid.action }
+        board = prior
+        agreement.positionChanged()
+    }
+
+    func nextRound() throws -> Self {
+        var game = self
+        guard game.board.rematch() else { throw Invalid.action }
+        game.agreement.positionChanged()
+        return game
+    }
+}

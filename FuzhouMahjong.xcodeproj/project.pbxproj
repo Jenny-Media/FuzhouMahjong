@@ -25,7 +25,9 @@
 		47A2C90DD0E67CFDE1D36987 /* FuzhouAccess in Frameworks */ = {isa = PBXBuildFile; productRef = C57D5CD21420E23324757E6E /* FuzhouAccess */; };
 		4A0CC925A72854B6EE30715D /* discard.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9FC73357F7C2FBE19391BA91 /* discard.wav */; };
 		4CE085EB510009AFA617AA28 /* GameLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80E9CECB11E8C866509C8BC /* GameLanguage.swift */; };
+		5905BF8B27CAB0AAA91E1801 /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = B76436A3DE71248812FDC4FC /* PlayTogetherAccess */; };
 		5EC05267068B8AE31E88D9B4 /* RegionalRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6F3BC06413697311A7609AA /* RegionalRules.swift */; };
+		60C3529D68086DBBD0AD67BF /* FuzhouCore in Frameworks */ = {isa = PBXBuildFile; productRef = F32AA28DD6D09BAA11298B61 /* FuzhouCore */; };
 		6EC7C087998C0DF31AD49A13 /* FuzhouAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 6C4C419B440A19680E9926F5 /* FuzhouAccess */; };
 		70A80988AE5F03CB65514D6C /* GesturePractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA1A61E57372AD9C2B2A44A1 /* GesturePractice.swift */; };
 		70DA1DF79E62C7C0792A842D /* FuzhouNearby in Frameworks */ = {isa = PBXBuildFile; productRef = 5B77474B0063C3F5FB6BABC8 /* FuzhouNearby */; };
@@ -40,7 +42,7 @@
 		8EC5E735AB50FDF6C0155301 /* FuzhouMahjongApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3059DC43C7E3FFA403209A5 /* FuzhouMahjongApp.swift */; };
 		9205F26CA7DC6FF6AAC7B739 /* Variants.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E1126A5A12666D19733A6342 /* Variants.xcstrings */; };
 		9A645FC00E02737C74E6AAFA /* TableAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = F880E33A5E264E1131240B60 /* TableAudio.swift */; };
-		9A9D55FB5BB50BB6C9D8088E /* FuzhouCore in Frameworks */ = {isa = PBXBuildFile; productRef = F32AA28DD6D09BAA11298B61 /* FuzhouCore */; };
+		9A9D55FB5BB50BB6C9D8088E /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 62EC4DB5C3DE510C2424D2DB /* PlayTogetherAccess */; };
 		A0A67205773E374DD360288A /* DiscardFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919A18AC837AB8DC2874F393 /* DiscardFlight.swift */; };
 		A4C5B6AC559B27ECC0A7441B /* PurchaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2AF21576D2A802DE9F9B814 /* PurchaseView.swift */; };
 		A872B12BE6A1DCD66488260C /* CustomRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B5F54F0B45C8C24C16E168 /* CustomRules.swift */; };
@@ -126,6 +128,7 @@
 		F329492C6B675BB95CE6A188 /* FuzhouMahjong.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FuzhouMahjong.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F4B5F54F0B45C8C24C16E168 /* CustomRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomRules.swift; sourceTree = "<group>"; };
 		F880E33A5E264E1131240B60 /* TableAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableAudio.swift; sourceTree = "<group>"; };
+		FCEF10142D655A256AAF9F14 /* PlayTogetherAccess */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherAccess; path = Packages/PlayTogetherAccess; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -144,6 +147,7 @@
 				AB1716F840DD121326EF3CAF /* FuzhouCore in Frameworks */,
 				70DA1DF79E62C7C0792A842D /* FuzhouNearby in Frameworks */,
 				6EC7C087998C0DF31AD49A13 /* FuzhouAccess in Frameworks */,
+				5905BF8B27CAB0AAA91E1801 /* PlayTogetherAccess in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -152,7 +156,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				47A2C90DD0E67CFDE1D36987 /* FuzhouAccess in Frameworks */,
-				9A9D55FB5BB50BB6C9D8088E /* FuzhouCore in Frameworks */,
+				9A9D55FB5BB50BB6C9D8088E /* PlayTogetherAccess in Frameworks */,
+				60C3529D68086DBBD0AD67BF /* FuzhouCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -186,8 +191,9 @@
 			isa = PBXGroup;
 			children = (
 				02CEEA02188AD8D37B0FC54B /* FuzhouMahjong */,
+				FCEF10142D655A256AAF9F14 /* PlayTogetherAccess */,
 			);
-			name = Packages;
+			path = Packages;
 			sourceTree = "<group>";
 		};
 		6169359C906710A7687B3D75 /* App */ = {
@@ -280,6 +286,7 @@
 			name = FuzhouPurchasesTests;
 			packageProductDependencies = (
 				C57D5CD21420E23324757E6E /* FuzhouAccess */,
+				62EC4DB5C3DE510C2424D2DB /* PlayTogetherAccess */,
 				F32AA28DD6D09BAA11298B61 /* FuzhouCore */,
 			);
 			productName = FuzhouPurchasesTests;
@@ -303,6 +310,7 @@
 				D6D5DCDDE6EFD0A0CEC2B596 /* FuzhouCore */,
 				5B77474B0063C3F5FB6BABC8 /* FuzhouNearby */,
 				6C4C419B440A19680E9926F5 /* FuzhouAccess */,
+				B76436A3DE71248812FDC4FC /* PlayTogetherAccess */,
 			);
 			productName = FuzhouMahjong;
 			productReference = F329492C6B675BB95CE6A188 /* FuzhouMahjong.app */;
@@ -360,6 +368,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				55C2CD91C59D9A1D93E13693 /* XCLocalSwiftPackageReference "." */,
+				E9A06551FDC612387970F1D0 /* XCLocalSwiftPackageReference "Packages/PlayTogetherAccess" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F04C537D5642049F6187A28D /* Products */;
@@ -765,12 +774,20 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = .;
 		};
+		E9A06551FDC612387970F1D0 /* XCLocalSwiftPackageReference "Packages/PlayTogetherAccess" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PlayTogetherAccess;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		5B77474B0063C3F5FB6BABC8 /* FuzhouNearby */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FuzhouNearby;
+		};
+		62EC4DB5C3DE510C2424D2DB /* PlayTogetherAccess */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherAccess;
 		};
 		6C4C419B440A19680E9926F5 /* FuzhouAccess */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -779,6 +796,10 @@
 		A57DCE4D2583B5337C912AB8 /* FuzhouCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FuzhouCore;
+		};
+		B76436A3DE71248812FDC4FC /* PlayTogetherAccess */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PlayTogetherAccess;
 		};
 		C57D5CD21420E23324757E6E /* FuzhouAccess */ = {
 			isa = XCSwiftPackageProductDependency;

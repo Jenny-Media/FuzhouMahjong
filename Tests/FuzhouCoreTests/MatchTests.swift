@@ -613,6 +613,16 @@ final class MatchTests: XCTestCase {
                                     draws: [.init(.bamboo, 5)], ruleset: .oldThree, houseRules: rules)
             resolveOpening(&match)
             XCTAssertTrue(match.apply(.discard(try XCTUnwrap(match.drawn).id), by: .east))
+            // Reopening while South is deciding must use the saved payment rule for this very discard.
+            let offered = match.table(for: .south)
+            XCTAssertEqual(offered.step, .claim)
+            var restored = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+            XCTAssertEqual(restored.ruleset, .oldThree)
+            XCTAssertEqual(restored.houseRules, rules)
+            XCTAssertEqual(restored.table(for: .south), offered)
+            XCTAssertTrue(restored.apply(.win, by: .south))
+            passEveryoneElse(&restored, except: .south)
+
             XCTAssertTrue(match.apply(.win, by: .south))
             passEveryoneElse(&match, except: .south)
             let result = try XCTUnwrap(match.result)
@@ -620,6 +630,8 @@ final class MatchTests: XCTestCase {
             let expected = payment == .discarder ? [-10, 10, 0, 0] : [-10, 30, -10, -10]
             XCTAssertEqual(Seat.allCases.map(result.delta), expected)
             XCTAssertEqual(match.scores, expected)
+            XCTAssertEqual(restored.result, result)
+            XCTAssertEqual(restored.scores, expected)
         }
     }
 

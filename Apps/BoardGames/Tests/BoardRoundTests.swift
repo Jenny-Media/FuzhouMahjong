@@ -1,0 +1,114 @@
+import BoardKit
+import Foundation
+import GomokuCore
+import JunqiCore
+import PlayTogetherAccess
+import PlayTogetherKit
+import PlayTogetherUI
+import XCTest
+import XiangqiCore
+@testable import BoardGames
+
+final class BoardRoundTests: XCTestCase {
+    func testUndoDeadlineAndTurnChangePreventLateOrDuplicateSubmissions() {
+        let start = ContinuousClock.now
+        let pending = MoveWindow("place", context: "room-1:seat-0:revision-7", now: start)
+        let end = start + .milliseconds(2_500)
+        XCTAssertTrue(pending.canUndo(at: end - .milliseconds(1)))
+        XCTAssertFalse(pending.canUndo(at: end))
+        var slot = Optional(pending)
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: start))
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: UUID(), context: pending.context, now: end))
+        XCTAssertEqual(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: end), "place")
+        XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: end))
+        for changed in ["room-2:seat-0:revision-7", "room-1:seat-1:revision-8", nil] {
+            slot = pending
+            XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: changed, now: end))
+            XCTAssertNil(slot)
+        }
+    }
+
+    func testOnlyPublicValidMovesPreviewWithoutChangingAuthoritativeBoard() throws {
+        let view = BoardTitle.gomoku.newRound().view(for: 0)
+        let move = BoardMove.gomoku(.place(.init(row: 7, column: 7)))
+        let preview = try XCTUnwrap(view.preview(move))
+        XCTAssertEqual(view.moveCount, 0)
+        XCTAssertEqual(preview.moveCount, 1)
+        XCTAssertNil(preview.preview(move))
+        let hidden = BoardTitle.junqi.newRound().view(for: 0)
+        XCTAssertNil(hidden.preview(.junqi(.flip(0))))
+    }
+
+    func testMoveCueOnlySoundsForOneNewLiveMove() throws {
+        var game = BoardTitle.gomoku.newRound()
+        func cue(live: Bool = true) -> BoardMoveCue {
+            BoardMoveCue(game.view(for: 0), live: live)
+        }
+        let start = cue()
+        let muted = cue(live: false)
+        XCTAssertFalse(cue().follows(start))
+        try game.apply(.gomoku(.place(.init(row: 7, column: 7))), by: 0)
+        let first = cue()
+        XCTAssertTrue(first.follows(start))
+        XCTAssertFalse(first.follows(muted))
+        XCTAssertFalse(cue(live: false).follows(start))
+        try game.apply(.gomoku(.place(.init(row: 6, column: 7))), by: 1)
+        let second = cue()
+        XCTAssertTrue(second.follows(first))
+        XCTAssertFalse(second.follows(start))
+        try game.undoPracticeTurn()
+        XCTAssertFalse(cue().follows(second))
+        game = BoardTitle.junqi.newRound()
+        let opening = cue()
+        try game.apply(.junqi(.resign), by: 0)
+        XCTAssertFalse(cue().follows(opening))
+    }
+
+    func testOnlyReturningPlayersCanKeepDrawOffers() throws {
+        for release in [false, true] {
+            var room = try GameRoom(game: BoardTitle.xiangqi.newRound(), hostName: "A")
+            let first = UUID(), token = UUID()
+            try room.join(name: "B", token: token, connection: first)
+            try room.start()
+            try room.submit(.init(revision: room.revision, move: .xiangqi(.agreement(.request(.draw)))), from: first)
+            let offer = try XCTUnwrap(room.hostSnapshot.game?.proposal)
+            room.disconnect(first)
+            let second = UUID()
+            try room.join(name: "B", token: token, connection: second)
+            XCTAssertEqual(room.hostSnapshot.game?.proposal, offer)
+            room.disconnect(second)
+            if release { try room.openSeat(at: 1) }
+            try room.replace(at: 1, name: "C", token: UUID(), connection: UUID())
+            XCTAssertNil(room.hostSnapshot.game?.proposal)
+            XCTAssertThrowsError(try room.submitHost(.init(revision: room.revision, move: .xiangqi(.agreement(.accept(offer.id))))))
+            XCTAssertEqual(room.phase, .playing)
+        }
+    }
+
+    @MainActor
+    func testSeparateSavesShareOneDailyAllowanceAndLoadOriginalGomoku() throws {
+        let suite = "SavedPractice." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let access = BoardAccess(defaults: defaults, keychainService: nil)
+        var legacy = GomokuMatch()
+        try legacy.apply(.place(.init(row: 7, column: 7)), by: 0)
+        XCTAssertTrue(try access.beginPractice(key: "gomoku.v1", save: JSONEncoder().encode(legacy)))
+        var xq = BoardTitle.xiangqi.newRound()
+        XCTAssertTrue(access.beginRound(xq))
+        let first = XiangqiMove(from: .init(row: 6, column: 4), to: .init(row: 5, column: 4))
+        try xq.apply(.xiangqi(.play(first)), by: 0)
+        try xq.apply(XCTUnwrap(xq.computerMove()), by: 1)
+        access.recordRound(xq)
+        let restored = BoardAccess(defaults: defaults, keychainService: nil)
+        XCTAssertEqual(restored.remainingPractice, 0)
+        XCTAssertEqual(restored.practice(.gomoku)?.view(for: 0), .gomoku(legacy.view(for: 0)))
+        var saved = try XCTUnwrap(restored.practice(.xiangqi))
+        XCTAssertEqual(saved.view(for: 0), xq.view(for: 0))
+        try saved.undoPracticeTurn()
+        XCTAssertEqual(saved.turn, .player(0))
+        XCTAssertEqual(saved.view(for: 0).moveCount, 0)
+        XCTAssertFalse(restored.beginRound(BoardTitle.xiangqi.newRound()))
+        XCTAssertEqual(restored.practice(.xiangqi)?.view(for: 0), xq.view(for: 0))
+    }
+}

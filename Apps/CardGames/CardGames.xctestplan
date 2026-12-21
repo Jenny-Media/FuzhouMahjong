@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "id": "5DAF53D7-835F-4C4D-8CA0-111A9C45B4C8",
+      "name": "Card Games",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:CardGames.xcodeproj",
+        "identifier": "56E4BEFFE22C543D73B677BF",
+        "name": "CardGamesTests"
+      },
+      "parallelizable": false
+    },
+    {
+      "target": {
+        "containerPath": "container:CardGames.xcodeproj",
+        "identifier": "DD0C68791DFF6CABADADC9F8",
+        "name": "CardGamesUITests"
+      },
+      "parallelizable": false
+    }
+  ],
+  "version": 1
+}

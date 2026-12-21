@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tide Pools · 潮汐湾</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5ed;color:#113c43;font:16px/1.42 system-ui,sans-serif}
+main{max-width:740px;margin:auto;padding:22px clamp(12px,4vw,34px)}
+header,.controls,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{margin:0;font:700 clamp(32px,6vw,44px)/1.2 Georgia,serif;letter-spacing:-1px}
+small{display:block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:650}
+p{margin:10px 0}
+button,select{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid #44716f;color:inherit;background:white}
+button:enabled,summary,select{cursor:pointer}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:4px solid #9851cd;outline-offset:2px}
+#water{background:radial-gradient(ellipse at 70% 0%,#1e7179,#073743);padding:14px;margin:14px 0;color:#f5fffe;border-radius:25px}
+#pools{display:flex;gap:18px;justify-content:center}
+.pool{display:grid;text-align:center;gap:8px;padding:8px 0;width:37%;max-width:148px;font-weight:650}
+.active{color:#ffe094}
+.active .card{outline:3px solid #ffe094;outline-offset:3px}
+#status{text-align:center;margin:8px 0;font-size:18px;font-weight:650}
+.card{display:grid;place-items:center;padding:9px 3px;border-radius:14px;background:#fffdf6;color:var(--tint);border:none;font-weight:750;box-shadow:0 3px 0 #031b2626;font-size:clamp(12px,2.6vw,15px)}
+.card svg{width:88%;max-width:106px;display:block}
+.card span{font-size:.88em;color:#243b43;line-height:1.6}
+.card:disabled{opacity:.47;filter:saturate(.55)}
+.card:enabled:hover{box-shadow:0 0 0 3px var(--tint)}
+#hand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(90px,26vw),1fr));gap:12px;margin:12px 0 22px}
+#hand .card{max-width:154px}
+#players{font-size:14px;color:#355a5c}
+details{border-top:1px solid #b5cec5;padding:14px 2px}
+summary{font-weight:650}
+[hidden]{display:none}
+</style>
+<main>
+<header><div><small>同桌 · Table prototype</small><h1>Tide Pools</h1></div>
+<div class="controls"><select id="seats" aria-label="Players"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select><button id="deal">New deal</button></div></header>
+<p>Clear every hand together. Match the lit pool by <b>color</b> or <b>sea creature</b>. Pass the screen after each play.</p>
+<section id="water">
+<div class="row"><b id="pearls"></b><span id="left"></span></div>
+<div id="pools"></div>
+<div id="status" role="status" tabindex="-1"></div>
+</section>
+<div class="row"><b id="who"></b><span id="players"></span></div>
+<div id="hand"></div>
+<details open><summary>What happens after a match?</summary>
+<p><b>Drift</b> sends the next player to the other pool. <b>Anchor</b> keeps them here. <b>Spring</b> uncovers a fresh card in the other pool and sends them there.</p>
+<p>Each player starts with five cards. If none match, spend one shared pearl by playing any card. If you need a pearl with none left, the tide wins. Players with empty hands sit out. You may discuss all cards.</p>
+<p>This is a shared-screen experiment. It works offline and forgets the game on reload.</p>
+</details>
+</main>
+<script id="game">
+const colors = ['Coral','Teal','Indigo','Amber']
+const animals = ['Fish','Jelly','Shell']
+const currents = ['Drift','Anchor','Spring']
+function start(count, random = Math.random) {
+  const stock = colors.flatMap(color => animals.flatMap(animal => currents.map(current => ({color,animal,current}))))
+  for (let i=stock.length-1; i>0; i--) {
+    const j = Math.floor(random()*(i+1))
+    ;[stock[i],stock[j]] = [stock[j],stock[i]]
+  }
+  return {hands:Array.from({length:count},()=>stock.splice(0,5)),pools:stock.splice(0,2),
+          stock,turn:0,lit:0,pearls:3,remaining:5*count}
+}
+function choices(s) {
+  const pool=s.pools[s.lit]
+  const matches=s.hands[s.turn].map(card=>card.color===pool.color || card.animal===pool.animal)
+  const cost=matches.some(Boolean) ? 0 : 1
+  return {cost,allowed:matches.map(match=>match || (cost===1 && s.pearls>0))}
+}
+function play(s,index) {
+  const {cost,allowed}=choices(s)
+  if (!s.remaining || !allowed[index]) return false
+  const card=s.hands[s.turn].splice(index,1)[0]
+  s.pearls-=cost
+  s.pools[s.lit]=card
+  if (card.current!=='Anchor') s.lit=1-s.lit
+  if (card.current==='Spring' && s.stock.length) s.pools[s.lit]=s.stock.pop()
+  if (--s.remaining) {
+    do {s.turn=(s.turn+1)%s.hands.length} while (!s.hands[s.turn].length)
+  }
+  return true
+}
+</script>
+<script>
+const el=id=>document.getElementById(id)
+const inks={Coral:'#b83438',Teal:'#006e68',Indigo:'#5043aa',Amber:'#995200'}
+const drawings={
+  Fish:'<path d="M27 39Q60 -8 106 39Q60 86 27 39M29 39L8 17Q14 38 8 61Z"/><path d="M48 23L55 11L74 21M48 54L55 66L74 56"/><circle r="5" cx="84" cy="34" fill="white"/><path d="M41 30L49 39L41 48M57 30L65 39L57 48" fill="none" stroke="white" stroke-width="4"/>',
+  Jelly:'<path d="M20 42A36 34 0 0 1 92 42Q84 52 74 42Q65 52 56 42Q47 52 38 42Q29 52 20 42"/><path d="M34 42C43 54 25 54 35 66M55 42C64 54 46 54 56 70M76 42C85 54 67 54 77 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="46" cy="32" r="3" fill="white"/><circle cx="66" cy="32" r="3" fill="white"/>',
+  Shell:'<path d="M50 66L12 37Q4 20 27 22Q30 8 45 15Q56 1 67 15Q82 8 85 22Q108 20 100 37L62 66Z"/><path d="M56 60V19M49 58L30 26M63 58L82 26" stroke="white" stroke-linecap="round" stroke-width="4" fill="none"/><path d="M41 68Q56 52 71 68Z"/>'
+}
+function face(card,action) {
+  const node=document.createElement(action?'button':'div')
+  node.className='card'
+  node.style.setProperty('--tint',inks[card.color])
+  node.innerHTML=card.color+'<svg aria-hidden="true" viewBox="0 0 112 78" fill="currentColor">'+drawings[card.animal]+'</svg>'+card.animal+(action?'<span>'+card.current+'</span>':'')
+  return node
+}
+let state
+function render() {
+  const s=state
+  const {cost,allowed}=choices(s)
+  const lost=s.remaining>0 && !allowed.some(Boolean)
+  el('pools').replaceChildren(...s.pools.map((card,i)=>{
+    const area=document.createElement('div')
+    area.className='pool'+(i===s.lit?' active':'')
+    area.append(i===s.lit?'✦ Match here':'Other pool',face(card,false))
+    return area
+  }))
+  el('pearls').textContent='Pearls · '+'●'.repeat(s.pearls)+'○'.repeat(3-s.pearls)
+  el('left').textContent=s.remaining+' cards left'
+  el('players').textContent=s.hands.map((h,i)=>'P'+(i+1)+' · '+h.length).join('   /   ')
+  el('status').textContent=!s.remaining?'Everyone made it home!':lost?'The tide wins. Try another deal.':cost?'No match. Play any card for one pearl.':'Player '+(s.turn+1)+' · Pick a matching card'
+  el('who').textContent=s.remaining?'Player '+(s.turn+1):'All hands clear'
+  el('hand').replaceChildren(...s.hands[s.turn].map((card,i)=>{
+    const node=face(card,true)
+    node.disabled=!allowed[i]
+    node.onclick=()=>{if(play(s,i)){render();el('status').focus({preventScroll:true})}}
+    return node
+  }))
+}
+function deal(){state=start(Number(el('seats').value));render()}
+el('deal').onclick=deal
+deal()
+</script>
+</html>

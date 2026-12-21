@@ -119,6 +119,59 @@ final class AccessTests: XCTestCase {
         XCTAssertEqual(reopened.remainingSoloHands, 2)
     }
 
+    @MainActor func testShippingV1ArchiveSurvivesUpgradeAndRelaunch() throws {
+        // Keep the 2c20e23 wire format independent of today's Codable implementations.
+        // Match payloads are opaque bytes here. FuzhouCore owns their contents.
+        let fixture = """
+        {
+          "saves": {
+            "solo-match.v2": {
+              "match": "Zmlyc3Q=", "rackOrder": [2, 1],
+              "handID": "AAD0F678-A6E0-41D2-A23F-74DD219B0051"
+            },
+            "solo-match.second.v1": {
+              "match": "c2Vjb25k", "rackOrder": [4, 3],
+              "handID": "1D1B25D1-1773-4188-95C3-9CEE831F01B4"
+            }
+          },
+          "lastSeen": 800000000, "usageDay": "2026-05-09", "used": 2,
+          "firstTrialStart": 794000000,
+          "trialStartsByOriginalID": {"11": 793000000, "22": 794000000}
+        }
+        """
+        let name = "FuzhouAccessTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(Data(fixture.utf8), forKey: "play-access.archive.v1")
+        // A stale pre-archive save must never replace the newer hand.
+        defaults.set(Data("stale".utf8), forKey: "solo-match.v2")
+        let expected = [
+            "solo-match.v2": SoloSave(match: Data("first".utf8), rackOrder: [2, 1],
+                                       handID: try XCTUnwrap(UUID(uuidString: "AAD0F678-A6E0-41D2-A23F-74DD219B0051"))),
+            "solo-match.second.v1": SoloSave(match: Data("second".utf8), rackOrder: [4, 3],
+                                              handID: try XCTUnwrap(UUID(uuidString: "1D1B25D1-1773-4188-95C3-9CEE831F01B4")))
+        ]
+        let lastSeen = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let calendar = self.calendar
+        // The first launch persists a fresh encoding. Read it back with the clock rolled back.
+        for _ in 0..<2 {
+            let access = GameAccess(defaults: defaults, keychainService: nil,
+                                    now: { lastSeen.addingTimeInterval(-86_400) }, calendar: { calendar })
+            XCTAssertEqual(access.archive.saves, expected)
+            XCTAssertEqual(access.clock, lastSeen)
+            XCTAssertEqual(access.archive.usageDay, "2026-05-09")
+            XCTAssertEqual(access.remainingSoloHands, 0)
+            XCTAssertFalse(access.canBeginSoloHand)
+            XCTAssertFalse(access.canHost)
+            var archive = access.archive
+            XCTAssertEqual(archive.firstTrialStart, Date(timeIntervalSinceReferenceDate: 794_000_000))
+            archive.selectTrial((11, lastSeen))
+            XCTAssertEqual(archive.firstTrialStart, Date(timeIntervalSinceReferenceDate: 793_000_000))
+            archive.selectTrial((22, lastSeen))
+            XCTAssertEqual(archive.firstTrialStart, Date(timeIntervalSinceReferenceDate: 794_000_000))
+        }
+    }
+
     @MainActor func testMigrationResumesWithoutChargingAndNewHandPersistsWithAllowance() throws {
         let name = "FuzhouAccessTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!
