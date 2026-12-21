@@ -6,6 +6,46 @@ import XCTest
 @testable import BoardGames
 
 final class GroupSetupTests: XCTestCase {
+    func testWinnerNameSurvivesDepartureAndHostRecoveryUntilRematch() throws {
+        for title in BoardTitle.allCases {
+            var room = try GroupSetup(title).room(host: "Host", computerName: "CPU")
+            let peer = UUID()
+            try room.join(name: "Alice", token: UUID(), connection: peer)
+            try room.start()
+            try endCurrentRound(&room)
+            XCTAssertEqual(room.phase, .finished, title.rawValue)
+            try room.leave(peer)
+            XCTAssertEqual(room.seats[1].status, .open)
+            XCTAssertEqual(room.hostSnapshot.boardPlayerLabel(at: 1), "Alice", title.rawValue)
+
+            let saved = try JSONEncoder().encode(room)
+            var restored = try JSONDecoder().decode(GameRoom<BoardGroup>.self, from: saved)
+            XCTAssertEqual(restored.hostSnapshot.boardPlayerLabel(at: 1), "Alice", title.rawValue)
+            try restored.rematch(game: restored.game.rematchRound())
+            XCTAssertEqual(restored.phase, .lobby)
+            try restored.join(name: "Bob", token: UUID(), connection: UUID())
+            try restored.start()
+            XCTAssertEqual(restored.hostSnapshot.boardPlayerLabel(at: 1), "Bob", title.rawValue)
+        }
+    }
+
+    func testFinishedRoundUsesMappedRoomNumberForIdenticalNicknames() throws {
+        var room = try GroupSetup(.gomoku, group: true).room(host: "Host", computerName: "CPU")
+        let waiting = UUID(), opponent = UUID()
+        try room.join(name: "Lin", token: UUID(), connection: waiting)
+        try room.join(name: "Lin", token: UUID(), connection: opponent)
+        try room.start()
+        try endCurrentRound(&room)
+        try room.rematch(game: room.game.switching(to: BoardTitle.star.newRound(), membersBySeat: [0, 2]))
+        try endCurrentRound(&room)
+        let label = BoardNickname.label(for: room.seats[2], among: room.seats)
+        XCTAssertNotEqual(label, "Lin")
+        XCTAssertNotEqual(label, BoardNickname.label(for: room.seats[1], among: room.seats))
+        try room.leave(opponent)
+        try room.leave(waiting)
+        XCTAssertEqual(room.hostSnapshot.boardPlayerLabel(at: 1), label)
+    }
+
     func testJunqiVacanciesDistinguishRoomMembersFromGameSeatsAndWaitingGuests() throws {
         var room = try GroupSetup(.gomoku, group: true).room(host: "Host", computerName: "CPU")
         let guests = (1...5).map { _ in UUID() }

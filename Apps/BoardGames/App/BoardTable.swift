@@ -441,10 +441,7 @@ struct BoardTable: View {
             }
             switch mode {
             case .nearby:
-                if viewer == seat { Text("你") }
-                else if let group = nearby.snapshot?.game, group.membersBySeat.indices.contains(seat) {
-                    Text(verbatim: nearby.snapshot?.seats.first { $0.id == group.membersBySeat[seat] }?.name ?? "—")
-                }
+                Text(verbatim: nearby.snapshot?.boardPlayerLabel(at: seat) ?? "—")
             case .local: Text("棋手 \(seat + 1)")
             case .computer: Text(seat == 0 ? "你" : "电脑")
             }

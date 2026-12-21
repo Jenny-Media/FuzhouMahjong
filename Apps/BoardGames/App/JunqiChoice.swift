@@ -75,10 +75,8 @@ struct JunqiStatus: View {
 
     @ViewBuilder private func player(_ seat: Int) -> some View {
         StarSeatBadge(seat: seat)
-        if mode == .nearby, let snapshot, let group = snapshot.game, group.membersBySeat.indices.contains(seat) {
-            let id = group.membersBySeat[seat]
-            if id == snapshot.viewer { Text("你") }
-            else { Text(verbatim: snapshot.seats.first { $0.id == id }?.name ?? "—") }
+        if mode == .nearby {
+            Text(verbatim: snapshot?.boardPlayerLabel(at: seat) ?? "—")
         } else if mode == .computer {
             if seat == 0 { Text("你") } else { Text("电脑 \(seat)") }
         } else {

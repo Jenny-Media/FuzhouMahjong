@@ -43,11 +43,8 @@ struct StarStatus: View {
     }
 
     private func name(_ seat: Int) -> Text {
-        if mode == .nearby, let snapshot, let info = snapshot.game,
-           info.membersBySeat.indices.contains(seat) {
-            let member = info.membersBySeat[seat]
-            if member == snapshot.viewer { return Text("你") }
-            if let name = snapshot.seats.first(where: { $0.id == member })?.name { return Text(verbatim: name) }
+        if mode == .nearby, let label = snapshot?.boardPlayerLabel(at: seat) {
+            return Text(verbatim: label)
         } else if mode == .computer {
             return seat == 0 ? Text("你") : Text("电脑 \(seat)")
         }

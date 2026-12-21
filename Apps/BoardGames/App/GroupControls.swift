@@ -13,6 +13,18 @@ extension BoardNickname {
     }
 }
 
+extension RoomSnapshot where View == GroupPosition {
+    /// Game seats can rotate between rounds. A guest can leave while others still read the result.
+    func boardPlayerLabel(at seat: Int) -> String? {
+        guard let members = game?.membersBySeat, members.indices.contains(seat) else { return nil }
+        let id = members[seat]
+        if id == viewer { return GameLanguage.text("你") }
+        let roster = resultSeats ?? seats
+        guard let player = roster.first(where: { $0.id == id }) else { return nil }
+        return BoardNickname.label(for: player, among: roster)
+    }
+}
+
 struct GroupWaiting: View {
     let session: GroupSession
     let exit: () -> Void
