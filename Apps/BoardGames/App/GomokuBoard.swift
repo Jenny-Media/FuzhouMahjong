@@ -6,14 +6,17 @@ struct GomokuBoard: View {
     let game: GomokuGame
     let enabled: Bool
     var flipped: Bool = false
+    var pendingPoint: GomokuPoint? = nil
     let place: (GomokuPoint) -> Void
 
+    @GestureState private var contact: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @State private var drag: BoardDrag?
 
     private var preview: GomokuPoint? {
-        guard let target = drag?.target else { return nil }
+        guard let drag else { return pendingPoint }
+        guard let target = drag.target else { return nil }
         let point = GomokuPoint(row: target.row, column: target.column)
         return game.canPlace(at: point) ? point : nil
     }
@@ -24,17 +27,23 @@ struct GomokuBoard: View {
             let grid = BoardGrid(rows: GomokuGame.size, columns: GomokuGame.size,
                                  style: .intersections, size: CGSize(width: side, height: side),
                                  flipped: flipped)
-            ZStack {
-                artwork(grid)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-                ForEach(0 ..< GomokuGame.size, id: \.self) { row in
-                    ForEach(0 ..< GomokuGame.size, id: \.self) { column in
-                        intersection(GomokuPoint(row: row, column: column), grid: grid)
+            let focus = drag == nil ? contact : drag?.target.map(grid.center)
+            BoardWithLoupe(focus: focus, cell: CGSize(width: grid.step, height: grid.step),
+                           valid: drag == nil || preview != nil) { layer in
+                ZStack {
+                    artwork(grid, layer: layer)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                    if layer != .lens {
+                        ForEach(0 ..< GomokuGame.size, id: \.self) { row in
+                            ForEach(0 ..< GomokuGame.size, id: \.self) { column in
+                                intersection(GomokuPoint(row: row, column: column), grid: grid)
+                            }
+                        }
                     }
                 }
+                .frame(width: side, height: side)
             }
-            .frame(width: side, height: side)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
             .onChange(of: proxy.size) { drag = nil }
         }
@@ -71,6 +80,7 @@ struct GomokuBoard: View {
             guard enabled, phase == .active, game.canPlace(at: drop) else { return }
             place(drop)
         }
+        .boardContact(at: grid.center(point.boardPoint), enabled: canPlace, contact: $contact)
         .position(x: target.midX, y: target.midY)
     }
 
@@ -88,7 +98,7 @@ struct GomokuBoard: View {
         return point == game.lastMove ? Text("\(color)，最后一手") : color
     }
 
-    private func artwork(_ grid: BoardGrid) -> some View {
+    private func artwork(_ grid: BoardGrid, layer: BoardDrawingLayer) -> some View {
         let lacquer = Color(red: 0.81, green: 0.19, blue: 0.10)
         let step = grid.step
         return ZStack {
@@ -116,21 +126,29 @@ struct GomokuBoard: View {
                     .position(grid.center(last.boardPoint))
                     .id(last)
             }
+            if enabled, drag == nil, let contact, let turn = game.turn {
+                Stone(stone: turn, diameter: step).opacity(0.6).position(contact)
+            } else if enabled, drag == nil, let pendingPoint, let turn = game.turn {
+                Stone(stone: turn, diameter: step).opacity(0.62)
+                    .position(grid.center(pendingPoint.boardPoint))
+            }
             if enabled, let drag, let preview, let turn = game.turn {
-                Stone(stone: turn, diameter: step)
-                    .opacity(0.9)
-                    .position(drag.liftedLocation(in: grid))
+                if layer == .normal {
+                    Stone(stone: turn, diameter: step)
+                        .opacity(0.9)
+                        .position(drag.liftedLocation(in: grid))
+                }
                 Stone(stone: turn, diameter: step * 0.80)
                     .opacity(0.58)
                     .overlay {
-                        Image(systemName: "viewfinder")
-                            .resizable()
-                            .foregroundStyle(lacquer)
-                            .frame(width: step * 1.10, height: step * 1.10)
+                        if layer != .lens {
+                            Image(systemName: "viewfinder")
+                                .resizable()
+                                .foregroundStyle(lacquer)
+                                .frame(width: step * 1.10, height: step * 1.10)
+                        }
                     }
                     .position(grid.center(preview.boardPoint))
-                    .id(preview)
-                    .transition(.opacity)
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: game.moves.count)

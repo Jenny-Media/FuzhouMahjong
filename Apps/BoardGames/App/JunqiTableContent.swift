@@ -9,11 +9,12 @@ struct JunqiTableContent: View {
     let canAct: Bool
     var flipped = false
     var queuedPoint: Int? = nil
+    var holdToFlip = false
     @Binding var draft: JunqiDraft?
+    @Binding var pick: JunqiPick
     let submit: (JunqiMove) -> Void
 
     @Environment(\.scenePhase) private var phase
-    @State private var pick = JunqiPick()
 
     private var editingSeat: Int? {
         guard view.deploying, view.turn == view.viewer else { return nil }
@@ -22,10 +23,15 @@ struct JunqiTableContent: View {
 
     var body: some View {
         let position = JunqiDisplay(view: view, draft: draft, pick: pick, canAct: canAct)
-        ViewThatFits(in: .vertical) {
-            content(position).fixedSize(horizontal: false, vertical: true)
-            ScrollView { content(position) }
+        JunqiRailBoard(position: position, flipped: flipped, queuedPoint: queuedPoint,
+                       holdToFlip: holdToFlip, drop: { from, to in
+            apply(position.action(at: to, dragging: from))
+        }) { point in
+            apply(position.action(at: point))
         }
+        .privacySensitive()
+        .opacity(phase == .active ? 1 : 0)
+        .accessibilityHidden(phase != .active)
         .onChange(of: editingSeat, initial: true) { _, seat in
             if draft?.seat != seat {
                 draft = seat.map { JunqiDraft(seat: $0, ranks: view.board.deployment(for: $0)) }
@@ -39,18 +45,42 @@ struct JunqiTableContent: View {
         .sensoryFeedback(.selection, trigger: pick) { _, next in next != JunqiPick() }
     }
 
-    private func content(_ position: JunqiDisplay) -> some View {
-        VStack(spacing: 10) {
-            JunqiRailBoard(position: position, flipped: flipped, queuedPoint: queuedPoint, drop: { from, to in
-                apply(position.action(at: to, dragging: from))
-            }) { point in
-                apply(position.action(at: point))
-            }
+    private func apply(_ action: JunqiInput?) {
+        guard canAct, phase == .active, let action else { return }
+        switch action {
+        case .select(let origin):
+            pick = JunqiPick(origin: origin)
+        case .swap(let next):
+            draft = next
+            pick = JunqiPick()
+        case .play(let move):
+            pick = JunqiPick()
+            submit(move)
+        }
+    }
+}
+
+struct JunqiControls: View {
+    let view: JunqiView
+    let canAct: Bool
+    let holdToFlip: Bool
+    @Binding var draft: JunqiDraft?
+    @Binding var pick: JunqiPick
+    let submit: (JunqiMove) -> Void
+    @Environment(\.scenePhase) private var phase
+
+    private var editingSeat: Int? {
+        view.deploying && view.turn == view.viewer ? view.viewer : nil
+    }
+
+    var body: some View {
+        let position = JunqiDisplay(view: view, draft: draft, pick: pick, canAct: canAct)
+        VStack(spacing: 8) {
             if let battle = position.battle {
                 Text(battle).font(.headline).accessibilityIdentifier("jq-battle")
             }
             if canAct {
-                Text(position.hint).font(.callout).multilineTextAlignment(.center)
+                Text(holdToFlip && view.variant == .flip && pick.origin == nil ? "按住暗子，松手翻棋。拖动可走棋。" : position.hint).font(.callout).multilineTextAlignment(.center)
                     .foregroundStyle(.secondary).accessibilityIdentifier("jq-instruction")
                 if let seat = editingSeat, let draft, draft.seat == seat {
                     controls(for: draft, board: position.board)
@@ -79,20 +109,6 @@ struct JunqiTableContent: View {
             .accessibilityIdentifier("jq-deploy")
         }
         .controlSize(.large)
-    }
-
-    private func apply(_ action: JunqiInput?) {
-        guard canAct, phase == .active, let action else { return }
-        switch action {
-        case .select(let origin):
-            pick = JunqiPick(origin: origin)
-        case .swap(let next):
-            draft = next
-            pick = JunqiPick()
-        case .play(let move):
-            pick = JunqiPick()
-            submit(move)
-        }
     }
 }
 
@@ -154,6 +170,12 @@ struct JunqiDisplay {
         if let source = self.pick.origin { targets = destinations(from: source) }
     }
 
+    var canFlip: Bool { active != nil && view.variant == .flip }
+
+    func canReveal(_ point: Int) -> Bool {
+        canFlip && view.canFlip(point)
+    }
+
     func enabled(_ point: Int) -> Bool {
         guard let active else { return false }
         if targets.contains(point) { return true }
@@ -197,7 +219,7 @@ struct JunqiDisplay {
     var hint: LocalizedStringKey {
         if deploying { return "点击两枚棋子交换位置，确认后完成布阵。" }
         if pick.origin != nil && targets.isEmpty { return "这枚棋子暂时不能移动。" }
-        if view.variant == .flip && pick.origin == nil { return "轻点暗子翻棋，或拖动己方棋子。" }
+        if view.variant == .flip && pick.origin == nil { return "轻点暗子，再点“确认翻棋”。" }
         return "轻点棋子再点目标，或直接拖动。"
     }
 

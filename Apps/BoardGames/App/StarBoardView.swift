@@ -31,6 +31,7 @@ struct StarBoardView: View {
     var queuedMove: StarMove? = nil
     var showsCampNumbers = true
     var play: (StarMove) -> Void = { _ in }
+    @GestureState private var contact: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Namespace private var boardSpace
@@ -47,35 +48,46 @@ struct StarBoardView: View {
             let grid = StarBoard(size: geometry.size, clockwiseSteps: orientation)
             let origin = allowsInput ? drag?.origin ?? selection.path.first : nil
             let routes = allowsInput ? drag?.routes ?? StarRoutes(from: origin, in: game) : StarRoutes(from: nil, in: game)
-            let hovered = drag.flatMap { grid.hitTest($0.location) }.flatMap { routes.moves[$0] }
-            let preview = queuedMove?.path ?? hovered?.path ?? origin.map { [$0] } ?? []
+            let hole = drag.flatMap { grid.hitTest($0.location) }
+            let hovered = hole.flatMap { routes.moves[$0] }
+            let preview = hovered?.path ?? queuedMove?.path ?? origin.map { [$0] } ?? []
             let last = preview.isEmpty ? game.lastMove?.path ?? [] : []
-            ZStack {
-                StarSurface(grid: grid, orientation: orientation, game: game, showsCampNumbers: showsCampNumbers)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-                trace(grid, points: preview.isEmpty ? last : preview, previous: preview.isEmpty)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-                ForEach(StarPoint.all, id: \.self) { point in
-                    let move = routes.moves[point]
-                    let owner = point == queuedMove?.path.last ? game.turn : game.piece(at: point)
-                    let cell = StarCell(point: point, owner: owner,
-                                        active: allowsInput ? game.turn : nil,
-                                        steps: move.map { $0.path.count - 1 }, path: preview, last: last)
-                    cell.artwork(step: grid.step)
-                        .opacity(drag?.origin == point ? 0.35 : 1)
-                        .animation(reduceMotion || drag != nil ? nil : .easeOut(duration: 0.12), value: preview)
-                        .position(grid.center(point))
+            let focus = drag == nil ? contact : LoupeLayout.dragFocus(
+                drag?.location, snapped: hole.map(grid.center), in: geometry.size)
+            BoardWithLoupe(focus: focus, cell: CGSize(width: grid.step, height: grid.step),
+                           valid: drag == nil || hole == origin || hovered != nil) { layer in
+                ZStack {
+                    StarSurface(grid: grid, orientation: orientation, game: game, showsCampNumbers: showsCampNumbers)
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
-                    if cell.visible { button(for: cell, move: move, grid: grid) }
-                }
-                if let drag, let seat = game.turn, allowsInput {
-                    StarMark.forSeat(seat).marble(grid.step * 0.94)
-                        .position(x: drag.location.x, y: drag.location.y - grid.step)
-                        .allowsHitTesting(false)
+                    trace(grid, points: preview.isEmpty ? last : preview, previous: preview.isEmpty)
                         .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                    ForEach(StarPoint.all, id: \.self) { point in
+                        let move = routes.moves[point]
+                        let cell = StarCell(point: point, owner: game.piece(at: point),
+                                            active: allowsInput ? game.turn : nil,
+                                            steps: move.map { $0.path.count - 1 }, path: preview, last: last)
+                        cell.artwork(step: grid.step)
+                            .opacity(drag?.origin == point ? 0.35 : 1)
+                            .animation(reduceMotion || drag != nil ? nil : .easeOut(duration: 0.12), value: preview)
+                            .position(grid.center(point))
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                        if layer != .lens && cell.visible { button(for: cell, move: move, grid: grid) }
+                    }
+                    if drag == nil, let target = queuedMove?.path.last, let seat = game.turn {
+                        StarMark.forSeat(seat).marble(grid.step * 0.77)
+                            .opacity(0.78)
+                            .position(grid.center(target))
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                    if layer == .normal, let drag, let seat = game.turn, allowsInput {
+                        StarMark.forSeat(seat).marble(grid.step * 0.94)
+                            .position(x: drag.location.x, y: drag.location.y - grid.step)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
             .coordinateSpace(name: boardSpace)
@@ -106,11 +118,13 @@ struct StarBoardView: View {
         .accessibilityValue(cell.value)
         .accessibilityHint(cell.hint)
         .accessibilityAddTraits(cell.selected ? .isSelected : [])
-        if cell.enabled && cell.owner != nil {
-            button.highPriorityGesture(dragPiece(point, grid: grid))
+        if cell.enabled, let origin = cell.owner != nil ? point : move?.path.first {
+            button.highPriorityGesture(dragPiece(origin, grid: grid))
+                .boardContact(at: grid.center(point), enabled: cell.enabled, contact: $contact)
                 .position(grid.center(point))
         } else {
-            button.position(grid.center(point))
+            button.boardContact(at: grid.center(point), enabled: cell.enabled, contact: $contact)
+                .position(grid.center(point))
         }
     }
 

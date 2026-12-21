@@ -21,6 +21,20 @@ final class ChessSelectionTests: XCTestCase {
         XCTAssertEqual(game.moves, [move])
     }
 
+    func testCastlePreviewMovesRookWithoutChangingGame() throws {
+        var game = ChessGame()
+        for (a, b) in [(52,36), (8,16), (62,45), (9,17), (61,52), (10,18)] {
+            let from = ChessPoint(row: a / 8, column: a % 8)
+            let to = ChessPoint(row: b / 8, column: b % 8)
+            XCTAssertTrue(game.play(.init(from: from, to: to), by: try XCTUnwrap(game.turn)))
+        }
+        let castle = ChessMove(from: .init(row: 7, column: 4), to: .init(row: 7, column: 6))
+        let preview = try XCTUnwrap(ChessSelection.projection(castle, in: game))
+        XCTAssertEqual(preview.piece(at: .init(row: 7, column: 5))?.kind, .rook)
+        XCTAssertNil(preview.piece(at: .init(row: 7, column: 7)))
+        XCTAssertEqual(game.piece(at: .init(row: 7, column: 7))?.kind, .rook)
+    }
+
     func testEnPassantIsACaptureOnAnEmptySquare() throws {
         var game = ChessGame()
         for (a, b) in [(52,36), (8,16), (36,28), (11,27)] {
@@ -36,7 +50,9 @@ final class ChessSelectionTests: XCTestCase {
         XCTAssertTrue(selection.captures(at: target, in: game))
         XCTAssertFalse(selection.captures(at: .init(row: 2, column: 4), in: game))
         let capture = try XCTUnwrap(selection.tap(target, in: game))
+        let projected = try XCTUnwrap(ChessSelection.projection(capture, in: game))
         XCTAssertTrue(game.play(capture, by: .white))
+        XCTAssertEqual(projected, game)
         XCTAssertNil(game.piece(at: .init(row: 3, column: 3)))
     }
 

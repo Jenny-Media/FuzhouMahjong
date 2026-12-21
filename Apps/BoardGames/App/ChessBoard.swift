@@ -9,6 +9,13 @@ struct ChessSelection: Equatable {
     private(set) var promotionChoices: [ChessMove] = []
     var destination: ChessPoint? { promotionChoices.first?.to }
 
+    // Render the rules engine's whole move, including any secondary squares.
+    static func projection(_ move: ChessMove?, in game: ChessGame) -> ChessGame? {
+        var copy = game
+        guard let move, let side = game.turn, copy.play(move, by: side) else { return nil }
+        return copy
+    }
+
     mutating func cancel() { self = Self() }
 
     /// Call only for a legal destination of the selected piece. En passant
@@ -55,7 +62,9 @@ struct ChessBoard: View {
     let flipped: Bool
     let allowsInput: Bool
     @Binding var selection: ChessSelection
+    var pendingMove: ChessMove? = nil
     let play: (ChessMove) -> Void
+    @GestureState private var contact: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @State private var drag: BoardDrag?
@@ -71,36 +80,44 @@ struct ChessBoard: View {
             let boardSize = side * 8 / 8.64
             let grid = BoardGrid(rows: 8, columns: 8, style: .squares,
                                  size: CGSize(width: boardSize, height: boardSize), flipped: flipped)
-            let origin = allowsInput ? (drag.map { ChessPoint($0.source) } ?? selection.origin) : nil
-            let target = drag?.target.map { ChessPoint($0) } ?? selection.destination
+            let origin = allowsInput ? (drag.flatMap { drag -> ChessPoint? in
+                let source = ChessPoint(drag.source)
+                return game.piece(at: source)?.side == game.turn ? source : nil
+            } ?? selection.origin) : nil
+            let target = drag?.target.map { ChessPoint($0) } ?? selection.destination ?? pendingMove?.to
             let legal = origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
+            let projection = drag == nil ? ChessSelection.projection(pendingMove, in: game) : nil
             let checked = game.checkedSide
-            ZStack {
-                ForEach(0..<64, id: \.self) { index in
-                    let square = ChessPoint(row: index / 8, column: index % 8)
-                    let cell = ChessCell(
-                        point: square, piece: game.piece(at: square), checkedSide: checked,
-                        last: game.lastMove, origin: origin, legal: legal.contains(square),
-                        capture: legal.contains(square) && selection.captures(at: square, from: origin, in: game),
-                        immobile: legal.isEmpty, preview: target == square && legal.contains(square)
-                    )
-                    squareView(cell, grid: grid)
+            let focus = drag == nil ? contact : drag?.target.map(grid.center)
+            BoardWithLoupe(focus: focus, cell: CGSize(width: grid.step, height: grid.step),
+                           valid: drag == nil || target == origin || target.map(legal.contains) == true) { layer in
+                ZStack {
+                    ForEach(0..<64, id: \.self) { index in
+                        let square = ChessPoint(row: index / 8, column: index % 8)
+                        let cell = ChessCell(
+                            point: square, piece: game.piece(at: square), checkedSide: checked,
+                            last: game.lastMove, origin: origin, legal: legal.contains(square),
+                            capture: legal.contains(square) && selection.captures(at: square, from: origin, in: game),
+                            immobile: legal.isEmpty, preview: target == square && legal.contains(square)
+                        )
+                        squareView(cell, projection: projection, grid: grid, layer: layer)
+                    }
+                    if layer == .normal, let drag, let origin, let piece = game.piece(at: origin), target != nil {
+                        ChessToken(piece: piece)
+                            .frame(width: grid.step, height: grid.step)
+                            .opacity(0.82)
+                            .position(drag.liftedLocation(in: grid))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                 }
-                if let drag, let origin, let piece = game.piece(at: origin), target != nil {
-                    ChessToken(piece: piece)
-                        .frame(width: grid.step, height: grid.step)
-                        .opacity(0.82)
-                        .position(drag.liftedLocation(in: grid))
-                        .allowsHitTesting(false)
+                .frame(width: boardSize, height: boardSize)
+                // Keep the notation rim outside the eight playable files.
+                .background {
+                    ChessSurface(grid: grid)
                         .accessibilityHidden(true)
+                        .allowsHitTesting(false)
                 }
-            }
-            .frame(width: boardSize, height: boardSize)
-            // Keep the notation rim outside the eight playable files.
-            .background {
-                ChessSurface(grid: grid)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
             }
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
             .onChange(of: proxy.size) { cancelInput() }
@@ -117,43 +134,56 @@ struct ChessBoard: View {
         .sensoryFeedback(.selection, trigger: drag?.source) { _, next in next != nil }
         .sheet(isPresented: Binding(
             get: { allowsInput && !selection.promotionChoices.isEmpty },
-            set: { if !$0 { selection.cancel() } }
+            set: { if !$0 && !selection.promotionChoices.isEmpty { selection.cancel() } }
         )) { promotionPicker }
     }
 
-    @ViewBuilder private func squareView(_ cell: ChessCell, grid: BoardGrid) -> some View {
+    @ViewBuilder private func squareView(_ cell: ChessCell, projection: ChessGame?, grid: BoardGrid, layer: BoardDrawingLayer) -> some View {
         let point = cell.point
         let position = BoardPoint(row: point.row, column: point.column)
         let area = grid.hitTarget(position)
         let own = game.turn != nil && cell.piece?.side == game.turn
         let enabled = allowsInput && phase == .active && selection.promotionChoices.isEmpty && (cell.legal || own)
+        let projected = projection?.piece(at: point)
+        let changed = projection != nil && projected != cell.piece
         cell.artwork(step: grid.step)
             .frame(width: grid.step, height: grid.step)
-            .opacity(drag?.source == position ? 0.45 : 1)
+            .opacity(changed ? 0.18 : drag != nil && cell.selected ? 0.45 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selection)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             .position(x: area.midX, y: area.midY)
-        Button {
-            guard enabled, drag == nil else { return }
-            if let move = selection.tap(point, in: game) { play(move) }
-        } label: {
-            Color.clear.frame(width: area.width, height: area.height).contentShape(Rectangle())
+        if changed, let projected {
+            ChessToken(piece: projected)
+                .frame(width: grid.step, height: grid.step)
+                .opacity(0.78)
+                .position(grid.center(position))
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .accessibilityIdentifier("chess-point-\(point.row)-\(point.column)")
-        .accessibilityLabel(Text(verbatim: point.notation))
-        .accessibilityValue(cell.value)
-        .accessibilityHint(enabled ? cell.hint : Text(""))
-        .accessibilityAddTraits(cell.selected || cell.preview ? .isSelected : [])
-        .accessibilityHidden(cell.piece == nil && !cell.legal && !cell.lastFrom)
-        .boardDragSource(position, grid: grid, enabled: enabled && own, drag: $drag) { target in
-            guard allowsInput, phase == .active,
-                  let move = selection.drop(from: point, to: ChessPoint(target), in: game) else { return }
-            play(move)
+        if layer != .lens {
+            Button {
+                guard enabled, drag == nil else { return }
+                if let move = selection.tap(point, in: game) { play(move) }
+            } label: {
+                Color.clear.frame(width: area.width, height: area.height).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!enabled)
+            .accessibilityIdentifier("chess-point-\(point.row)-\(point.column)")
+            .accessibilityLabel(Text(verbatim: point.notation))
+            .accessibilityValue(cell.value)
+            .accessibilityHint(enabled ? cell.hint : Text(""))
+            .accessibilityAddTraits(cell.selected || cell.preview ? .isSelected : [])
+            .accessibilityHidden(cell.piece == nil && !cell.legal && !cell.lastFrom)
+            .boardDragSource(position, grid: grid, enabled: enabled, drag: $drag) { target in
+                guard allowsInput, phase == .active,
+                      let source = own ? point : selection.origin,
+                      let move = selection.drop(from: source, to: ChessPoint(target), in: game) else { return }
+                play(move)
+            }
+            .boardContact(at: grid.center(position), enabled: enabled, contact: $contact)
+            .position(x: area.midX, y: area.midY)
         }
-        .position(x: area.midX, y: area.midY)
     }
 
     private var promotionPicker: some View {

@@ -61,6 +61,13 @@ struct BoardHome: View {
                         VStack(spacing: 14) {
                             gameOptions
                             actions
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("落子方式").font(.subheadline)
+                                BoardMovePicker()
+                            }
+                            if title != .junqi {
+                                BoardLoupeToggle().font(.subheadline).frame(minHeight: 44)
+                            }
                             Toggle("落子音效", isOn: $sounds)
                                 .font(.subheadline)
                                 .frame(minHeight: 44)

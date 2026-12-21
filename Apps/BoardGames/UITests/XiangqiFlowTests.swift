@@ -29,6 +29,29 @@ final class XiangqiFlowTests: XCTestCase {
         cell.tap()
     }
 
+    func testConfirmCanCancelAndSwitchPieces() {
+        let app = open("local")
+        let pawn = app.buttons["xq-point-6-4"]
+        let frame = pawn.frame
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        soldier(app)
+        let confirm = app.buttons["confirm-move"]
+        XCTAssertTrue(confirm.isEnabled)
+        XCTAssertEqual(pawn.frame, frame)
+        capture("xiangqi-confirm")
+        app.buttons["xq-point-6-2"].tap()
+        XCTAssertFalse(confirm.isEnabled)
+        app.buttons["xq-point-5-2"].tap()
+        XCTAssertTrue(confirm.isEnabled)
+        app.buttons["cancel-move"].tap()
+        XCTAssertEqual(pawn.frame, frame)
+        XCTAssertFalse(confirm.isEnabled)
+        soldier(app)
+        confirm.tap()
+        XCTAssertFalse(pawn.isEnabled)
+    }
+
     func testSharedTurnsReplayTakebackAndDraw() {
         let app = open("local")
         let first = app.buttons["xq-point-9-0"]

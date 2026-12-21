@@ -11,19 +11,19 @@ final class JunqiFlowTests: XCTestCase {
         let next = app.descendants(matching: .any).matching(identifier: "junqi-turn").firstMatch
         let original = next.label
         let hidden = first.value as? String
-        let undo = app.buttons["quick-undo"]
+        let frame = first.frame
         first.tap()
-        // Tap immediately while the move is private. Polling for the button
-        // first can consume much of the 2.5 second undo window.
-        undo.tap()
-        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
         XCTAssertEqual(next.label, original)
         XCTAssertEqual(first.value as? String, hidden)
         XCTAssertFalse(app.buttons["review-board"].isEnabled)
-        first.tap()
+        first.press(forDuration: 0.48, thenDragTo: app.buttons["jq-point-31"])
+        XCTAssertEqual(next.label, original)
+        XCTAssertEqual(first.value as? String, hidden)
+        XCTAssertEqual(first.frame, frame)
+        first.press(forDuration: 0.52)
         let changed = expectation(for: NSPredicate(format: "label != %@", original), evaluatedWith: next)
         wait(for: [changed], timeout: 9)
-        XCTAssertFalse(undo.exists)
+        XCTAssertFalse(app.buttons["quick-undo"].exists)
         XCTAssertNotEqual(first.value as? String, hidden)
         capture("junqi-flip")
         let startedOnLeft = first.frame.midX < app.frame.midX
@@ -50,6 +50,38 @@ final class JunqiFlowTests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["review-board"].isEnabled)
         XCTAssertNotEqual(next.label, original)
+    }
+
+    func testConfirmFlipNeverRevealsOnHoldOrDoubleTap() {
+        let app = launch()
+        app.buttons["mode-local"].tap()
+        let first = app.buttons["jq-point-30"]
+        let second = app.buttons["jq-point-31"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let frame = first.frame
+        let hidden = first.value as? String
+        app.buttons["move-mode"].tap()
+        XCTAssertTrue(app.buttons["move-mode-confirm"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.descendants(matching: .any)["board-loupe"].exists)
+        app.buttons["move-mode-confirm"].tap()
+        let confirm = app.buttons["confirm-move"]
+        let buttonFrame = confirm.frame
+        first.press(forDuration: 0.55)
+        first.doubleTap()
+        XCTAssertTrue(first.isSelected)
+        XCTAssertTrue(confirm.isEnabled)
+        XCTAssertEqual(first.frame, frame)
+        XCTAssertEqual(confirm.frame, buttonFrame)
+        XCTAssertFalse(app.buttons["review-board"].isEnabled)
+        capture("junqi-confirm")
+        second.tap()
+        XCTAssertFalse(first.isSelected)
+        XCTAssertEqual(first.value as? String, hidden)
+        XCTAssertTrue(second.isSelected)
+        XCTAssertEqual(first.frame, frame)
+        confirm.tap()
+        XCTAssertTrue(app.buttons["review-board"].isEnabled)
+        XCTAssertFalse(confirm.isEnabled)
     }
 
     func testPrivatePracticeDeploymentAndResume() {
@@ -100,18 +132,20 @@ final class JunqiFlowTests: XCTestCase {
         // mobile pieces here and the defender's rank is still hidden.
         let from = app.buttons["jq-point-30"]
         let target = app.buttons["jq-point-25"]
-        let undo = app.buttons["quick-undo"]
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        let undo = app.buttons["cancel-move"]
         let hidden = target.value as? String
         from.press(forDuration: 0.2, thenDragTo: target)
         undo.tap()
-        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(undo.isEnabled)
         XCTAssertEqual(target.value as? String, hidden)
         XCTAssertFalse(app.buttons["review-board"].isEnabled)
         XCTAssertTrue(from.isEnabled)
         from.tap()
         target.tap()
         undo.tap()
-        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertFalse(undo.isEnabled)
         XCTAssertEqual(target.value as? String, hidden)
         XCTAssertFalse(app.buttons["review-board"].isEnabled)
         XCTAssertTrue(from.isEnabled)
@@ -127,6 +161,7 @@ final class JunqiFlowTests: XCTestCase {
         XCTAssertTrue(junqi.waitForExistence(timeout: 8))
         junqi.tap()
         XCTAssertTrue(app.staticTexts["军棋"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["board-loupe"].exists)
         capture("junqi-home")
         return app
     }

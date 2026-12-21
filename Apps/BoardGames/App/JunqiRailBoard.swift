@@ -1,14 +1,18 @@
 import JunqiCore
 import PlayTogetherUI
 import SwiftUI
+import UIKit
 
 struct JunqiRailBoard: View {
     let position: JunqiDisplay
     let flipped: Bool
     var queuedPoint: Int? = nil
+    var holdToFlip = false
     var drop: ((Int, Int) -> Void)? = nil
     let tap: (Int) -> Void
     @Namespace private var boardSpace
+    @State private var press: JunqiPress?
+    @State private var ready = false
     @GestureState private var drag: JunqiDrag? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,13 +27,17 @@ struct JunqiRailBoard: View {
                 ForEach(board.points, id: \.self) { point in
                     let cell = JunqiCell(point: point, state: position, drag: drag, target: target,
                                          queued: point == queuedPoint)
-                    cell.art(grid: grid)
+                    let lifting = holdToFlip && press?.target == point && position.canReveal(point)
+                    cell.art(grid: grid, lifting: lifting, reduceMotion: reduceMotion)
                         .opacity(drag?.origin == point ? 0.35 : 1)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: position.pick)
                         .position(grid.center(point))
-                    if cell.visible { button(for: cell, grid: grid) }
+                    if cell.visible {
+                        button(for: cell, grid: grid)
+                            .id(grid.rotation).id(grid.width).id(grid.height)
+                    }
                 }
                 if let drag, position.canDrag(drag.origin), let piece = position.pieces[drag.origin] {
                     JunqiTile(piece: piece, grid: grid)
@@ -37,8 +45,19 @@ struct JunqiRailBoard: View {
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
+            .onChange(of: proxy.size) { press = nil }
+            .onChange(of: position.canFlip) { press = nil }
+            .onChange(of: holdToFlip) { press = nil }
+            .onChange(of: flipped) { press = nil }
+            .onChange(of: position.viewer) { press = nil }
+            .task(id: press?.deadline) {
+                ready = false
+                guard let point = press?.target else { return }
+                do { try await Task.sleep(for: .seconds(JunqiPress.duration)) } catch { return }
+                if !Task.isCancelled && self.press?.target == point && position.canReveal(point) { ready = true }
+            }
+            .sensoryFeedback(.impact(weight: .light), trigger: ready) { _, next in next }
             .coordinateSpace(name: boardSpace)
-            .id(grid.rotation).id(grid.width).id(grid.height)
         }
         .aspectRatio(board.columns == 5 ? 0.76 : 1, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
@@ -57,9 +76,18 @@ struct JunqiRailBoard: View {
         .accessibilityIdentifier("jq-point-\(point)")
         .accessibilityLabel(cell.label)
         .accessibilityValue(cell.value)
-        .accessibilityHint(cell.hint)
+        .accessibilityHint(!holdToFlip && position.canReveal(point) ? Text("轻点两下选择棋子") : cell.hint)
         .accessibilityAddTraits(cell.selected || cell.queued ? .isSelected : [])
-        if position.canDrag(point), let drop {
+        if holdToFlip && position.canReveal(point) {
+            // Provide a real activation action for assistive input without a
+            // simultaneous tap recognizer that could bypass the hold.
+            RevealTarget(point: point, press: $press) {
+                if position.canReveal(point) { tap(point) }
+            }
+                .frame(width: grid.width, height: grid.height)
+                .accessibilityRepresentation { button }
+                .position(grid.center(point))
+        } else if position.canDrag(point), let drop {
             button.highPriorityGesture(dragPiece(point, grid: grid, drop: drop))
                 .position(grid.center(point))
         } else {
@@ -80,6 +108,71 @@ struct JunqiRailBoard: View {
                 guard let target = grid.hitTest(value.location) else { return }
                 drop(origin, target)
             }
+    }
+}
+
+/// A fixed hit area tracks one touch independently of the animated back.
+/// Use the event timestamps so a slow redraw cannot lengthen a short tap.
+private struct RevealTarget: UIViewRepresentable {
+    let point: Int
+    @Binding var press: JunqiPress?
+    let reveal: () -> Void
+
+    func makeUIView(context: Context) -> Target {
+        let target = Target()
+        target.isExclusiveTouch = true
+        return target
+    }
+
+    func updateUIView(_ target: Target, context: Context) {
+        target.start = { press = JunqiPress(point: point, start: $0) }
+        target.cancel = { if press?.target == point { press = nil } }
+        target.finish = { time in
+            guard let current = press, current.target == point else { return }
+            press = nil
+            if current.canReveal(at: time, point: point) { reveal() }
+        }
+    }
+
+    final class Target: UIControl {
+        var start: ((TimeInterval) -> Void)?
+        var cancel: (() -> Void)?
+        var finish: ((TimeInterval) -> Void)?
+
+        override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+            start?(touch.timestamp)
+            return true
+        }
+
+        override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+            guard bounds.contains(touch.location(in: self)) else {
+                cancel?()
+                return false
+            }
+            return true
+        }
+
+        override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+            guard let touch, bounds.contains(touch.location(in: self)) else { cancel?(); return }
+            finish?(touch.timestamp)
+        }
+
+        override func cancelTracking(with event: UIEvent?) { cancel?() }
+    }
+}
+
+struct JunqiPress {
+    static let duration: TimeInterval = 0.35
+    let target: Int
+    let deadline: TimeInterval
+
+    init(point: Int, start: TimeInterval) {
+        target = point
+        deadline = start + Self.duration
+    }
+
+    func canReveal(at time: TimeInterval, point: Int) -> Bool {
+        target == point && time >= deadline
     }
 }
 
@@ -142,12 +235,30 @@ private struct JunqiCell {
         return Text("轻点两下选择棋子")
     }
 
-    func art(grid: JunqiGrid) -> some View {
+    func art(grid: JunqiGrid, lifting: Bool, reduceMotion: Bool) -> some View {
         let height = grid.height
         let jade = Color(red: 0.01, green: 0.31, blue: 0.24)
         let rim = RoundedRectangle(cornerRadius: height * 0.17)
         return ZStack {
-            if let piece { JunqiTile(piece: piece, grid: grid) }
+            if let piece {
+                if case .flipped(let target) = state.event, target == point, piece.rank != nil {
+                    // Even on a guest with network latency, only an accepted flip
+                    // supplies the face. Releasing a press cannot create one.
+                    JunqiTile(piece: piece, grid: grid)
+                        .transition(reduceMotion ? .identity : .asymmetric(
+                            insertion: .modifier(active: TileTilt(angle: -86), identity: TileTilt(angle: 0)),
+                            removal: .identity))
+                } else {
+                    JunqiTile(piece: piece, grid: grid)
+                        .modifier(TileTilt(angle: !reduceMotion && lifting ? 82 : 0))
+                        .offset(y: reduceMotion ? 0 : lifting ? -height * 0.22 : queued ? -height * 0.09 : 0)
+                        .shadow(color: .black.opacity(lifting || queued ? 0.35 : 0), radius: 3, y: 3)
+                        .opacity(reduceMotion && lifting ? 0.6 : 1)
+                        .animation(reduceMotion ? nil : .easeOut(duration: lifting ? JunqiPress.duration : 0.16), value: lifting)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: queued)
+                        .transition(.identity)
+                }
+            }
             if selected || preview {
                 rim.strokeBorder(.white, lineWidth: height * 0.12)
                 rim.strokeBorder(jade, lineWidth: height * 0.075)
@@ -156,7 +267,7 @@ private struct JunqiCell {
                 // Show only where the pending action will land. Its result is still private.
                 rim.strokeBorder(.white, lineWidth: height * 0.14)
                 rim.strokeBorder(.indigo, lineWidth: height * 0.09)
-                Image(systemName: "clock.fill")
+                Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette).foregroundStyle(.white, .indigo)
                     .font(.system(size: height * 0.49)).background(.white, in: Circle())
                     .offset(x: grid.width * 0.34, y: -height * 0.27)
@@ -176,6 +287,15 @@ private struct JunqiCell {
             }
         }
         .frame(width: grid.width, height: height)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: piece?.owner == nil)
+    }
+}
+
+private struct TileTilt: ViewModifier {
+    let angle: Double
+
+    func body(content: Content) -> some View {
+        content.rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
     }
 }
 

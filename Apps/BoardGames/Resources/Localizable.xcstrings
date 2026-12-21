@@ -1,6 +1,55 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "落点放大镜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board magnifier" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Lupa del tablero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "落點放大鏡" } }
+      }
+    },
+    "直接落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Instant" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Al instante" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "直接落子" } }
+      }
+    },
+    "确认落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Confirm Move" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Confirmar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認落子" } }
+      }
+    },
+    "确认翻棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reveal" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revelar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認翻棋" } }
+      }
+    },
+    "落子方式": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Move controls" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Controles de juego" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "落子方式" } }
+      }
+    },
+    "轻点暗子，再点“确认翻棋”。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a covered piece, then tap Reveal." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca una ficha boca abajo y luego Revelar." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選暗子，再點「確認翻棋」。" } }
+      }
+    },
+    "按住暗子，松手翻棋。拖动可走棋。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hold a covered piece, then release to reveal. Drag to move." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mantén pulsada una ficha y suelta para revelarla. Arrastra para mover." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "按住暗子，放開翻棋。拖曳可走棋。" } }
+      }
+    },
     "帮助与支持": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Help & Support" } },
@@ -36,25 +85,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "遊戲語言可以和裝置語言不同。你可以隨時在首頁更改。" } }
       }
     },
-    "撤销": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Undo" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Deshacer" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "復原" } }
-      }
-    },
     "玩法": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Rules" } },
         "es": { "stringUnit": { "state": "translated", "value": "Reglas" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "玩法" } }
-      }
-    },
-    "即将发送，可撤销": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Move pending. You can still undo." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Jugada pendiente. Aún puedes deshacerla." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "即將送出，仍可復原" } }
       }
     },
     "轻点两下吃子": {
@@ -90,13 +125,6 @@
         "en": { "stringUnit": { "state": "translated", "value": "Double-tap to move" } },
         "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para mover" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "點兩下走棋" } }
-      }
-    },
-    "轻点暗子翻棋，或拖动己方棋子。": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Tap a hidden piece to reveal it, or drag one of your pieces." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca una pieza oculta para revelarla o arrastra una de tus piezas." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點一下暗子翻棋，或拖曳己方棋子。" } }
       }
     },
     "轻点棋子再点目标，或直接拖动。": {

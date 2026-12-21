@@ -75,10 +75,13 @@ return to their original seats without receiving a new invitation.
    For Board Games and Card Games, set the system to English. Choose
    繁體中文 in one game and 简体中文 in the other. Relaunch both. Change one
    through the globe and verify the other game and the device keep their settings.
-   Try a legal drag, an invalid drop and a tap. Undo the legal move before
-   the ring runs out. Other devices should retain the same turn, move count
-   and public position. Repeat without undo and check exactly one move arrives.
-   Background the mover during the countdown and verify no move is sent.
+   Try a legal drag, an invalid drop and a tap. In Board Games, verify an
+   Instant move arrives exactly once. Set only the mover to Confirm Move.
+   Change the destination, wait at least five seconds and cancel. In Card Games,
+   undo a legal play before the ring runs out. In both cases, verify the other
+   devices retain the same turn, move count and public position. Background
+   the mover with a preview or countdown active and verify no move is sent.
+   Repeat and let the move complete. Exactly one move should arrive.
    In Board Games, turn off move sounds on one device. Check the other device
    still plays a single tap per move. Preview, undo, replay and resign should
    be quiet on both. Check Silent mode and relaunch with the saved preference.
@@ -92,7 +95,7 @@ return to their original seats without receiving a new invitation.
 | Scenario | What to verify |
 | --- | --- |
 | [Mahjong](../README.md) | Resume an earlier solo hand with the same variant, tiles, order and appearance. Pair old host with new guest and reverse roles. Check existing invitations, a mixed human and computer deal, private tiles, guest seat recovery, settlement and next hand. Background and foreground the host. Separately force quit a test host and relaunch. The original process owns the room, so expect the room to end and check retry, cancellation and a fresh table. |
-| [Board Games](../Apps/BoardGames/README.md) | Play two-phone 五子棋 through five in a row. Check turns, rematch colors and replay. With waiting enabled, add two guests, verify no board for waiting players and switch the group to four-person 跳棋. Drag across multiple jumps and undo, then tap the same destination. Compare move counts. Repeat with two humans and two computers. In 军棋, check hidden ranks remain private until the undo window ends. |
+| [Board Games](../Apps/BoardGames/README.md) | Play two-phone 五子棋 through five in a row. Check turns, rematch colors and replay. With waiting enabled, add two guests, verify no board for waiting players and switch the group to four-person 跳棋. In Confirm Move, drag across multiple jumps and cancel, then tap the same destination and confirm. Compare move counts. Repeat with two humans and two computers. In 军棋, check an early lift or slide off cancels a flip. Check ranks stay private until the host accepts a release or explicit confirmation. Verify changing hints and connection messages leave the board and confirm buttons in place. |
 | [Big Two](../Games/Card/BigTwo/README.md) | Use four human devices, then two humans and two computers. Check 13 cards each, 3♦ opening, private reordering, three passes, scoring and carryover. The returning guest must recover exactly their cards, turn and score. Nobody sees an opponent’s hand, including via VoiceOver. |
 | Board and Card host restart | Terminate the host app midgame without choosing Leave. Reopen Nearby, resume the saved room and reconnect guests. Check the same invite, seats, turn and last committed action with no duplicate. Explicitly ending the room should clear recovery. |
 

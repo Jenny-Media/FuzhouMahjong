@@ -20,6 +20,28 @@ final class StarFlowTests: XCTestCase {
         return app
     }
 
+    func testConfirmKeepsRoutePrivateAndLocalUndoRestoresIt() {
+        let app = open("local")
+        let origin = app.buttons["star-point--4-6"]
+        XCTAssertTrue(origin.waitForExistence(timeout: 5))
+        let frame = origin.frame
+        let count = app.staticTexts["star-move-count"]
+        let before = count.label
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        origin.tap()
+        app.buttons["star-point--4-4"].tap()
+        XCTAssertEqual(count.label, before)
+        XCTAssertEqual(origin.frame, frame)
+        capture("star-confirm")
+        app.buttons["confirm-move"].tap()
+        XCTAssertNotEqual(count.label, before)
+        app.buttons["undo-move"].tap()
+        XCTAssertEqual(count.label, before)
+        XCTAssertEqual(origin.frame, frame)
+        XCTAssertTrue(origin.isEnabled)
+    }
+
     func testFourPlayersCorrectAndSubmitOneRoute() {
         let app = open("local")
         let count = app.staticTexts["star-move-count"]
