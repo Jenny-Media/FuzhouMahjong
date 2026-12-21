@@ -124,6 +124,31 @@ public final class PlayAccess<Policy: AccessPolicy> {
         refreshClock(savingArchive: true)
     }
 
+    /// Opt in to a checked write when replacing an existing position. Keep the
+    /// charge and save in one value, and publish neither until defaults accepts
+    /// it. Readback checks the local store, not a guarantee of disk durability.
+    @discardableResult
+    public func commitPractice(key: String, save: Policy.Save, starting: Bool) -> Bool {
+        guard let current = defaults.data(forKey: Self.archiveKey),
+              let stored = try? JSONDecoder().decode(Archive.self, from: current),
+              stored.saves == archive.saves else { return false }
+
+        refreshClock()
+        var candidate = archive
+        if starting {
+            guard candidate.beginPractice(key: key, save: save, license: license,
+                                          at: clock, calendar: currentCalendar()) else { return false }
+        } else {
+            guard candidate.saves[key] != nil else { return false }
+            candidate.saves[key] = save
+        }
+        guard let encoded = try? JSONEncoder().encode(candidate) else { return false }
+        defaults.set(encoded, forKey: Self.archiveKey)
+        guard defaults.data(forKey: Self.archiveKey) == encoded else { return false }
+        archive = candidate
+        return true
+    }
+
     /// Consolidate legacy slots without changing the allowance or reviving old saves on launch.
     @discardableResult
     public func replaceSaves(_ saves: [String: Policy.Save], removingLegacyKeys keys: [String] = []) -> Bool {

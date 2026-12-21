@@ -9,15 +9,15 @@ final class GomokuFlowTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
         app.launchEnvironment["BOARD_MODE_TEST"] = UUID().uuidString
         app.launch()
+        app.tapBoardAction("board-settings")
         let option = app.segmentedControls.buttons["确认落子"]
         XCTAssertTrue(option.waitForExistence(timeout: 8))
         if !option.isHittable { app.swipeUp() }
         option.tap()
         app.terminate()
         app.launch()
-        let local = app.buttons["mode-local"]
-        XCTAssertTrue(local.waitForExistence(timeout: 8))
-        local.tap()
+        app.openBoardSetup("gomoku")
+        app.startBoardGame("local")
         let confirm = app.buttons["confirm-move"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         let center = app.buttons["point-7-7"]
@@ -49,43 +49,111 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["language-en"].exists)
         XCTAssertTrue(app.buttons["language-es"].exists)
         XCTAssertFalse(nearby.exists)
+        XCTAssertFalse(app.buttons["board-join"].exists)
+        XCTAssertFalse(app.buttons["board-nickname"].exists)
         capture("board-language")
         traditional.tap()
         XCTAssertTrue(chess.waitForExistence(timeout: 5))
         XCTAssertEqual(chess.label, "國際象棋")
-        XCTAssertTrue(nearby.label.contains("附近對弈"))
+        capture("board-home-zh-Hant")
+        app.tapBoardAction("board-settings")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-support").firstMatch.label, "說明與支援")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-privacy").firstMatch.label, "隱私權政策")
-        capture("board-home-zh-Hant")
+        app.tapBoardAction("settings-close")
+        app.openBoardSetup("chess")
+        XCTAssertTrue(nearby.label.contains("附近對弈"))
         nearby.tap()
-        let host = app.buttons["nearby-host"]
+        let host = app.buttons["setup-start"]
         XCTAssertTrue(host.waitForExistence(timeout: 6))
-        XCTAssertTrue(host.label.contains("建立棋局"), host.label)
-        app.buttons["nearby-leave"].tap()
+        XCTAssertTrue(host.label.contains("建立房間"), host.label)
+        app.tapBoardAction("setup-cancel")
 
         app.terminate()
         app.launch()
         XCTAssertTrue(chess.waitForExistence(timeout: 8))
         XCTAssertFalse(traditional.exists)
         XCTAssertEqual(chess.label, "國際象棋")
+        app.openBoardSetup("chess")
         XCTAssertTrue(nearby.label.contains("附近對弈"))
+        app.tapBoardAction("setup-cancel")
         language.tap()
         XCTAssertTrue(simplified.waitForExistence(timeout: 5))
         XCTAssertTrue(traditional.isSelected)
         simplified.tap()
         XCTAssertTrue(simplified.waitForNonExistence(timeout: 5))
         XCTAssertEqual(chess.label, "国际象棋")
-        XCTAssertTrue(nearby.label.contains("附近对弈"))
-        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-privacy").firstMatch.label, "隐私政策")
         capture("board-home-zh-Hans")
+        app.tapBoardAction("board-settings")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-privacy").firstMatch.label, "隐私政策")
+        app.tapBoardAction("settings-close")
+        app.openBoardSetup("chess")
+        XCTAssertTrue(nearby.label.contains("附近对弈"))
         app.buttons["board-rules"].tap()
         XCTAssertTrue(app.buttons["关闭"].waitForExistence(timeout: 5))
         app.buttons["关闭"].tap()
     }
 
+    func testNicknameSavePersistsAndCancelKeepsItWhenJoining() throws {
+        let app = launch(setup: false)
+        let nickname = app.buttons["board-nickname"]
+        let original = try XCTUnwrap(nickname.value as? String)
+        XCTAssertFalse(original.isEmpty)
+        let choice = original == "伯伯" ? "伯母" : "伯伯"
+        app.tapBoardAction("board-nickname")
+        let field = app.textFields["board-nickname-input"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, original)
+        app.tapBoardAction("board-nickname-family-next")
+        app.tapBoardAction("board-nickname-family-" + choice)
+        app.tapBoardAction("board-nickname-random")
+        XCTAssertEqual(field.value as? String, choice)
+        capture("board-nickname-edit")
+        app.tapBoardAction("board-nickname-save")
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(nickname.value as? String, choice)
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(nickname.waitForExistence(timeout: 8))
+        XCTAssertEqual(nickname.value as? String, choice)
+        app.tapBoardAction("board-join")
+        XCTAssertTrue(app.buttons["nearby-scan"].waitForExistence(timeout: 5))
+        XCTAssertEqual(nickname.value as? String, choice)
+        app.tapBoardAction("board-nickname")
+        app.tapBoardAction("board-nickname-family-妈妈")
+        XCTAssertEqual(field.value as? String, "妈妈")
+        app.tapBoardAction("board-nickname-cancel")
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(nickname.value as? String, choice)
+        app.tapBoardAction("nearby-leave")
+        app.openBoardSetup("gomoku")
+        app.tapBoardAction("mode-nearby")
+        XCTAssertEqual(nickname.value as? String, choice)
+    }
+
+    func testChangingGamesAfterLocalResultKeepsSameDeviceRules() {
+        let app = launch()
+        app.startBoardGame("local")
+        app.tapBoardAction("point-7-7")
+        app.tapBoardAction("gomoku-resign")
+        app.alerts.buttons.matching(identifier: "confirm-resign").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["gomoku-outcome"].waitForExistence(timeout: 5))
+        app.tapBoardAction("change-game")
+        app.tapBoardAction("choose-junqi")
+        app.assertLocalJunqiSetup()
+        XCTAssertFalse(app.buttons["mode-computer"].exists)
+        app.tapBoardAction("choose-go")
+        app.segmentedControls.buttons["9×9"].tap()
+        app.tapBoardAction("setup-start")
+        app.tapBoardAction("go-point-0-0")
+        app.tapBoardAction("go-point-8-8")
+        XCTAssertFalse(app.buttons["go-point-0-0"].isEnabled)
+        XCTAssertFalse(app.buttons["go-point-8-8"].isEnabled)
+    }
+
     func testInstantAndConfirmPlacementKeepBoardStable() throws {
         let app = launch()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let center = app.buttons["point-7-7"]
         let other = app.buttons["point-7-8"]
         let turn = app.staticTexts["gomoku-turn"]
@@ -137,7 +205,7 @@ final class GomokuFlowTests: XCTestCase {
 
     func testMagnifierKeepsHoldDragAndCancellationInSync() {
         let app = launch()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let center = app.buttons["point-7-7"]
         XCTAssertTrue(center.waitForExistence(timeout: 5))
         let frame = center.frame
@@ -166,7 +234,7 @@ final class GomokuFlowTests: XCTestCase {
             let choice = app.buttons["choose-" + game]
             XCTAssertTrue(choice.waitForExistence(timeout: 5))
             choice.tap()
-            app.buttons["mode-local"].tap()
+            app.startBoardGame("local")
             let piece = app.buttons[id]
             XCTAssertTrue(piece.waitForExistence(timeout: 6), game)
             let initial = piece.frame
@@ -179,7 +247,8 @@ final class GomokuFlowTests: XCTestCase {
     }
 
     func testMagnifierPreferenceSurvivesRelaunchAndDoesNotChangeInstantMoves() throws {
-        let app = launch()
+        let app = launch(setup: false)
+        app.tapBoardAction("board-settings")
         let toggle = app.switches["board-loupe"]
         func change() {
             if !toggle.isHittable { app.swipeUp() }
@@ -193,9 +262,12 @@ final class GomokuFlowTests: XCTestCase {
         change()
         app.terminate()
         app.launch()
+        app.tapBoardAction("board-settings")
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertNotEqual(toggle.value as? String, initial)
-        app.buttons["mode-local"].tap()
+        app.tapBoardAction("settings-close")
+        app.openBoardSetup("gomoku")
+        app.startBoardGame("local")
         let center = app.buttons["point-7-7"]
         XCTAssertTrue(center.waitForExistence(timeout: 5))
         center.press(forDuration: 0.6)
@@ -203,13 +275,15 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["confirm-move"].exists)
         app.terminate()
         app.launch()
+        app.tapBoardAction("board-settings")
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         change()
         XCTAssertEqual(toggle.value as? String, initial)
     }
 
     func testMoveSoundPreferenceSurvivesRelaunch() throws {
-        let app = launch()
+        let app = launch(setup: false)
+        app.tapBoardAction("board-settings")
         let toggle = app.switches["board-sounds"]
         func changeSound() {
             if !toggle.isHittable { app.swipeUp() }
@@ -225,6 +299,7 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertNotEqual(preference, initial)
         app.terminate()
         app.launch()
+        app.tapBoardAction("board-settings")
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, preference)
         changeSound()
@@ -232,11 +307,13 @@ final class GomokuFlowTests: XCTestCase {
     }
 
     func testLocalWinRematchAndResignation() throws {
-        let app = launch()
+        let app = launch(setup: false)
+        capture("gomoku-home")
+        app.openBoardSetup("gomoku")
         XCTAssertTrue(app.buttons["mode-nearby"].exists)
         XCTAssertTrue(app.buttons["mode-computer"].exists)
-        capture("gomoku-home")
-        app.buttons["mode-local"].tap()
+        capture("gomoku-setup")
+        app.startBoardGame("local")
 
         let turn = app.staticTexts["gomoku-turn"]
         let result = app.staticTexts["gomoku-outcome"]
@@ -300,12 +377,13 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertEqual(result.value as? String, white)
         XCTAssertFalse(app.buttons["point-8-7"].isEnabled)
         app.buttons["match-leave"].tap()
-        XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 5))
+        app.openBoardSetup("gomoku")
+        XCTAssertTrue(app.buttons["mode-local"].isSelected)
     }
 
     func testDragPlacesOnlyAtReleaseAndRejectsOccupiedOrOffBoardDrops() {
         let app = launch()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let source = app.buttons["point-7-7"]
         let corner = app.buttons["point-0-0"]
         XCTAssertTrue(source.waitForExistence(timeout: 5))
@@ -326,7 +404,7 @@ final class GomokuFlowTests: XCTestCase {
 
     func testComputerRepliesAndReturnsControl() throws {
         let app = launch()
-        app.buttons["mode-computer"].tap()
+        app.startBoardGame("computer")
         let turn = app.staticTexts["gomoku-turn"]
         XCTAssertTrue(turn.waitForExistence(timeout: 5))
         let human = try XCTUnwrap(turn.value as? String)
@@ -349,7 +427,7 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertEqual(center.value as? String, human)
         XCTAssertFalse(center.isEnabled)
         app.buttons["match-leave"].tap()
-        app.buttons["mode-computer"].tap()
+        app.tapBoardAction("continue-practice")
         XCTAssertTrue(center.waitForExistence(timeout: 5))
         XCTAssertEqual(center.value as? String, human)
         XCTAssertEqual(playablePoints(in: app).count, 15 * 15 - 2)
@@ -359,7 +437,7 @@ final class GomokuFlowTests: XCTestCase {
 
     func testFlipReplayAndAgreedUndoDoNotMoveOtherStones() throws {
         let app = launch()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         let first = app.buttons["point-4-3"]
         let second = app.buttons["point-5-7"]
         XCTAssertTrue(first.waitForExistence(timeout: 6))
@@ -396,49 +474,59 @@ final class GomokuFlowTests: XCTestCase {
     }
 
     func testAccessSheetCanBeClosedWithoutStartingAPurchase() {
-        let app = launch()
-        app.buttons["board-access"].tap()
+        let app = launch(setup: false)
+        app.tapBoardAction("board-settings")
+        app.tapBoardAction("board-access")
         let close = app.buttons["purchase-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["purchase-restore"].exists)
         capture("board-access")
         close.tap()
-        XCTAssertTrue(app.buttons["mode-nearby"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["board-join"].waitForExistence(timeout: 5))
+        app.openBoardSetup("gomoku")
+        XCTAssertTrue(app.buttons["mode-nearby"].exists)
     }
 
     func testNearbyLobbyShowsFreeJoiningBeforeTheHostOffer() {
-        let app = launch()
-        app.buttons["mode-nearby"].tap()
+        let app = launch(setup: false)
+        app.tapBoardAction("board-join")
         let leave = app.buttons["nearby-leave"]
         XCTAssertTrue(leave.waitForExistence(timeout: 6))
         let join = app.buttons["nearby-code-join"]
         XCTAssertTrue(join.waitForExistence(timeout: 4))
-        XCTAssertTrue(app.textFields["nearby-name"].exists)
+        XCTAssertTrue(app.buttons["board-nickname"].exists)
         XCTAssertTrue(app.textFields["nearby-code"].exists)
         XCTAssertTrue(app.buttons["nearby-scan"].exists)
         XCTAssertFalse(join.isEnabled)
         XCTAssertFalse(app.buttons["purchase-close"].exists)
-        let host = app.buttons["nearby-host"]
-        XCTAssertTrue(host.exists)
-        XCTAssertLessThan(app.buttons["nearby-scan"].frame.minY, host.frame.minY)
+        XCTAssertFalse(app.buttons["nearby-host"].exists)
+        XCTAssertFalse(app.buttons["setup-start"].exists)
         capture("gomoku-lobby")
-        host.tap()
+        leave.tap()
+        app.openBoardSetup("gomoku")
+        app.tapBoardAction("mode-nearby")
+        XCTAssertTrue(app.buttons["board-nickname"].exists)
+        XCTAssertTrue(app.buttons["setup-start"].label.contains("创建房间"))
+        app.tapBoardAction("setup-start")
         let close = app.buttons["purchase-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         close.tap()
-        XCTAssertTrue(leave.waitForExistence(timeout: 5))
-        leave.tap()
-        XCTAssertTrue(app.buttons["mode-local"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["setup-start"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
+        XCTAssertTrue(app.buttons["mode-local"].exists)
+        app.tapBoardAction("setup-cancel")
+        XCTAssertTrue(app.buttons["board-join"].waitForExistence(timeout: 5))
     }
 
     func testMissingInvitationKeepsBoardAndDismissesTheOfferForAGuest() throws {
-        let app = launch()
+        let app = launch(setup: false)
         let prefix = "media.jenny.BoardGames.UITests"
         let bundle = try XCTUnwrap(Bundle(for: type(of: self)).bundleIdentifier)
         XCTAssertTrue(bundle.hasPrefix(prefix))
         let suffix = bundle.dropFirst(prefix.count)
         let url = try XCTUnwrap(URL(string: "board-games\(suffix)://join/\(UUID().uuidString)"))
-        app.buttons["board-access"].tap()
+        app.tapBoardAction("board-settings")
+        app.tapBoardAction("board-access")
         let close = app.buttons["purchase-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCUIDevice.shared.system.open(url)
@@ -447,7 +535,8 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(close.exists)
         cancel.tap()
         app.buttons["nearby-leave"].tap()
-        app.buttons["mode-local"].tap()
+        app.openBoardSetup("gomoku")
+        app.startBoardGame("local")
         let center = app.buttons["point-7-7"]
         place(center)
         let stone = try XCTUnwrap(center.value as? String)
@@ -474,7 +563,7 @@ final class GomokuFlowTests: XCTestCase {
             XCUIDevice.shared.hinge?.angle = angle
         }
         let app = launch()
-        app.buttons["mode-local"].tap()
+        app.startBoardGame("local")
         hinge.angle = .pi / 2
         for book in [true, false] {
             XCUIDevice.shared.orientation = book ? .portrait : .landscapeLeft
@@ -502,7 +591,7 @@ final class GomokuFlowTests: XCTestCase {
         #endif
     }
 
-    private func launch() -> XCUIApplication {
+    private func launch(setup: Bool = true) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
@@ -510,9 +599,11 @@ final class GomokuFlowTests: XCTestCase {
         app.launch()
         let gomoku = app.buttons["choose-gomoku"]
         XCTAssertTrue(gomoku.waitForExistence(timeout: 8))
-        if !app.staticTexts["五子棋"].exists { gomoku.tap() }
-        XCTAssertTrue(app.staticTexts["五子棋"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["mode-local"].exists)
+        if setup {
+            gomoku.tap()
+            XCTAssertTrue(app.staticTexts["五子棋"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["mode-local"].exists)
+        }
         return app
     }
 
@@ -531,5 +622,39 @@ final class GomokuFlowTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+@MainActor
+extension XCUIApplication {
+    func tapBoardAction(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = buttons[id]
+        XCTAssertTrue(button.waitForExistence(timeout: 8), id, file: file, line: line)
+        if !button.isHittable {
+            if button.frame.midY < frame.midY { swipeDown() } else { swipeUp() }
+        }
+        XCTAssertTrue(button.isHittable, id, file: file, line: line)
+        button.tap()
+    }
+
+    func assertLocalJunqiSetup(file: StaticString = #filePath, line: UInt = #line) {
+        // LabeledContent can expose its text separately or as the row's accessibility value.
+        let flipOnly = descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value == %@", "仅支持翻棋", "仅支持翻棋")
+        ).firstMatch
+        XCTAssertTrue(flipOnly.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertFalse(buttons["junqi-variant"].exists, file: file, line: line)
+    }
+
+    func openBoardSetup(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        tapBoardAction("choose-" + title, file: file, line: line)
+        XCTAssertTrue(buttons["setup-start"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(buttons["choose-" + title].isSelected, title, file: file, line: line)
+    }
+
+    func startBoardGame(_ mode: String, file: StaticString = #filePath, line: UInt = #line) {
+        tapBoardAction("mode-" + mode, file: file, line: line)
+        XCTAssertTrue(buttons["mode-" + mode].isSelected, mode, file: file, line: line)
+        tapBoardAction("setup-start", file: file, line: line)
     }
 }

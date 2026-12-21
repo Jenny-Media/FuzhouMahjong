@@ -16,7 +16,7 @@ final class StarFlowTests: XCTestCase {
         XCTAssertTrue(four.waitForExistence(timeout: 5))
         four.tap()
         capture("star-home")
-        app.buttons["mode-" + mode].tap()
+        app.startBoardGame(mode)
         return app
     }
 
@@ -106,13 +106,21 @@ final class StarFlowTests: XCTestCase {
         XCTAssertTrue(undo.isEnabled)
         capture("star-computer")
         app.buttons["match-leave"].tap()
+        app.openBoardSetup("star")
         let two = app.segmentedControls.buttons["2 人"]
         XCTAssertTrue(two.waitForExistence(timeout: 5))
         two.tap()
-        let resume = app.buttons["mode-computer"]
-        XCTAssertTrue(resume.label.contains("继续上次的 4 人棋局"))
+        let resume = app.buttons["setup-resume"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        XCTAssertTrue(resume.label.contains("继续 4 人局"), resume.label)
+        let start = app.buttons["setup-start"]
+        XCTAssertTrue(start.label.contains("新开 2 人局"), start.label)
         capture("star-resume")
-        resume.tap()
+        app.tapBoardAction("setup-start")
+        XCTAssertTrue(app.alerts.buttons["setup-replace"].waitForExistence(timeout: 5))
+        app.alerts.buttons["保留原存档"].tap()
+        XCTAssertTrue(two.isSelected)
+        app.tapBoardAction("setup-resume")
         XCTAssertTrue(undo.waitForExistence(timeout: 5))
         XCTAssertTrue(count.label.contains("4"))
         undo.tap()

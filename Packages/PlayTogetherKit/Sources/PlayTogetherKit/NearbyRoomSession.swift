@@ -19,6 +19,10 @@ public extension NearbyService.Advertisement {
 
 private extension GameRoom {
     var admission: RoomAdmission {
+        if unified != nil {
+            if seats.contains(where: canAdmit) { return .open }
+            return seats.contains(where: { $0.status == .disconnected }) ? .returning : .full
+        }
         if phase == .lobby, seats.contains(where: { $0.status == .open }) { return .open }
         if phase == .paused, seats.contains(where: { $0.status == .open && game.requiresPlayer(at: $0.id) }) {
             return .replacement
@@ -39,6 +43,7 @@ public enum NearbyRoomError: Error, Equatable {
 }
 
 private enum GuestRequest<Move: Codable & Sendable>: Codable {
+    case wish(RoomWish, epoch: UUID)
     case join(game: String, name: String, token: UUID, features: Set<String>?, supportedGames: Set<String>?)
     case move(RoomAction<Move>)
     case leave
@@ -400,6 +405,14 @@ public final class NearbyRoomSession<Game: RoomGame> {
                 peer.send((error as? RoomError) == .alreadyConnected ? Reply.busy : Reply.rejectedJoin)
                 peer.finishSending()
             }
+        case .wish(let wish, let epoch):
+            do {
+                try updateHost { try $0.setWish(wish, epoch: epoch, from: peer.id) }
+            } catch {
+                if self.error != .checkpointFailed, let fresh = try? hostRoom?.snapshot(for: peer.id) {
+                    peer.send(Reply.update(fresh))
+                }
+            }
         case .move(let action):
             do {
                 try updateHost { try $0.submit(action, from: peer.id) }
@@ -472,6 +485,24 @@ public final class NearbyRoomSession<Game: RoomGame> {
     }
 
     public func start() throws { try updateHost { try $0.start() } }
+    public func sendWish(_ wish: RoomWish, epoch: UUID) throws {
+        guard status == .joined, snapshot?.unified?.epoch == epoch, let guest,
+              guest.send(Request.wish(wish, epoch: epoch)) else { throw NearbyRoomError.unavailable }
+    }
+
+    public func startUnifiedRound(_ next: Game, expected: GameRoom<Game>, computers: [String]) throws {
+        let title = try title(for: next)
+        guard status == .hosting, hostRoom?.id == expected.id, canSwitchGame(to: title) else {
+            throw NearbyRoomError.unavailable
+        }
+        try commitHost { try $0.startUnifiedRound(next, expectedRevision: expected.revision, computers: computers) }
+        publish(announcing: title)
+    }
+
+    public func stopUnifiedRound(epoch: UUID) throws {
+        guard status == .hosting else { throw NearbyRoomError.unavailable }
+        try updateHost { try $0.stopUnifiedRound(epoch: epoch) }
+    }
     public func rematch(game: Game) throws {
         try rematch(game: game, endingWith: nil)
     }

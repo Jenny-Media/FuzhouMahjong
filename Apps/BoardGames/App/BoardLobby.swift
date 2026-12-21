@@ -7,87 +7,164 @@ import JunqiCore
 struct BoardLobby: View {
     let session: GroupSession
     @Binding var invitation: UUID?
-    @Binding var title: BoardTitle
-    @Binding var players: Int
-    let variant: JunqiVariant
-    let goSize: GoSize
-    @State private var computers = 0
-    @State private var group = false
-    @State private var joining: GroupSetup?
-    private var settings: GroupSetup { GroupSetup(title, players: players, computers: computers, group: group, variant: variant, goSize: goSize) }
-    private var active: GroupSetup {
-        if let id = session.snapshot?.lobbyTitle, let setup = GroupSetup(advertisement: id) { return setup }
-        if let game = session.hostRoom?.game, let setup = GroupSetup(advertisement: game.advertisedTitle) { return setup }
-        if let room = session.rooms.first(where: { $0.id == invitation }) { return room.boardSetup }
-        if session.status != .browsing, let joining { return joining }
-        return settings
-    }
+    let hostProblem: LocalizedStringKey?
     let authorizeHost: @MainActor () -> Bool
     let exit: () -> Void
-    @AppStorage("board.nickname") private var nickname = ""
-    @State private var hostProblem: LocalizedStringKey?
+    @AppStorage(BoardNickname.storageKey) private var nickname = ""
+    @State private var previewName: String?
+    @State private var code = ""
+    @State private var searchByCode = false
+    @State private var scanning = false
+    @State private var lookup = InvitationLookup<NearbyService.Advertisement>()
+    @State private var problem: LobbyLabel?
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         NavigationStack {
-            NearbyLobby(session: session, nickname: $nickname, invitation: $invitation,
-                        labels: boardLobbyLabel, inviteURL: { URL(string: BoardInvite.url(for: $0)) },
-                        parseInvite: BoardInvite.id, roomDetails: { $0.boardSetup.summary },
-                        previewBeforeJoining: true, waitingLabel: "等候下一局",
-                        host: host, authorizeStart: authorizeHost, join: join) {
-                Section {
-                    Label(active.summary, systemImage: "square.grid.3x3.square")
-                        .font(.headline)
-                    Text(active.title.rules)
-                        .foregroundStyle(.secondary)
-                    active.details
-                        .font(.footnote).foregroundStyle(.secondary)
-                    if session.error == .checkpointFailed {
-                        Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
-                    }
-                }
-                if invitation == nil && session.status == .browsing {
-                    Section {
-                        if title == .star {
-                            Stepper("电脑棋手 \(computers) 人", value: $computers, in: 0...max(0, players - 2))
-                                .disabled(players == 2)
-                                .accessibilityIdentifier("group-computers")
-                            if computers > 0 { DifficultyPicker(title: .star) }
-                        } else if title != .junqi {
-                            Toggle("允许棋友等候下一局", isOn: $group)
-                                .accessibilityIdentifier("group-room")
+            Group {
+                if session.status == .browsing || session.status == .idle {
+                    discovery
+                } else {
+                    // Existing reservations and checkpoints retain their original lobby.
+                    NearbyLobby(session: session, nickname: $nickname, invitation: $invitation,
+                                labels: boardLobbyLabel, inviteURL: { URL(string: BoardInvite.url(for: $0)) },
+                                parseInvite: BoardInvite.id, roomDetails: { $0.boardSetup.summary },
+                                previewBeforeJoining: true, waitingLabel: "等候下一局",
+                                host: nil, authorizeStart: authorizeHost, join: join) {
+                        if let id = session.snapshot?.lobbyTitle, let setup = GroupSetup(advertisement: id) {
+                            Text("旧版房间沿用原有规则。结束后可创建新房间。").font(.footnote)
+                            Text(setup.summary).font(.headline)
+                            setup.details
                         }
                     }
-                    BoardHostRestore(session: session, authorizeHost: authorizeHost)
-                    if let hostProblem { Text(hostProblem).foregroundStyle(.secondary) }
                 }
             }
-            .navigationTitle("附近对弈").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("加入房间").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("返回", action: exit).accessibilityIdentifier("nearby-leave")
                 }
             }
         }
+        .onAppear { if session.status == .idle { session.browse() } }
+        .onChange(of: invitation, initial: true) {
+            problem = nil
+            if let invitation {
+                scanning = false
+                previewName = BoardNickname.clean(nickname)
+                lookup.begin(roomID: invitation)
+                resolve()
+            } else {
+                lookup.cancel()
+                previewName = nil
+            }
+        }
+        .onChange(of: session.rooms.map(\.id)) { resolve() }
+        .onChange(of: phase) { resolve() }
+        .onChange(of: session.status) { resolve() }
     }
 
-    private func host() throws {
-        hostProblem = nil
-        guard authorizeHost() else { return }
-        let name = BoardNickname.clean(nickname)
-        let room = try settings.room(host: name, computerName: GameLanguage.text("电脑"))
-        do {
-            try session.host(room, name: name)
-        } catch NearbyRoomError.checkpointExists {
-            hostProblem = "请先恢复或放弃上次的棋局。"
-        } catch NearbyRoomError.checkpointFailed {
-            hostProblem = "存档不可用。请解锁设备后重试。"
+    private func resolve() {
+        guard phase == .active, session.status == .browsing else { lookup.pause(); return }
+        _ = lookup.resolve(in: session.rooms, needsPreview: true)
+    }
+
+    private var discovery: some View {
+        List {
+            if let invitation {
+                Section("收到邀请") {
+                    Text("棋局 \(NearbyService.shortCode(for: invitation))")
+                    if let room = lookup.destination(in: session.rooms), room.id == invitation {
+                        Text(verbatim: room.name).font(.title2.bold())
+                        Text(room.boardSetup.summary).font(.headline)
+                        Text(room.boardSetup.title.rules)
+                        room.boardSetup.details
+                        if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)) }
+                        if let previewName { Label(previewName, systemImage: "person.circle") }
+                        Button("加入房间") {
+                            do { try join(room) } catch { problem = .joinFailed }
+                        }
+                        .disabled(!NearbySeatHistory.board.canSwitch(to: room))
+                        .accessibilityIdentifier("join-preview")
+                    } else if lookup.state == .unavailable {
+                        Text(boardLobbyLabel(.inviteUnavailable))
+                        Button("重新查找") { lookup.retry(); resolve() }
+                    } else {
+                        ProgressView("正在查找棋局…")
+                    }
+                    Button("取消邀请") { self.invitation = nil }.accessibilityIdentifier("cancel-invite-search")
+                }
+            } else {
+                if let hostProblem { Text(hostProblem).foregroundStyle(.secondary) }
+                BoardHostRestore(session: session, authorizeHost: authorizeHost)
+                Section {
+                    BoardNicknameButton()
+                    Button { scanning = true } label: {
+                        Label("扫描邀请二维码", systemImage: "qrcode.viewfinder")
+                    }
+                    .accessibilityIdentifier("nearby-scan")
+                    HStack {
+                        TextField("4 位邀请码", text: $code)
+                            .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                            .accessibilityIdentifier("nearby-code")
+                            .onChange(of: code) { searchByCode = false }
+                        Button("查找") {
+                            searchByCode = true
+                            if matches.count == 1 { invitation = matches.first?.id }
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(cleanedCode.count != 4)
+                        .accessibilityIdentifier("nearby-code-join")
+                    }
+                }
+                Section("加入朋友的棋局") {
+                    if matches.isEmpty {
+                        if searchByCode { Text(boardLobbyLabel(.invalidCode)) }
+                        else { ProgressView("正在查找附近的棋局…") }
+                    }
+                    ForEach(matches) { room in
+                        Button { invitation = room.id } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(verbatim: room.name).font(.headline)
+                                    Text(room.boardSetup.summary).foregroundStyle(.secondary)
+                                    if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)).font(.footnote) }
+                                }
+                                Spacer()
+                                Text(verbatim: NearbyService.shortCode(for: room.id)).monospaced()
+                            }
+                        }
+                    }
+                }
+            }
+            if let problem { Text(boardLobbyLabel(problem)).foregroundStyle(.secondary) }
+            if session.error == .unavailable {
+                Text(boardLobbyLabel(.localNetworkHint))
+                if let url = URL(string: UIApplication.openSettingsURLString) { Link("打开设置", destination: url) }
+            }
+        }
+        .sheet(isPresented: $scanning) {
+            InvitationScanner(labels: boardLobbyLabel) { address in
+                guard let id = BoardInvite.id(from: address) else { return false }
+                invitation = id
+                return true
+            }
         }
     }
 
-    private func join(_ room: NearbyService.Advertisement) throws {
-        let token = try BoardReservation.token(for: room)
-        try session.join(room, name: BoardNickname.clean(nickname), token: token)
-        joining = room.boardSetup
+    private var cleanedCode: String { code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }
+    private var matches: [NearbyService.Advertisement] {
+        session.rooms.filter { !searchByCode || NearbyService.shortCode(for: $0.id) == cleanedCode }
+    }
+
+    private func join(_ preview: NearbyService.Advertisement) throws {
+        guard phase == .active, session.status == .browsing, invitation == preview.id,
+              let room = session.rooms.first(where: { $0.id == preview.id && $0.publicKey == preview.publicKey }),
+              room.record["game"] == preview.record["game"], NearbySeatHistory.board.canSwitch(to: room),
+              let name = previewName else { throw NearbyRoomError.joinRejected }
+        try session.join(room, name: name, token: BoardReservation.token(for: room))
+        invitation = nil
+        problem = nil
     }
 }
 
@@ -107,7 +184,7 @@ struct BoardVacancy: Identifiable {
 
 extension RoomSnapshot where View == GroupPosition {
     var boardVacancies: [BoardVacancy] {
-        guard viewer == 0, let game else { return [] }
+        guard unified == nil, viewer == 0, let game else { return [] }
         return seats.compactMap { member in
             let player = game.playerSeat(for: member.id)
             guard member.status == .disconnected ||

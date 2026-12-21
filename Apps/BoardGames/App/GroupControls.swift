@@ -19,9 +19,11 @@ extension RoomSnapshot where View == GroupPosition {
     func boardPlayerLabel(at seat: Int) -> String? {
         guard let members = game?.membersBySeat, members.indices.contains(seat) else { return nil }
         let id = members[seat]
-        if id == viewer { return GameLanguage.text("你") }
         let roster = resultSeats ?? seats
         guard let player = roster.first(where: { $0.id == id }) else { return nil }
+        if id == viewer, player.membershipID == seats.first(where: { $0.id == viewer })?.membershipID {
+            return GameLanguage.text("你")
+        }
         return BoardNickname.label(for: player, among: roster)
     }
 }

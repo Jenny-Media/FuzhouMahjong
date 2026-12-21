@@ -9,7 +9,7 @@ struct BoardInvitation: Identifiable {
 /// Use a separate browser. Looking up a link must never cancel the live connection.
 struct BoardInvitePreview: View {
     let id: UUID
-    let endsRoom: Bool
+    let inRoom: Bool
     let accept: () -> Void
     @State private var search = GroupSession.forGroups()
     @State private var lookup = InvitationLookup<NearbyService.Advertisement>()
@@ -37,7 +37,7 @@ struct BoardInvitePreview: View {
                     }
                 }
                 Section {
-                    if endsRoom { Text("离开会结束所有人的棋局。") }
+                    if inRoom { Text("请先返回当前房间并主动离开，再加入其他房间。") }
                     Button("离开并查看", role: .destructive) {
                         guard canSwitch else { return }
                         accept()
@@ -70,7 +70,7 @@ struct BoardInvitePreview: View {
     }
 
     private var canSwitch: Bool {
-        guard phase == .active, search.status == .browsing, search.error == nil,
+        guard !inRoom, phase == .active, search.status == .browsing, search.error == nil,
               let room = lookup.destination(in: search.rooms), room.id == id else { return false }
         return NearbySeatHistory.board.canSwitch(to: room)
     }

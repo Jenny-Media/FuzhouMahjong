@@ -102,6 +102,35 @@ final class BoardPurchaseTests: XCTestCase {
         XCTAssertFalse(reopened.authorizeHosting())
         XCTAssertEqual(reopened.remainingPractice, 0)
         XCTAssertEqual(reopened.archive.saves["gomoku"], Data([2]))
+
+        // The current Board app hosts a six-person room even for two-player games.
+        // Keep the direct-room checks above for saved games from older versions.
+        XCTAssertTrue(host.authorizeHosting())
+        var hall = try GameRoom<BoardGroup>.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        XCTAssertEqual(hall.unified?.capacity, 6)
+        let game = try BoardGroup.unified(round: BoardTitle.gomoku.newRound(), humans: [0, 1])
+        XCTAssertThrowsError(try hall.startUnifiedRound(game, expectedRevision: hall.revision, computers: []))
+        XCTAssertEqual(hall.phase, .lobby)
+        let guestToken = UUID(), first = UUID()
+        let member = try hall.join(name: "B", token: guestToken, connection: first)
+        XCTAssertEqual(member, 1)
+        let identity = try XCTUnwrap(hall.seats[member].membershipID)
+        try hall.startUnifiedRound(game, expectedRevision: hall.revision, computers: [])
+        let view = try XCTUnwrap(hall.hostSnapshot.game)
+        let move = view.move(.gomoku(.place(.init(row: 7, column: 7))))
+        try hall.submitHost(.init(revision: hall.revision, move: move))
+        let played = try XCTUnwrap(hall.snapshot(for: first).game?.position)
+        hall.disconnect(first)
+        XCTAssertEqual(hall.phase, .paused)
+        XCTAssertTrue(reopened.canReconnect)
+        let returning = UUID()
+        XCTAssertEqual(try hall.join(name: "New name", token: guestToken, connection: returning), member)
+        XCTAssertEqual(hall.phase, .playing)
+        XCTAssertEqual(hall.seats[member].membershipID, identity)
+        XCTAssertEqual(hall.seats[member].name, "B")
+        XCTAssertEqual(try hall.snapshot(for: returning).game?.position, played)
+        XCTAssertEqual(reopened.remainingPractice, 0)
+        XCTAssertFalse(reopened.authorizeHosting())
     }
 
     func testRestoredTrialExpiresAtOriginalDeadlineEvenWhenOffline() async throws {
