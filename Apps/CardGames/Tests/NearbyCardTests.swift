@@ -2,10 +2,54 @@ import BigTwoCore
 import CardKit
 import Foundation
 @testable import PlayTogetherKit
+import PlayTogetherUI
 import XCTest
 @testable import CardGames
 
 final class NearbyCardTests: XCTestCase {
+    @MainActor
+    func testReturningInvitationNeedsAnExistingSeatAndRejoinsTheSameHand() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let host = CardSession.forCards(), guest = CardSession.forCards(), resumed = CardSession.forCards()
+        defer { resumed.leave(); guest.leave(); host.leave() }
+        let room = try CardMatch.room(host: "A", humanCount: 2, computerName: "CPU")
+        try host.host(room, name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let open = try XCTUnwrap(host.localAdvertisement)
+        let history = NearbySeatHistory.card
+        XCTAssertTrue(history.canSwitch(to: open, directory: directory))
+        let token = try history.token(for: open, directory: directory)
+        try guest.join(open, name: "Guest", token: token)
+        try await until { guest.status == .joined }
+        try host.start()
+        try await until { guest.snapshot?.phase == .playing }
+        XCTAssertFalse(history.canSwitch(to: try XCTUnwrap(host.localAdvertisement), directory: directory))
+        let before = try XCTUnwrap(guest.snapshot)
+        guest.background()
+        try await until { host.snapshot?.phase == .paused }
+        let paused = try XCTUnwrap(host.localAdvertisement)
+        XCTAssertEqual(paused.admission, .returning)
+        let other = directory.appending(path: "new-device")
+        XCTAssertFalse(history.canSwitch(to: paused, directory: other))
+        XCTAssertThrowsError(try history.token(for: paused, directory: other))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: other.path))
+
+        // A previous attempt while the room was open can leave a token the host never accepted.
+        _ = try history.token(for: open, directory: other)
+        let stale = CardSession.forCards()
+        defer { stale.leave() }
+        try stale.join(paused, name: "Old seat", token: history.token(for: paused, directory: other))
+        try await until { stale.error == .joinRejected }
+        XCTAssertEqual(host.snapshot?.phase, .paused)
+
+        XCTAssertTrue(history.canSwitch(to: paused, directory: directory))
+        try resumed.join(paused, name: "Guest", token: history.token(for: paused, directory: directory))
+        try await until { resumed.snapshot?.phase == .playing }
+        XCTAssertEqual(resumed.snapshot?.viewer, before.viewer)
+        XCTAssertEqual(resumed.snapshot?.game, before.game)
+    }
+
     func testCardDropUsesOnlyTheDraggedCardOrItsSelectedGroup() throws {
         let game = BigTwoGame(seed: 6)
         let view = game.view(for: 0)

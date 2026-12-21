@@ -9,8 +9,8 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 
 ## Current checkpoint · 2026-12-20
 
-[Draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73) stays
-open. All five existing Xcode Cloud workflows start manually. Keep Mahjong
+[PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73) tracks the
+integration and final checks. All five Xcode Cloud workflows start manually. Keep Mahjong
 at 1.6.0, which Apple has closed to uploads. No Mahjong or Card Games
 distribution is part of this release. Follow [TestFlight](https://appstoreconnect.apple.com/apps/6849987616/testflight)
 for 1.0.0 (1). The internal tester installed the build and confirmed
@@ -28,15 +28,19 @@ The last recorded external beta status was Waiting for Review.
      The new GroupSetupTests cover all five titles, guest departure, recovered
      results, duplicate names, rotated seats and the next opponent. The Duo
      launcher detected an active app and left it alone.
-   - [ ] Resolve the Board Games and Card Games invitation switch separately.
-     When only returning players are accepted, check for a stored seat matching
-     the destination room and host key without creating one. Keep the current
-     game if that check fails. Cover returning guests, no reservation, read
-     errors and stale reservations. The destination host decides admission.
+   - [x] Board Games and Card Games now check for a seat matching both the room
+     and host key before allowing a switch to a returning-only table. Neither
+     previewing nor trying to join that table creates a seat. Missing or unreadable
+     history keeps the current game open. The host can still reject a stale seat.
 2. **Validate and integrate**
-   - [ ] Run package tests, the Mahjong UI comparison, compatibility checks,
-     local Card Games tests and manual Mahjong and Board Games CI on the final
-     revision. Review the complete diff, update the PR and get merge approval.
+   - [x] BoardGamesCI passed 185/185 tests and CardGamesCI passed 80/80 on
+     each of iPhone 17e and iPad Pro 13-inch (iOS 27.3). The Big Two loopback
+     test covered a rejected stale token and recovery of the same seat and hand.
+   - [x] The Mahjong UI input check and mixed-version join, deal, disconnect
+     and recovery passed in both host directions against 2c20e23. Reuse
+     [Cloud run 85](CloudRouting.md#mahjong-integration-check) while Mahjong
+     build and test inputs match c663808.
+   - [ ] Record the final manual Board Games CI result on the PR before merging.
    - [ ] Merge the verified revision. Check Cloud runs and TestFlight uploads
      separately. Point the usual manual integration workflows at main where
      appropriate. Preserve the dedicated crash workflow.
@@ -51,7 +55,9 @@ The last recorded external beta status was Waiting for Review.
      groups, physical play and listing requirements in sections 4 and 5.
      Public submission requires a separate decision.
 
-**Separate Mahjong follow-ups.** Local probes against both main 2c20e23 and
+**Separate Mahjong follow-ups.** Track [invitation switching in #74](https://github.com/Jenny-Media/FuzhouMahjong/issues/74)
+and [settlement names in #75](https://github.com/Jenny-Media/FuzhouMahjong/issues/75).
+Local probes against both main 2c20e23 and
 PR f4f8b5a reproduced two existing behaviors. In a loopback test a host
 confirmed a switch to another started table, closed the first game and
 received roomFullOrStarted. Mahjong's invitation metadata lacks seat

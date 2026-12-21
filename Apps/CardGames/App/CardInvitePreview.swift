@@ -71,7 +71,7 @@ struct CardInvitePreview: View {
     private var canSwitch: Bool {
         guard phase == .active, search.status == .browsing, search.error == nil,
               let room = lookup.destination(in: search.rooms), room.id == id else { return false }
-        return room.admission != .full
+        return NearbySeatHistory.card.canSwitch(to: room)
     }
 
     private func begin() {

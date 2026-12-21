@@ -17,8 +17,9 @@ started for this configuration change.
 | Board Games | BoardGames - CI | Manual branch | None |
 | Board Games | BoardGames - TestFlight | Manual on codex/play-together | Internal group |
 
-Keep Card Games manual when configured. For #73 run only the two CI workflows
-when checking the final revision. A release workflow can distribute even
+Keep Card Games manual when configured. For #73 run BoardGames - CI on the
+final revision and test Card Games locally. Reuse Mahjong run 85 only while
+its build and test inputs match `c663808`. A release workflow can distribute even
 when started manually. Keep Mahjong at 1.6.0. After integration verify that
 neither pushes nor PRs started a build. Check TestFlight separately. Vercel
 continues to use its own automatic Git deployments.

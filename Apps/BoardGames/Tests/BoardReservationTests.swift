@@ -1,7 +1,49 @@
+import Network
+import PlayTogetherKit
+import PlayTogetherUI
 import XCTest
 @testable import BoardGames
 
 final class BoardReservationTests: XCTestCase {
+    func testInvitationChecksExactRoomAndHostWithoutCreatingOrReorderingSeats() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = NearbySeatHistory.board
+        let id = UUID(), key = Data(repeating: 1, count: 32)
+        func destination(_ admission: RoomAdmission?) throws -> NearbyService.Advertisement {
+            let service = BoardInvite.service
+            let record = service.record(id: id, name: "B", publicKey: key,
+                                        metadata: admission.map { ["join": $0.rawValue] } ?? [:])
+            return try XCTUnwrap(service.advertisement(from: record, endpoint: .hostPort(host: "127.0.0.1", port: 1234)))
+        }
+        let returning = try destination(.returning)
+        for status: RoomAdmission? in [.open, .replacement, nil] {
+            XCTAssertTrue(history.canSwitch(to: try destination(status), directory: folder))
+        }
+        XCTAssertFalse(history.canSwitch(to: returning, directory: folder))
+        XCTAssertThrowsError(try history.token(for: returning, directory: folder))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+
+        _ = try BoardReservation.token(room: id, hostKey: Data(repeating: 2, count: 32), directory: folder)
+        _ = try BoardReservation.token(room: UUID(), hostKey: key, directory: folder)
+        XCTAssertFalse(history.canSwitch(to: returning, directory: folder))
+        let original = try BoardReservation.token(room: id, hostKey: key, directory: folder)
+        _ = try BoardReservation.token(room: UUID(), hostKey: key, directory: folder)
+        let file = folder.appending(path: "board-seats-v1.json")
+        let saved = try Data(contentsOf: file)
+        XCTAssertTrue(history.canSwitch(to: returning, directory: folder))
+        XCTAssertFalse(history.canSwitch(to: try destination(.full), directory: folder))
+        XCTAssertFalse(NearbySeatHistory.card.canSwitch(to: returning, directory: folder))
+        XCTAssertEqual(try history.token(for: returning, directory: folder), original)
+        XCTAssertEqual(try Data(contentsOf: file), saved)
+
+        // A second check on tap must fail if the history is no longer readable.
+        try Data("[".utf8).write(to: file)
+        XCTAssertFalse(history.canSwitch(to: returning, directory: folder))
+        XCTAssertEqual(try Data(contentsOf: file), Data("[".utf8))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [file.lastPathComponent])
+    }
+
     func testDamagedSeatsPreserveValidReservationsAndBackUpTheOriginal() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

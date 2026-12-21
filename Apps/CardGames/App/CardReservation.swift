@@ -22,7 +22,7 @@ enum CardNickname {
 
 enum CardReservation {
     static func token(for room: NearbyService.Advertisement) throws -> UUID {
-        try token(room: room.id, hostKey: room.publicKey, directory: .applicationSupportDirectory)
+        try NearbySeatHistory.card.token(for: room)
     }
 
     static func token(room: UUID, hostKey: Data, directory: URL) throws -> UUID {
