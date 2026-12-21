@@ -10,12 +10,59 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 ## Current checkpoint · 2026-12-20
 
 [Draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73) stays
-open. Do not merge it yet. The full diff would trigger the Mahjong release
-workflow on main and Apple has closed 1.6.0. No Mahjong or Card Games
+open. All five existing Xcode Cloud workflows start manually. Keep Mahjong
+at 1.6.0, which Apple has closed to uploads. No Mahjong or Card Games
 distribution is part of this release. Follow [TestFlight](https://appstoreconnect.apple.com/apps/6849987616/testflight)
 for 1.0.0 (1). The internal tester installed the build and confirmed
 the trial, lifetime purchase, restore and offline hosting on iPhone.
-External beta access is still pending Apple review.
+The last recorded external beta status was Waiting for Review.
+
+## Integration checklist for #73
+
+1. **Prepare the draft**
+   - [x] Verify [manual starts](CloudRouting.md#manual-starts) on all five
+     workflows. Keep Mahjong 1.6.0, the existing tester groups and the crash
+     recovery branch. Leave website deployments automatic.
+   - [x] Fix completed Board Games names in f2d1cd8. Both local BoardGamesCI
+     runs passed 184/184 tests on iOS 27.3 (iPhone 17e and iPad Pro 13-inch).
+     The new GroupSetupTests cover all five titles, guest departure, recovered
+     results, duplicate names, rotated seats and the next opponent. The Duo
+     launcher detected an active app and left it alone.
+   - [ ] Resolve the Board Games and Card Games invitation switch separately.
+     When only returning players are accepted, check for a stored seat matching
+     the destination room and host key without creating one. Keep the current
+     game if that check fails. Cover returning guests, no reservation, read
+     errors and stale reservations. The destination host decides admission.
+2. **Validate and integrate**
+   - [ ] Run package tests, the Mahjong UI comparison, compatibility checks,
+     local Card Games tests and manual Mahjong and Board Games CI on the final
+     revision. Review the complete diff, update the PR and get merge approval.
+   - [ ] Merge the verified revision. Check Cloud runs and TestFlight uploads
+     separately. Point the usual manual integration workflows at main where
+     appropriate. Preserve the dedicated crash workflow.
+3. **Rename, then move** (see [migration checks](RepositoryLayout.md))
+   - [ ] Rename to Jenny-Media/PlayTogether after integration. Verify remotes,
+     clean generation, schemes, both Cloud products and both Vercel connections.
+   - [ ] Move the Mahjong app to Apps/Mahjong/ in a separate follow-up PR.
+     Keep both website roots in place. Repeat Cloud, website deployment,
+     app identity, purchase, upgrade and UI checks after the move.
+4. **Resume Board Games beta work**
+   - [ ] Prepare a new Board Games build after the fixes. Check both private
+     groups, physical play and listing requirements in sections 4 and 5.
+     Public submission requires a separate decision.
+
+**Separate Mahjong follow-ups.** Local probes against both main 2c20e23 and
+PR f4f8b5a reproduced two existing behaviors. In a loopback test a host
+confirmed a switch to another started table, closed the first game and
+received roomFullOrStarted. Mahjong's invitation metadata lacks seat
+availability. Check admission before closing the old game. In a settlement
+test, explicitly releasing a guest removed their name when 结算后公开手牌
+was off. The scorecard then falls back to a computer label. When enabled,
+the name survived. Preserve settlement names independently of hand disclosure
+in a future Mahjong fix. No Mahjong app changes in this step.
+
+**Deferred.** Reconcile the Chinese Checkers undo and draw documentation.
+Add the Card Games privacy manifest before distributing that app.
 
 ## 1. Keep the three products independent
 
@@ -38,9 +85,8 @@ External beta access is still pending Apple review.
   The manual run at c663808 passed 301 tests across 34 suites. It had
   only a test action. After completion, the newest Mahjong upload was
   still 84 and the latest successful upload was 82.
-- [ ] Observe the automatic main filter on the next authorized isolated
-  change. Manual build 85 cannot exercise an automatic trigger. The full
-  PR touches shared dependencies. Do not merge or change the Mahjong version.
+- [x] Superseded the earlier 17 exclusions by removing Branch Changes.
+  Reloaded Main - TestFlight and verified only Manual Start on main remains.
 - [x] Pushed the full Play Together branch and opened draft PR 73.
 - [ ] Finish regression and review the branch before merging.
   Verify exact source and results before integration. Keep the current

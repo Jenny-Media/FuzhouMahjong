@@ -10,9 +10,9 @@ Use the existing container, seat archive and saved games. Both `.trial14` and
 the first four characters of the room UUID and both invitation URLs
 (`fuzhou-mahjong://join/<UUID>` and `fuzhou-mahjong://join-regional/<UUID>`).
 
-The [saved workflow and build records](CloudRouting.md#saved-mahjong-configuration-on-december-20-2026)
-were inspected on December 20, 2026. The main workflow skips changes covered
-entirely by its 17 exclusions and still targets both tester groups. The next Cloud number
+The [saved workflows](CloudRouting.md#manual-starts) were inspected on
+December 20, 2026. Main - TestFlight now starts manually and still targets
+both tester groups. Branch Changes and its 17 exclusions were removed. The next Cloud number
 was 85. [Manual validation 85](CloudRouting.md#mahjong-integration-check)
 subsequently passed all 301 tests without distribution. Build 76 above comes
 from the source tree. Recheck the Cloud counter before any release.

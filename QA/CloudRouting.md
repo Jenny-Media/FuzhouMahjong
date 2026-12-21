@@ -1,15 +1,38 @@
 # Xcode Cloud routing preflight
 
-Run `QA/check_cloud_routes.py --self-test` with Python 3. The script predicts
-which workflows should run. It makes no network requests, builds or uploads.
-The six-workflow matrix is a proposal. The `mahjong_main_trigger` flag
-independently models the saved Mahjong filter, including unknown inputs.
+## Manual starts
 
-## Saved Mahjong configuration on December 20, 2026
+On 2026-12-20 we checked all five workflows in App Store Connect. Removed
+only Branch Changes from Mahjong's [Main - TestFlight](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/b044aea4-4670-416f-b972-81691677ee07/workflows/397B55B3-0420-4906-9878-379D7C3D016C).
+After saving and reloading, the workflow was active with only a manual start
+on main. Its archive and both tester actions matched the previous settings.
+The other four workflows already had only manual starts. No builds were
+started for this configuration change.
+
+| Product | Workflow | Start | Distribution when started |
+| --- | --- | --- | --- |
+| Mahjong | Main - TestFlight | Manual on main | Internal and external groups |
+| Mahjong | Crash Fix - Internal TestFlight | Manual on codex/mahjong-testflight-crash | Internal group |
+| Mahjong | Mahjong - CI | Manual on codex/play-together | None |
+| Board Games | BoardGames - CI | Manual branch | None |
+| Board Games | BoardGames - TestFlight | Manual on codex/play-together | Internal group |
+
+Keep Card Games manual when configured. For #73 run only the two CI workflows
+when checking the final revision. A release workflow can distribute even
+when started manually. Keep Mahjong at 1.6.0. After integration verify that
+neither pushes nor PRs started a build. Check TestFlight separately. Vercel
+continues to use its own automatic Git deployments.
+
+Run `QA/check_cloud_routes.py --self-test` with Python 3. The local tool
+identifies affected products for manual testing. It cannot query or change
+Cloud. The default policy expects zero automatic runs or uploads. The former
+six-workflow proposal is available only with `--simulate-automation`.
+
+## Previous Mahjong push filter on December 20, 2026
 
 Changed only the file condition for the existing **Main - TestFlight**
 push to `main`. After saving, reopened the workflow and checked all 17 rules.
-Apple skips the push only if **every** change matches the list.
+The previous rule would skip a push only when **every** change matched the list.
 
 - Excluded root directories are `website/`, `Sites/BoardGames/`,
   `Apps/BoardGames/`, `Games/Board/`, `Packages/BoardKit/`,
@@ -22,10 +45,9 @@ Apple skips the push only if **every** change matches the list.
   distribution actions are unchanged. Crash recovery remains independent.
   No push to main was made to exercise the exclusions.
 
-**Integration warning.** [Draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73)
-includes shared changes. Its merge would still trigger the existing release
-workflow. Agree on the Mahjong release plan before merging. Apple has closed
-1.6.0 to new uploads.
+The mixed changes in [draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73)
+would have passed this former filter and triggered an archive. Removing the
+push condition superseded the filter before integration.
 
 ### Mahjong integration check
 
@@ -45,8 +67,7 @@ and the trial-expiry test body matched `2c20e23`. No UI files changed.
 
 Afterward the [Mahjong upload history](https://appstoreconnect.apple.com/apps/6836200456/testflight)
 still ended with failed upload 84 and completed upload 82. Run 85 consumed
-a Cloud number only. The main push condition still needs observation on a
-future authorized change consisting entirely of excluded paths.
+a Cloud number only.
 
 ## Board Games on December 20, 2026
 
@@ -67,9 +88,9 @@ passed both actions at `f77ec69`.
 passed at `25ca06f` with the checked-in Cloud manifest. Both runs passed
 182/182 tests. The TestFlight workflow has not been run. Its post-action
 can distribute a new build. Keep external testing manual. Revisit the
-release branch and PR triggers when the workspace is integrated into main.
+default manual branch when the workspace is integrated into main.
 
-## Existing service on December 20, 2026
+## Original service on December 20, 2026
 
 Before the filter change, inspection of [Mahjong](https://appstoreconnect.apple.com/apps/6836200456/distribution/info)
 confirmed `media.jenny.FuzhouMahjong`, version 1.6.0 ready for distribution.
@@ -105,20 +126,11 @@ higher marketing version. Increasing the build counter alone would fail.
 The local predictor selected no products for either website push. These
 two actual runs motivated the new exclusions.
 
-**Before merging**, agree on the new distribution policy with the owner.
-Preserve the existing product, build history, tester memberships and manual
-recovery workflow. Avoid overlapping main triggers. Stage PR checks and
-file filters first, and validate them on the intended branch. The proposed
-automatic distribution is internal only. Moving external distribution to
-a separate manual action needs explicit approval. Keep the current release
-version until a new Mahjong version has been chosen.
+## Historical automation proposal
 
-## Expected workflows
-
-For each affected product, a PR **targeting main** should build and test with
-no distribution. A **push to main** should test and, on success, archive and
-upload that product to TestFlight. Other branches select neither workflow.
-These are proposed Cloud names. The last column names the local Xcode schemes.
+The following hypothetical PR and push workflows apply only in the
+`--simulate-automation` rehearsal. They are superseded by manual starts.
+The last column lists local test and archive schemes.
 
 | Product | PR | Push | Test / archive schemes |
 | --- | --- | --- | --- |
@@ -127,7 +139,7 @@ These are proposed Cloud names. The last column names the local Xcode schemes.
 | CardGames | CardGames - PR | CardGames - TestFlight | `CardGamesCI` / `CardGames` |
 
 Use the union of consumers for additions, edits, deletions and both sides of
-moves. Each product runs once per event.
+moves. Each affected product appears once per event.
 
 | Inputs | Affected products |
 | --- | --- |
@@ -152,40 +164,20 @@ Run `xcodegen generate` in the root, then repeat with
 Compare the generated plists, projects and shared schemes with the tracked
 versions. Review the input table when dependencies change or paths move.
 
-## Set up and rehearse each product
+## Validate a revision manually
 
-1. Before editing, read the existing Mahjong product in App Store Connect.
-   Record its repository, project, team, bundle ID, workflow actions, shared
-   schemes, start conditions, next build number and tester groups. Preserve
-   existing access and build history. The version in Git cannot establish the
-   next Cloud build number. Confirm the new product and its own group with the
-   owner before creating records or enabling distribution.
-2. For each product use the shared workspace and its row above. Set
-   [start conditions](https://developer.apple.com/documentation/xcode/configuring-start-conditions/)
-   using the input table before enabling automatic runs. Test each scheme
-   against the exact revision. For PRs check the package suites and app tests,
-   with no distribution post-action. Confirm the merge policy permits
-   unrelated checks to be skipped. Verify with a single-app PR.
-3. For main, repeat the PR suites and add the extended phone, folded and iPad
-   coverage. Use `FuzhouMahjongPurchases` with `Purchases` for Mahjong and
-   the `BoardGames` and `CardGames` schemes with their matching plans for
-   gameplay. Pair `BoardGamesPurchases` with `BoardPurchases` and
-   `CardGamesPurchases` with `CardPurchases` for isolated StoreKit checks.
-   Before a Card Games archive verify CardKit, Big Two rules, private hands,
-   guest recovery and purchase tests on the same revision. A failed test
-   must stop distribution. Use the regular release scheme for the archive
-   and select TestFlight and App Store preparation. Keep each distribution
-   post-action scoped to the approved internal group for that product.
-4. To rehearse an authorized run, open the product's Xcode Cloud workflows,
-   choose the named workflow and **Start Build**, pick the source branch,
-   and check the resulting revision. Review the
-   [workflow actions](https://developer.apple.com/documentation/xcode/xcode-cloud-workflow-reference)
-   first. A manual run can distribute a build and does not prove automatic
-   filtering. Record its URL, source SHA, test counts and build number.
-5. Check the matching app's build in App Store Connect for processing errors,
-   then confirm [TestFlight distribution](https://developer.apple.com/documentation/xcode/distributing-your-xcode-cloud-builds-through-testflight)
-   and availability to the designated internal group. Verify PR runs have
-   no upload. Keep external testing, App Review and release manual.
+1. Check the product, connected repository, project or workspace, scheme and
+   source branch. Use the [workflow actions](https://developer.apple.com/documentation/xcode/xcode-cloud-workflow-reference)
+   to confirm the CI workflow has no archive or distribution. Start CI,
+   check the exact revision and record the run URL, build number and results.
+2. Run the relevant local phone, folded and iPad checks. Pair
+   `FuzhouMahjongPurchases` with `Purchases`, `BoardGamesPurchases` with
+   `BoardPurchases` and `CardGamesPurchases` with `CardPurchases` for StoreKit.
+   Verify private hands, guest recovery and scores before a Card Games beta.
+3. For a separately approved release, verify the intended product, version,
+   revision and tester groups before starting its release workflow. Check
+   processing, [TestFlight distribution](https://developer.apple.com/documentation/xcode/distributing-your-xcode-cloud-builds-through-testflight)
+   and actual group access independently.
 
 ## Historical predictions for Mahjong and Board Games
 
@@ -206,7 +198,7 @@ selected zero uploads. Each main push selected one upload per affected product.
 | Mixed | `2c20e23..f86e6e6` | 118 | Both PRs | Both TestFlight workflows | Pending |
 | Website | `4512e4d..138c177` | 1 | None | None | Pending |
 
-## Verification for three products
+## Historical simulation for three products
 
 All nine local routing tests passed. In the following 14 predictions the PR
 case selected the named products' PR workflows and zero uploads. The main
@@ -224,14 +216,9 @@ the commit. All other rows use the entire diff without rename detection.
 | Mixed | `2c20e23..473dbae` | 218 | All three |
 | Website | `4512e4d..138c177` | 1 | None |
 
-Rehearse isolated Mahjong, Board Games and Card Games changes, shared
-networking, shared UI, mixed changes and website-only changes. For each
-PR and main push record the source SHA, expected and observed workflow
-names, run links and branch protection results. On main also match the
-archive revision, bundle ID, build number and internal tester group for
-each upload. For a Card Games-only change check that neither of the other
-apps has a new run or build in the observation window. Live evidence for
-all six workflows remains pending.
+These historical predictions describe the former proposal. For a live PR
+or push, record the time window and check for unintended starts across the
+configured products. Record any deliberate manual runs separately.
 
 ## Check one change
 
@@ -248,9 +235,9 @@ git diff --no-renames --name-only -z "$BEFORE" "$AFTER" | QA/check_cloud_routes.
 ```
 
 `--branch` defaults to `main` and names the PR base or pushed branch.
-All three products are included in `expected`. The `future_additions` field
-remains empty for compatibility. Exit 2 means invalid input or an unmapped
-path that needs review.
+Use `affected_products` to select manual tests. `expected` lists automatic
+starts and uploads. `mahjong_main_trigger` is false under the manual policy.
+Exit 2 means invalid input or an unmapped path that needs review.
 
 ## Record actual results
 
@@ -259,13 +246,13 @@ TestFlight build identifiers together. For no-run cases, record the checked
 products and observation window. Leave `observed` null until the evidence is
 available. To compare a completed event, supply `--observed results.json` with
 every started workflow and every uploaded product for that event.
-A hypothetical Card Games-only main push would have this file.
+A verified push with no automatic runs would have this file.
 
 ```json
-{"workflows":["CardGames - TestFlight"],"testflight":["CardGames"]}
+{"workflows":[],"testflight":[]}
 ```
 
-Use two empty lists for a confirmed no-run case. Exit 1 means the observed
+Exit 1 means the observed
 lists differ, including missing, extra or duplicate runs or uploads. Exit 0
 without observations is a prediction only. Verify test outcomes, internal
 group access and build availability separately.

@@ -51,7 +51,7 @@ main pushes. All ten predictions matched the expected products. These were local
 predictions. The [actual pre-migration runs](CloudRouting.md#actual-runs-before-migration)
 show two website-only merges triggered the shipping app. Apple rejected
 both uploads because 1.6.0 is closed. The live main workflow still targets
-both internal and external groups. Resolve this before a merge.
+both internal and external groups. It now [starts manually](CloudRouting.md#manual-starts).
 
 ## Shared access (#60)
 
@@ -459,13 +459,14 @@ repeat across schemes. The counts are per run.
 ## Remaining work
 
 - #57, #58 and #69 have [manual Cloud validation](CloudRouting.md#mahjong-integration-check)
-  and a [Board Games beta record](BoardGamesRelease.md). Verify automatic
-  routing at integration. A future Mahjong upload needs a new version.
+  and a [Board Games beta record](BoardGamesRelease.md). Verify no automatic
+  Cloud runs at integration. A future Mahjong upload needs a new version.
   Card Games distribution remains deferred.
 - #54–#68 and #71 need [physical runs and release evidence](PhysicalAcceptance.md).
   Prioritize a two-phone offline Gomoku game, then larger tables and private
   games. Check accessibility, sounds, recovery and real test accounts.
 - #70 has an [offline experiment and candidate comparisons](FamilyPlaytests.md).
   Collect real playgroup and pricing feedback before choosing an addition.
-- #72 has a [path map and rollback plan](RepositoryLayout.md). Defer the
-  move rehearsal until #71. Keep the repository name and integrations stable.
+- #72 has a [path map and rollback plan](RepositoryLayout.md). After #73
+  merges, rename the repository, verify integrations, then move Mahjong in
+  its own PR. Follow the [ordered checklist](BoardGamesRelease.md#integration-checklist-for-73).

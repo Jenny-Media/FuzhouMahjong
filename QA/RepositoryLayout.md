@@ -1,12 +1,41 @@
 # Repository layout decision (#72)
 
-**Keep the project at the root. Defer a repository rename.** All three
-apps already share one workspace and separate targets. Changing the root
-would affect the existing Mahjong release pipeline. First collect the
-[live routing evidence](CloudRouting.md) and [device results](PhysicalAcceptance.md).
-This is a migration plan. No files have moved.
+**Merge #73 first, rename the repository second, then move the Mahjong app
+in a separate PR.** All three apps already share one workspace and separate
+targets. Follow the [release checklist](BoardGamesRelease.md#integration-checklist-for-73)
+and keep [Cloud starts manual](CloudRouting.md#manual-starts) throughout.
+These are planned steps. No files have moved.
 
-## Proposed first change
+## Repository rename after integration
+
+1. Record the current remotes, open PRs, branch rules, integration settings,
+   deployed revisions, aliases, Cloud history and tester groups. Keep the old
+   repository name free for rollback.
+2. Rename to `Jenny-Media/PlayTogether` and update the origin and references.
+   Check old links, new clones, webhook deliveries, CI provider access and
+   both website connections. Keep the old project and scheme names. A test
+   regeneration in a directory named PlayTogether changed the package folder
+   reference and ID in the root project. Inspect that diff before committing.
+3. Verify a clean checkout, [manual workflows](CloudRouting.md#manual-starts)
+   and the website checks below before starting the folder move. If needed,
+   restore the original repository name, remotes and provider settings.
+
+## Verify Vercel at both steps
+
+| Domain | Project | Root | Deployment check |
+| --- | --- | --- | --- |
+| [mj.jenny.media](https://mj.jenny.media/) | fuzhou-mahjong | `website/` | Confirm the ignored build step still compares the website tree using GitHub repository ID 1463210372. |
+| [board.jenny.media](https://board.jenny.media/) | jenny-board-games | `Sites/BoardGames/` | Check root-directory change detection and the production branch. |
+
+After the rename and again after the app move, check both Git connections,
+production aliases, HTTPS and localized support, rules and privacy links.
+Keep the website roots, domains and DNS unchanged. Check deployment history
+against the exact source revision. An app-only change should leave both sites
+unchanged. Verify automatic builds on each site's next approved content change
+and confirm the other site stays unchanged. A successful HTTP response alone
+does not verify Git delivery. Reconnect only an integration that needs it.
+
+## Mahjong move after the rename
 
 Use `M/` below as shorthand for `Apps/Mahjong/`. Keep the original app,
 product, package and scheme names. Regenerate projects from their specs.
@@ -45,7 +74,7 @@ planning files stayed outside the build. The other 423 paths kept their
 existing routes. A workspace edit as part of a real move selects all three
 apps. The predictions do not change any live Cloud condition.
 
-## Isolated rehearsal after #71
+## Isolated rehearsal of the app move
 
 1. Pin the previous revision, deployment and workflow settings, current
    tester groups and next build numbers. Use an isolated checkout with no
@@ -59,23 +88,8 @@ apps. The predictions do not change any live Cloud condition.
    purchases and invitations on an authorized upgrade pair. Repeat the UI
    comparison and two-way old/current room tests.
 3. With approval, verify the same Cloud product retains its history, tester
-   access and numbering. Compare actual PR and main runs, archive hashes and
-   distribution groups against the routing table. Check every localized
+   access and numbering. Update its project path, run manual CI and verify
+   no automatic archive or distribution. Check every localized
    website URL on the original domain. Stop on any mismatch. Roll back by
    reverting the single move and restoring the previous workflow paths.
    Keep uploaded builds in the history.
-
-## Separate decision on the repository name
-
-Consider `Jenny-Media/PlayTogether` only after the layout has shipped
-successfully. Rehearse XcodeGen in a checkout of that name. Inventory local
-remotes and worktrees, open PRs, issue and milestone links, branch rules,
-webhooks, deploy keys, CI provider authorizations, Vercel project links,
-external automations and badges. Record owners and expected destinations.
-A repo rename has no reason to change app IDs, product IDs or public URLs.
-
-If approved, reserve the original name for rollback. Change the origin,
-update integrations and references, and test both old and new clone URLs,
-issue links, PR checks, Cloud history and website previews before resuming
-automation. If a required integration fails, restore the original name and
-the captured remote and provider settings, then repeat the same checks.
