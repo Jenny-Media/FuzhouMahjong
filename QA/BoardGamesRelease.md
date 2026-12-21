@@ -81,8 +81,11 @@ was off. The scorecard then falls back to a computer label. When enabled,
 the name survived. Preserve settlement names independently of hand disclosure
 in a future Mahjong fix. No Mahjong app changes in this step.
 
-**Deferred.** Reconcile the Chinese Checkers undo and draw documentation.
-Add the Card Games privacy manifest before distributing that app.
+**Chinese Checkers.** The [move and draw rules](../Games/Board/Star/README.md#changing-a-move)
+cover undo by mode and automatic draws. Nearby Chinese Checkers has no
+takeback or draw requests.
+
+**Deferred.** Add the Card Games privacy manifest before distributing that app.
 
 ## 1. Keep the three products independent
 
