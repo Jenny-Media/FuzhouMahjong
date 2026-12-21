@@ -41,14 +41,26 @@ Keep `StarSelection` on the selecting device. Mark every reachable hole,
 using a shortest legal route for each destination. A tap on the original
 marble cancels the selection. Clear it on seat, turn, board or connection changes.
 Submit one `StarMove` containing the complete path. The host verifies the
-acting seat and every segment before changing the board. Undo reverses a
-whole route. The surrounding room manages consent for undo and draws.
+acting seat and every segment before changing the board.
+
+## Changing a move
+
+In **Confirm Move**, you can change the landing or cancel the preview before
+you submit it. Other devices never see the preview. A multi-jump route counts
+as one move.
+
+| Mode | Undo during play |
+| --- | --- |
+| Pass and Play | Undo the last move once, including every jump in the route. |
+| Computer practice | When your turn returns, undo your last move and all computer replies to it. |
+| Nearby | A submitted move is final, even in a two-player game. |
 
 ## End of play
 
-A game draws if everyone is blocked, if everyone agrees to a draw, or
-after 120 times the seat count in completed turns. For example, a two-seat
-game draws after 240 moves. A win on the final turn takes precedence.
+Players cannot offer a draw in any mode. The game ends in a draw if nobody
+can move or the total number of moves reaches 120 times the number of seats
+(240 moves for two players). A win on the final move takes precedence.
+
 Resignation ends the round. In a duel the other player wins. In a larger
 game the result records which player resigned and awards no winner.
 
@@ -62,8 +74,9 @@ and recent reversals. Equal choices follow a fixed traversal order.
 Saves contain the seat count, opening seat, routes and any off-board end
 decision. Route coordinates are indices 0 through 120 ordered by row
 `r`, then file `q`. Decoding replays every move to recover the turn,
-occupancy and result. Replay counts complete moves, with 0 representing
-the opening and the final count including any agreed draw or resignation.
+occupancy and result. Replay starts at move 0 and includes any off-board
+result at the final move. `StarCore` can replay a draw by agreement from a
+save. The app's `StarMatch` rejects draw and undo requests during play.
 
 Run `swift test` in this directory. The fixtures exercise all seating layouts,
 opponent jumps, route editing, illegal final landings, an occupied target

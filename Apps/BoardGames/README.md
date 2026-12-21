@@ -45,7 +45,7 @@ device in all six games. Choose another destination, cancel, or confirm
 immediately. Only the confirmation button submits a preview. Changing
 modes, flipping the board, leaving the foreground or changing room revision
 clears it. The board has its own space so status, messages and controls
-cannot shift the grid. Same-screen Chinese Checkers can undo one move.
+cannot shift the grid.
 
 **Board magnifier** is on by default for Gomoku, Go, Xiangqi, Chinese Checkers
 and Chess. Hold for about 120 ms to see the target and its neighbors at 2×.
@@ -122,6 +122,12 @@ Each player sees their own camp at the bottom. A symbol on each marble and
 a numbered goal distinguish the camps. Tap a marble, then tap a highlighted
 destination or drag to it. The game finds a shortest legal route, including
 multiple jumps. Replay advances by one complete turn at a time.
+
+In Chinese Checkers, shared-screen players can undo the last move once.
+In practice, undo takes back your move and the computer replies. Nearby
+players can cancel a preview in **Confirm Move** but cannot take back a
+submitted move. Draws are automatic. See the [rules](../../Games/Board/Star/README.md#end-of-play)
+for the turn limit and blocked positions.
 
 To start with a duel while others wait, enable the waiting option before
 hosting Gomoku, Go, Chess or Xiangqi. Invite everyone before starting. A group holds
