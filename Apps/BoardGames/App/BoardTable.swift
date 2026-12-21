@@ -1,3 +1,4 @@
+import GoCore
 import BoardKit
 import GomokuCore
 import XiangqiCore
@@ -41,16 +42,17 @@ struct BoardTable: View {
     @State private var cue = TableCue(.stone)
     @AppStorage("board.sounds") private var sounds = true
 
-    init(title: BoardTitle, mode: MatchMode, players: Int = 2, variant: JunqiVariant = .flip, nearby: GroupSession, access: BoardAccess,
+    init(title: BoardTitle, mode: MatchMode, players: Int = 2, variant: JunqiVariant = .flip, goSize: GoSize = .nine, nearby: GroupSession, access: BoardAccess,
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
         self.title = title
+        _difficulty = AppStorage(wrappedValue: .medium, title.difficultyKey)
         self.mode = mode
         self.nearby = nearby
         self.access = access
         self.purchase = purchase
         self.exit = exit
-        let game = title.newRound(players: players, computers: mode == .computer ? players - 1 : 0, variant: variant)
-        _local = State(initialValue: mode == .computer ? access.practice(title, variant: variant) ?? game : game)
+        let game = title.newRound(players: players, computers: mode == .computer ? players - 1 : 0, variant: variant, goSize: goSize)
+        _local = State(initialValue: mode == .computer ? access.practice(title, variant: variant, goSize: goSize) ?? game : game)
     }
 
     @State private var prompt: Prompt?
@@ -59,7 +61,7 @@ struct BoardTable: View {
     @State private var manuallyFlipped = false
     @State private var selection = XiangqiSelection()
     @State private var chessSelection = ChessSelection()
-    @AppStorage("chess.difficulty") private var difficulty = ChessDifficulty.medium
+    @AppStorage private var difficulty: BoardDifficulty
     @State private var history: BoardHistory?
     @State private var route = StarSelection()
     @State private var deployment: JunqiDraft?
@@ -118,9 +120,14 @@ struct BoardTable: View {
         guard online, case .star(let game) = position else { return false }
         return seat >= game.humanCount
     }
+    private var controlsComputer: Bool {
+        if mode == .computer { return true }
+        guard online, nearby.isHost, case .star(let match) = position else { return false }
+        return match.computers > 0
+    }
     private var botJob: String? {
         guard computerTurn, scenePhase == .active, connected, !online || nearby.isHost else { return nil }
-        return "\(position.moveCount):\(activeSeat ?? -1):\(nearby.snapshot?.revision ?? 0)"
+        return "\(difficulty.rawValue):\(position.moveCount):\(activeSeat ?? -1):\(nearby.snapshot?.revision ?? 0)"
     }
     private var connected: Bool {
         !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
@@ -175,6 +182,10 @@ struct BoardTable: View {
                     }
                     .accessibilityIdentifier("move-mode-" + option.rawValue)
                 }
+                if controlsComputer {
+                    Divider()
+                    DifficultyPicker(title: title).id(title).pickerStyle(.menu)
+                }
                 if title != .junqi {
                     Divider()
                     BoardLoupeToggle()
@@ -213,11 +224,16 @@ struct BoardTable: View {
     }
 
     @ViewBuilder private var confirmation: some View {
-        if moveMode == .confirm && !finished && !deploying {
+        if moveMode == .confirm && !finished && !deploying && !scoringGo {
             let id = pending?.id
             BoardConfirmationBar(revealing: revealing, enabled: canPlay && !adjusting && pending?.turn == turn,
                                  cancel: cancelMove, confirm: { confirmMove(id) })
         }
+    }
+
+    private var scoringGo: Bool {
+        if case .go(let match) = position { return match.board.scoring }
+        return false
     }
 
     private var deploying: Bool {
@@ -290,7 +306,8 @@ struct BoardTable: View {
                     } secondary: {
                         VStack(spacing: 8) { toolbar; panel }
                             .padding(16)
-                        .accessibilityIdentifier("folded-controls")
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("folded-controls")
                     }
                     .arrangementViewStyle(.split)
                 } else {
@@ -333,6 +350,10 @@ struct BoardTable: View {
                 let label = GameLanguage.text("棋手 \(seat + 1)")
                 UIAccessibility.post(notification: .announcement, argument: label)
                 return
+            case .go(let match):
+                guard case .place(let p) = match.board.moves.last else { return }
+                let n = match.board.size.rawValue
+                (row, column) = (p / n, p % n)
             case .chess(let match):
                 guard let last = match.board.lastMove else { return }
                 UIAccessibility.post(notification: .announcement, argument: last.to.notation)
@@ -421,6 +442,8 @@ struct BoardTable: View {
                         .font(.title.bold()).accessibilityIdentifier("gomoku-turn")
                         .accessibilityValue(stoneName(view.board.turn))
                 }
+            case .go(let match):
+                GoStatus(game: match.board)
             case .chess(let game):
                 ChessStatus(board: game.board)
             case .xiangqi(let game):
@@ -433,7 +456,11 @@ struct BoardTable: View {
             if title != .star && title != .junqi {
                 HStack(spacing: 16) {
                     participant(first: true)
-                    Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
+                    if case .go(let match) = position {
+                        Text(verbatim: match.board.size.label).monospacedDigit().foregroundStyle(.secondary)
+                    } else {
+                        Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
+                    }
                     participant(first: false)
                 }
                 .font(.subheadline)
@@ -512,6 +539,13 @@ struct BoardTable: View {
                 }
                 .onChange(of: route.path) {
                     if route.path.first != pendingStar?.path.first { pending = nil }
+                }
+            case .go(let match):
+                let point = if case .go(.play(.place(let p))) = pending?.move { p } else { nil as Int? }
+                GoBoard(game: match.board, flipped: flipped, enabled: canPlay, pending: point) { move in
+                    guard canPlay else { return }
+                    if case .place = move { makeMove(.go(.play(move))) }
+                    else { play(.go(.play(move))) }
                 }
             case .chess(let game):
                 let preview = if case .chess(.play(let m)) = pending?.move { m } else { nil as ChessMove? }
@@ -592,7 +626,21 @@ struct BoardTable: View {
                     .disabled(lastLocalStar == nil)
                     .accessibilityIdentifier("undo-move")
                 }
-                if title != .junqi && (title != .star || mode == .computer) { undoControls }
+                if case .go(let match) = position {
+                    if match.board.scoring {
+                        Button("确认计分") { play(.go(.play(.accept))) }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("go-accept").disabled(!canPlay)
+                        Button("继续对弈") { play(.go(.play(.resume))) }
+                            .accessibilityIdentifier("go-resume").disabled(!canPlay)
+                    } else {
+                        if proposal == nil {
+                            Button("停一手") { play(.go(.play(.pass))) }
+                                .accessibilityIdentifier("go-pass").disabled(!canPlay)
+                        }
+                        undoControls.disabled(!match.board.canUndo)
+                    }
+                } else if title != .junqi && (title != .star || mode == .computer) { undoControls }
                 if (title == .xiangqi || title == .chess) && proposal == nil && mode != .computer {
                     Button("提议和棋") { play(position.offer(.request(.draw))) }
                         .accessibilityIdentifier("offer-draw")
@@ -604,16 +652,27 @@ struct BoardTable: View {
                 .disabled(title == .junqi && !canPlay)
                 .accessibilityIdentifier(title.rawValue + "-resign")
             }
-            .buttonStyle(.bordered).controlSize(.large)
+            .buttonStyle(.bordered).controlSize(title == .go ? .regular : .large)
+            .frame(minHeight: title == .go ? 44 : nil)
             .disabled(!connected || pending != nil || (online && nearby.pendingAction))
             if case .star(let match) = position, !computerTurn {
                 StarRouteControls(game: match.board, allowsInput: canPlay, selection: $route)
+            } else if case .go(let match) = position, !computerTurn {
+                Text(goHint(match.board))
+                    .font(.callout).foregroundStyle(.secondary)
             } else if title != .junqi || computerTurn {
                 Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点落子，或拖到交叉点后松开" : "轻点棋子再点目标，或直接拖动。"))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
         if !deploying { junqiControls }
+    }
+
+    private func goHint(_ game: GoGame) -> LocalizedStringKey {
+        if game.scoring { return "点选整块死子，双方确认后结算。" }
+        guard game.passed else { return "轻点落子，或拖到交叉点后松开" }
+        if online && viewer != activeSeat { return "你已停一手，等待对方落子。" }
+        return "对方停一手。再次停一手将开始计分。"
     }
 
     @ViewBuilder private var junqiControls: some View {

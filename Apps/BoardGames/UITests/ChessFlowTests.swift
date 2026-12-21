@@ -18,6 +18,26 @@ final class ChessFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["confirm-move"].isEnabled)
     }
 
+    func testDifficultyFollowsTheSelectedGame() {
+        let app = open()
+        app.segmentedControls.buttons["入门"].tap()
+        for game in ["gomoku", "xiangqi", "junqi", "star", "go"] {
+            app.buttons["choose-" + game].tap()
+            let hard = app.segmentedControls.buttons["进阶"]
+            XCTAssertTrue(hard.waitForExistence(timeout: 3))
+            hard.tap()
+            XCTAssertTrue(hard.isSelected)
+        }
+        app.buttons["choose-chess"].tap()
+        XCTAssertTrue(app.segmentedControls.buttons["入门"].isSelected)
+        app.buttons["choose-gomoku"].tap()
+        XCTAssertTrue(app.segmentedControls.buttons["进阶"].isSelected)
+        capture("practice-difficulty")
+        app.buttons["mode-computer"].tap()
+        app.buttons["move-mode"].tap()
+        XCTAssertTrue(app.buttons["陪练难度"].waitForExistence(timeout: 4))
+    }
+
     func testSpecialMovePreviews() {
         let app = open()
         app.buttons["mode-local"].tap()
@@ -122,7 +142,7 @@ final class ChessFlowTests: XCTestCase {
             app.launch()
             let game = app.buttons["choose-" + key]
             XCTAssertTrue(game.waitForExistence(timeout: 8))
-            for title in ["gomoku", "chess", "xiangqi", "junqi", "star"] {
+            for title in ["gomoku", "chess", "xiangqi", "junqi", "star", "go"] {
                 XCTAssertTrue(app.buttons["choose-" + title].isHittable, title)
             }
             XCTAssertEqual(game.label, name)

@@ -124,6 +124,31 @@ final class XiangqiGameTests: XCTestCase {
         XCTAssertFalse(game.inCheck)
     }
 
+    func testHardDefendsMateEvenWhenAnotherCaptureCostsMore() throws {
+        let game = XiangqiGame(start: XiangqiPosition(pieces: [
+            point(0, 4): black(.general), point(0, 3): black(.advisor), point(2, 1): black(.horse),
+            point(0, 0): black(.chariot), point(5, 8): black(.chariot),
+            point(9, 5): red(.general), point(0, 1): red(.soldier), point(1, 3): red(.soldier),
+            point(0, 2): red(.chariot), point(7, 8): red(.chariot),
+        ], side: .black))
+        // Taking the chariot exposes a chariot and a cheaper advisor. Only
+        // taking the advisor mates, so material alone cannot rule it out.
+        var trap = game
+        XCTAssertTrue(trap.play(move(5, 8, 7, 8), by: .black))
+        XCTAssertTrue(trap.legalMoves.contains(move(0, 1, 0, 0)))
+        XCTAssertTrue(trap.play(move(0, 2, 0, 3), by: .red))
+        XCTAssertEqual(trap.finish, .checkmate)
+
+        var defended = game
+        let choice = try XCTUnwrap(game.computerMove(difficulty: .hard))
+        XCTAssertTrue(defended.play(choice, by: .black))
+        for reply in defended.legalMoves {
+            var next = defended
+            XCTAssertTrue(next.play(reply, by: .red))
+            XCTAssertNotEqual(next.winner, .red, "Lost immediately to \(reply)")
+        }
+    }
+
     func testComputerTakesImmediateWinAndCheckmateEndsPlay() throws {
         var game = position([point(1, 0): red(.chariot), point(2, 1): red(.chariot)])
         var computer = game

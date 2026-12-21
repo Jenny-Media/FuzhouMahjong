@@ -1,4 +1,5 @@
 import Foundation
+import BoardKit
 import XCTest
 @testable import JunqiCore
 
@@ -182,6 +183,22 @@ final class JunqiGameTests: XCTestCase {
         }
     }
 
+    func testDifficultyChangesDecisionsWithFixedDeployments() throws {
+        var easyDiffers = false, hardDiffers = false
+        for variant in [JunqiVariant.open, .hidden] {
+            var game = duel(variant)
+            for _ in 0..<16 {
+                guard let seat = game.turn else { break }
+                let standard = try XCTUnwrap(game.computerMove())
+                if game.computerMove(difficulty: .easy) != standard { easyDiffers = true }
+                if game.computerMove(difficulty: .hard) != standard { hardDiffers = true }
+                XCTAssertTrue(game.play(standard, by: seat))
+            }
+        }
+        XCTAssertTrue(easyDiffers)
+        XCTAssertTrue(hardDiffers)
+    }
+
     func testUnseenDifferencesCannotChangeViewOrAutomatedDecision() throws {
         let first = duel(.hidden, target: .platoon)
         let second = duel(.hidden, target: .commander)
@@ -191,11 +208,15 @@ final class JunqiGameTests: XCTestCase {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         XCTAssertEqual(try encoder.encode(first.view(for: 0)), try encoder.encode(second.view(for: 0)))
-        XCTAssertEqual(first.computerMove(), second.computerMove())
+        for level in BoardDifficulty.allCases {
+            XCTAssertEqual(first.computerMove(difficulty: level), second.computerMove(difficulty: level))
+        }
         let flipA = JunqiGame(variant: .flip, startingSeat: 0, deck: JunqiGame.flipArmy)
         let flipB = JunqiGame(variant: .flip, startingSeat: 0, deck: JunqiGame.flipArmy.reversed())
         XCTAssertEqual(flipA.view(for: 0), flipB.view(for: 0))
-        XCTAssertEqual(flipA.computerMove(), flipB.computerMove())
+        for level in BoardDifficulty.allCases {
+            XCTAssertEqual(flipA.computerMove(difficulty: level), flipB.computerMove(difficulty: level))
+        }
     }
 
     func testAutomatedLegalGamesTerminateAndReplay() throws {

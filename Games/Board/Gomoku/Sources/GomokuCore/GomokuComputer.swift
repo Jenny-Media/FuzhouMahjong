@@ -1,12 +1,15 @@
+import BoardKit
+
 extension GomokuGame {
     /// Considers every legal point. Equal scores prefer the center, then row-major order.
-    public func computerMove() -> GomokuPoint? {
+    public func computerMove(difficulty: BoardDifficulty = .medium) -> GomokuPoint? {
         guard let stone = turn else { return nil }
         let center = Self.size / 2
         if moves.isEmpty { return GomokuPoint(row: center, column: center) }
 
         var best: GomokuPoint?
         var bestRank = (-1, 0, 0)
+        var candidates: [(point: GomokuPoint, rank: (Int, Int, Int))] = []
         for row in 0..<Self.size {
             for column in 0..<Self.size {
                 let point = GomokuPoint(row: row, column: column)
@@ -15,6 +18,8 @@ extension GomokuGame {
                 let priority: Int
                 if attack.wins {
                     priority = 4
+                } else if difficulty == .easy {
+                    priority = 0
                 } else if defense.wins {
                     priority = 3
                 } else if attack.nextWins.count > 1 {
@@ -26,12 +31,37 @@ extension GomokuGame {
                 }
                 let dx = column - center
                 let dy = row - center
-                let rank = (priority, attack.wins ? 0 : attack.score + defense.score, -(dx * dx + dy * dy))
+                let weight = attack.score + (difficulty == .easy ? defense.score / 8 : defense.score)
+                let rank = (priority, attack.wins ? 0 : weight, -(dx * dx + dy * dy))
+                if difficulty == .hard { candidates.append((point, rank)) }
                 if rank > bestRank {
                     best = point
                     bestRank = rank
                 }
             }
+        }
+        guard difficulty == .hard, bestRank.0 < 2 else { return best }
+
+        // Compare the strongest answers to the leading moves. A forced block
+        // gives us the initiative, even when the first move scores less.
+        var value = Int.min
+        for (point, rank) in candidates.sorted(by: { $0.rank > $1.rank }).prefix(8) {
+            var next = self
+            guard next.place(point, by: stone) else { continue }
+            let attack = threats(at: point, for: stone).0
+            let forced = attack.nextWins.first
+            var continuations = 0
+            var risk = 0
+            for (reply, _) in candidates where reply != point && (forced == nil || forced == reply) {
+                let (response, followUp) = next.threats(at: reply, for: stone.opponent)
+                if followUp.nextWins.count > 1 { continuations += 1 }
+                risk = max(risk, response.score + (response.nextWins.count > 1 ? 10_000 : 0))
+            }
+            // Count ways to create an open four. The opponent can occupy
+            // one of these points, so multiple continuations are valuable.
+            let initiative = attack.score / 2 + min(continuations, 4) * 45
+            let net = rank.1 + initiative - risk + (forced == nil ? 0 : 60)
+            if net > value { value = net; best = point }
         }
         return best
     }

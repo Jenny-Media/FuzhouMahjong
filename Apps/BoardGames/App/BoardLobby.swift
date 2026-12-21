@@ -1,3 +1,4 @@
+import GoCore
 import PlayTogetherKit
 import PlayTogetherUI
 import SwiftUI
@@ -9,10 +10,11 @@ struct BoardLobby: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
     let variant: JunqiVariant
+    let goSize: GoSize
     @State private var computers = 0
     @State private var group = false
     @State private var joining: GroupSetup?
-    private var settings: GroupSetup { GroupSetup(title, players: players, computers: computers, group: group, variant: variant) }
+    private var settings: GroupSetup { GroupSetup(title, players: players, computers: computers, group: group, variant: variant, goSize: goSize) }
     private var active: GroupSetup {
         if let id = session.snapshot?.lobbyTitle, let setup = GroupSetup(advertisement: id) { return setup }
         if let game = session.hostRoom?.game, let setup = GroupSetup(advertisement: game.advertisedTitle) { return setup }
@@ -49,6 +51,7 @@ struct BoardLobby: View {
                             Stepper("电脑棋手 \(computers) 人", value: $computers, in: 0...max(0, players - 2))
                                 .disabled(players == 2)
                                 .accessibilityIdentifier("group-computers")
+                            if computers > 0 { DifficultyPicker(title: .star) }
                         } else if title != .junqi {
                             Toggle("允许棋友等候下一局", isOn: $group)
                                 .accessibilityIdentifier("group-room")

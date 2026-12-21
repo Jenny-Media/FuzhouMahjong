@@ -7,8 +7,9 @@ let package = Package(
     products: [
         .library(name: "GomokuCore", targets: ["GomokuCore"]),
     ],
+    dependencies: [.package(path: "../../../Packages/BoardKit")],
     targets: [
-        .target(name: "GomokuCore"),
+        .target(name: "GomokuCore", dependencies: ["BoardKit"]),
         .testTarget(name: "GomokuCoreTests", dependencies: ["GomokuCore"]),
     ]
 )

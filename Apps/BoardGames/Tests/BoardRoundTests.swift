@@ -10,6 +10,50 @@ import XiangqiCore
 @testable import BoardGames
 
 final class BoardRoundTests: XCTestCase {
+    func testDifficultyIsPerGameAndEveryLevelSubmitsLegalMoves() throws {
+        XCTAssertEqual(BoardTitle.chess.difficultyKey, "chess.difficulty")
+        XCTAssertEqual(Set(BoardTitle.allCases.map(\.difficultyKey)).count, BoardTitle.allCases.count)
+        for title in BoardTitle.allCases {
+            for level in BoardDifficulty.allCases {
+                var game = title.newRound()
+                for _ in 0..<2 {
+                    let move = try XCTUnwrap(game.computerMove(difficulty: level))
+                    let seat = try XCTUnwrap(game.view(for: 0).activeSeat)
+                    try game.apply(move, by: seat)
+                }
+            }
+        }
+    }
+
+    func testLevelsMakeDifferentDecisionsFromTheSamePositions() throws {
+        // Compare each pair on identical positions rather than attributing the
+        // effect of different openings to difficulty. Chess and Junqi have
+        // separate tactics and hidden-information fixtures in their engines.
+        for title in [BoardTitle.gomoku, .xiangqi, .star, .go] {
+            var game = title.newRound()
+            var easyDiffers = false
+            var hardDiffers = false
+            for _ in 0..<16 {
+                let position = game.view(for: 0)
+                guard let seat = position.activeSeat else { break }
+                let medium = try XCTUnwrap(game.computerMove())
+                var standard = game
+                try standard.apply(medium, by: seat)
+                for level in [BoardDifficulty.easy, .hard] {
+                    var copy = game
+                    try copy.apply(XCTUnwrap(game.computerMove(difficulty: level)), by: seat)
+                    if copy.view(for: 0) != standard.view(for: 0) {
+                        if level == .easy { easyDiffers = true } else { hardDiffers = true }
+                    }
+                }
+                game = standard
+                if easyDiffers && hardDiffers { break }
+            }
+            XCTAssertTrue(easyDiffers, title.rawValue)
+            XCTAssertTrue(hardDiffers, title.rawValue)
+        }
+    }
+
     func testOnlyCurrentButtonAndTurnCanConfirmExactlyOnce() throws {
         let move = BoardMove.gomoku(.place(.init(row: 7, column: 7)))
         let old = BoardMoveDraft(move: move, turn: "room-1:seat-0:revision-7")

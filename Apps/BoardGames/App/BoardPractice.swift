@@ -1,9 +1,11 @@
+import GoCore
 import Foundation
 import JunqiCore
 import PlayTogetherAccess
 
 extension BoardRound {
     var practiceKey: String {
+        if case .go = self { return advertisedTitle + ".v1" }
         if case .junqi = self { return advertisedTitle + ".v1" }
         return title.rawValue + ".v1"
     }
@@ -14,8 +16,12 @@ extension BoardAccess {
         case fresh, saved(BoardRound), unreadable
     }
 
-    func practiceState(_ title: BoardTitle, variant: JunqiVariant = .flip) -> Practice {
-        let key = title == .junqi ? "junqi." + variant.rawValue : title.rawValue
+    func practiceState(_ title: BoardTitle, variant: JunqiVariant = .flip, goSize: GoSize = .nine) -> Practice {
+        let key = switch title {
+        case .junqi: "junqi." + variant.rawValue
+        case .go: "go." + String(goSize.rawValue)
+        default: title.rawValue
+        }
         guard let data = archive.saves[key + ".v1"] else {
             // Only ask once for a damaged outer archive, before starting the first new game.
             return archive.saves.count == 1 && archive.saves[BoardPolicy.unreadableKey] != nil ? .unreadable : .fresh
@@ -25,8 +31,8 @@ extension BoardAccess {
         return game.turn == .finished ? .fresh : .saved(game)
     }
 
-    func practice(_ title: BoardTitle, variant: JunqiVariant = .flip) -> BoardRound? {
-        guard case .saved(let game) = practiceState(title, variant: variant) else { return nil }
+    func practice(_ title: BoardTitle, variant: JunqiVariant = .flip, goSize: GoSize = .nine) -> BoardRound? {
+        guard case .saved(let game) = practiceState(title, variant: variant, goSize: goSize) else { return nil }
         return game
     }
 

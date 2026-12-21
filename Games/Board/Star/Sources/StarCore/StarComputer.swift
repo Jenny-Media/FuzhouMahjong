@@ -3,7 +3,7 @@ import BoardKit
 extension StarGame {
     /// Search each reachable landing once. The first route there uses the
     /// fewest jumps. Fixed hole and direction order makes equal choices stable.
-    public func computerMove() -> StarMove? {
+    public func computerMove(difficulty: BoardDifficulty = .medium) -> StarMove? {
         guard let seat = turn else { return nil }
         let home = homeCamp(for: seat)
         let goal = targetCamp(for: seat)
@@ -35,7 +35,25 @@ extension StarGame {
 
         func consider(_ path: [StarPoint]) {
             guard let from = path.first, let to = path.last else { return }
-            let value = score(from, to)
+            var value = score(from, to)
+            if value != Int.max {
+                if difficulty == .easy {
+                    // Prefer a simple forward hop. Still finish if the last camp hole is reachable.
+                    if path.count > 2 { return }
+                    value = from.rotated(by: -home).r - to.rotated(by: -home).r
+                } else if difficulty == .hard && missing.count > 1 {
+                    // Only reward bridges for trailing marbles. With one
+                    // marble left, prioritize reaching the last open hole.
+                    var after = position
+                    guard after.play(StarMove(path: path), by: seat) else { return }
+                    for other in StarPoint.all where after.marbles[other] == seat && StarGame.camp(at: other) != goal {
+                        let start = other.rotated(by: -home).r
+                        for jump in after.jumps(from: other, origin: other) {
+                            if jump.rotated(by: -home).r < start { value += 20 }
+                        }
+                    }
+                }
+            }
             if value > bestScore {
                 best = StarMove(path: path)
                 bestScore = value

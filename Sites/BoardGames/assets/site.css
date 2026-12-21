@@ -118,7 +118,7 @@ nav a[aria-current], nav a:hover, .links a:hover { text-decoration: underline }
 .wood i:nth-child(6) { left: 75%; top: 75% }
 
 /* Games and play options */
-.collection, .trio > :is(ul,ol) { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 1rem; margin-top: 1.65rem }
+.collection, .trio > :is(ul,ol) { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 1rem; margin-top: 1.65rem }
 .collection a { text-decoration: none; color: inherit }
 .collection img, .rule img { border-radius: 1rem; width: 100%; box-shadow: 0 2px 2px #3a361a12 }
 .collection h3 { margin: .84rem 0 .25rem; font-size: 1.24rem; line-height: 1.25 }
