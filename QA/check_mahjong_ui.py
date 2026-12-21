@@ -100,25 +100,36 @@ def launch_action(data):
 
 
 def app_inputs(root):
-    # Include untracked resources and compare paths relative to each app root.
-    app = root / "App"
-    files = {path.relative_to(root) for path in app.rglob("*")
-             if path.name != ".DS_Store" and (path.is_symlink() or not path.is_dir())}
-    return files | {Path("AppInfo.plist")}
+    # Enumerate actual spellings, including the top-level directory and plist.
+    files = set()
+    for entry in root.iterdir():
+        if entry.name.lower() == "appinfo.plist":
+            files.add(entry.relative_to(root))
+        elif entry.name.lower() == "app" and not entry.is_symlink():
+            files.update(path.relative_to(root) for path in entry.rglob("*")
+                         if path.name != ".DS_Store" and (path.is_symlink() or not path.is_dir()))
+    return files
+
+
+def changed_app_inputs(baseline, current):
+    # On a case-insensitive volume, reopening either spelling finds the same file.
+    original, candidate = app_inputs(baseline), app_inputs(current)
+    changed = original ^ candidate
+    for name in original & candidate:
+        before, after = baseline / name, current / name
+        if (after.is_symlink() or not after.is_file() or not before.is_file()
+                or (before.stat().st_mode ^ after.stat().st_mode) & 0o111
+                or not filecmp.cmp(before, after, shallow=False)):
+            changed.add(name)
+    return changed
 
 
 def main():
-    errors = []
     with tempfile.TemporaryDirectory() as temp:
         baseline = Path(temp)
         subprocess.run(["tar", "-xf", "-"], cwd=baseline, check=True,
                        input=git("archive", BASE, "App", "AppInfo.plist"))
-        for name in app_inputs(baseline) | app_inputs(CURRENT):
-            before, after = baseline / name, CURRENT / name
-            if (after.is_symlink() or not after.is_file() or not before.is_file()
-                    or (before.stat().st_mode ^ after.stat().st_mode) & 0o111
-                    or not filecmp.cmp(before, after, shallow=False)):
-                errors.append(str(name))
+        errors = [str(name) for name in changed_app_inputs(baseline, CURRENT)]
 
     # Compare the source spec and the actual Xcode project independently.
     with tempfile.TemporaryDirectory() as temp:

@@ -77,7 +77,7 @@ QA/check_cloud_routes.py --mahjong-transition --event pr AppInfo.plist Apps/Mahj
 git diff --no-renames --name-only -z "$BEFORE" "$AFTER" | QA/check_cloud_routes.py --mahjong-transition --event push --stdin0
 ```
 
-Against `9fa3f41`, all 917 tracked files kept their routing individually
+At `4882b99` against `9fa3f41`, all 917 tracked files kept their routing individually
 and in forward and reverse path pairs for PRs and main pushes. Of 466
 moved files, 273 select Mahjong. The other 193 are metadata, artwork and
 planning files. The shared workspace edit selects all three apps for

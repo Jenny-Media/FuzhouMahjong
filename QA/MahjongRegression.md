@@ -26,6 +26,7 @@ one destination at a time. Give each side a distinct QA bundle suffix and build
 directory. Set `SIM`, `SUFFIX` (including a leading dot) and `OUTPUT` first.
 
 ```sh
+python3 -B -m unittest QA.test_mahjong_ui
 QA/check_mahjong_ui.py
 swift test --package-path Apps/Mahjong
 xcodebuild -project Apps/Mahjong/FuzhouMahjong.xcodeproj -scheme FuzhouMahjongCI \
@@ -34,8 +35,9 @@ xcodebuild -project Apps/Mahjong/FuzhouMahjong.xcodeproj -scheme FuzhouMahjongCI
   VALIDATION_BUNDLE_SUFFIX="$SUFFIX" -resultBundlePath "$OUTPUT/ci.xcresult" test
 ```
 
-The guard compares app source, assets, localizations, plist, build inputs and
-launch settings with the pinned Git object. Fetch the reference in a shallow
+The guard checks exact path spelling, including capitalization, before comparing
+app source, assets, localizations, plist, build inputs and launch settings with
+the pinned Git object. Fetch the reference in a shallow
 checkout. Run the package tests separately for each local dependency.
 
 The original Swift package passed 285 tests (226 rules, 11 access, 48 nearby).
