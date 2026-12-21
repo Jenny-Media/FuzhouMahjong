@@ -1,3 +1,4 @@
+import GoCore
 import BoardKit
 import JunqiCore
 import PlayTogetherUI
@@ -44,6 +45,7 @@ struct BoardHome: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
     @Binding var variant: JunqiVariant
+    @Binding var goSize: GoSize
     @State private var showRules = false
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.locale) private var locale
@@ -147,14 +149,15 @@ struct BoardHome: View {
             if textSize.isAccessibilitySize {
                 ForEach(BoardTitle.allCases, id: \.self) { tile($0, height: 80) }
             } else {
-                HStack(spacing: 12) {
-                    tile(.gomoku, height: 92)
-                    tile(.xiangqi, height: 92)
+                HStack(alignment: .top, spacing: 12) {
+                    tile(.gomoku, height: 80)
+                    tile(.go, height: 80)
+                    tile(.star, height: 80)
                 }
                 HStack(alignment: .top, spacing: 12) {
-                    tile(.star, height: 78)
-                    tile(.junqi, height: 78)
-                    tile(.chess, height: 78)
+                    tile(.xiangqi, height: 80)
+                    tile(.chess, height: 80)
+                    tile(.junqi, height: 80)
                 }
             }
         }
@@ -206,6 +209,15 @@ struct BoardHome: View {
                     Label("玩法", systemImage: "book").font(.subheadline.weight(.medium)).frame(minHeight: 44)
                 }
                 .accessibilityIdentifier("board-rules")
+            }
+            if title == .go {
+                Picker("棋盘大小", selection: $goSize) {
+                    ForEach(GoSize.allCases, id: \.self) { size in
+                        Text(verbatim: size.label).tag(size)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("go-size")
             }
             if title == .star { PlayerCountControl(players: $players) }
             if title == .junqi { JunqiChoice(variant: $variant) }
@@ -265,7 +277,7 @@ private struct BoardIllustration: View {
         Canvas { g, size in
             let h = size.height
             let mid = CGPoint(x: size.width / 2, y: h / 2)
-            let unit = h / 3.5
+            let unit = h / (game == .go ? 6.2 : 3.5)
             g.translateBy(x: mid.x, y: mid.y)
             g.rotate(by: .degrees(-11))
             let span = Int(ceil(size.width / unit)) + 2
@@ -286,7 +298,7 @@ private struct BoardIllustration: View {
                 }
             }
             switch game {
-            case .gomoku, .xiangqi, .junqi:
+            case .gomoku, .go, .xiangqi, .junqi:
                 let rail = game == .junqi
                 var lines = Path()
                 for index in -span...span {
@@ -306,6 +318,17 @@ private struct BoardIllustration: View {
                         let flag = Image(systemName: i == 1 ? "flag.fill" : "star.fill")
                         g.draw(Text(flag).font(.system(size: 19)).foregroundColor(i == 1 ? ivory : ink), at: CGPoint(x: x, y: 0))
                     }
+                } else if game == .go {
+                    for (x, y) in [(-3, -1), (-2, -1), (-2, 0), (-1, 0), (0, 0),
+                                   (0, -1), (1, -1), (1, -2), (2, -2), (3, -1)] {
+                        piece(point(x, y), radius: unit * 0.48, color: ink)
+                    }
+                    for (x, y) in [(-3, 1), (-2, 1), (-1, 1), (-1, 2), (0, 1),
+                                   (1, 1), (1, 0), (2, 0), (2, 1), (3, 0)] {
+                        piece(point(x, y), radius: unit * 0.48, color: .white)
+                    }
+                    let ring = CGRect(origin: .zero, size: .zero).insetBy(dx: -unit * 0.23, dy: -unit * 0.23)
+                    g.stroke(Path(ellipseIn: ring), with: .color(ivory), lineWidth: 1.3)
                 } else if game == .gomoku {
                     for (x, y) in [(-2, -1), (-1, 0), (0, 1), (1, -1), (2, 0)] {
                         piece(point(x, y), radius: unit * 0.46, color: ink)
@@ -346,6 +369,7 @@ private struct BoardIllustration: View {
 
     private var backdrop: Color {
         switch game {
+        case .go: Color(red: 0.86, green: 0.57, blue: 0.30)
         case .gomoku: Color(red: 0.93, green: 0.71, blue: 0.41)
         case .xiangqi: Color(red: 0.83, green: 0.44, blue: 0.25)
         case .star: Color(red: 0.05, green: 0.36, blue: 0.47)

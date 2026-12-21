@@ -1,3 +1,4 @@
+import GoCore
 import Foundation
 import JunqiCore
 import PlayTogetherKit
@@ -11,9 +12,11 @@ struct GroupSetup {
     let computers: Int
     let group: Bool
     let variant: JunqiVariant
+    let goSize: GoSize
 
     init(_ title: BoardTitle, players: Int = 2, computers: Int = 0, group: Bool = false,
-         variant: JunqiVariant = .flip) {
+         variant: JunqiVariant = .flip, goSize: GoSize = .nine) {
+        self.goSize = goSize
         self.variant = variant
         self.title = title
         self.players = title == .junqi ? variant.seatCount :
@@ -23,11 +26,15 @@ struct GroupSetup {
     }
 
     init?(advertisement: String) {
-        let fields = advertisement.split(separator: ".").map(String.init)
+        let fields = advertisement.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let group = fields.first == "party"
         let values = Array(fields.dropFirst(group ? 1 : 0))
         guard let raw = values.first, let title = BoardTitle(rawValue: raw) else { return nil }
-        if title == .junqi {
+        if title == .go {
+            guard values.count == 2, let size = GoSize.allCases.first(where: { String($0.rawValue) == values[1] })
+            else { return nil }
+            self.init(.go, group: group, goSize: size)
+        } else if title == .junqi {
             guard group, values.count == 2, let variant = JunqiVariant(rawValue: values[1]) else { return nil }
             self.init(title, variant: variant)
         } else if title == .star {
@@ -41,8 +48,9 @@ struct GroupSetup {
         }
     }
 
-    var round: BoardRound { title.newRound(players: players, computers: computers, variant: variant) }
+    var round: BoardRound { title.newRound(players: players, computers: computers, variant: variant, goSize: goSize) }
     var summary: LocalizedStringKey {
+        if title == .go { return "围棋 · \(goSize.label)" }
         if title == .junqi { return variant.boardName }
         if title == .star { return "跳棋 · \(players) 人" }
         return title.summary

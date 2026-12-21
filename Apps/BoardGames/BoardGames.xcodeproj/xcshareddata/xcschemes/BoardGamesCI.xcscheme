@@ -121,6 +121,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "GoCoreTests"
+               BuildableName = "GoCoreTests"
+               BlueprintName = "GoCoreTests"
+               ReferencedContainer = "container:../../Games/Board/Go">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "PlayTogetherKitTests"
                BuildableName = "PlayTogetherKitTests"
                BlueprintName = "PlayTogetherKitTests"

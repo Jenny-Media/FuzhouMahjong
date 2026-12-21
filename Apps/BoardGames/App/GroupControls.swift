@@ -1,3 +1,4 @@
+import GoCore
 import PlayTogetherKit
 import PlayTogetherUI
 import StarCore
@@ -66,7 +67,7 @@ struct NextGroupRound {
     let members: [Int]
 
     init?(room: GameRoom<BoardGroup>, title: BoardTitle, players: Int = 2, opponent: Int? = nil,
-          variant: JunqiVariant = .flip) {
+          variant: JunqiVariant = .flip, goSize: GoSize = .nine) {
         let humans = room.seats.filter { $0.status == .connected }.map(\.id)
         let free = room.seats.filter { $0.status == .open }.map(\.id)
         let bots = room.seats.filter { $0.status == .computer }.map(\.id)
@@ -88,7 +89,7 @@ struct NextGroupRound {
             guard let next = opponent ?? humans.first ?? free.first,
                   humans.contains(next) || (opponent == nil && free.first == next) else { return nil }
             members = [0, next]
-            game = title.newRound()
+            game = title.newRound(goSize: goSize)
         }
     }
 }
@@ -110,6 +111,7 @@ struct GroupNextGame: View {
                     .accessibilityIdentifier("switch-to-" + title.rawValue)
                     .buttonStyle(.bordered)
                 }
+                goMenu(room, party: false)
             case .party:
                 if !room.seats.contains(where: { $0.status == .disconnected }) {
                     Menu {
@@ -127,6 +129,7 @@ struct GroupNextGame: View {
                                 Button(title.name) { choose(room, title: title) }
                             }
                         }
+                        goMenu(room, party: true)
                         ForEach(JunqiVariant.allCases, id: \.self) { variant in
                             if session.canSwitchGame(to: "party.junqi." + variant.rawValue),
                                let next = NextGroupRound(room: room, title: .junqi, variant: variant) {
@@ -149,8 +152,35 @@ struct GroupNextGame: View {
         }
     }
 
-    private func choose(_ room: GameRoom<BoardGroup>, title: BoardTitle, opponent: Int? = nil) {
-        guard let next = NextGroupRound(room: room, title: title, opponent: opponent) else { failed(); return }
+    @ViewBuilder private func goMenu(_ room: GameRoom<BoardGroup>, party: Bool) -> some View {
+        let prefix = party ? "party.go." : "go."
+        let sizes = GoSize.allCases.filter {
+            let id = prefix + String($0.rawValue)
+            return (party || id != room.game.advertisedTitle) && session.canSwitchGame(to: id)
+        }
+        if !sizes.isEmpty {
+            Menu("围棋") {
+                ForEach(sizes, id: \.self) { size in
+                    let people = room.seats.filter { $0.status == .connected }
+                    if people.count > 1 {
+                        Menu(size.label) {
+                            ForEach(people) { person in
+                                Button { choose(room, title: .go, opponent: person.id, goSize: size) } label: {
+                                    Text(verbatim: BoardNickname.label(for: person, among: room.seats))
+                                }
+                            }
+                        }
+                    } else {
+                        Button(size.label) { choose(room, title: .go, goSize: size) }
+                    }
+                }
+            }
+            .accessibilityIdentifier("switch-to-go")
+        }
+    }
+
+    private func choose(_ room: GameRoom<BoardGroup>, title: BoardTitle, opponent: Int? = nil, goSize: GoSize = .nine) {
+        guard let next = NextGroupRound(room: room, title: title, opponent: opponent, goSize: goSize) else { failed(); return }
         start(room, next)
     }
 

@@ -12,6 +12,8 @@ packages:
     path: ../../Packages/PlayTogetherAccess
   PlayTogetherKit:
     path: ../../Packages/PlayTogetherKit
+  GoCore:
+    path: ../../Games/Board/Go
   ChessCore:
     path: ../../Games/Board/Chess
   JunqiCore:
@@ -43,6 +45,7 @@ targets:
       - package: StarCore
       - package: JunqiCore
       - package: ChessCore
+      - package: GoCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames$(VALIDATION_BUNDLE_SUFFIX)
@@ -81,6 +84,7 @@ targets:
       - package: StarCore
       - package: JunqiCore
       - package: ChessCore
+      - package: GoCore
       - target: BoardGames
     settings:
       base:
@@ -105,6 +109,7 @@ targets:
       - package: StarCore
       - package: JunqiCore
       - package: ChessCore
+      - package: GoCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.BoardGames.Purchases$(VALIDATION_BUNDLE_SUFFIX)
@@ -143,6 +148,7 @@ schemes:
         - package: StarCore/StarCoreTests
         - package: JunqiCore/JunqiCoreTests
         - package: ChessCore/ChessCoreTests
+        - package: GoCore/GoCoreTests
         - package: PlayTogetherKit/PlayTogetherKitTests
         - package: PlayTogetherAccess/PlayTogetherAccessTests
   BoardGamesPurchases:

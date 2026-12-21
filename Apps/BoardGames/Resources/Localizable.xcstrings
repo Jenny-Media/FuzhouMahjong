@@ -1,6 +1,104 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "围棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Go" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Go" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "圍棋" } }
+      }
+    },
+    "围棋 · 2 人": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Go · 2 players" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Go · 2 jugadores" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "圍棋 · 2 人" } }
+      }
+    },
+    "围棋 · %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Go · %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Go · %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "圍棋 · %@" } }
+      }
+    },
+    "棋盘大小": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board size" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tamaño del tablero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋盤大小" } }
+      }
+    },
+    "停一手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Pass" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Pasar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "停一手" } }
+      }
+    },
+    "死子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Dead stones" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Piedras muertas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "死子" } }
+      }
+    },
+    "确认计分": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Accept score" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Aceptar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認計分" } }
+      }
+    },
+    "继续对弈": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Resume" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Reanudar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續對弈" } }
+      }
+    },
+    "点选整块死子，双方确认后结算。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Tap a group to mark or unmark it as dead. Both players must accept the score." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca un grupo para marcarlo como muerto o desmarcarlo. Ambos jugadores deben aceptar la puntuación." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選整塊死子，雙方確認後結算。" } }
+      }
+    },
+    "对方停一手。再次停一手将开始计分。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Your opponent passed. Pass to start scoring." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu rival pasó. Pasa para empezar el recuento." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "對方停一手。再次停一手將開始計分。" } }
+      }
+    },
+    "黑棋确认计分": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black reviews the score" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Negras revisan el resultado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑棋確認計分" } }
+      }
+    },
+    "白棋确认计分": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White reviews the score" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Blancas revisan el resultado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白棋確認計分" } }
+      }
+    },
+    "黑 %lld · 白 %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black %lld · White %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Negras %lld · Blancas %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑 %lld · 白 %@" } }
+      }
+    },
+    "黑先，白贴 7.5 目。气尽的棋子会被提走，禁止自杀和重复棋形。双方连续停一手后，点选整块死子，双方确认后按活子和围空计分。有争议可继续对弈。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black plays first. White gets 7.5 points. A group is captured when it has no adjacent empty intersections. Suicide and repeating a board position are illegal. After two passes, tap dead groups. Count live stones and surrounded empty points. Both players accept the score or resume play." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empiezan las negras. Las blancas reciben 7,5 puntos. Se capturan los grupos sin libertades. No se permite el suicidio ni repetir una posición. Tras dos pases, marca los grupos muertos. Se suman las piedras vivas y los puntos vacíos rodeados. Ambos jugadores pueden aceptar el resultado o reanudar la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑先，白貼 7.5 目。氣盡的棋子會被提走，禁止自殺和重複棋形。雙方連續停一手後，點選整塊死子，雙方確認後按活子和圍空計分。有爭議可繼續對弈。" } }
+      }
+    },
     "落点放大镜": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Board magnifier" } },
@@ -1019,7 +1117,7 @@
     "同屏对弈": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Pass and Play" } },
-        "es": { "stringUnit": { "state": "translated", "value": "En el mismo dispositivo" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Una pantalla" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "共用螢幕對弈" } }
       }
     },

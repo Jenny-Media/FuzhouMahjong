@@ -4,6 +4,7 @@ Track the first TestFlight build and launch in the [1.0 release checklist](../..
 
 Open [PlayTogether.xcworkspace](../../PlayTogether.xcworkspace) and select
 `BoardGames`. The app uses iOS 17 or later and the local [Gomoku](../../Games/Board/Gomoku/README.md),
+[Go](../../Games/Board/Go/README.md),
 [Xiangqi](../../Games/Board/Xiangqi/README.md),
 [Chinese Checkers](../../Games/Board/Star/README.md),
 [Junqi](../../Games/Board/Junqi/README.md) and
@@ -28,10 +29,10 @@ Prices in the local fixture are for automated testing.
 
 On first launch, choose 简体中文, 繁體中文, English or Español. The globe on
 the home screen changes this app's language independently of Card Games
-and the device. Choose one of the five illustrated boards to see its
+and the device. Choose one of the six illustrated boards to see its
 rules, available modes and setup options.
 
-In Gomoku, tap once or drag to an intersection and lift. In Xiangqi,
+In Gomoku and Go, tap once or drag to an intersection and lift. In Xiangqi,
 tap a piece and its destination, or drag it there. The current side faces the player in
 shared-screen mode. Each nearby player sees their own side at the bottom.
 The family rules simplify perpetual check and chase. Flip the board
@@ -40,13 +41,13 @@ The live game continues and closing replay returns to its current state.
 
 **Instant** is the default. Tap or drag to play without a countdown. Set
 **Confirm Move** on the home screen or at the table to preview on this
-device in all five games. Choose another destination, cancel, or confirm
+device in all six games. Choose another destination, cancel, or confirm
 immediately. Only the confirmation button submits a preview. Changing
 modes, flipping the board, leaving the foreground or changing room revision
 clears it. The board has its own space so status, messages and controls
 cannot shift the grid. Same-screen Chinese Checkers can undo one move.
 
-**Board magnifier** is on by default for Gomoku, Xiangqi, Chinese Checkers
+**Board magnifier** is on by default for Gomoku, Go, Xiangqi, Chinese Checkers
 and Chess. Hold for about 120 ms to see the target and its neighbors at 2×.
 The window adapts to the available space. Slide to aim and lift to use your
 selected move mode. Toggle it on the home screen or in Move controls.
@@ -60,7 +61,7 @@ screen changes only this device. Previewing, undoing or replaying a move
 is silent. The app respects Silent mode.
 
 In computer practice, leaving preserves the match. Undo returns to the previous
-human decision. In shared or nearby Gomoku, Chess and Xiangqi the player who moved last can
+human decision. In shared or nearby Gomoku, Go, Chess and Xiangqi the player who moved last can
 request a takeback. The opponent may agree, decline or play on. Both devices
 need a build with undo support. A new host or guest hides the control when
 the other device lacks support. Gomoku uses freestyle rules with no clock.
@@ -90,6 +91,16 @@ A change applies to the next computer decision and keeps the saved game.
 | Chinese Checkers | Step or single jump | Plan multi-jump routes | Leave jumps for trailing pieces |
 | Junqi | Prefer attacking | Evaluate visible battles | Protect the flag and avoid costly blind attacks |
 | Chess | Search one ply | Two plies | Three plies |
+| Go | Prefer captures | Save threatened chains | Read possible recaptures |
+
+## Go
+
+Choose 9×9, 13×13 or 19×19. Each size has its own practice save. All sizes
+share one difficulty preference and the same daily allowance as other games.
+To finish, pass on consecutive turns. Mark dead groups, check the area score
+and accept on both sides. Any change cancels the previous approval. Resume
+play if the players disagree. In practice the computer follows a pass with
+a pass and accepts the human’s markings.
 
 ## Chess
 
@@ -113,7 +124,7 @@ destination or drag to it. The game finds a shortest legal route, including
 multiple jumps. Replay advances by one complete turn at a time.
 
 To start with a duel while others wait, enable the waiting option before
-hosting Gomoku or Xiangqi. Invite everyone before starting. A group holds
+hosting Gomoku, Go, Chess or Xiangqi. Invite everyone before starting. A group holds
 up to six members, including any computer seats. Waiting members see the
 active names without a board. At the end the host can choose an opponent
 or change games. Chinese Checkers uses connected people first and then

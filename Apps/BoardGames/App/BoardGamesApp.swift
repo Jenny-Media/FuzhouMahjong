@@ -1,3 +1,4 @@
+import GoCore
 import PlayTogetherAccess
 import PlayTogetherKit
 import PlayTogetherUI
@@ -43,6 +44,7 @@ struct BoardGamesRoot: View {
     @State private var pending: BoardInvitation?
     @State private var queuedInvitation: UUID?
     @State private var players = 2
+    @AppStorage("go.size") private var goSize = GoSize.nine
     @State private var variant: JunqiVariant = .flip
     @State private var selected: BoardTitle = .gomoku
     @State private var nearby = GroupSession.forGroups(
@@ -65,11 +67,11 @@ struct BoardGamesRoot: View {
             Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
             switch mode {
             case .none:
-                BoardHome(title: $selected, players: $players, variant: $variant,
-                          savedSeats: access.practice(selected, variant: variant)?.seatCount,
+                BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
+                          savedSeats: access.practice(selected, variant: variant, goSize: goSize)?.seatCount,
                           purchase: { showPurchase = true }) { choice in
                     guard choice == .computer else { mode = choice; return }
-                    switch access.practiceState(selected, variant: variant) {
+                    switch access.practiceState(selected, variant: variant, goSize: goSize) {
                     case .fresh: beginPractice()
                     case .saved: mode = .computer
                     case .unreadable: replacePractice = true
@@ -85,7 +87,7 @@ struct BoardGamesRoot: View {
                     }
                 } else {
                     BoardLobby(session: nearby, invitation: $invitation, title: $selected, players: $players,
-                               variant: variant, authorizeHost: authorizeHosting, exit: goHome)
+                               variant: variant, goSize: goSize, authorizeHost: authorizeHosting, exit: goHome)
                 }
             case .local, .computer:
                 if let mode { table(mode) }
@@ -141,7 +143,7 @@ struct BoardGamesRoot: View {
 
     private func table(_ mode: MatchMode) -> some View {
         let title = mode == .nearby ? nearby.snapshot?.game?.position?.title ?? selected : selected
-        return BoardTable(title: title, mode: mode, players: players, variant: variant, nearby: nearby, access: access,
+        return BoardTable(title: title, mode: mode, players: players, variant: variant, goSize: goSize, nearby: nearby, access: access,
                           purchase: { showPurchase = true }, exit: goHome)
             .id(title)
             .onAppear { selected = title }
@@ -178,7 +180,7 @@ struct BoardGamesRoot: View {
     }
 
     private func beginPractice() {
-        let round = selected.newRound(players: players, computers: players - 1, variant: variant)
+        let round = selected.newRound(players: players, computers: players - 1, variant: variant, goSize: goSize)
         if access.beginRound(round) { mode = .computer }
         else { showPurchase = true }
     }
@@ -196,6 +198,7 @@ extension BoardTitle {
         case .gomoku: "五子棋"
         case .star: "跳棋"
         case .junqi: "军棋"
+        case .go: "围棋"
         case .chess: "国际象棋"
         case .xiangqi: "中国象棋"
         }
@@ -206,6 +209,7 @@ extension BoardTitle {
         case .gomoku: "五子棋 · 2 人"
         case .star: "跳棋"
         case .junqi: "军棋"
+        case .go: "围棋 · 2 人"
         case .chess: "国际象棋 · 2 人"
         case .xiangqi: "中国象棋 · 2 人"
         }
@@ -213,6 +217,7 @@ extension BoardTitle {
 
     var rules: LocalizedStringKey {
         switch self {
+        case .go: "黑先，白贴 7.5 目。气尽的棋子会被提走，禁止自杀和重复棋形。双方连续停一手后，点选整块死子，双方确认后按活子和围空计分。有争议可继续对弈。"
         case .chess: "白方先行，不计时。将死获胜。无子可动且未被将军、子力不足、三次重复局面或触发五十回合规则时和棋。"
         case .junqi: "沿公路走一步，铁路可直行多步，工兵可转弯。炸弹同归于尽，工兵可排雷。夺旗获胜。"
         case .gomoku: "15 × 15，自由规则。黑棋先行，五子或以上连线即胜。"

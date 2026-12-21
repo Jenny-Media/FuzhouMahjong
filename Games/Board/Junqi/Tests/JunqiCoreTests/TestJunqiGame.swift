@@ -183,6 +183,22 @@ final class JunqiGameTests: XCTestCase {
         }
     }
 
+    func testDifficultyChangesDecisionsWithFixedDeployments() throws {
+        var easyDiffers = false, hardDiffers = false
+        for variant in [JunqiVariant.open, .hidden] {
+            var game = duel(variant)
+            for _ in 0..<16 {
+                guard let seat = game.turn else { break }
+                let standard = try XCTUnwrap(game.computerMove())
+                if game.computerMove(difficulty: .easy) != standard { easyDiffers = true }
+                if game.computerMove(difficulty: .hard) != standard { hardDiffers = true }
+                XCTAssertTrue(game.play(standard, by: seat))
+            }
+        }
+        XCTAssertTrue(easyDiffers)
+        XCTAssertTrue(hardDiffers)
+    }
+
     func testUnseenDifferencesCannotChangeViewOrAutomatedDecision() throws {
         let first = duel(.hidden, target: .platoon)
         let second = duel(.hidden, target: .commander)

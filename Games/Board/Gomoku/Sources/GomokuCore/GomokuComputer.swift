@@ -48,13 +48,19 @@ extension GomokuGame {
         for (point, rank) in candidates.sorted(by: { $0.rank > $1.rank }).prefix(8) {
             var next = self
             guard next.place(point, by: stone) else { continue }
-            let forced = threats(at: point, for: stone).0.nextWins.first
+            let attack = threats(at: point, for: stone).0
+            let forced = attack.nextWins.first
+            var continuations = 0
             var risk = 0
             for (reply, _) in candidates where reply != point && (forced == nil || forced == reply) {
-                let response = next.threats(at: reply, for: stone.opponent).0
+                let (response, followUp) = next.threats(at: reply, for: stone.opponent)
+                if followUp.nextWins.count > 1 { continuations += 1 }
                 risk = max(risk, response.score + (response.nextWins.count > 1 ? 10_000 : 0))
             }
-            let net = rank.1 - risk + (forced == nil ? 0 : 60)
+            // Count ways to create an open four. The opponent can occupy
+            // one of these points, so multiple continuations are valuable.
+            let initiative = attack.score / 2 + min(continuations, 4) * 45
+            let net = rank.1 + initiative - risk + (forced == nil ? 0 : 60)
             if net > value { value = net; best = point }
         }
         return best

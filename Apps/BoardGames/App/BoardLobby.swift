@@ -1,3 +1,4 @@
+import GoCore
 import PlayTogetherKit
 import PlayTogetherUI
 import SwiftUI
@@ -9,10 +10,11 @@ struct BoardLobby: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
     let variant: JunqiVariant
+    let goSize: GoSize
     @State private var computers = 0
     @State private var group = false
     @State private var joining: GroupSetup?
-    private var settings: GroupSetup { GroupSetup(title, players: players, computers: computers, group: group, variant: variant) }
+    private var settings: GroupSetup { GroupSetup(title, players: players, computers: computers, group: group, variant: variant, goSize: goSize) }
     private var active: GroupSetup {
         if let id = session.snapshot?.lobbyTitle, let setup = GroupSetup(advertisement: id) { return setup }
         if let game = session.hostRoom?.game, let setup = GroupSetup(advertisement: game.advertisedTitle) { return setup }

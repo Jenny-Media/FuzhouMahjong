@@ -1,9 +1,10 @@
+import GoCore
 import BoardKit
 import ChessCore
 import PlayTogetherKit
 import XiangqiCore
 
-/// The two chess games share consent, turn ownership and rematch behavior.
+/// Two-player board games share consent, turn ownership and rematch behavior.
 protocol DuelBoard: Codable, Sendable, Equatable {
     associatedtype Side: Equatable
     associatedtype Input: Codable & Sendable
@@ -13,9 +14,22 @@ protocol DuelBoard: Codable, Sendable, Equatable {
     func side(for seat: Int) -> Side
     mutating func play(_ move: Input, by side: Side) -> Bool
     mutating func resign(_ side: Side) -> Bool
+    var allowedOffers: Set<BoardAgreement.Kind> { get }
     mutating func agreeDraw() -> Bool
     mutating func undo() -> Bool
     mutating func rematch() -> Bool
+}
+
+extension DuelBoard {
+    var allowedOffers: Set<BoardAgreement.Kind> { [.undo, .draw] }
+}
+
+typealias GoMatch = DuelMatch<GoGame>
+
+extension GoGame: DuelBoard {
+    func side(for seat: Int) -> GoSide { seat == blackSeat ? .black : .white }
+    var allowedOffers: Set<BoardAgreement.Kind> { canUndo ? [.undo] : [] }
+    mutating func agreeDraw() -> Bool { false }
 }
 
 extension XiangqiGame: DuelBoard {
@@ -37,7 +51,8 @@ struct DuelMatch<Game: DuelBoard>: RoomGame, Equatable {
     }
 
     enum Invalid: Error { case action }
-    private(set) var board = Game()
+    private(set) var board: Game
+    init(board: Game = Game()) { self.board = board }
     private var agreement = BoardAgreement()
     var proposal: BoardAgreement.Proposal? { agreement.pending }
 
@@ -67,7 +82,7 @@ struct DuelMatch<Game: DuelBoard>: RoomGame, Equatable {
             if case .request(.undo) = action, turn == .player(seat) { throw Invalid.action }
             var decision = agreement
             let effect = try decision.apply(action, by: seat, moveCount: board.moves.count,
-                                            playing: board.turn != nil, permitted: [.undo, .draw])
+                                            playing: board.turn != nil, permitted: board.allowedOffers)
             switch effect {
             case .none: break
             case .undo: guard board.undo() else { throw Invalid.action }

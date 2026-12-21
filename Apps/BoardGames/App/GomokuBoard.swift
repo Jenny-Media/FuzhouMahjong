@@ -161,7 +161,7 @@ private extension GomokuPoint {
     }
 }
 
-private struct WoodSurface: View {
+struct WoodSurface: View {
     let grid: BoardGrid
 
     var body: some View {
@@ -195,7 +195,7 @@ private struct WoodSurface: View {
                 let low = grid.inset
                 let high = side - low
                 var lines = Path()
-                for index in 1 ..< GomokuGame.size - 1 {
+                for index in 1 ..< grid.rows - 1 {
                     let p = low + CGFloat(index) * step
                     lines.move(to: CGPoint(x: low, y: p))
                     lines.addLine(to: CGPoint(x: high, y: p))
@@ -206,7 +206,14 @@ private struct WoodSurface: View {
                 let border = CGRect(origin: .zero, size: size).insetBy(dx: low, dy: low)
                 context.stroke(Path(border), with: .color(ink), lineWidth: max(1, step * 0.046))
 
-                for (row, column) in [(3, 3), (3, 11), (7, 7), (11, 3), (11, 11)] {
+                let edge = grid.rows == 9 ? 2 : 3
+                let far = grid.rows - 1 - edge
+                let middle = grid.rows / 2
+                var stars = [(edge, edge), (edge, far), (middle, middle), (far, edge), (far, far)]
+                if grid.rows == 19 {
+                    stars += [(edge, middle), (middle, edge), (middle, far), (far, middle)]
+                }
+                for (row, column) in stars {
                     let center = grid.center(BoardPoint(row: row, column: column))
                     let dot = CGRect(origin: center, size: .zero).insetBy(dx: -step * 0.11, dy: -step * 0.11)
                     context.fill(Path(ellipseIn: dot), with: .color(ink))
@@ -225,7 +232,7 @@ private struct WoodSurface: View {
     }
 }
 
-private struct Stone: View {
+struct Stone: View {
     let stone: GomokuStone
     let diameter: CGFloat
 

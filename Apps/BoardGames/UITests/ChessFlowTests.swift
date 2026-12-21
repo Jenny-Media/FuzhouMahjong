@@ -21,7 +21,7 @@ final class ChessFlowTests: XCTestCase {
     func testDifficultyFollowsTheSelectedGame() {
         let app = open()
         app.segmentedControls.buttons["入门"].tap()
-        for game in ["gomoku", "xiangqi", "junqi", "star"] {
+        for game in ["gomoku", "xiangqi", "junqi", "star", "go"] {
             app.buttons["choose-" + game].tap()
             let hard = app.segmentedControls.buttons["进阶"]
             XCTAssertTrue(hard.waitForExistence(timeout: 3))
@@ -142,7 +142,7 @@ final class ChessFlowTests: XCTestCase {
             app.launch()
             let game = app.buttons["choose-" + key]
             XCTAssertTrue(game.waitForExistence(timeout: 8))
-            for title in ["gomoku", "chess", "xiangqi", "junqi", "star"] {
+            for title in ["gomoku", "chess", "xiangqi", "junqi", "star", "go"] {
                 XCTAssertTrue(app.buttons["choose-" + title].isHittable, title)
             }
             XCTAssertEqual(game.label, name)
