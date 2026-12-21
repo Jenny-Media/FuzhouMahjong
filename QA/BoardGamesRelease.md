@@ -9,8 +9,9 @@ See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 
 ## Current checkpoint · 2026-12-20
 
-[PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73) tracks the
-integration and final checks. All five Xcode Cloud workflows start manually. Keep Mahjong
+[PR 73](https://github.com/Jenny-Media/PlayTogether/pull/73) merged at
+`f99eb92` before the repository rename. All five Xcode Cloud workflows
+were set to manual starts before integration. Keep Mahjong
 at 1.6.0, which Apple has closed to uploads. No Mahjong or Card Games
 distribution is part of this release. Follow [TestFlight](https://appstoreconnect.apple.com/apps/6849987616/testflight)
 for 1.0.0 (1). The internal tester installed the build and confirmed
@@ -40,13 +41,16 @@ The last recorded external beta status was Waiting for Review.
      and recovery passed in both host directions against 2c20e23. Reuse
      [Cloud run 85](CloudRouting.md#mahjong-integration-check) while Mahjong
      build and test inputs match c663808.
-   - [ ] Record the final manual Board Games CI result on the PR before merging.
-   - [ ] Merge the verified revision. Check Cloud runs and TestFlight uploads
-     separately. Point the usual manual integration workflows at main where
-     appropriate. Preserve the dedicated crash workflow.
+   - [x] [Board Games CI 4](CloudRouting.md#board-games-on-december-20-2026)
+     passed both actions at `851c4fc`. The merge tree matches the tested tree.
+     GitHub reported both Vercel checks and no Apple checks on the merge.
+   - [ ] Confirm Cloud history and TestFlight uploads in App Store Connect.
+     Review default branches for manual workflows. Preserve the crash workflow.
 3. **Rename, then move** (see [migration checks](RepositoryLayout.md))
-   - [ ] Rename to Jenny-Media/PlayTogether after integration. Verify remotes,
-     clean generation, schemes, both Cloud products and both Vercel connections.
+   - [x] Rename to Jenny-Media/PlayTogether. Verify the new origin, clean
+     generation, nine shared schemes, both Vercel connections and live sites.
+   - [ ] Verify both Xcode Cloud products can access the renamed repository.
+     Check automatic Git deployment on each site's next approved content change.
    - [ ] Move the Mahjong app to Apps/Mahjong/ in a separate follow-up PR.
      Keep both website roots in place. Repeat Cloud, website deployment,
      app identity, purchase, upgrade and UI checks after the move.
@@ -55,8 +59,8 @@ The last recorded external beta status was Waiting for Review.
      groups, physical play and listing requirements in sections 4 and 5.
      Public submission requires a separate decision.
 
-**Separate Mahjong follow-ups.** Track [invitation switching in #74](https://github.com/Jenny-Media/FuzhouMahjong/issues/74)
-and [settlement names in #75](https://github.com/Jenny-Media/FuzhouMahjong/issues/75).
+**Separate Mahjong follow-ups.** Track [invitation switching in #74](https://github.com/Jenny-Media/PlayTogether/issues/74)
+and [settlement names in #75](https://github.com/Jenny-Media/PlayTogether/issues/75).
 Local probes against both main 2c20e23 and
 PR f4f8b5a reproduced two existing behaviors. In a loopback test a host
 confirmed a switch to another started table, closed the first game and
@@ -74,8 +78,8 @@ Add the Card Games privacy manifest before distributing that app.
 
 - [x] Confirm one repository. On 2026-12-20 GitHub main was 2c20e23. Local
   codex/play-together at c7b88fc included 40 commits, including shared
-  libraries and Mahjong project changes. Leave Mahjong at the root and
-  defer the repository rename, move and Card Games distribution.
+  libraries and Mahjong project changes. Mahjong remains at the root.
+  Its folder move and Card Games distribution are separate tasks.
 - [x] On 2026-12-20 confirmed the original Mahjong main workflow watched
   every file and distributed to both groups. The crash recovery workflow
   remains separate. Current release is 1.6.0. No Mahjong archive or
@@ -94,9 +98,8 @@ Add the Card Games privacy manifest before distributing that app.
 - [x] Superseded the earlier 17 exclusions by removing Branch Changes.
   Reloaded Main - TestFlight and verified only Manual Start on main remains.
 - [x] Pushed the full Play Together branch and opened draft PR 73.
-- [ ] Finish regression and review the branch before merging.
-  Verify exact source and results before integration. Keep the current
-  production branch and unrelated local changes safe.
+- [x] Reviewed and merged PR 73 after the [integration checks](#integration-checklist-for-73).
+  Confirmed that the tree on main matched the tested revision.
 
 ## 2. Create this app and its purchases
 

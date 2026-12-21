@@ -1,24 +1,22 @@
 # Repository layout decision (#72)
 
-**Merge #73 first, rename the repository second, then move the Mahjong app
-in a separate PR.** All three apps already share one workspace and separate
-targets. Follow the [release checklist](BoardGamesRelease.md#integration-checklist-for-73)
+**PR #73 merged at `f99eb92` and the repository is now
+[Jenny-Media/PlayTogether](https://github.com/Jenny-Media/PlayTogether).**
+All three apps share one workspace and separate targets. Mahjong remains at
+the root until a separate PR. Follow the [release checklist](BoardGamesRelease.md#integration-checklist-for-73)
 and keep [Cloud starts manual](CloudRouting.md#manual-starts) throughout.
-These are planned steps. No files have moved.
 
 ## Repository rename after integration
 
-1. Record the current remotes, open PRs, branch rules, integration settings,
-   deployed revisions, aliases, Cloud history and tester groups. Keep the old
-   repository name free for rollback.
-2. Rename to `Jenny-Media/PlayTogether` and update the origin and references.
-   Check old links, new clones, webhook deliveries, CI provider access and
-   both website connections. Keep the old project and scheme names. A test
-   regeneration in a directory named PlayTogether changed the package folder
-   reference and ID in the root project. Inspect that diff before committing.
-3. Verify a clean checkout, [manual workflows](CloudRouting.md#manual-starts)
-   and the website checks below before starting the folder move. If needed,
-   restore the original repository name, remotes and provider settings.
+On December 20, 2026 the repository retained ID `1463210372`, public visibility,
+default branch `main` and the crash recovery branch. Existing SSH checkouts
+can update their remote with `git remote set-url origin git@github.com:Jenny-Media/PlayTogether.git`.
+Keep the old name free for redirects and rollback.
+
+The clean clone and [regenerated projects](CloudRouting.md#regenerate-the-projects)
+had the same nine shared app schemes and release identities. The only project
+change was the root Swift package folder label and its generated reference ID.
+The package path remains `.`. Verify Cloud access before the app move.
 
 ## Verify Vercel at both steps
 
@@ -27,7 +25,13 @@ These are planned steps. No files have moved.
 | [mj.jenny.media](https://mj.jenny.media/) | fuzhou-mahjong | `website/` | Confirm the ignored build step still compares the website tree using GitHub repository ID 1463210372. |
 | [board.jenny.media](https://board.jenny.media/) | jenny-board-games | `Sites/BoardGames/` | Check root-directory change detection and the production branch. |
 
-After the rename and again after the app move, check both Git connections,
+After the rename both projects still linked to GitHub ID `1463210372` on
+`main` with their original roots. Vercel still displayed the old repository
+name. Both aliases retained their production deployments. The 132 Mahjong
+pages at `2c20e23` and 16 Board Games pages at `f99eb92` matched the HTML
+from the merged tree over HTTPS.
+
+After the app move, check both Git connections,
 production aliases, HTTPS and localized support, rules and privacy links.
 Keep the website roots, domains and DNS unchanged. Check deployment history
 against the exact source revision. An app-only change should leave both sites

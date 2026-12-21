@@ -1,6 +1,6 @@
 # Play Together milestone evidence
 
-[Milestone 1](https://github.com/Jenny-Media/FuzhouMahjong/milestone/1) covers
+[Milestone 1](https://github.com/Jenny-Media/PlayTogether/milestone/1) covers
 issues #52–72. This log records local checkpoints. An automated pass covers
 only the cases listed. Keep real-device acceptance, Cloud results and internal
 distribution separate.
@@ -22,12 +22,11 @@ or publication is implied by the evidence below.
 | #55 | `74f49a9` passed 21 shared tests. Seat counts 2, 3, 4, 6 and 8 use game fixtures. Socket tests cover private views, reconnection, replacement, missing acknowledgements and rematches. | Repeat interrupted play on devices. |
 | #56 | `24aef60` passed 11 rules tests. Board Games ran 8 app tests and 2 UI tests on each of iPhone 17e and iPad Pro 13-inch (M5), including a complete two-client loopback match, reconnection, win and rematch. Mahjong reran 290 core tests, 61 purchase and presentation tests and a saved-hand claim flow on this package revision. | Offline two-phone QR and code joins, guest lock, same board and turn, finish and compare both results. Record the build and device versions. |
 
-For #53, regenerate from a clean checkout named `FuzhouMahjong`. Run
-`xcodegen generate` at the root and `xcodegen generate --spec Apps/BoardGames/project.yml`.
-At `a99effd`, both generated plists, projects and shared schemes matched
-the committed files. XcodeGen derives the root package reference name
-and identifier from the checkout directory. Include that reference when
-rehearsing a repository rename under #72.
+At `a99effd` (#53), both generated plists, projects and shared schemes matched
+the committed files in a checkout named `FuzhouMahjong`. For current work
+use a checkout named `PlayTogether` and regenerate [all three projects](CloudRouting.md#regenerate-the-projects).
+XcodeGen derives the root package reference name and identifier from the
+checkout directory.
 
 ### Mahjong parity after transport extraction
 
@@ -459,14 +458,15 @@ repeat across schemes. The counts are per run.
 ## Remaining work
 
 - #57, #58 and #69 have [manual Cloud validation](CloudRouting.md#mahjong-integration-check)
-  and a [Board Games beta record](BoardGamesRelease.md). Verify no automatic
-  Cloud runs at integration. A future Mahjong upload needs a new version.
+  and a [Board Games beta record](BoardGamesRelease.md). GitHub showed no
+  Apple checks on the merge commit. Confirm Cloud and upload history in
+  App Store Connect. A future Mahjong upload needs a new version.
   Card Games distribution remains deferred.
 - #54–#68 and #71 need [physical runs and release evidence](PhysicalAcceptance.md).
   Prioritize a two-phone offline Gomoku game, then larger tables and private
   games. Check accessibility, sounds, recovery and real test accounts.
 - #70 has an [offline experiment and candidate comparisons](FamilyPlaytests.md).
   Collect real playgroup and pricing feedback before choosing an addition.
-- #72 has a [path map and rollback plan](RepositoryLayout.md). After #73
-  merges, rename the repository, verify integrations, then move Mahjong in
-  its own PR. Follow the [ordered checklist](BoardGamesRelease.md#integration-checklist-for-73).
+- #73 merged and the repository was renamed to Jenny-Media/PlayTogether.
+  Finish the [integration checks](BoardGamesRelease.md#integration-checklist-for-73)
+  before moving Mahjong in its own PR under [#72](RepositoryLayout.md).

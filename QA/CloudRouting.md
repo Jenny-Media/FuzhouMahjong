@@ -17,9 +17,9 @@ started for this configuration change.
 | Board Games | BoardGames - CI | Manual branch | None |
 | Board Games | BoardGames - TestFlight | Manual on codex/play-together | Internal group |
 
-Keep Card Games manual when configured. For #73 run BoardGames - CI on the
-final revision and test Card Games locally. Reuse Mahjong run 85 only while
-its build and test inputs match `c663808`. A release workflow can distribute even
+Keep Card Games manual when configured. For #73 we ran BoardGames - CI on the
+final revision and tested Card Games locally. Mahjong run 85 covered the
+same Mahjong build and test inputs at `c663808`. A release workflow can distribute even
 when started manually. Keep Mahjong at 1.6.0. After integration verify that
 neither pushes nor PRs started a build. Check TestFlight separately. Vercel
 continues to use its own automatic Git deployments.
@@ -46,7 +46,7 @@ The previous rule would skip a push only when **every** change matched the list.
   distribution actions are unchanged. Crash recovery remains independent.
   No push to main was made to exercise the exclusions.
 
-The mixed changes in [draft PR 73](https://github.com/Jenny-Media/FuzhouMahjong/pull/73)
+The mixed changes in [PR 73](https://github.com/Jenny-Media/PlayTogether/pull/73)
 would have passed this former filter and triggered an archive. Removing the
 push condition superseded the filter before integration.
 
@@ -59,7 +59,7 @@ the root `FuzhouMahjong.xcodeproj`, with one required iOS Test action using
 workflows keep their existing manual triggers and tester groups.
 
 [Cloud run 85](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/b044aea4-4670-416f-b972-81691677ee07/builds/90772477-c771-4dc2-995f-61ca83febaaa/summary)
-at [c663808](https://github.com/Jenny-Media/FuzhouMahjong/commit/c6638088c3672cc2b7c6d528fc34c143ef50fdb3)
+at [c663808](https://github.com/Jenny-Media/PlayTogether/commit/c6638088c3672cc2b7c6d528fc34c143ef50fdb3)
 succeeded. Apple's 34 suite totals matched the 301 individual passed tests.
 The two warnings concerned an actor-isolated geometry method in
 `App/DiscardFlight.swift:71` and a captured variable in
@@ -87,9 +87,12 @@ to 2 because build 1 was already uploaded from a locally signed archive.
 passed both actions at `f77ec69`.
 [Build 3](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/6f4cf594-4aff-4a55-8b35-9fec7bc9b0f1/builds/82de3d16-e918-46cf-81fa-bd6cb1691962/action/d7533a14-dbe3-4cef-a342-cb1967187a7b)
 passed at `25ca06f` with the checked-in Cloud manifest. Both runs passed
-182/182 tests. The TestFlight workflow has not been run. Its post-action
-can distribute a new build. Keep external testing manual. Revisit the
-default manual branch when the workspace is integrated into main.
+182/182 tests.
+[Build 4](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/6f4cf594-4aff-4a55-8b35-9fec7bc9b0f1/builds/55fbbe47-7064-44e8-b026-54458778208a/summary)
+passed both iOS actions at `851c4fc` before the merge and repository rename.
+The TestFlight workflow has not been run. Its post-action
+can distribute a new build. Keep external testing manual. Review the
+default manual branch before the next run.
 
 ## Original service on December 20, 2026
 
@@ -116,9 +119,9 @@ These observations describe the baseline before configuration.
 
 | Cloud build | Source and start | Observation |
 | --- | --- | --- |
-| 82 | [60ae034](https://github.com/Jenny-Media/FuzhouMahjong/commit/60ae034b1a56514067a35a7b0666792eb46e5892) · manual | Archive and both tester actions succeeded. TestFlight showed Complete and Testing for 1.6.0 (82) with both groups. |
-| 83 | [60ae034..4512e4d](https://github.com/Jenny-Media/FuzhouMahjong/pull/50) · push | All 174 changed paths were under `website/`. The upload failed and both tester actions were skipped. |
-| 84 | [4512e4d..2c20e23](https://github.com/Jenny-Media/FuzhouMahjong/pull/51) · push | Only one website file changed. The archive command and export succeeded. Final preparation failed and neither tester action ran. |
+| 82 | [60ae034](https://github.com/Jenny-Media/PlayTogether/commit/60ae034b1a56514067a35a7b0666792eb46e5892) · manual | Archive and both tester actions succeeded. TestFlight showed Complete and Testing for 1.6.0 (82) with both groups. |
+| 83 | [60ae034..4512e4d](https://github.com/Jenny-Media/PlayTogether/pull/50) · push | All 174 changed paths were under `website/`. The upload failed and both tester actions were skipped. |
+| 84 | [4512e4d..2c20e23](https://github.com/Jenny-Media/PlayTogether/pull/51) · push | Only one website file changed. The archive command and export succeeded. Final preparation failed and neither tester action ran. |
 
 The [TestFlight uploads](https://appstoreconnect.apple.com/apps/6836200456/testflight)
 reported errors 90186 and 90062 for both 83 and 84. Apple had closed
@@ -159,7 +162,11 @@ For the [proposed future path overlap](RepositoryLayout.md#check-path-conditions
 opt in to `--mahjong-transition` on the local predictor. Leave the default
 matrix in place for today's repository.
 
-For reproducible generation use a clean checkout named `FuzhouMahjong`.
+## Regenerate the projects
+
+For reproducible generation use a clean checkout named `PlayTogether`.
+XcodeGen uses the checkout name for the root package folder reference.
+Keep the project name `FuzhouMahjong.xcodeproj`.
 Run `xcodegen generate` in the root, then repeat with
 `--spec Apps/BoardGames/project.yml` and `--spec Apps/CardGames/project.yml`.
 Compare the generated plists, projects and shared schemes with the tracked
