@@ -1,3 +1,5 @@
+import BoardKit
+
 /// Host state. Keep this value on the host. Send each player only view(for:).
 public struct JunqiGame: Equatable, Codable, Sendable {
     public static let movesPerSeat = 120
@@ -86,9 +88,9 @@ public struct JunqiGame: Equatable, Codable, Sendable {
         }
     }
 
-    public func computerMove() -> JunqiMove? {
+    public func computerMove(difficulty: BoardDifficulty = .medium) -> JunqiMove? {
         guard let turn else { return nil }
-        return view(for: turn).computerMove()
+        return view(for: turn).computerMove(difficulty: difficulty)
     }
 
     private enum CodingKeys: CodingKey { case variant, startingSeat, deck, actions }

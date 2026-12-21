@@ -1,4 +1,4 @@
-import ChessCore
+import BoardKit
 import JunqiCore
 import PlayTogetherUI
 import SwiftUI
@@ -17,6 +17,29 @@ enum BoardWebsite: String, CaseIterable {
     }
 }
 
+extension BoardTitle {
+    var difficultyKey: String { rawValue + ".difficulty" }
+}
+
+struct DifficultyPicker: View {
+    let title: BoardTitle
+    @AppStorage private var difficulty: BoardDifficulty
+
+    init(title: BoardTitle) {
+        self.title = title
+        _difficulty = AppStorage(wrappedValue: .medium, title.difficultyKey)
+    }
+
+    var body: some View {
+        Picker("陪练难度", selection: $difficulty) {
+            Text("入门").tag(BoardDifficulty.easy)
+            Text("标准").tag(BoardDifficulty.medium)
+            Text("进阶").tag(BoardDifficulty.hard)
+        }
+        .accessibilityIdentifier(title.rawValue + "-difficulty")
+    }
+}
+
 struct BoardHome: View {
     @Binding var title: BoardTitle
     @Binding var players: Int
@@ -24,7 +47,6 @@ struct BoardHome: View {
     @State private var showRules = false
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.locale) private var locale
-    @AppStorage("chess.difficulty") private var difficulty = ChessDifficulty.medium
     @AppStorage("board.sounds") private var sounds = true
     let savedSeats: Int?
     let purchase: () -> Void
@@ -187,15 +209,7 @@ struct BoardHome: View {
             }
             if title == .star { PlayerCountControl(players: $players) }
             if title == .junqi { JunqiChoice(variant: $variant) }
-            if title == .chess {
-                Picker("陪练难度", selection: $difficulty) {
-                    Text("入门").tag(ChessDifficulty.easy)
-                    Text("标准").tag(ChessDifficulty.medium)
-                    Text("进阶").tag(ChessDifficulty.hard)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("chess-difficulty")
-            }
+            DifficultyPicker(title: title).id(title).pickerStyle(.segmented)
         }
     }
 

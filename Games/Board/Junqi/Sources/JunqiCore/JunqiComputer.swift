@@ -1,6 +1,8 @@
+import BoardKit
+
 extension JunqiView {
     /// Evaluate only the same projection delivered to a human player.
-    public func computerMove() -> JunqiMove? {
+    public func computerMove(difficulty: BoardDifficulty = .medium) -> JunqiMove? {
         guard let seat = viewer, seat == turn else { return nil }
         let geometry = board
         if deploying { return .deploy(geometry.deployment(for: seat)) }
@@ -20,10 +22,27 @@ extension JunqiView {
             return goals.map { abs($0 / w - point / w) + abs($0 % w - point % w) }.min() ?? 0
         }
 
+        // Only exposed enemy pieces have a known range and strength. Never
+        // reconstruct hidden ranks from the host's deployment or deck.
+        var threats: [Int: [JunqiRank]] = [:]
+        var flagAttackers = Set<Int>()
+        if difficulty == .hard {
+            for start in geometry.points {
+                guard let owner = pieces[start]?.owner, seat % 2 != owner % 2,
+                      let rank = pieces[start]?.rank else { continue }
+                for target in geometry.targets(from: start, for: owner, pieces: pieces) {
+                    threats[target, default: []].append(rank)
+                    if pieces[target]?.rank == .flag { flagAttackers.insert(start) }
+                }
+            }
+        }
         var best: JunqiMove?
         var score = Int.min
         if let point = geometry.points.first(where: canFlip) {
-            best = .flip(point)
+            let reveal = difficulty == .hard ? geometry.points.filter(canFlip).min {
+                distance($0) < distance($1)
+            } : nil
+            best = .flip(reveal ?? point)
             score = 60
         }
         for start in geometry.points where pieces[start]?.owner == seat {
@@ -46,6 +65,23 @@ extension JunqiView {
                     }
                 } else if geometry.headquarters.contains(target) {
                     value -= 40
+                }
+                if difficulty == .easy {
+                    value = pieces[target]?.rank == .flag ? 1000 : (pieces[target] == nil ? 0 : 70) - after
+                } else if difficulty == .hard {
+                    if flagAttackers.contains(target), value > 0 { value += 300 }
+                    if geometry.camps.contains(target) { value += 18 }
+                    if let defender = pieces[target], defender.rank == nil {
+                        // Keep valuable officers out of blind exchanges.
+                        if rank.strength >= 7 { value -= 40 }
+                        if geometry.headquarters.contains(target) { value += 45 }
+                    }
+                    if let attackers = threats[start], attackers.contains(where: {
+                        JunqiBattle.resolve($0, against: rank) == .attackerWins
+                    }) { value += 55 }
+                    if let attackers = threats[target], attackers.contains(where: {
+                        JunqiBattle.resolve($0, against: rank) == .attackerWins
+                    }) { value -= 55 }
                 }
                 if value > score {
                     best = .move(from: start, to: target)

@@ -185,12 +185,12 @@ extension BoardPayload: RoomGame where G == GomokuMatch, X == XiangqiMatch, S ==
         return (try? candidate.undoPracticeTurn()) != nil
     }
 
-    func computerMove(difficulty: ChessDifficulty = .medium) -> BoardMove? {
+    func computerMove(difficulty: BoardDifficulty = .medium) -> BoardMove? {
         switch self {
-        case .gomoku(let game): game.board.computerMove().map { .gomoku(.place($0)) }
-        case .xiangqi(let game): game.board.computerMove().map { .xiangqi(.play($0)) }
-        case .star(let game): game.board.computerMove().map { .star(.play($0)) }
-        case .junqi(let game): game.computerMove().map(BoardMove.junqi)
+        case .gomoku(let game): game.board.computerMove(difficulty: difficulty).map { .gomoku(.place($0)) }
+        case .xiangqi(let game): game.board.computerMove(difficulty: difficulty).map { .xiangqi(.play($0)) }
+        case .star(let game): game.board.computerMove(difficulty: difficulty).map { .star(.play($0)) }
+        case .junqi(let game): game.computerMove(difficulty: difficulty).map(BoardMove.junqi)
         case .chess(let game): game.board.computerMove(difficulty: difficulty).map { .chess(.play($0)) }
         }
     }

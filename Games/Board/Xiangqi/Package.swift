@@ -7,8 +7,9 @@ let package = Package(
     products: [
         .library(name: "XiangqiCore", targets: ["XiangqiCore"]),
     ],
+    dependencies: [.package(path: "../../../Packages/BoardKit")],
     targets: [
-        .target(name: "XiangqiCore"),
+        .target(name: "XiangqiCore", dependencies: ["BoardKit"]),
         .testTarget(name: "XiangqiCoreTests", dependencies: ["XiangqiCore"]),
     ]
 )

@@ -1,4 +1,5 @@
 import Foundation
+import BoardKit
 import XCTest
 @testable import JunqiCore
 
@@ -191,11 +192,15 @@ final class JunqiGameTests: XCTestCase {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         XCTAssertEqual(try encoder.encode(first.view(for: 0)), try encoder.encode(second.view(for: 0)))
-        XCTAssertEqual(first.computerMove(), second.computerMove())
+        for level in BoardDifficulty.allCases {
+            XCTAssertEqual(first.computerMove(difficulty: level), second.computerMove(difficulty: level))
+        }
         let flipA = JunqiGame(variant: .flip, startingSeat: 0, deck: JunqiGame.flipArmy)
         let flipB = JunqiGame(variant: .flip, startingSeat: 0, deck: JunqiGame.flipArmy.reversed())
         XCTAssertEqual(flipA.view(for: 0), flipB.view(for: 0))
-        XCTAssertEqual(flipA.computerMove(), flipB.computerMove())
+        for level in BoardDifficulty.allCases {
+            XCTAssertEqual(flipA.computerMove(difficulty: level), flipB.computerMove(difficulty: level))
+        }
     }
 
     func testAutomatedLegalGamesTerminateAndReplay() throws {

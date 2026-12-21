@@ -208,6 +208,8 @@ final class GomokuGameTests: XCTestCase {
             point(3, 11), point(5, 5), point(4, 10),
         ])
         XCTAssertEqual(defense.computerMove(), point(2, 12))
+        XCTAssertNotEqual(defense.computerMove(difficulty: .easy), point(2, 12))
+        XCTAssertEqual(defense.computerMove(difficulty: .hard), point(2, 12))
         let attack = replay([
             point(7, 5), point(5, 1), point(7, 6), point(5, 3), point(7, 8), point(5, 5),
         ])

@@ -76,6 +76,21 @@ and try reconnecting before releasing any seats. When replacing a player,
 ask the new player to read their seat request number. Match the number
 and the intended position in the confirmation before approving.
 
+## Practice difficulty
+
+Each game remembers Easy, Medium or Hard locally, starting at Medium.
+Select a level above Practice or in the move menu during a game. The
+host also controls the level of any computer seats in Chinese Checkers.
+A change applies to the next computer decision and keeps the saved game.
+
+| Game | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Gomoku | Build own lines | Block wins and forks | Compare forcing moves and replies |
+| Xiangqi | Seek captures | Consider material at risk | Read captures and recaptures |
+| Chinese Checkers | Step or single jump | Plan multi-jump routes | Leave jumps for trailing pieces |
+| Junqi | Prefer attacking | Evaluate visible battles | Protect the flag and avoid costly blind attacks |
+| Chess | Search one ply | Two plies | Three plies |
+
 ## Chess
 
 Select a practice level on the home screen. Each move starts by choosing

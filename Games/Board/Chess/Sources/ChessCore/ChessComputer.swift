@@ -1,6 +1,8 @@
-public enum ChessDifficulty: String, Codable, Sendable, CaseIterable {
-    case easy, medium, hard
+import BoardKit
 
+public typealias ChessDifficulty = BoardDifficulty
+
+extension BoardDifficulty {
     fileprivate var depth: Int {
         switch self {
         case .easy: 1

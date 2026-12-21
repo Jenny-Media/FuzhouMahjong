@@ -49,6 +49,7 @@ struct BoardLobby: View {
                             Stepper("电脑棋手 \(computers) 人", value: $computers, in: 0...max(0, players - 2))
                                 .disabled(players == 2)
                                 .accessibilityIdentifier("group-computers")
+                            if computers > 0 { DifficultyPicker(title: .star) }
                         } else if title != .junqi {
                             Toggle("允许棋友等候下一局", isOn: $group)
                                 .accessibilityIdentifier("group-room")

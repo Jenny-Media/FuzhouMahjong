@@ -10,6 +10,21 @@ import XiangqiCore
 @testable import BoardGames
 
 final class BoardRoundTests: XCTestCase {
+    func testDifficultyIsPerGameAndEveryLevelSubmitsLegalMoves() throws {
+        XCTAssertEqual(BoardTitle.chess.difficultyKey, "chess.difficulty")
+        XCTAssertEqual(Set(BoardTitle.allCases.map(\.difficultyKey)).count, BoardTitle.allCases.count)
+        for title in BoardTitle.allCases {
+            for level in BoardDifficulty.allCases {
+                var game = title.newRound()
+                for _ in 0..<2 {
+                    let move = try XCTUnwrap(game.computerMove(difficulty: level))
+                    let seat = try XCTUnwrap(game.view(for: 0).activeSeat)
+                    try game.apply(move, by: seat)
+                }
+            }
+        }
+    }
+
     func testOnlyCurrentButtonAndTurnCanConfirmExactlyOnce() throws {
         let move = BoardMove.gomoku(.place(.init(row: 7, column: 7)))
         let old = BoardMoveDraft(move: move, turn: "room-1:seat-0:revision-7")

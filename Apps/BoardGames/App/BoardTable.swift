@@ -44,6 +44,7 @@ struct BoardTable: View {
     init(title: BoardTitle, mode: MatchMode, players: Int = 2, variant: JunqiVariant = .flip, nearby: GroupSession, access: BoardAccess,
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
         self.title = title
+        _difficulty = AppStorage(wrappedValue: .medium, title.difficultyKey)
         self.mode = mode
         self.nearby = nearby
         self.access = access
@@ -59,7 +60,7 @@ struct BoardTable: View {
     @State private var manuallyFlipped = false
     @State private var selection = XiangqiSelection()
     @State private var chessSelection = ChessSelection()
-    @AppStorage("chess.difficulty") private var difficulty = ChessDifficulty.medium
+    @AppStorage private var difficulty: BoardDifficulty
     @State private var history: BoardHistory?
     @State private var route = StarSelection()
     @State private var deployment: JunqiDraft?
@@ -118,9 +119,14 @@ struct BoardTable: View {
         guard online, case .star(let game) = position else { return false }
         return seat >= game.humanCount
     }
+    private var controlsComputer: Bool {
+        if mode == .computer { return true }
+        guard online, nearby.isHost, case .star(let match) = position else { return false }
+        return match.computers > 0
+    }
     private var botJob: String? {
         guard computerTurn, scenePhase == .active, connected, !online || nearby.isHost else { return nil }
-        return "\(position.moveCount):\(activeSeat ?? -1):\(nearby.snapshot?.revision ?? 0)"
+        return "\(difficulty.rawValue):\(position.moveCount):\(activeSeat ?? -1):\(nearby.snapshot?.revision ?? 0)"
     }
     private var connected: Bool {
         !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
@@ -174,6 +180,10 @@ struct BoardTable: View {
                         else { Text(option.label) }
                     }
                     .accessibilityIdentifier("move-mode-" + option.rawValue)
+                }
+                if controlsComputer {
+                    Divider()
+                    DifficultyPicker(title: title).id(title).pickerStyle(.menu)
                 }
                 if title != .junqi {
                     Divider()
