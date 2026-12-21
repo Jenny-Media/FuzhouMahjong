@@ -48,6 +48,12 @@ export const scenes = {
       ${[[120,60],[180,60],[240,180],[60,180]].map(([x,y])=>stone(x,y,'ivory')).join('')}
       <circle cx="180" cy="120" r="15" fill="none" stroke="#ffd676" stroke-width="4"/>
     </g>`),
+  go: scene(['#f6ce8f','#d89243'], `
+    ${grid(0,0,60)}
+    ${stone(180,120,'ivory')}
+    ${[[120,120],[180,60],[240,120]].map(([x,y])=>stone(x,y,'black')).join('')}
+    <circle cx="180" cy="180" r="24" fill="#fff7df" stroke="#085748" stroke-width="4" stroke-dasharray="7 3"/>
+    <path d="M169 180h22m-11-11v22" stroke="#085748" stroke-width="5"/>`),
   xiangqi: scene(['#f7ac76','#e87d49'], `
     ${grid(12,35,56)}
     ${disk(68,147,'炮','#bf3316') + disk(180,147,'卒','#142231') + disk(292,147,'車','#142231')}

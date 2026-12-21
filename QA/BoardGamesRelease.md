@@ -7,7 +7,14 @@ material out of this file. Check a box only after verifying the outcome.
 See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
 [store copy](BoardGamesStoreDraft.md) and [device checks](PhysicalAcceptance.md).
 
-## Current checkpoint · 2026-12-20
+## Current checkpoint · 2026-12-21
+
+[PR 78](https://github.com/Jenny-Media/PlayTogether/pull/78) merged at
+`ffa2a8d`. The local [six-game candidate](PlayTogetherMilestone.md#board-games--six-game-candidate)
+includes Go and three practice levels for every game. Its checks and remaining
+device work are listed below. Build 1 predates these changes.
+
+## Earlier checkpoint · 2026-12-20
 
 [PR 73](https://github.com/Jenny-Media/PlayTogether/pull/73) merged at
 `f99eb92` before the repository rename. All five Xcode Cloud workflows
@@ -188,14 +195,24 @@ Add the Card Games privacy manifest before distributing that app.
 
 ## 5. Playtest and prepare the listing
 
+### Six-game build
+
+- [ ] Refresh all five App Store localizations and screenshot sets for the six-board home screen. Include Go scoring and practice difficulty.
+- [ ] Verify Easy, Medium and Hard separately in all six games. Check a saved practice game, a level change during play and a host-controlled computer seat in Chinese Checkers.
+- [ ] On two devices, try 9×9, 13×13 and 19×19 Go. Capture, undo by agreement, reconnect during scoring, edit a proposal, resume, accept and swap colors. Test switching with a guest on the previous build.
+- [ ] Check the 19×19 magnifier, VoiceOver and score controls on a small iPhone and an iPad. Confirm fast practice replies on older devices and check the shared two-game allowance.
+- [ ] Run the new build through internal and external TestFlight. The earlier purchase and offline hosting results apply to build 1 only.
+
+### Release acceptance
+
 - [ ] Run [physical checks](PhysicalAcceptance.md) on at least two devices.
-  Complete all five games, check offline discovery, QR and code, permissions,
+  Complete all six games, check offline discovery, QR and code, permissions,
   disconnects, recovery, rematch, undo timing, hidden Junqi ranks and
   four- and six-player Chinese Checkers. Check drag input, difficulty,
   sound, accessibility, languages and iPad. Triage feedback and retest fixes.
-- [ ] Capture and inspect 48 images (6 scenes × 4 languages × iPhone/iPad).
+- [ ] Capture and inspect 56 images (7 scenes × 4 languages × iPhone/iPad).
   Use the same Spanish images for Spain and Mexico. Confirm the final order
-  covers game selection, Gomoku, Xiangqi, Chinese Checkers, Junqi and Chess.
+  covers game selection, Gomoku, Go, Xiangqi, Chinese Checkers, Junqi and Chess.
 - [ ] Finish en-US, zh-Hans, zh-Hant, es-ES and es-MX listings, keywords,
   category, URLs, age rating, app privacy, export answers, rights and review
   instructions. Check regional eligibility and product availability again.

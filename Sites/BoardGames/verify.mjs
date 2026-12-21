@@ -23,7 +23,7 @@ export function verify(origin, paths, email) {
         assert(html.includes('lang="'+l+'" hreflang="'+l+'" href="'+target+'"'))
       }
       if (!section || section==='rules/') {
-        for (const game of ['gomoku','xiangqi','checkers','junqi','chess'])
+        for (const game of ['gomoku','go','xiangqi','checkers','junqi','chess'])
           assert(html.includes('src="/assets/'+game+'.svg"'))
       }
       if (!section) {
@@ -33,7 +33,7 @@ export function verify(origin, paths, email) {
         assert.equal(png.toString('ascii', 1, 4), 'PNG')
         assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1170, 2532], image)
       }
-      if (section==='rules/') assert.equal(html.match(/<figcaption>/g)?.length, 5)
+      if (section==='rules/') assert.equal(html.match(/<figcaption>/g)?.length, 6)
       if (section==='support/') assert.equal(html.match(/<details><summary>/g)?.length, 7)
       if (!section || section==='support/') {
         assert.match(html, /4[.,]99/)

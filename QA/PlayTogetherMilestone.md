@@ -8,9 +8,32 @@ distribution separate.
 Open [the workspace](../PlayTogether.xcworkspace) to try
 [Mahjong](../Apps/Mahjong/FuzhouMahjong.xcodeproj),
 [Board Games](../Apps/BoardGames/README.md) or
-[Card Games](../Apps/CardGames/README.md). The five board games and Big Two are local candidates.
+[Card Games](../Apps/CardGames/README.md). The six board games and Big Two are local candidates.
 No signed archive, real-device result, live workflow change, tester access
 or publication is implied by the evidence below.
+
+## Board Games · six-game candidate
+
+[PR 78](https://github.com/Jenny-Media/PlayTogether/pull/78) merged at
+`ffa2a8d` after review of the move controls. The follow-up app at
+`cb1edd9` adds [Go](../Games/Board/Go/README.md) and remembers one
+practice difficulty for each game.
+
+- BoardGamesCI passed 206 tests, including legal decisions at all three
+  levels, hidden-rank invariance, loopback scoring and reconnection, and
+  a guest advertising the older game set. All four Board Games local
+  StoreKit cases passed. No new purchase identifiers are needed.
+- Ten focused iPhone UI tests and four iPad UI tests passed, covering
+  practice, the home screen in four languages and all three Go sizes.
+  The iPhone Duo check confirmed separation of the board and controls
+  in both postures
+  after preserving the toolbar buttons' individual accessibility identifiers.
+- The local site build verified 16 pages and 536 references. The home
+  and rules pages passed 32 phone and desktop checks across Chromium
+  and WebKit with the four new iPhone captures.
+- The unsigned iOS Release build included the localized Go strings and
+  privacy manifest. See the [release checklist](BoardGamesRelease.md)
+  for the remaining two-device and TestFlight checks.
 
 ## Shared workspace and nearby play
 

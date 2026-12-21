@@ -13,7 +13,7 @@ const email = 'board@jenny.media'
 const locales = [zh, tw, en, es]
 const pages = ['', 'rules', 'support', 'privacy']
 const boards = Object.keys(scenes)
-const seats = ['2', '2', '2 · 3 · 4 · 6', '2 · 4', '2']
+const seats = ['2', '2', '2', '2 · 3 · 4 · 6', '2 · 4', '2']
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const paragraphs = items => items.map(text => `<p>${escape(text)}</p>`).join('\n')
 const arrow = '<span aria-hidden="true">↗</span>'
