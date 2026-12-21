@@ -12,6 +12,7 @@ struct BoardLobby: View {
     let exit: () -> Void
     @AppStorage(BoardNickname.storageKey) private var nickname = ""
     @State private var previewName: String?
+    @State private var checked: BoardJoinPreview?
     @State private var joining: GroupSetup?
     @State private var endLegacy = false
     @State private var editName = false
@@ -64,6 +65,7 @@ struct BoardLobby: View {
         .onAppear { if session.status == .idle { session.browse() } }
         .onChange(of: invitation, initial: true) {
             problem = nil
+            checked = nil
             if let invitation {
                 scanning = false
                 editName = false
@@ -98,7 +100,7 @@ struct BoardLobby: View {
                 Section("收到邀请") {
                     Text("棋局 \(NearbyService.shortCode(for: invitation))")
                     if let room = lookup.destination(in: session.rooms), room.id == invitation {
-                        BoardInviteIdentity(room: room, nickname: previewName ?? BoardNickname.clean(nickname))
+                        BoardInviteIdentity(room: room, nickname: previewName ?? BoardNickname.clean(nickname), checked: $checked)
                         Text(room.boardSetup.summary).font(.headline)
                         Text(room.boardSetup.title.rules)
                         room.boardSetup.details
@@ -106,7 +108,7 @@ struct BoardLobby: View {
                         Button("加入房间") {
                             do { try join(room) } catch { problem = .joinFailed }
                         }
-                        .disabled(!NearbySeatHistory.board.canSwitch(to: room))
+                        .disabled(checked?.permits(room) != true)
                         .accessibilityIdentifier("join-preview")
                     } else if lookup.state == .unavailable {
                         Text(boardLobbyLabel(.inviteUnavailable))
@@ -193,9 +195,10 @@ struct BoardLobby: View {
         guard phase == .active, session.status == .browsing, invitation == preview.id,
               let room = session.rooms.first(where: { $0.id == preview.id && $0.publicKey == preview.publicKey }),
               room.record["game"] == preview.record["game"], room.record["phase"] == preview.record["phase"],
-              NearbySeatHistory.board.canSwitch(to: room),
+              let checked, checked.permits(room),
               let name = previewName else { throw NearbyRoomError.joinRejected }
-        try session.join(room, name: name, token: BoardReservation.token(for: room))
+        try session.join(room, name: name, token: BoardReservation.token(for: room),
+                         expectedMembership: checked.seat?.membershipID)
         joining = room.boardSetup
         invitation = nil
         problem = nil

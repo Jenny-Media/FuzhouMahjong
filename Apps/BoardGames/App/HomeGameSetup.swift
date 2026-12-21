@@ -34,26 +34,27 @@ struct HomeGameSetup: View {
     var body: some View {
         let entry = mode == .computer ? access.practiceEntry(rules) : nil
         GeometryReader { proxy in
-            let wide = proxy.size.width >= 690 && !textSize.isAccessibilitySize
-            let dockActions = !wide && proxy.size.height >= 585 && textSize <= .xLarge
+            let spacious = proxy.size.width >= 690 && !textSize.isAccessibilitySize
+            let wide = spacious && proxy.size.width >= proxy.size.height
+            let dockActions = !spacious && proxy.size.height >= 585 && textSize <= .xLarge
             let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
                               : AnyLayout(VStackLayout(spacing: 14))
             ScrollView {
                 VStack(spacing: 12) {
                     navigation
                     layout {
-                        HomeGameGrid(selection: title, artHeight: wide ? 95 : 53) { title = $0 }
+                        HomeGameGrid(selection: title, artHeight: spacious ? (wide ? 116 : 165) : 53) { title = $0 }
                         VStack(spacing: 12) {
                             options(entry)
                             if wide { actions(entry) }
                         }
                     }
                     if !wide && !dockActions {
-                        Spacer(minLength: 0)
                         actions(entry)
                     }
                 }
-                .frame(maxWidth: wide ? 980 : 540)
+                .frame(maxWidth: wide ? 1020 : (spacious ? 800 : 540),
+                       minHeight: spacious ? max(0, proxy.size.height - 24) : nil)
                 .padding(.horizontal, 17).padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
             }

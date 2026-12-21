@@ -142,10 +142,12 @@ struct BoardHome: View {
         let recent = entries.first { $0.playedAt != nil }
         return GeometryReader { proxy in
             let wide = proxy.size.width >= 680
-            let tileHeight = min(wide ? 156 : 112,
-                                 max(64, (proxy.size.height - (recent == nil ? 310 : 430)) / 3))
+            let threeAcross = wide && proxy.size.width >= proxy.size.height
+            let rows: CGFloat = threeAcross ? 2 : 3
+            let available = proxy.size.height - (recent == nil ? 320 : 440)
+            let tileHeight = min(wide ? (threeAcross ? 230 : 282) : 112, max(64, available / rows))
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(spacing: wide ? 16 : 10) {
                     header(wide: wide)
                     if let recent {
                         Button { resume(recent) } label: {
@@ -170,14 +172,14 @@ struct BoardHome: View {
                         }
                     }
                     .frame(minHeight: 36)
-                    HomeGameGrid(selection: nil, wide: wide, artHeight: tileHeight) { choice in
+                    HomeGameGrid(selection: nil, wide: threeAcross, artHeight: tileHeight) { choice in
                         title = choice
                         configuring = true
                     }
-                    Spacer(minLength: 4)
+                    if !wide { Spacer(minLength: 4) }
                     quickJoin
                 }
-                .frame(maxWidth: wide ? 920 : 540, minHeight: max(0, proxy.size.height - 24))
+                .frame(maxWidth: wide ? 960 : 540, minHeight: max(0, proxy.size.height - 24))
                 .padding(.horizontal, 17).padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
             }

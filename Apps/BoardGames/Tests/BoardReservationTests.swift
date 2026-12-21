@@ -5,6 +5,25 @@ import XCTest
 @testable import BoardGames
 
 final class BoardReservationTests: XCTestCase {
+    func testReturningOnlyRequiresLiveConfirmationInAdditionToLocalHistory() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var room = try GameRoom<BoardGroup>.gathering(BoardTitle.chess.newRound(), host: "A")
+        let service = BoardInvite.service
+        let key = Data(repeating: 1, count: 32)
+        let token = try BoardReservation.token(room: room.id, hostKey: key, directory: folder)
+        let record = service.record(id: room.id, name: "A", publicKey: key,
+                                    metadata: ["game": "room.chess", "phase": "lobby", "join": "returning"])
+        let ad = try XCTUnwrap(service.advertisement(from: record, endpoint: .hostPort(host: "127.0.0.1", port: 1234)))
+        XCTAssertTrue(NearbySeatHistory.board.canSwitch(to: ad, directory: folder))
+        XCTAssertFalse(BoardJoinPreview(ad, seat: nil).permits(ad, directory: folder))
+        let connection = UUID()
+        try room.join(name: "A", token: token, connection: connection)
+        XCTAssertFalse(BoardJoinPreview(ad, seat: room.seats[1]).permits(ad, directory: folder))
+        room.disconnect(connection)
+        XCTAssertTrue(BoardJoinPreview(ad, seat: room.seats[1]).permits(ad, directory: folder))
+    }
+
     func testInvitationChecksExactRoomAndHostWithoutCreatingOrReorderingSeats() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

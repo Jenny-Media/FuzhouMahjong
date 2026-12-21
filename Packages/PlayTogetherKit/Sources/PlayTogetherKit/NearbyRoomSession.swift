@@ -116,6 +116,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         var room: NearbyService.Advertisement
         let name: String
         let token: UUID
+        let expectedMembership: UUID?
     }
 
     @ObservationIgnored private var hosting: Hosting?
@@ -598,12 +599,13 @@ public final class NearbyRoomSession<Game: RoomGame> {
     }
 
     /// Reuse a saved token only for the original room and trusted host key.
-    public func join(_ room: NearbyService.Advertisement, name: String, token: UUID) throws {
+    public func join(_ room: NearbyService.Advertisement, name: String, token: UUID,
+                     expectedMembership: UUID? = nil) throws {
         guard !isHost, reservation == nil, supports(room),
               service.advertisement(from: room.record, endpoint: room.endpoint) != nil else {
             throw NearbyRoomError.unavailable
         }
-        let saved = Reservation(room: room, name: name, token: token)
+        let saved = Reservation(room: room, name: name, token: token, expectedMembership: expectedMembership)
         let channel = try makeChannel(saved)
         stopSearch()
         reservation = saved
@@ -637,7 +639,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
             peer.send(Request.join(game: game, name: saved.name, token: saved.token,
                                    features: features.isEmpty ? nil : features,
                                    supportedGames: supportedGameIDs.count > 1 ? supportedGameIDs : nil,
-                                   membership: snapshot.flatMap { $0.unified?.members[$0.viewer] }))
+                                   membership: snapshot.flatMap { $0.unified?.members[$0.viewer] } ?? saved.expectedMembership))
         }
         channel.received = { [weak self] peer, bytes in self?.receiveReply(bytes, from: peer) }
         channel.ended = { [weak self] peer in

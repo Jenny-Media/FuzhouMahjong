@@ -195,6 +195,11 @@ final class UnifiedRoomTests: XCTestCase {
         try await until { guest.status == .failed || guest.status == .joined }
         XCTAssertEqual(guest.error, .joinRejected)
         XCTAssertEqual(host.snapshot?.seats[1].status, .open)
+        // A manual return tapped after release is also stale, even while the room is still open.
+        try guest.join(ad, name: "B", token: token, expectedMembership: original)
+        try await until { guest.status == .failed || guest.status == .joined }
+        XCTAssertEqual(guest.error, .joinRejected)
+        XCTAssertEqual(host.snapshot?.seats[1].status, .open)
         try guest.join(ad, name: "B", token: token)
         try await until { guest.status == .joined }
         XCTAssertNotEqual(host.snapshot?.seats[1].membershipID, original)
@@ -212,6 +217,24 @@ final class UnifiedRoomTests: XCTestCase {
             self.data = data
         }
         func remove(gameID: String) { data = nil }
+    }
+
+    @MainActor
+    func testUnifiedCheckpointRequiresNewReaderAndLegacyGamesKeepTheirFormat() throws {
+        for unified in [false, true] {
+            let store = Storage()
+            let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
+            let host = GroupSession.forGroups(recovery: recovery)
+            defer { host.leave() }
+            let game = BoardTitle.gomoku.newRound()
+            let room: Room = try unified ? .gathering(game, host: "A") : Room(game: .direct(game), hostName: "A")
+            try host.host(room, name: "A", advertise: false)
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(store.data)) as? [String: Any])
+            let header = try XCTUnwrap(object["header"] as? [String: Any])
+            XCTAssertEqual(header["format"] as? Int, unified ? 2 : 1)
+            let reader = GroupSession.forGroups(recovery: recovery)
+            XCTAssertEqual(try reader.savedHost()?.id, room.id)
+        }
     }
 
     @MainActor

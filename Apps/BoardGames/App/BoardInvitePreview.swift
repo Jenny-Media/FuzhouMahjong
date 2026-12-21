@@ -9,26 +9,70 @@ extension NearbyService.Advertisement {
 struct BoardInviteIdentity: View {
     let room: NearbyService.Advertisement
     let nickname: String
-    @State private var existing: RoomSeat?
+    @Binding var checked: BoardJoinPreview?
     @State private var lookup: NearbyChannel?
+    @State private var requestID = UUID()
+    @State private var failed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("房主 · #1 · \(room.name)").font(.headline)
-            if let existing, let name = existing.name {
+            if failed {
+                Button("重新查找", action: inspect)
+            } else if checked == nil {
+                ProgressView("正在查找棋局…")
+            } else if let existing = checked?.seat, let name = existing.name {
                 Text("你 · #\(existing.id + 1) · \(name)")
             } else {
                 Text("新加入时的昵称 · \(nickname)")
             }
             if room.roundInProgress { Text("对弈中 · 新成员等候下一局").foregroundStyle(.secondary) }
         }
-        .onChange(of: room.record, initial: true) {
-            lookup?.close()
-            existing = nil
-            guard room.record["phase"] != nil, let token = try? NearbySeatHistory.board.savedToken(for: room) else { return }
-            lookup = try? GroupSession.inspectReservation(in: room, token: token) { existing = $0 }
+        .onChange(of: room.record, initial: true) { inspect() }
+        .onDisappear { requestID = UUID(); lookup?.close(); lookup = nil }
+    }
+
+    private func inspect() {
+        let id = UUID()
+        requestID = id
+        lookup?.close()
+        failed = false
+        checked = nil
+        guard room.record["phase"] != nil, let token = try? NearbySeatHistory.board.savedToken(for: room) else {
+            checked = BoardJoinPreview(room, seat: nil)
+            return
         }
-        .onDisappear { lookup?.close(); lookup = nil }
+        do {
+            let channel = try GroupSession.inspectReservation(in: room, token: token) { seat in
+                guard id == requestID else { return }
+                checked = BoardJoinPreview(room, seat: seat)
+            }
+            channel.ended = { _ in
+                if requestID == id && checked == nil { failed = true }
+            }
+            lookup = channel
+        } catch { failed = true }
+    }
+}
+
+/// The preview must belong to this host and this advertisement. A saved token alone
+/// does not establish that the host still has a reservation for the returning player.
+struct BoardJoinPreview {
+    private let advertisement: NearbyService.Advertisement
+    let seat: RoomSeat?
+
+    init(_ room: NearbyService.Advertisement, seat: RoomSeat?) {
+        advertisement = room
+        self.seat = seat
+    }
+
+    func permits(_ room: NearbyService.Advertisement, directory: URL = .applicationSupportDirectory) -> Bool {
+        guard room.id == advertisement.id, room.record == advertisement.record,
+              NearbySeatHistory.board.canSwitch(to: room, directory: directory) else { return false }
+        if room.record["phase"] != nil && room.admission == .returning {
+            return seat?.membershipID != nil && seat?.status == .disconnected
+        }
+        return seat == nil || seat?.status == .disconnected
     }
 }
 
@@ -42,6 +86,7 @@ struct BoardInvitePreview: View {
     let inRoom: Bool
     let accept: () -> Void
     @State private var search = GroupSession.forGroups()
+    @State private var checked: BoardJoinPreview?
     @State private var lookup = InvitationLookup<NearbyService.Advertisement>()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -53,7 +98,7 @@ struct BoardInvitePreview: View {
                     Text("棋局 \(NearbyService.shortCode(for: id))").font(.headline)
                     if let room = lookup.destination(in: search.rooms) {
                         BoardInviteIdentity(room: room, nickname: BoardNickname.clean(
-                            UserDefaults.standard.string(forKey: BoardNickname.storageKey) ?? ""))
+                            UserDefaults.standard.string(forKey: BoardNickname.storageKey) ?? ""), checked: $checked)
                         if let hint = room.admission?.lobbyHint {
                             Text(boardLobbyLabel(hint)).font(.headline)
                         }
@@ -103,7 +148,7 @@ struct BoardInvitePreview: View {
     private var canSwitch: Bool {
         guard !inRoom, phase == .active, search.status == .browsing, search.error == nil,
               let room = lookup.destination(in: search.rooms), room.id == id else { return false }
-        return NearbySeatHistory.board.canSwitch(to: room)
+        return checked?.permits(room) == true
     }
 
     private func begin() {

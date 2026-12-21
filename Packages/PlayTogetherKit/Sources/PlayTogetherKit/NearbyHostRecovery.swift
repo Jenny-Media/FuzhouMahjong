@@ -85,7 +85,8 @@ public struct NearbyHostRecovery {
 
     func save<Game: RoomGame>(_ room: GameRoom<Game>, name: String, key: Curve25519.KeyAgreement.PrivateKey,
                               service: NearbyService, gameID: String, version: String, creating: Bool) throws {
-        let header = Header(format: 1, rulesVersion: rulesVersion, service: service.type,
+        // A legacy build could otherwise decode a unified party, then rewrite it without memberships.
+        let header = Header(format: room.unified == nil ? 1 : 2, rulesVersion: rulesVersion, service: service.type,
                             gameID: gameID, wireVersion: version)
         let checkpoint = Checkpoint(header: header, room: room, name: name, identity: key.rawRepresentation)
         guard let data = try? JSONEncoder().encode(checkpoint) else { throw NearbyRoomError.checkpointFailed }
@@ -100,11 +101,12 @@ public struct NearbyHostRecovery {
         guard let header = try? decoder.decode(Envelope.self, from: data).header else {
             throw NearbyRoomError.invalidCheckpoint
         }
-        guard header.format == 1, header.rulesVersion == rulesVersion, header.gameID == gameID,
+        guard (1...2).contains(header.format), header.rulesVersion == rulesVersion, header.gameID == gameID,
               header.service == service.type, service.supportedVersions.contains(header.wireVersion) else {
             throw NearbyRoomError.incompatibleCheckpoint
         }
         guard let saved = try? decoder.decode(Checkpoint<Game>.self, from: data),
+              (saved.room.unified == nil ? 1 : 2) == header.format,
               saved.room.validCheckpoint,
               let key = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: saved.identity) else {
             throw NearbyRoomError.invalidCheckpoint
