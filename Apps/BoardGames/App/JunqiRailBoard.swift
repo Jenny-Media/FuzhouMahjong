@@ -1,6 +1,7 @@
 import JunqiCore
 import PlayTogetherUI
 import SwiftUI
+import UIKit
 
 struct JunqiRailBoard: View {
     let position: JunqiDisplay
@@ -10,7 +11,6 @@ struct JunqiRailBoard: View {
     var drop: ((Int, Int) -> Void)? = nil
     let tap: (Int) -> Void
     @Namespace private var boardSpace
-    @GestureState private var touching = false
     @State private var press: JunqiPress?
     @State private var ready = false
     @GestureState private var drag: JunqiDrag? = nil
@@ -45,15 +45,16 @@ struct JunqiRailBoard: View {
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
-            .onChange(of: touching) { if !touching { press = nil } }
+            .onChange(of: proxy.size) { press = nil }
+            .onChange(of: position.canFlip) { press = nil }
             .onChange(of: holdToFlip) { press = nil }
             .onChange(of: flipped) { press = nil }
             .onChange(of: position.viewer) { press = nil }
-            .task(id: press?.target) {
+            .task(id: press?.deadline) {
                 ready = false
-                guard let press, let point = press.target else { return }
-                do { try await Task.sleep(until: press.deadline, clock: .continuous) } catch { return }
-                if !Task.isCancelled && position.canReveal(point) { ready = true }
+                guard let point = press?.target else { return }
+                do { try await Task.sleep(for: .seconds(JunqiPress.duration)) } catch { return }
+                if !Task.isCancelled && self.press?.target == point && position.canReveal(point) { ready = true }
             }
             .sensoryFeedback(.impact(weight: .light), trigger: ready) { _, next in next }
             .coordinateSpace(name: boardSpace)
@@ -80,9 +81,10 @@ struct JunqiRailBoard: View {
         if holdToFlip && position.canReveal(point) {
             // Provide a real activation action for assistive input without a
             // simultaneous tap recognizer that could bypass the hold.
-            Color.clear.frame(width: grid.width, height: grid.height)
-                .contentShape(Rectangle())
-                .gesture(reveal(point, grid: grid))
+            RevealTarget(point: point, press: $press) {
+                if position.canReveal(point) { tap(point) }
+            }
+                .frame(width: grid.width, height: grid.height)
                 .accessibilityRepresentation { button }
                 .position(grid.center(point))
         } else if position.canDrag(point), let drop {
@@ -91,21 +93,6 @@ struct JunqiRailBoard: View {
         } else {
             button.position(grid.center(point))
         }
-    }
-
-    private func reveal(_ point: Int, grid: JunqiGrid) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named(boardSpace))
-            .updating($touching) { _, state, _ in state = true }
-            .onChanged { value in
-                if press == nil { press = JunqiPress(point: point) }
-                if grid.hitTest(value.location) != point { press?.cancel() }
-            }
-            .onEnded { value in
-                defer { press = nil }
-                guard let press, press.canReveal(at: .now, point: point),
-                      grid.hitTest(value.location) == point, position.canReveal(point) else { return }
-                tap(point)
-            }
     }
 
     private func dragPiece(_ origin: Int, grid: JunqiGrid, drop: @escaping (Int, Int) -> Void) -> some Gesture {
@@ -124,19 +111,67 @@ struct JunqiRailBoard: View {
     }
 }
 
-/// Cancelling is final for this touch, even if it slides back over the tile.
-struct JunqiPress {
-    private(set) var target: Int?
-    let deadline: ContinuousClock.Instant
+/// A fixed hit area tracks one touch independently of the animated back.
+/// Use the event timestamps so a slow redraw cannot lengthen a short tap.
+private struct RevealTarget: UIViewRepresentable {
+    let point: Int
+    @Binding var press: JunqiPress?
+    let reveal: () -> Void
 
-    init(point: Int, start: ContinuousClock.Instant = .now) {
-        target = point
-        deadline = start.advanced(by: .milliseconds(350))
+    func makeUIView(context: Context) -> Target {
+        let target = Target()
+        target.isExclusiveTouch = true
+        return target
     }
 
-    mutating func cancel() { target = nil }
+    func updateUIView(_ target: Target, context: Context) {
+        target.start = { press = JunqiPress(point: point, start: $0) }
+        target.cancel = { if press?.target == point { press = nil } }
+        target.finish = { time in
+            guard let current = press, current.target == point else { return }
+            press = nil
+            if current.canReveal(at: time, point: point) { reveal() }
+        }
+    }
 
-    func canReveal(at time: ContinuousClock.Instant, point: Int) -> Bool {
+    final class Target: UIControl {
+        var start: ((TimeInterval) -> Void)?
+        var cancel: (() -> Void)?
+        var finish: ((TimeInterval) -> Void)?
+
+        override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+            start?(touch.timestamp)
+            return true
+        }
+
+        override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+            guard bounds.contains(touch.location(in: self)) else {
+                cancel?()
+                return false
+            }
+            return true
+        }
+
+        override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+            guard let touch, bounds.contains(touch.location(in: self)) else { cancel?(); return }
+            finish?(touch.timestamp)
+        }
+
+        override func cancelTracking(with event: UIEvent?) { cancel?() }
+    }
+}
+
+struct JunqiPress {
+    static let duration: TimeInterval = 0.35
+    let target: Int
+    let deadline: TimeInterval
+
+    init(point: Int, start: TimeInterval) {
+        target = point
+        deadline = start + Self.duration
+    }
+
+    func canReveal(at time: TimeInterval, point: Int) -> Bool {
         target == point && time >= deadline
     }
 }

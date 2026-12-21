@@ -170,8 +170,10 @@ struct JunqiDisplay {
         if let source = self.pick.origin { targets = destinations(from: source) }
     }
 
+    var canFlip: Bool { active != nil && view.variant == .flip }
+
     func canReveal(_ point: Int) -> Bool {
-        active != nil && view.canFlip(point)
+        canFlip && view.canFlip(point)
     }
 
     func enabled(_ point: Int) -> Bool {

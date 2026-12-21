@@ -26,14 +26,11 @@ final class BoardRoundTests: XCTestCase {
         }
     }
 
-    func testHoldRequiresReleaseOnSamePieceAfterThresholdAndNeverRearms() {
-        let start = ContinuousClock.now
-        var press = JunqiPress(point: 30, start: start)
-        XCTAssertFalse(press.canReveal(at: start + .milliseconds(349), point: 30))
-        XCTAssertTrue(press.canReveal(at: start + .milliseconds(350), point: 30))
-        XCTAssertFalse(press.canReveal(at: start + .seconds(1), point: 31))
-        press.cancel()
-        XCTAssertFalse(press.canReveal(at: start + .seconds(2), point: 30))
+    func testHoldRequiresReleaseOnSamePieceAfterThreshold() {
+        let press = JunqiPress(point: 30, start: 10)
+        XCTAssertFalse(press.canReveal(at: 10.349, point: 30))
+        XCTAssertTrue(press.canReveal(at: 10.350, point: 30))
+        XCTAssertFalse(press.canReveal(at: 11, point: 31))
     }
 
     func testEveryBoardLeavesRoomForStatusAndActionsOnCompactAndLargeScreens() {
