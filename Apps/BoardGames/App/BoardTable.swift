@@ -52,9 +52,11 @@ struct BoardTable: View {
 
     init(title: BoardTitle, mode: MatchMode, players: Int = 2, variant: JunqiVariant = .flip, goSize: GoSize = .nine, nearby: GroupSession, access: BoardAccess,
          initialRound: BoardRound? = nil, launch: @escaping (MatchMode, BoardRound) -> Void = { _, _ in },
+         history: Binding<BoardHistory?> = .constant(nil),
          purchase: @escaping () -> Void, exit: @escaping () -> Void) {
         self.title = title
         self.launch = launch
+        _history = history
         _changeTitle = State(initialValue: title)
         _changeVariant = State(initialValue: variant)
         _changeSize = State(initialValue: goSize)
@@ -77,7 +79,9 @@ struct BoardTable: View {
     @State private var selection = XiangqiSelection()
     @State private var chessSelection = ChessSelection()
     @AppStorage private var difficulty: BoardDifficulty
-    @State private var history: BoardHistory?
+    @Binding private var history: BoardHistory?
+    @State private var saveFailed = false
+    @State private var retryTurn = 0
     @State private var route = StarSelection()
     @State private var deployment: JunqiDraft?
     @State private var rotation = 0
@@ -144,7 +148,7 @@ struct BoardTable: View {
     }
     private var botJob: String? {
         guard !unified, computerTurn, scenePhase == .active, connected, !online || nearby.isHost else { return nil }
-        return "\(difficulty.rawValue):\(position.moveCount):\(activeSeat ?? -1):\(playRevision ?? 0)"
+        return "\(difficulty.rawValue):\(position.moveCount):\(activeSeat ?? -1):\(playRevision ?? 0):\(retryTurn)"
     }
     private var connected: Bool {
         !online || ((nearby.isHost || nearby.status == .joined) && nearby.snapshot?.phase == .playing)
@@ -343,9 +347,8 @@ struct BoardTable: View {
 
     var body: some View {
         layout
-        .sheet(item: $history) { $0.replay }
         .sheet(isPresented: $roomDetails) {
-            UnifiedRoomHall(session: nearby, access: access, exit: exit, fromTable: true)
+            UnifiedRoomHall(session: nearby, access: access, exit: exit, fromTable: true, history: $history)
         }
         .sheet(isPresented: $chooseNext) {
             HomeGameSetup(title: $changeTitle, players: $changePlayers, variant: $changeVariant,
@@ -461,7 +464,13 @@ struct BoardTable: View {
                     Text(canPlay ? "轮到你了" : "等待对方落子")
                 }
             }
-            if moveFailed || (online && nearby.error == .moveRejected) {
+            if saveFailed {
+                Text("无法保存进度，请检查存储空间后重试。")
+                if computerTurn {
+                    Button("重试") { saveFailed = false; retryTurn += 1 }
+                        .accessibilityIdentifier("retry-practice-turn")
+                }
+            } else if moveFailed || (online && nearby.error == .moveRejected) {
                 Text("操作未生效，请根据当前棋盘重试。").foregroundStyle(.secondary)
             }
             if title != .junqi {
@@ -736,7 +745,8 @@ struct BoardTable: View {
                 do {
                     var next = local
                     try next.undoPracticeTurn()
-                    guard access.recordRound(next) else { throw NearbyRoomError.checkpointFailed }
+                    guard access.recordRound(next) else { saveFailed = true; return }
+                    saveFailed = false
                     local = next
                     moveFailed = false
                 } catch { moveFailed = true }
@@ -806,7 +816,8 @@ struct BoardTable: View {
             } else if let activeSeat {
                 var next = local
                 try next.apply(move, by: localSeat ?? activeSeat)
-                if mode == .computer && !access.recordRound(next) { throw NearbyRoomError.checkpointFailed }
+                if mode == .computer && !access.recordRound(next) { saveFailed = true; return }
+                saveFailed = false
                 if mode == .local && title == .star { lastLocalStar = local }
                 local = next
             }

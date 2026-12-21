@@ -31,7 +31,7 @@ struct BoardNicknameButton: View {
     }
 }
 
-private struct BoardNicknameEditor: View {
+struct BoardNicknameEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
     @Binding private var nickname: String

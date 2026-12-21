@@ -30,7 +30,23 @@ Prices in the local fixture are for automated testing.
 On first launch, choose 简体中文, 繁體中文, English or Español. The globe on
 the home screen changes this app's language independently of Card Games
 and the device. Choose one of the six illustrated boards to see its
-rules, available modes and setup options.
+rules, available modes and setup options. Switching games in setup keeps
+the mode. At a local result, rematch or choose a new game. Shared-screen
+Junqi always uses 翻棋. The gear opens feedback, purchase, support and
+privacy settings.
+
+Tap your nickname to edit it, refresh suggestions or page through family
+titles. Only Save changes your name. New names can use up to 12 characters
+and 240 UTF-8 bytes. Existing names up to 18 characters still work. Name
+changes apply to new memberships. A returning seat keeps the name it had
+when it joined. People sharing a name have distinct room numbers.
+
+The home screen offers the latest dated practice and a list when there
+are multiple saves or an older undated save. Resuming is free. Starting
+over requires confirmation before replacing a save. Junqi variants and Go
+sizes have separate slots. All player counts in Chinese Checkers share
+one slot, so you can resume a four-player game while choosing a new
+two-player game.
 
 In Gomoku and Go, tap once or drag to an intersection and lift. In Xiangqi,
 tap a piece and its destination, or drag it there. The current side faces the player in
@@ -40,24 +56,23 @@ without changing seats. Replay shows the stone sequence as it was when opened.
 The live game continues and closing replay returns to its current state.
 
 **Instant** is the default. Tap or drag to play without a countdown. Set
-**Confirm Move** on the home screen or at the table to preview on this
+**Confirm Move** in Settings or at the table to preview on this
 device in all six games. Choose another destination, cancel, or confirm
 immediately. Only the confirmation button submits a preview. Changing
-modes, flipping the board, leaving the foreground or changing room revision
-clears it. The board has its own space so status, messages and controls
+modes, flipping the board, leaving the foreground or changing the active
+position clears it. A waiting member coming or going preserves it. The board has its own space so status, messages and controls
 cannot shift the grid.
 
 **Board magnifier** is on by default for Gomoku, Go, Xiangqi, Chinese Checkers
 and Chess. Hold for about 120 ms to see the target and its neighbors at 2×.
 The window adapts to the available space. Slide to aim and lift to use your
-selected move mode. Toggle it on the home screen or in Move controls.
+selected move mode. Toggle it in Settings or in Move controls.
 
 Junqi uses the tile's own animation without a magnifier. In Instant mode,
 hold a covered piece for 350 ms and release on the same piece to reveal it.
 Sliding away cancels the reveal. In Confirm Move, select a tile and tap Reveal.
 
-Move sounds are on by default. The switch below the modes on the home
-screen changes only this device. Previewing, undoing or replaying a move
+Move sounds are on by default. The switch in Settings affects only this device. Previewing, undoing or replaying a move
 is silent. The app respects Silent mode.
 
 In computer practice, leaving preserves the match. Undo returns to the previous
@@ -67,20 +82,50 @@ need a build with undo support. A new host or guest hides the control when
 the other device lacks support. Gomoku uses freestyle rules with no clock.
 Xiangqi players may also offer a draw. A replacement cancels pending offers.
 Reconnecting to your own seat preserves them. Practice saves are independent
-and share the app's daily allowance. Nearby games use the same invitation
-and host recovery slot. After a result the host may rematch or choose the other
-title if supported by everyone. Wait for offline players to reconnect or
-explicitly release the seat.
+and share the app's daily allowance.
 
-If a restored room cannot advertise, check Wi-Fi and Local Network access
-and try reconnecting before releasing any seats. When replacing a player,
-ask the new player to read their seat request number. Match the number
-and the intended position in the confirmation before approving.
+## Nearby rooms
+
+Choose **Join room** from home to browse nearby rooms or use a code, QR
+or invitation. Check the host, game and whether new members will have to
+wait. Only the host needs an active trial or lifetime unlock. To host,
+choose a game, select nearby play and create the room.
+
+The host edits the next lineup privately. Everyone else keeps the current
+result until a new round starts.
+
+- **再来一局** keeps the same people, rules and computers, with the usual
+  rotation of sides or starting turn.
+- **换棋手** lets you pick different players for the same game. A request takes
+  priority in suggestions, followed by waiting time and room order.
+- **换个游戏** lets you change the rules, size, number of players or game. Check
+  the selected and waiting names before starting. A change in availability
+  during editing requires another review.
+
+Guests can ask to play, withdraw a request, rest until they return or
+suggest a game. Up to six people can stay connected. Offline reservations
+count toward that limit. Chinese Checkers computers use separate places
+and require at least two human players. Hosts can sit out and still manage
+the room, except in Junqi, where the host plays and all seats are human.
+Waiting members receive public status and results without private boards.
+
+An active player's disconnection pauses play. A waiting player's absence
+does not. Rejoin on the original device. If a player cannot return, the
+host can end that round without scoring and keep the room. In the lobby
+or after a result, the host may explicitly release an offline reservation.
+Wait for offline members to reconnect before changing rules, or release
+their seats. To close the room for everyone, confirm **结束房间**.
+
+Recover a saved host session from Join Room. Check Wi-Fi and Local Network
+permission before retrying or discarding a save. New rooms use distinct
+advertised game IDs. Earlier rooms and their checkpoints retain their
+original rules, including the previous replacement approval flow. Finish
+those rooms before creating a new one.
 
 ## Practice difficulty
 
 Each game remembers Easy, Medium or Hard locally, starting at Medium.
-Select a level above Practice or in the move menu during a game. The
+Select a level in game setup or in the move menu during a game. The
 host also controls the level of any computer seats in Chinese Checkers.
 A change applies to the next computer decision and keeps the saved game.
 
@@ -128,15 +173,6 @@ In practice, undo takes back your move and the computer replies. Nearby
 players can cancel a preview in **Confirm Move** but cannot take back a
 submitted move. Draws are automatic. See the [rules](../../Games/Board/Star/README.md#end-of-play)
 for the turn limit and blocked positions.
-
-To start with a duel while others wait, enable the waiting option before
-hosting Gomoku, Go, Chess or Xiangqi. Invite everyone before starting. A group holds
-up to six members, including any computer seats. Waiting members see the
-active names without a board. At the end the host can choose an opponent
-or change games. Chinese Checkers uses connected people first and then
-available computers. If additional players are needed, the group returns
-to the lobby with its existing invitation. A regular two-person room
-retains support for earlier clients and stays limited to duels.
 
 Try four devices in one room. Let two guests wait through a Gomoku game,
 then start four-player Chinese Checkers. Check that each player sees their

@@ -1,4 +1,6 @@
 import BoardKit
+import PlayTogetherAccess
+import SwiftUI
 import GoCore
 import JunqiCore
 @testable import PlayTogetherKit
@@ -97,6 +99,7 @@ final class UnifiedRoomTests: XCTestCase {
         XCTAssertNotEqual(room.seats[1].membershipID, original)
         XCTAssertNil(room.returningPlayers)
         let view = try room.snapshot(for: replacement)
+        XCTAssertEqual(view.unified?.outcome, .won([1]))
         XCTAssertNil(view.game?.position)
         XCTAssertEqual(view.boardPlayerLabel(at: 1), result)
         XCTAssertEqual(view.publicResult?.position?.moveCount, 1)
@@ -111,12 +114,14 @@ final class UnifiedRoomTests: XCTestCase {
         try await until { host.localAdvertisement != nil }
         let ad = try XCTUnwrap(host.localAdvertisement)
         XCTAssertEqual(ad.record["game"], "room.gomoku")
+        XCTAssertFalse(ad.roundInProgress)
         try first.join(ad, name: "B", token: UUID())
         try await until { first.status == .joined }
         let before = try XCTUnwrap(host.hostRoom)
         try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: before)
         XCTAssertThrowsError(try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: before))
         try await until { first.snapshot?.phase == .playing }
+        XCTAssertEqual(host.localAdvertisement?.roundInProgress, true)
         try second.join(ad, name: "C", token: UUID())
         try await until { second.status == .joined }
         XCTAssertNil(second.snapshot?.game?.position)
@@ -126,6 +131,7 @@ final class UnifiedRoomTests: XCTestCase {
         try await until { host.snapshot?.unified?.preferences[2]?.suggestion == "star" }
         try host.submitBoardMove(.gomoku(.resign))
         let result = try XCTUnwrap(host.hostRoom)
+        XCTAssertEqual(host.localAdvertisement?.roundInProgress, false)
         try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: result)
         try await until { first.snapshot?.canAct == true && second.snapshot?.unified?.epoch != epoch }
         XCTAssertTrue(host.snapshot?.unified?.preferences[2]?.wantsSeat == true)
@@ -160,6 +166,149 @@ final class UnifiedRoomTests: XCTestCase {
         try host.stopUnifiedRound(epoch: XCTUnwrap(host.snapshot?.unified?.epoch))
         try await until { first.snapshot?.phase == .lobby && second.snapshot?.phase == .lobby }
         XCTAssertEqual(host.snapshot?.unified?.members.count, 3)
+    }
+
+    @MainActor
+    func testPreviewIsReadOnlyAndForegroundCannotReclaimAReleasedReservation() async throws {
+        let host = GroupSession.forGroups(), guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        try host.host(.gathering(BoardTitle.chess.newRound(), host: "A"), name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        let token = UUID()
+        try guest.join(ad, name: "A", token: token)
+        try await until { guest.status == .joined }
+        let original = try XCTUnwrap(guest.snapshot?.seats[1].membershipID)
+        guest.background()
+        try await until { host.snapshot?.seats[1].status == .disconnected }
+        let revision = host.snapshot?.revision
+        var preview: RoomSeat?
+        let channel = try GroupSession.inspectReservation(in: ad, token: token) { preview = $0 }
+        defer { channel.close() }
+        try await until { preview != nil }
+        XCTAssertEqual(preview?.membershipID, original)
+        XCTAssertEqual(preview?.name, "A")
+        XCTAssertEqual(host.snapshot?.revision, revision)
+        XCTAssertEqual(host.snapshot?.seats[1].status, .disconnected)
+        try host.openSeat(at: 1)
+        guest.foreground()
+        try await until { guest.status == .failed || guest.status == .joined }
+        XCTAssertEqual(guest.error, .joinRejected)
+        XCTAssertEqual(host.snapshot?.seats[1].status, .open)
+        try guest.join(ad, name: "B", token: token)
+        try await until { guest.status == .joined }
+        XCTAssertNotEqual(host.snapshot?.seats[1].membershipID, original)
+        XCTAssertEqual(host.snapshot?.seats[1].name, "B")
+    }
+
+    @MainActor
+    private final class Storage: NearbyHostStorage {
+        let namespace = UUID().uuidString
+        var data: Data?
+        var failing = false
+        func read(gameID: String) -> Data? { data }
+        func write(_ data: Data, gameID: String, creating: Bool) throws {
+            if failing { throw NearbyRoomError.checkpointFailed }
+            self.data = data
+        }
+        func remove(gameID: String) { data = nil }
+    }
+
+    @MainActor
+    func testFailedGameChangePreservesRecoverableResult() async throws {
+        let store = Storage()
+        let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
+        var original: GroupSession? = .forGroups(recovery: recovery)
+        let guest = GroupSession.forGroups()
+        defer { guest.leave(); original?.leave() }
+        try original?.host(.gathering(BoardTitle.gomoku.newRound(), host: "A"), name: "A", advertise: false)
+        try await until { original?.localAdvertisement != nil }
+        let ad = try XCTUnwrap(original?.localAdvertisement)
+        try guest.join(ad, name: "B", token: UUID())
+        try await until { guest.status == .joined }
+        try original?.startUnified(setup: .init(.gomoku), members: [0, 1], expected: XCTUnwrap(original?.hostRoom))
+        try original?.submitBoardMove(.gomoku(.resign))
+        try await until { guest.snapshot?.phase == .finished }
+        let saved = try XCTUnwrap(store.data)
+        let result = try XCTUnwrap(original?.hostRoom)
+        store.failing = true
+        XCTAssertThrowsError(try original?.startUnified(setup: .init(.go), members: [0, 1], expected: result))
+        XCTAssertEqual(original?.error, .checkpointFailed)
+        XCTAssertEqual(original?.snapshot?.phase, .finished)
+        XCTAssertEqual(original?.snapshot?.unified?.outcome, .won([1]))
+        XCTAssertEqual(store.data, saved)
+        original = nil
+        store.failing = false
+        let reopened = GroupSession.forGroups(recovery: recovery)
+        defer { reopened.leave() }
+        try reopened.restoreHost(advertise: false)
+        XCTAssertEqual(reopened.snapshot?.roomID, ad.id)
+        XCTAssertEqual(reopened.snapshot?.unified?.outcome, .won([1]))
+        XCTAssertEqual(reopened.snapshot?.boardPlayerLabel(at: 1), "B")
+        XCTAssertEqual(reopened.snapshot?.seats[1].status, .disconnected)
+        XCTAssertEqual(reopened.snapshot?.game?.position?.title, .gomoku)
+    }
+
+
+    /// Capture real room views and verify that presenting the editor cannot start a new round.
+    @MainActor
+    func testPrivateDraftKeepsTheSameResultOnGuestAndWaitingScreens() async throws {
+        let suite = "RoomViews-\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let access = BoardAccess(defaults: defaults, keychainService: nil)
+        let host = GroupSession.forGroups(), playing = GroupSession.forGroups(), waiting = GroupSession.forGroups()
+        defer { waiting.leave(); playing.leave(); host.leave() }
+        try host.host(.gathering(BoardTitle.gomoku.newRound(), host: "小夏"), name: "小夏", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        try playing.join(ad, name: "阿晨", token: UUID())
+        try await until { playing.status == .joined }
+        try waiting.join(ad, name: "阿晨", token: UUID())
+        try await until { waiting.status == .joined }
+        func hall(_ session: GroupSession) -> some View {
+            UnifiedRoomHall(session: session, access: access, exit: {}, history: .constant(nil))
+        }
+        try await capture(hall(host), name: "host-lobby")
+        try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: XCTUnwrap(host.hostRoom))
+        try host.submitBoardMove(.gomoku(.place(.init(row: 7, column: 7))))
+        try await until { playing.snapshot?.canAct == true && waiting.snapshot?.phase == .playing }
+        try waiting.sendWish(.play(true), epoch: XCTUnwrap(waiting.snapshot?.unified?.epoch))
+        try waiting.sendWish(.suggest("go"), epoch: XCTUnwrap(waiting.snapshot?.unified?.epoch))
+        try await until { host.snapshot?.unified?.preferences[2]?.suggestion == "go" }
+        try await capture(hall(waiting), name: "guest-waiting")
+        try playing.submitBoardMove(.gomoku(.resign))
+        try await until { waiting.snapshot?.phase == .finished && playing.snapshot?.phase == .finished }
+        let revision = try XCTUnwrap(host.hostRoom?.revision)
+        try await capture(hall(waiting), name: "guest-result")
+        try await capture(LineupEditor(session: host, mode: .players, authorize: { false }), name: "host-players")
+        try await capture(LineupEditor(session: host, mode: .game, authorize: { false }), name: "host-game")
+        for session in [host, playing, waiting] {
+            XCTAssertEqual(session.snapshot?.revision, revision)
+            XCTAssertEqual(session.snapshot?.unified?.outcome, .won([0]))
+        }
+        XCTAssertNil(waiting.snapshot?.game?.position)
+        XCTAssertEqual(waiting.snapshot?.publicResult?.position?.moveCount, 1)
+        XCTAssertEqual(playing.snapshot?.game?.position?.moveCount, 1)
+    }
+
+    @MainActor
+    private func capture(_ view: some View, name: String) async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        window.rootViewController = UIHostingController(
+            rootView: view.environment(\.locale, Locale(identifier: "zh-Hans")).tint(Color.jade)
+        )
+        window.isHidden = false
+        try await Task.sleep(for: .milliseconds(400))
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            XCTAssertTrue(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
+        }
+        let shot = XCTAttachment(image: image)
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     @MainActor

@@ -24,10 +24,14 @@ struct LineupMember: Equatable, Identifiable {
     var eligible: Bool { !offline && !resting }
 
     static func roster(_ room: GameRoom<BoardGroup>) -> [Self] {
-        let seats = room.seats.filter { (0..<6).contains($0.id) && $0.status != .open && $0.status != .computer }
+        roster(seats: room.seats, state: room.unified)
+    }
+
+    static func roster(seats all: [RoomSeat], state: UnifiedRoomState?) -> [Self] {
+        let seats = all.prefix(state?.capacity ?? 0).filter { $0.status != .open && $0.status != .computer }
         return seats.compactMap { seat in
             guard let id = seat.membershipID else { return nil }
-            let preference = room.unified?.preferences[seat.id]
+            let preference = state?.preferences[seat.id]
             return Self(id: id, number: seat.id, label: BoardNickname.label(for: seat, among: seats),
                         offline: seat.status == .disconnected, resting: preference?.resting == true,
                         requested: preference?.wantsSeat == true, waited: preference?.waited ?? 0,

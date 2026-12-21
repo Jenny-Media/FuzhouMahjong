@@ -41,6 +41,7 @@ struct BoardGamesRoot: View {
     @State private var showPurchase = false
     @State private var preferredMode = MatchMode.computer
     @State private var initialRound: BoardRound?
+    @State private var history: BoardHistory?
     @State private var localID = UUID()
     @State private var hostProblem: LocalizedStringKey?
     @AppStorage(BoardTitle.star.difficultyKey) private var level = BoardDifficulty.medium
@@ -77,7 +78,7 @@ struct BoardGamesRoot: View {
                           join: joinRoom, launch: launch)
             case .nearby:
                 if let snapshot = nearby.snapshot, snapshot.unified != nil, snapshot.game?.position == nil {
-                    UnifiedRoomHall(session: nearby, access: access, exit: goHome)
+                    UnifiedRoomHall(session: nearby, access: access, exit: goHome, history: $history)
                 } else if let state = nearby.snapshot?.game {
                     if state.position != nil {
                         table(.nearby)
@@ -95,6 +96,12 @@ struct BoardGamesRoot: View {
         }
         .tint(scheme == .dark ? .mint : .jade)
         .task(id: botJob) { await runComputer() }
+        // Keep the sheet and its scroll position above both the table and the waiting hall.
+        .sheet(item: $history) { $0.replay }
+        .onChange(of: nearby.snapshot?.game?.roundID) {
+            if nearby.snapshot?.game?.position != nil { history = nil }
+        }
+        .onChange(of: nearby.snapshot?.roomID) { history = nil }
         .sheet(isPresented: $showPurchase, onDismiss: presentInvitation) {
             BoardPurchaseView(access: access)
         }
@@ -137,7 +144,7 @@ struct BoardGamesRoot: View {
     private func table(_ mode: MatchMode) -> some View {
         let title = mode == .nearby ? nearby.snapshot?.game?.position?.title ?? selected : selected
         return BoardTable(title: title, mode: mode, players: players, variant: variant, goSize: goSize, nearby: nearby, access: access,
-                          initialRound: mode == .nearby ? nil : initialRound, launch: launch,
+                          initialRound: mode == .nearby ? nil : initialRound, launch: launch, history: $history,
                           purchase: { showPurchase = true }, exit: goHome)
             .id(title)
             .onAppear { selected = title }
@@ -159,6 +166,7 @@ struct BoardGamesRoot: View {
         }
         queuedInvitation = nil
         guard id != nearby.snapshot?.roomID else { return }
+        history = nil
         if mode == nil || (mode == .nearby && nearby.status == .browsing) {
             openInvite(id)
         } else {

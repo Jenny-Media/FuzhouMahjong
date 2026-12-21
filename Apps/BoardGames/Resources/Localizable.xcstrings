@@ -1,6 +1,62 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "预计上场": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Suggested" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Propuesto" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "預計上場" } }
+      }
+    },
+    "%@ 获胜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@ won" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Victoria de %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@ 獲勝" } }
+      }
+    },
+    "%@ 认输": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@ resigned" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Rendición de %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@ 認輸" } }
+      }
+    },
+    "你 · #%lld · %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You · #%lld · %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tú · n.º %lld · %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你 · #%lld · %@" } }
+      }
+    },
+    "对弈中 · 新成员等候下一局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "In progress · New members wait for the next round" } },
+        "es": { "stringUnit": { "state": "translated", "value": "En curso · Los nuevos miembros esperan la siguiente ronda" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "對弈中 · 新成員等候下一局" } }
+      }
+    },
+    "房主 · #1 · %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Host · #1 · %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Anfitrión · n.º 1 · %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房主 · #1 · %@" } }
+      }
+    },
+    "新加入时的昵称 · %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Name for a new seat · %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Nombre para un asiento nuevo · %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "新加入時的暱稱 · %@" } }
+      }
+    },
+    "无法保存进度，请检查存储空间后重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t save progress. Check storage and try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo guardar el progreso. Comprueba el almacenamiento y vuelve a intentarlo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法儲存進度，請檢查儲存空間後重試。" } }
+      }
+    },
     "%@ · %@": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "%@ · %@" } },

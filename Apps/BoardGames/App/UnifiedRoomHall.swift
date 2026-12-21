@@ -10,7 +10,7 @@ struct UnifiedRoomHall: View {
     let exit: () -> Void
     var fromTable = false
     @Environment(\.dismiss) private var dismiss
-    @State private var history: BoardHistory?
+    @Binding var history: BoardHistory?
     @State private var leaving = false
     @State private var stopping: UUID?
     @State private var release: Reservation?
@@ -29,6 +29,7 @@ struct UnifiedRoomHall: View {
                 let host = session.isHost
                 let live = snapshot.phase == .playing || snapshot.phase == .paused
                 let members = snapshot.seats.prefix(state.capacity).filter { $0.status != .open }
+                let suggested = suggestedMembers(snapshot)
                 List {
                     Section {
                         header(snapshot, state)
@@ -49,7 +50,7 @@ struct UnifiedRoomHall: View {
                     }
                     Section("房间成员 · \(members.count)/6") {
                         ForEach(members) { member in
-                            memberRow(member, snapshot, state)
+                            memberRow(member, snapshot, state, suggested: suggested.contains(member.id))
                             if member.status == .disconnected, let id = member.membershipID, host, !live {
                                 Button("释放离线座位", role: .destructive) {
                                     let label = BoardNickname.label(for: member, among: snapshot.seats)
@@ -98,7 +99,6 @@ struct UnifiedRoomHall: View {
                 }
             }
         }
-        .sheet(item: $history) { $0.replay }
         .alert("结束本局？", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
                presenting: stopping) { epoch in
             Button("结束本局", role: .destructive) {
@@ -136,7 +136,7 @@ struct UnifiedRoomHall: View {
                         if let turn = state.turnMember, let player = snapshot.seats.first(where: { $0.id == turn }) {
                             Text("轮到 \(BoardNickname.label(for: player, among: snapshot.seats))")
                         } else { Text("正在布阵") }
-                    case .finished: Text("本局结束")
+                    case .finished: result(state.outcome, roster: snapshot.resultSeats ?? snapshot.seats)
                     }
                 }
                 .font(.subheadline)
@@ -150,7 +150,28 @@ struct UnifiedRoomHall: View {
         }
     }
 
-    private func memberRow(_ seat: RoomSeat, _ snapshot: RoomSnapshot<GroupPosition>, _ state: UnifiedRoomState) -> some View {
+    @ViewBuilder private func result(_ outcome: RoomOutcome?, roster: [RoomSeat]) -> some View {
+        let name: (Int) -> String = { id in
+            roster.first { $0.id == id }.map { BoardNickname.label(for: $0, among: roster) } ?? "—"
+        }
+        switch outcome {
+        case .won(let ids): Text("\(ids.map(name).joined(separator: " · ")) 获胜")
+        case .resigned(let id): Text("\(name(id)) 认输")
+        case .draw: Text("和棋")
+        case nil: Text("本局结束")
+        }
+    }
+
+    /// Show the same default picks on every phone without publishing the host's private edits.
+    private func suggestedMembers(_ snapshot: RoomSnapshot<GroupPosition>) -> Set<Int> {
+        guard snapshot.phase == .lobby, let setup = snapshot.lobbyTitle.flatMap(GroupSetup.init(advertisement:))
+        else { return [] }
+        let people = LineupMember.roster(seats: snapshot.seats, state: snapshot.unified)
+        return Set(LineupDraft(setup: setup, mode: .players, people: people).selected.map(\.number))
+    }
+
+    private func memberRow(_ seat: RoomSeat, _ snapshot: RoomSnapshot<GroupPosition>,
+                           _ state: UnifiedRoomState, suggested: Bool) -> some View {
         let preference = state.preferences[seat.id] ?? RoomPreference()
         let playing = snapshot.game?.membersBySeat.contains(seat.id) == true &&
             (snapshot.phase == .playing || snapshot.phase == .paused)
@@ -172,6 +193,7 @@ struct UnifiedRoomHall: View {
             Group {
                 if seat.status == .disconnected { Text("已离线") }
                 else if preference.resting { Text("休息中") }
+                else if suggested { Text("预计上场").foregroundStyle(.tint) }
                 else if preference.wantsSeat { Text("下局想上场").foregroundStyle(.tint) }
                 else if playing { Text("对弈中") }
                 else { Text("等候下一局") }

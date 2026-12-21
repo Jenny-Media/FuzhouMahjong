@@ -29,6 +29,7 @@ public protocol RoomGame: Codable, Sendable {
     /// Games supporting fresh arrivals may supply a redacted view after seat reuse.
     var unseatedView: View? { get }
     var publicResult: View? { get }
+    var publicOutcome: RoomOutcome? { get }
     /// Opt in for game-specific actions such as resignation.
     func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool
     /// Expire offers made by or addressed to a different player. A temporary
@@ -40,6 +41,7 @@ public protocol RoomGame: Codable, Sendable {
 public extension RoomGame {
     var unseatedView: View? { nil }
     var publicResult: View? { nil }
+    var publicOutcome: RoomOutcome? { nil }
     var lobbyTitle: String? { nil }
     var fillActiveSeatsFirst: Bool { false }
     func requiresPlayer(at seat: Int) -> Bool { true }
@@ -329,7 +331,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
         seatingChanged()
     }
 
-    private func reservation(for token: UUID) -> Int? {
+    func reservation(for token: UUID) -> Int? {
         occupants.firstIndex { occupant in
             if case .guest(_, let saved) = occupant { return saved == token }
             return false
@@ -446,6 +448,7 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
             resultSeats?.first(where: { $0.id == viewer })?.membershipID != roster[viewer].membershipID
         var state = unified
         if phase == .playing, case .player(let member) = game.turn { state?.turnMember = member }
+        if phase == .finished { state?.outcome = game.publicOutcome }
         return RoomSnapshot(roomID: id, revision: revision, phase: phase, seats: roster,
                      resultSeats: resultSeats, viewer: viewer,
                      canAct: phase == .playing && canAct(viewer), lastReceipt: receipts[viewer],

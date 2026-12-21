@@ -1,4 +1,8 @@
 import GoCore
+import ChessCore
+import GomokuCore
+import StarCore
+import XiangqiCore
 import Foundation
 import JunqiCore
 import PlayTogetherKit
@@ -82,6 +86,30 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
     var unseatedView: GroupPosition? {
         guard case .party(let party) = self, party.seatCount == 10 else { return nil }
         return .party(party.view(for: -1))
+    }
+
+    var publicOutcome: RoomOutcome? {
+        guard turn == .finished else { return nil }
+        let seats = membersBySeat
+        func win(_ first: Int, _ firstWon: Bool) -> RoomOutcome {
+            .won([seats[firstWon ? first : 1 - first]])
+        }
+        switch round {
+        case .gomoku(let match):
+            return match.board.winner.map { win(match.board.blackSeat, $0 == .black) } ?? .draw
+        case .go(let match):
+            return match.board.winner.map { win(match.board.blackSeat, $0 == .black) } ?? .draw
+        case .chess(let match):
+            return match.board.winner.map { win(match.board.whiteSeat, $0 == .white) } ?? .draw
+        case .xiangqi(let match):
+            return match.board.winner.map { win(match.board.redSeat, $0 == .red) } ?? .draw
+        case .junqi(let match):
+            guard case .win(let player) = match.result else { return .draw }
+            return .won(seats.count == 4 ? [seats[player], seats[(player + 2) % 4]] : [seats[player]])
+        case .star(let match):
+            if case .resigned(let player) = match.board.outcome { return .resigned(seats[player]) }
+            return match.board.winner.map { .won([seats[$0]]) } ?? .draw
+        }
     }
 
     var publicResult: GroupPosition? {

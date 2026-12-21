@@ -23,7 +23,7 @@ public enum NearbySeatHistory: String, Sendable {
     }
 
     /// A preview must never create a token, reorder the history or repair a damaged file.
-    private func savedToken(for room: NearbyService.Advertisement, in directory: URL) throws -> UUID {
+    public func savedToken(for room: NearbyService.Advertisement, in directory: URL = .applicationSupportDirectory) throws -> UUID {
         let data = try Data(contentsOf: historyFile(in: directory))
         let entries = try JSONDecoder().decode([Entry].self, from: data)
         guard let seat = entries.lazy.compactMap(\.reservation).first(where: {

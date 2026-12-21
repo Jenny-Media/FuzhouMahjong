@@ -1,5 +1,12 @@
 import Foundation
 
+/// Public results use room numbers from the frozen result roster, never private game views.
+public enum RoomOutcome: Codable, Sendable, Equatable {
+    case won([Int])
+    case resigned(Int)
+    case draw
+}
+
 /// A guest may change only their own availability or suggestion. Wait order is host-owned.
 public struct RoomPreference: Codable, Equatable, Sendable {
     public internal(set) var wantsSeat = false
@@ -29,6 +36,7 @@ public struct UnifiedRoomState: Codable, Sendable {
     public internal(set) var epoch = UUID()
     public internal(set) var playRevision = 0
     public internal(set) var turnMember: Int?
+    public internal(set) var outcome: RoomOutcome?
     public internal(set) var stopped = false
 
     func valid(seats: [RoomSeat], revision: Int) -> Bool {

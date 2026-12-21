@@ -12,6 +12,9 @@ struct BoardLobby: View {
     let exit: () -> Void
     @AppStorage(BoardNickname.storageKey) private var nickname = ""
     @State private var previewName: String?
+    @State private var joining: GroupSetup?
+    @State private var endLegacy = false
+    @State private var editName = false
     @State private var code = ""
     @State private var searchByCode = false
     @State private var scanning = false
@@ -31,9 +34,12 @@ struct BoardLobby: View {
                                 parseInvite: BoardInvite.id, roomDetails: { $0.boardSetup.summary },
                                 previewBeforeJoining: true, waitingLabel: "等候下一局",
                                 host: nil, authorizeStart: authorizeHost, join: join) {
-                        if let id = session.snapshot?.lobbyTitle, let setup = GroupSetup(advertisement: id) {
+                        if session.snapshot != nil {
                             Text("旧版房间沿用原有规则。结束后可创建新房间。").font(.footnote)
+                        }
+                        if let setup = legacySetup {
                             Text(setup.summary).font(.headline)
+                            Text(setup.title.rules)
                             setup.details
                         }
                     }
@@ -42,15 +48,25 @@ struct BoardLobby: View {
             .navigationTitle("加入房间").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("返回", action: exit).accessibilityIdentifier("nearby-leave")
+                    Button("返回") {
+                        if session.isHost { endLegacy = true } else { exit() }
+                    }.accessibilityIdentifier("nearby-leave")
                 }
             }
+        }
+        .alert("结束房间？", isPresented: $endLegacy) {
+            Button("结束房间", role: .destructive, action: exit)
+            Button("取消", role: .cancel) {}
+        } message: { Text("离开会结束所有人的棋局。") }
+        .sheet(isPresented: $editName) {
+            BoardNicknameEditor(nickname: $nickname, language: .current)
         }
         .onAppear { if session.status == .idle { session.browse() } }
         .onChange(of: invitation, initial: true) {
             problem = nil
             if let invitation {
                 scanning = false
+                editName = false
                 previewName = BoardNickname.clean(nickname)
                 lookup.begin(roomID: invitation)
                 resolve()
@@ -64,6 +80,13 @@ struct BoardLobby: View {
         .onChange(of: session.status) { resolve() }
     }
 
+    private var legacySetup: GroupSetup? {
+        if let id = session.snapshot?.lobbyTitle ?? session.hostRoom?.game.advertisedTitle {
+            return GroupSetup(advertisement: id)
+        }
+        return joining
+    }
+
     private func resolve() {
         guard phase == .active, session.status == .browsing else { lookup.pause(); return }
         _ = lookup.resolve(in: session.rooms, needsPreview: true)
@@ -75,12 +98,11 @@ struct BoardLobby: View {
                 Section("收到邀请") {
                     Text("棋局 \(NearbyService.shortCode(for: invitation))")
                     if let room = lookup.destination(in: session.rooms), room.id == invitation {
-                        Text(verbatim: room.name).font(.title2.bold())
+                        BoardInviteIdentity(room: room, nickname: previewName ?? BoardNickname.clean(nickname))
                         Text(room.boardSetup.summary).font(.headline)
                         Text(room.boardSetup.title.rules)
                         room.boardSetup.details
                         if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)) }
-                        if let previewName { Label(previewName, systemImage: "person.circle") }
                         Button("加入房间") {
                             do { try join(room) } catch { problem = .joinFailed }
                         }
@@ -98,7 +120,16 @@ struct BoardLobby: View {
                 if let hostProblem { Text(hostProblem).foregroundStyle(.secondary) }
                 BoardHostRestore(session: session, authorizeHost: authorizeHost)
                 Section {
-                    BoardNicknameButton()
+                    Button { editName = true } label: {
+                        HStack {
+                            Label(BoardNickname.clean(nickname), systemImage: "person.circle")
+                            Spacer()
+                            Text("更改昵称").font(.subheadline)
+                        }.frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("我的昵称")
+                    .accessibilityValue(Text(verbatim: BoardNickname.clean(nickname)))
+                    .accessibilityIdentifier("board-nickname")
                     Button { scanning = true } label: {
                         Label("扫描邀请二维码", systemImage: "qrcode.viewfinder")
                     }
@@ -128,6 +159,7 @@ struct BoardLobby: View {
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(verbatim: room.name).font(.headline)
                                     Text(room.boardSetup.summary).foregroundStyle(.secondary)
+                                    if room.roundInProgress { Text("对弈中 · 新成员等候下一局").font(.footnote) }
                                     if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)).font(.footnote) }
                                 }
                                 Spacer()
@@ -160,9 +192,11 @@ struct BoardLobby: View {
     private func join(_ preview: NearbyService.Advertisement) throws {
         guard phase == .active, session.status == .browsing, invitation == preview.id,
               let room = session.rooms.first(where: { $0.id == preview.id && $0.publicKey == preview.publicKey }),
-              room.record["game"] == preview.record["game"], NearbySeatHistory.board.canSwitch(to: room),
+              room.record["game"] == preview.record["game"], room.record["phase"] == preview.record["phase"],
+              NearbySeatHistory.board.canSwitch(to: room),
               let name = previewName else { throw NearbyRoomError.joinRejected }
         try session.join(room, name: name, token: BoardReservation.token(for: room))
+        joining = room.boardSetup
         invitation = nil
         problem = nil
     }
