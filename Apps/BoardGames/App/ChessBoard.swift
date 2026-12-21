@@ -55,6 +55,7 @@ struct ChessBoard: View {
     let flipped: Bool
     let allowsInput: Bool
     @Binding var selection: ChessSelection
+    var pendingMove: ChessMove? = nil
     let play: (ChessMove) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
@@ -72,7 +73,7 @@ struct ChessBoard: View {
             let grid = BoardGrid(rows: 8, columns: 8, style: .squares,
                                  size: CGSize(width: boardSize, height: boardSize), flipped: flipped)
             let origin = allowsInput ? (drag.map { ChessPoint($0.source) } ?? selection.origin) : nil
-            let target = drag?.target.map { ChessPoint($0) } ?? selection.destination
+            let target = drag?.target.map { ChessPoint($0) } ?? selection.destination ?? pendingMove?.to
             let legal = origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
             let checked = game.checkedSide
             ZStack {
@@ -85,6 +86,13 @@ struct ChessBoard: View {
                         immobile: legal.isEmpty, preview: target == square && legal.contains(square)
                     )
                     squareView(cell, grid: grid)
+                }
+                if drag == nil, let pendingMove, let piece = game.piece(at: pendingMove.from) {
+                    ChessToken(piece: ChessPiece(side: piece.side, kind: pendingMove.promotion ?? piece.kind))
+                        .frame(width: grid.step, height: grid.step)
+                        .opacity(0.72)
+                        .position(grid.center(BoardPoint(row: pendingMove.to.row, column: pendingMove.to.column)))
+                        .allowsHitTesting(false).accessibilityHidden(true)
                 }
                 if let drag, let origin, let piece = game.piece(at: origin), target != nil {
                     ChessToken(piece: piece)
@@ -117,7 +125,7 @@ struct ChessBoard: View {
         .sensoryFeedback(.selection, trigger: drag?.source) { _, next in next != nil }
         .sheet(isPresented: Binding(
             get: { allowsInput && !selection.promotionChoices.isEmpty },
-            set: { if !$0 { selection.cancel() } }
+            set: { if !$0 && !selection.promotionChoices.isEmpty { selection.cancel() } }
         )) { promotionPicker }
     }
 
@@ -129,7 +137,7 @@ struct ChessBoard: View {
         let enabled = allowsInput && phase == .active && selection.promotionChoices.isEmpty && (cell.legal || own)
         cell.artwork(step: grid.step)
             .frame(width: grid.step, height: grid.step)
-            .opacity(drag?.source == position ? 0.45 : 1)
+            .opacity(drag?.source == position || pendingMove?.from == point ? 0.45 : pendingMove?.to == point ? 0.24 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selection)
             .accessibilityHidden(true)
             .allowsHitTesting(false)

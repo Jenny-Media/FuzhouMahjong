@@ -10,21 +10,43 @@ import XiangqiCore
 @testable import BoardGames
 
 final class BoardRoundTests: XCTestCase {
-    func testUndoDeadlineAndTurnChangePreventLateOrDuplicateSubmissions() {
-        let start = ContinuousClock.now
-        let pending = MoveWindow("place", context: "room-1:seat-0:revision-7", now: start)
-        let end = start + .milliseconds(2_500)
-        XCTAssertTrue(pending.canUndo(at: end - .milliseconds(1)))
-        XCTAssertFalse(pending.canUndo(at: end))
-        var slot = Optional(pending)
-        XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: start))
-        XCTAssertNil(MoveWindow.takeDue(&slot, id: UUID(), context: pending.context, now: end))
-        XCTAssertEqual(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: end), "place")
-        XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: pending.context, now: end))
-        for changed in ["room-2:seat-0:revision-7", "room-1:seat-1:revision-8", nil] {
-            slot = pending
-            XCTAssertNil(MoveWindow.takeDue(&slot, id: pending.id, context: changed, now: end))
+    func testOnlyCurrentButtonAndTurnCanConfirmExactlyOnce() throws {
+        let move = BoardMove.gomoku(.place(.init(row: 7, column: 7)))
+        let old = BoardMoveDraft(move: move, turn: "room-1:seat-0:revision-7")
+        let next = BoardMoveDraft(move: move, turn: old.turn)
+        var slot = Optional(next)
+        XCTAssertNil(BoardMoveDraft.take(&slot, id: old.id, turn: old.turn))
+        XCTAssertEqual(slot?.id, next.id)
+        XCTAssertNotNil(BoardMoveDraft.take(&slot, id: next.id, turn: old.turn))
+        XCTAssertNil(BoardMoveDraft.take(&slot, id: next.id, turn: old.turn))
+        for changed in ["room-2:seat-0:revision-7", "room-1:seat-1:revision-8"] {
+            slot = next
+            XCTAssertNil(BoardMoveDraft.take(&slot, id: next.id, turn: changed))
             XCTAssertNil(slot)
+        }
+    }
+
+    func testHoldRequiresReleaseOnSamePieceAfterThresholdAndNeverRearms() {
+        let start = ContinuousClock.now
+        var press = JunqiPress(point: 30, start: start)
+        XCTAssertFalse(press.canReveal(at: start + .milliseconds(349), point: 30))
+        XCTAssertTrue(press.canReveal(at: start + .milliseconds(350), point: 30))
+        XCTAssertFalse(press.canReveal(at: start + .seconds(1), point: 31))
+        press.cancel()
+        XCTAssertFalse(press.canReveal(at: start + .seconds(2), point: 30))
+    }
+
+    func testEveryBoardLeavesRoomForStatusAndActionsOnCompactAndLargeScreens() {
+        for size in [CGSize(width: 288, height: 470), CGSize(width: 358, height: 680),
+                     CGSize(width: 700, height: 1160)] {
+            for aspect: CGFloat in [0.76, 0.875, 9.6 / 10.6, 1] {
+                for online in [false, true] {
+                    let slots = BoardTableLayout(size: size, aspect: aspect, online: online)
+                    XCTAssertGreaterThan(slots.header, 80)
+                    XCTAssertLessThanOrEqual(slots.board * aspect, size.width + 0.01)
+                    XCTAssertGreaterThanOrEqual(size.height - slots.board - slots.header - 16, 110)
+                }
+            }
         }
     }
 

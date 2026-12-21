@@ -8,16 +8,16 @@ import XiangqiCore
 
 final class NearbyBoardRoundTests: XCTestCase {
     @MainActor
-    func testQuickUndoIsPrivateAndReconnectInvalidatesAnUnsentMove() async throws {
+    func testConfirmationPreviewIsPrivateAndReconnectInvalidatesAnUnsentMove() async throws {
         let host = BoardSession.forBoards(), guest = BoardSession.forBoards()
         defer { guest.leave(); host.leave() }
         try await start(BoardTitle.gomoku.newRound(), host: host, guest: guest)
         let move = BoardMove.gomoku(.place(.init(row: 7, column: 7)))
         let initial = try XCTUnwrap(host.snapshot?.revision)
-        let cancelled = MoveWindow(move, context: initial)
-        let replaced = MoveWindow(move, context: initial)
+        let cancelled = BoardMoveDraft(move: move, turn: initial)
+        let replaced = BoardMoveDraft(move: move, turn: initial)
         var slot = Optional(replaced)
-        XCTAssertNil(MoveWindow.takeDue(&slot, id: cancelled.id, context: initial, now: cancelled.deadline))
+        XCTAssertNil(BoardMoveDraft.take(&slot, id: cancelled.id, turn: initial))
         XCTAssertEqual(host.snapshot?.game?.preview(move)?.moveCount, 1)
         XCTAssertEqual(guest.snapshot?.game?.moveCount, 0)
         XCTAssertEqual(guest.snapshot?.canAct, false)
@@ -27,11 +27,11 @@ final class NearbyBoardRoundTests: XCTestCase {
         try await until { guest.status == .joined && host.snapshot?.phase == .playing }
         let resumed = try XCTUnwrap(host.snapshot?.revision)
         XCTAssertNotEqual(initial, resumed)
-        XCTAssertNil(MoveWindow.takeDue(&slot, id: replaced.id, context: resumed, now: replaced.deadline))
+        XCTAssertNil(BoardMoveDraft.take(&slot, id: replaced.id, turn: resumed))
         XCTAssertEqual(host.snapshot?.game?.moveCount, 0)
-        let fresh = MoveWindow(move, context: resumed)
+        let fresh = BoardMoveDraft(move: move, turn: resumed)
         slot = fresh
-        try host.submit(XCTUnwrap(MoveWindow.takeDue(&slot, id: fresh.id, context: resumed, now: fresh.deadline)))
+        try host.submit(XCTUnwrap(BoardMoveDraft.take(&slot, id: fresh.id, turn: resumed)))
         try await until { guest.snapshot?.canAct == true }
         XCTAssertEqual(guest.snapshot?.game?.moveCount, 1)
         XCTAssertEqual(guest.snapshot?.game, host.snapshot?.game)

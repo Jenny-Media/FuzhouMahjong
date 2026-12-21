@@ -48,7 +48,7 @@ struct StarBoardView: View {
             let origin = allowsInput ? drag?.origin ?? selection.path.first : nil
             let routes = allowsInput ? drag?.routes ?? StarRoutes(from: origin, in: game) : StarRoutes(from: nil, in: game)
             let hovered = drag.flatMap { grid.hitTest($0.location) }.flatMap { routes.moves[$0] }
-            let preview = queuedMove?.path ?? hovered?.path ?? origin.map { [$0] } ?? []
+            let preview = hovered?.path ?? queuedMove?.path ?? origin.map { [$0] } ?? []
             let last = preview.isEmpty ? game.lastMove?.path ?? [] : []
             ZStack {
                 StarSurface(grid: grid, orientation: orientation, game: game, showsCampNumbers: showsCampNumbers)
@@ -59,8 +59,7 @@ struct StarBoardView: View {
                     .allowsHitTesting(false)
                 ForEach(StarPoint.all, id: \.self) { point in
                     let move = routes.moves[point]
-                    let owner = point == queuedMove?.path.last ? game.turn : game.piece(at: point)
-                    let cell = StarCell(point: point, owner: owner,
+                    let cell = StarCell(point: point, owner: game.piece(at: point),
                                         active: allowsInput ? game.turn : nil,
                                         steps: move.map { $0.path.count - 1 }, path: preview, last: last)
                     cell.artwork(step: grid.step)
@@ -70,6 +69,12 @@ struct StarBoardView: View {
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
                     if cell.visible { button(for: cell, move: move, grid: grid) }
+                }
+                if drag == nil, let target = queuedMove?.path.last, let seat = game.turn {
+                    StarMark.forSeat(seat).marble(grid.step * 0.77)
+                        .opacity(0.78)
+                        .position(grid.center(target))
+                        .allowsHitTesting(false).accessibilityHidden(true)
                 }
                 if let drag, let seat = game.turn, allowsInput {
                     StarMark.forSeat(seat).marble(grid.step * 0.94)

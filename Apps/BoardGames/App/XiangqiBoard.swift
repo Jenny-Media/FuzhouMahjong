@@ -36,6 +36,7 @@ struct XiangqiBoard: View {
     let flipped: Bool
     let allowsInput: Bool
     @Binding var selection: XiangqiSelection
+    var pendingMove: XiangqiMove? = nil
     let confirm: (XiangqiMove) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -52,7 +53,7 @@ struct XiangqiBoard: View {
             let grid = BoardGrid(rows: 10, columns: 9, style: .intersections, size: proxy.size, flipped: flipped)
             let origin = drag.map { XiangqiPoint($0.source) } ?? selection.origin
             let destinations = origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
-            let target = drag?.target.map { XiangqiPoint($0) }
+            let target = drag?.target.map { XiangqiPoint($0) } ?? pendingMove?.to
             let checkedSide = game.checkedSide
             ZStack {
                 XiangqiSurface(step: grid.step)
@@ -74,6 +75,12 @@ struct XiangqiBoard: View {
                         preview: allowsInput && target == point && destinations.contains(point)
                     )
                     intersection(point, cell: cell, grid: grid)
+                }
+                if drag == nil, let pendingMove, let piece = game.piece(at: pendingMove.from) {
+                    XiangqiToken(piece: piece, diameter: grid.step)
+                        .opacity(0.72)
+                        .position(grid.center(BoardPoint(row: pendingMove.to.row, column: pendingMove.to.column)))
+                        .allowsHitTesting(false).accessibilityHidden(true)
                 }
                 if let drag, let origin, let piece = game.piece(at: origin), target != nil {
                     XiangqiToken(piece: piece, diameter: grid.step)
@@ -104,7 +111,7 @@ struct XiangqiBoard: View {
 
         cell.artwork(step: step)
             .frame(width: step, height: step)
-            .opacity(drag?.source == position ? 0.45 : 1)
+            .opacity(drag?.source == position || pendingMove?.from == point ? 0.45 : pendingMove?.to == point ? 0.24 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selection)
             .accessibilityHidden(true)
             .allowsHitTesting(false)

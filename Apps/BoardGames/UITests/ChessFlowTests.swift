@@ -2,6 +2,30 @@ import XCTest
 
 @MainActor
 final class ChessFlowTests: XCTestCase {
+    func testConfirmCanChangePawnDestination() {
+        let app = open()
+        app.buttons["mode-local"].tap()
+        let pawn = app.buttons["chess-point-6-4"]
+        XCTAssertTrue(pawn.waitForExistence(timeout: 5))
+        let frame = pawn.frame
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        pawn.tap()
+        app.buttons["chess-point-5-4"].tap()
+        XCTAssertEqual(pawn.frame, frame)
+        let confirm = app.buttons["confirm-move"]
+        XCTAssertTrue(confirm.isEnabled)
+        let e4 = app.buttons["chess-point-4-4"]
+        e4.tap()
+        XCTAssertTrue(e4.isSelected)
+        XCTAssertEqual(pawn.frame, frame)
+        capture("chess-confirm")
+        confirm.tap()
+        XCTAssertFalse(confirm.isEnabled)
+        XCTAssertTrue(e4.exists)
+        XCTAssertTrue(app.buttons["chess-point-1-4"].isEnabled)
+    }
+
     func testCheckmateReplayAndColorSwap() {
         let app = open()
         app.buttons["mode-local"].tap()

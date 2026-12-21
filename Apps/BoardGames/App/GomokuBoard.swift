@@ -6,6 +6,7 @@ struct GomokuBoard: View {
     let game: GomokuGame
     let enabled: Bool
     var flipped: Bool = false
+    var pendingPoint: GomokuPoint? = nil
     let place: (GomokuPoint) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,7 +14,8 @@ struct GomokuBoard: View {
     @State private var drag: BoardDrag?
 
     private var preview: GomokuPoint? {
-        guard let target = drag?.target else { return nil }
+        guard let drag else { return pendingPoint }
+        guard let target = drag.target else { return nil }
         let point = GomokuPoint(row: target.row, column: target.column)
         return game.canPlace(at: point) ? point : nil
     }
@@ -59,7 +61,7 @@ struct GomokuBoard: View {
                 .frame(width: target.width, height: target.height)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(StonePressStyle(stone: game.turn, step: grid.step))
         .disabled(!canPlace)
         .accessibilityIdentifier("point-\(point.row)-\(point.column)")
         .accessibilityLabel(Text("第 \(point.row + 1) 行，第 \(point.column + 1) 列"))
@@ -115,6 +117,10 @@ struct GomokuBoard: View {
                     .frame(width: step * 0.28, height: step * 0.28)
                     .position(grid.center(last.boardPoint))
                     .id(last)
+            }
+            if enabled, drag == nil, let pendingPoint, let turn = game.turn {
+                Stone(stone: turn, diameter: step).opacity(0.62)
+                    .position(grid.center(pendingPoint.boardPoint))
             }
             if enabled, let drag, let preview, let turn = game.turn {
                 Stone(stone: turn, diameter: step)
@@ -240,4 +246,17 @@ private struct Stone: View {
         return game
     }()
     GomokuBoard(game: game, enabled: false) { _ in }.padding()
+}
+
+private struct StonePressStyle: ButtonStyle {
+    let stone: GomokuStone?
+    let step: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.overlay {
+            if configuration.isPressed, let stone {
+                Stone(stone: stone, diameter: step).opacity(0.6).allowsHitTesting(false)
+            }
+        }
+    }
 }

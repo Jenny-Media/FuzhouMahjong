@@ -2,6 +2,36 @@ import XCTest
 
 @MainActor
 final class GomokuFlowTests: XCTestCase {
+    func testHomePreferenceSurvivesRelaunchAndSwitchingModesClearsPreview() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
+        app.launchEnvironment["BOARD_MODE_TEST"] = UUID().uuidString
+        app.launch()
+        let option = app.segmentedControls.buttons["确认落子"]
+        XCTAssertTrue(option.waitForExistence(timeout: 8))
+        if !option.isHittable { app.swipeUp() }
+        option.tap()
+        app.terminate()
+        app.launch()
+        let local = app.buttons["mode-local"]
+        XCTAssertTrue(local.waitForExistence(timeout: 8))
+        local.tap()
+        let confirm = app.buttons["confirm-move"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        let center = app.buttons["point-7-7"]
+        center.tap()
+        XCTAssertTrue(confirm.isEnabled)
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-instant"].tap()
+        XCTAssertFalse(confirm.exists)
+        XCTAssertTrue(center.isEnabled)
+        XCTAssertFalse(app.buttons["review-board"].isEnabled)
+        center.tap()
+        XCTAssertFalse(center.isEnabled)
+    }
+
     func testFirstLaunchBoardLanguagePersistsAndCanChange() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -53,30 +83,56 @@ final class GomokuFlowTests: XCTestCase {
         app.buttons["关闭"].tap()
     }
 
-    func testImmediatePlacementQuickUndoAndReplaySamePoint() throws {
+    func testInstantAndConfirmPlacementKeepBoardStable() throws {
         let app = launch()
         app.buttons["mode-local"].tap()
         let center = app.buttons["point-7-7"]
+        let other = app.buttons["point-7-8"]
         let turn = app.staticTexts["gomoku-turn"]
-        let undo = app.buttons["quick-undo"]
         let review = app.buttons["review-board"]
+        let confirm = app.buttons["confirm-move"]
         XCTAssertTrue(center.waitForExistence(timeout: 5))
-        let empty = try XCTUnwrap(center.value as? String)
+        let frame = center.frame
         let black = try XCTUnwrap(turn.value as? String)
-        XCTAssertFalse(review.isEnabled)
+        XCTAssertFalse(confirm.exists)
+        XCTAssertFalse(app.buttons["quick-undo"].exists)
         center.tap()
-        // Check that this was an immediate move, while the short undo window is open.
         XCTAssertTrue(review.isEnabled)
-        undo.tap()
-        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
-        XCTAssertEqual(center.value as? String, empty)
-        XCTAssertEqual(turn.value as? String, black)
-        XCTAssertTrue(center.isEnabled)
-        XCTAssertFalse(review.isEnabled)
-        place(center)
         XCTAssertNotEqual(turn.value as? String, black)
         XCTAssertEqual(playablePoints(in: app).count, 224)
-        XCTAssertTrue(review.isEnabled)
+        XCTAssertEqual(center.frame, frame)
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        XCTAssertFalse(confirm.isEnabled)
+        let buttonFrame = confirm.frame
+        let resign = app.buttons["gomoku-resign"]
+        let actionFrame = resign.frame
+        let white = try XCTUnwrap(turn.value as? String)
+        other.doubleTap()
+        XCTAssertTrue(confirm.isEnabled)
+        XCTAssertEqual(turn.value as? String, white)
+        XCTAssertEqual(center.frame, frame)
+        XCTAssertEqual(confirm.frame, buttonFrame)
+        XCTAssertEqual(resign.frame, actionFrame)
+        capture("gomoku-confirm")
+        app.buttons["cancel-move"].tap()
+        XCTAssertFalse(confirm.isEnabled)
+        XCTAssertTrue(other.isEnabled)
+        other.tap()
+        let replacement = app.buttons["point-8-8"]
+        replacement.tap()
+        XCTAssertTrue(replacement.isSelected)
+        XCTAssertFalse(other.isSelected)
+        XCTAssertEqual(center.frame, frame)
+        confirm.tap()
+        XCTAssertTrue(other.isEnabled)
+        XCTAssertFalse(replacement.isEnabled)
+        XCTAssertEqual(turn.value as? String, black)
+        XCTAssertEqual(center.frame, frame)
+        XCTAssertEqual(confirm.frame, buttonFrame)
+        XCTAssertEqual(resign.frame, actionFrame)
+        XCTAssertFalse(confirm.isEnabled)
     }
 
     func testMoveSoundPreferenceSurvivesRelaunch() throws {
@@ -252,8 +308,12 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(second.waitForExistence(timeout: 5))
         XCTAssertEqual(second.value as? String, lastValue)
         XCTAssertEqual(playablePoints(in: app).count, 15 * 15 - 2)
+        let anchor = app.buttons["point-7-7"]
+        let frame = anchor.frame
         app.buttons["request-undo"].tap()
+        XCTAssertEqual(anchor.frame, frame)
         app.buttons["decline-undo"].tap()
+        XCTAssertEqual(anchor.frame, frame)
         XCTAssertEqual(second.value as? String, lastValue)
         app.buttons["request-undo"].tap()
         app.buttons["accept-undo"].tap()

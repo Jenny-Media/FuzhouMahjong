@@ -38,19 +38,20 @@ The family rules simplify perpetual check and chase. Flip the board
 without changing seats. Replay shows the stone sequence as it was when opened.
 The live game continues and closing replay returns to its current state.
 
-Quick Undo lasts 2.5 seconds, or 5 with VoiceOver. In public-information
-practice and shared-screen games, the board updates immediately. A new
-human move replaces the previous undo opportunity. In nearby play, only
-the moving player sees the tentative move until the window closes.
-Back, leaving the foreground or a changed room revision cancels it.
-An opponent never needs to roll back a move during that window.
+**Instant** is the default. Tap or drag to play without a countdown. Set
+**Confirm Move** on the home screen or at the table to preview on this
+device in all five games. Choose another destination, cancel, or confirm
+immediately. Only the confirmation button submits a preview. Changing
+modes, flipping the board, leaving the foreground or changing room revision
+clears it. The board has its own space so status, messages and controls
+cannot shift the grid. Same-screen Chinese Checkers can undo one move.
 
 Move sounds are on by default. The switch below the modes on the home
 screen changes only this device. Previewing, undoing or replaying a move
 is silent. The app respects Silent mode.
 
 In computer practice, leaving preserves the match. Undo returns to the previous
-human decision. In shared or nearby Gomoku and Xiangqi the player who moved last can
+human decision. In shared or nearby Gomoku, Chess and Xiangqi the player who moved last can
 request a takeback. The opponent may agree, decline or play on. Both devices
 need a build with undo support. A new host or guest hides the control when
 the other device lacks support. Gomoku uses freestyle rules with no clock.
@@ -111,9 +112,11 @@ Each variant keeps an independent practice save. Swap two pieces in
 your formation or shuffle it, then confirm. Only the completed formation
 goes to the host. In 明棋 everyone sees the ranks after the last player
 confirms. In 暗棋 the opponent's ranks stay hidden. The host resolves
-battles. Tap a face-down piece once to flip it. Move by tapping a piece
-and a destination or by dragging between them. The destination is marked
-during Quick Undo. Ranks and battle results stay hidden until it expires.
+battles. In Instant mode, hold a covered piece for 350 ms and release
+on the same piece. Lifting early or sliding off cancels. VoiceOver can
+activate a covered piece without holding. In Confirm Move mode, select a
+covered piece and tap Reveal. A hold cannot bypass confirmation. The
+preview never shows a rank or battle result. Tap or drag to move normally.
 
 For a team test, invite four players and a fifth waiting member. Compare
 opposite partners in 四暗 and 双明 before and after all four confirm.
@@ -133,8 +136,9 @@ devices with cellular data off and no shared access point.
 1. Host a room. On the other phone check the rules before joining by QR. Start
    another game with a four-character code. Verify the other app's rooms and
    invitation links cannot be used.
-2. Tap H8 and use Quick Undo. Check that White never sees a stone or gets
-   a turn. Play black at H8, white at H9 and black at I8. Lock and unlock the guest.
+2. Choose Confirm Move, tap H8, wait five seconds and cancel. Check that
+   White never sees a stone or gets a turn. Switch back to Instant.
+   Play black at H8, white at H9 and black at I8. Lock and unlock the guest.
    Check the same three stones, seat, turn and names on both devices. Try an
    undo request, first declining and then accepting it.
 3. Interrupt the host before and after a confirmed placement. Relaunch and
