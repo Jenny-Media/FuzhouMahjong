@@ -10,8 +10,8 @@ let package = Package(
         .library(name: "FuzhouAccess", targets: ["FuzhouAccess"]),
     ],
     dependencies: [
-        .package(path: "Packages/PlayTogetherKit"),
-        .package(path: "Packages/PlayTogetherAccess"),
+        .package(path: "../../Packages/PlayTogetherKit"),
+        .package(path: "../../Packages/PlayTogetherAccess"),
     ],
     targets: [
         .target(name: "FuzhouCore", dependencies: ["PlayTogetherKit"]),

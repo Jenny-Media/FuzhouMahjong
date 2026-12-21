@@ -80,7 +80,7 @@
                BlueprintIdentifier = "PlayTogetherAccessTests"
                BuildableName = "PlayTogetherAccessTests"
                BlueprintName = "PlayTogetherAccessTests"
-               ReferencedContainer = "container:Packages/PlayTogetherAccess">
+               ReferencedContainer = "container:../../Packages/PlayTogetherAccess">
             </BuildableReference>
          </TestableReference>
       </Testables>

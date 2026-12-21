@@ -9,13 +9,28 @@ on main. Its archive and both tester actions matched the previous settings.
 The other four workflows already had only manual starts. No builds were
 started for this configuration change.
 
+After #76 merged, we switched **Mahjong - CI** and **BoardGames - TestFlight**
+from `codex/play-together` to `main`. Reopening both workflows confirmed
+the manual branch, test and archive actions and tester settings. The branch
+pickers had listed the post-rename #76 branch even though the repository
+label still showed the old name.
+
 | Product | Workflow | Start | Distribution when started |
 | --- | --- | --- | --- |
 | Mahjong | Main - TestFlight | Manual on main | Internal and external groups |
 | Mahjong | Crash Fix - Internal TestFlight | Manual on codex/mahjong-testflight-crash | Internal group |
-| Mahjong | Mahjong - CI | Manual on codex/play-together | None |
+| Mahjong | Mahjong - CI | Manual on main | None |
 | Board Games | BoardGames - CI | Manual branch | None |
-| Board Games | BoardGames - TestFlight | Manual on codex/play-together | Internal group |
+| Board Games | BoardGames - TestFlight | Manual on main | Internal group |
+
+**Mahjong project path at merge.** Keep the root project selected while
+`main` still contains it. Once the move lands, point **Mahjong - CI** and
+**Main - TestFlight** at `Apps/Mahjong/FuzhouMahjong.xcodeproj` before
+starting either workflow. Retain the product, history, schemes, build
+counter and tester groups. Leave the crash workflow on the root project
+in its own branch and both Board Games workflows on `PlayTogether.xcworkspace`.
+Verify the new revision with manual CI only. TestFlight requires an
+explicit release decision.
 
 Keep Card Games manual when configured. For #73 we ran BoardGames - CI on the
 final revision and tested Card Games locally. Mahjong run 85 covered the
@@ -53,8 +68,8 @@ push condition superseded the filter before integration.
 ### Mahjong integration check
 
 On December 20 we added a separate **Mahjong - CI** workflow. Its only
-start condition is a manual branch start on `codex/play-together`. It uses
-the root `FuzhouMahjong.xcodeproj`, with one required iOS Test action using
+start condition at integration was a manual start on `codex/play-together`.
+It used the root `FuzhouMahjong.xcodeproj`, with one required iOS Test action using
 `FuzhouMahjongCI`, no Archive and no post-actions. The two distribution
 workflows keep their existing manual triggers and tester groups.
 
@@ -74,14 +89,14 @@ a Cloud number only.
 
 Xcode linked `BoardGames` to the existing `media.jenny.BoardGames`
 App Store Connect record in `PlayTogether.xcworkspace`. The checked-in
-Board Games Cloud manifest is independent of the root Mahjong manifest.
+Board Games Cloud manifest is independent of the Mahjong manifest.
 XcodeGen preserved it in a clean regeneration. Set the next Cloud number
 to 2 because build 1 was already uploaded from a locally signed archive.
 
 | Workflow | Trigger | Actions | Distribution |
 | --- | --- | --- | --- |
 | BoardGames - CI | Manual branch | Build `BoardGames` for iOS and run required `BoardGamesCI` tests | None |
-| BoardGames - TestFlight | Manual on `codex/play-together` | Required `BoardGamesCI` tests and `BoardGames` archive prepared for App Store Connect | Internal Testers only |
+| BoardGames - TestFlight | Manual on `main` | Required `BoardGamesCI` tests and `BoardGames` archive prepared for App Store Connect | Internal Testers only |
 
 [Build 2](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/6f4cf594-4aff-4a55-8b35-9fec7bc9b0f1/builds/5693b1c5-bbb8-4629-9a32-cce0b077ba92/summary)
 passed both actions at `f77ec69`.
@@ -147,7 +162,7 @@ moves. Each affected product appears once per event.
 
 | Inputs | Affected products |
 | --- | --- |
-| Root `App/`, `Sources/`, `Tests/`, `PurchaseTests/`, `UITests/`, `Purchases.xctestplan`, `AppInfo.plist`, `Package.swift`, `Package.resolved`, `project.yml`, `FuzhouMahjong.xcodeproj/` | Mahjong |
+| Under `Apps/Mahjong/` (also at root on older branches) — `App/`, `Sources/`, `Tests/`, `PurchaseTests/`, `UITests/`, `Purchases.xctestplan`, `AppInfo.plist`, `Package.swift`, `Package.resolved`, `project.yml`, `FuzhouMahjong.xcodeproj/` | Mahjong |
 | `Apps/BoardGames/`, `Games/Board/`, `Packages/BoardKit/` | BoardGames |
 | `Apps/CardGames/`, `Games/Card/`, `Packages/CardKit/` | CardGames |
 | `Packages/PlayTogetherUI/` | BoardGames, CardGames |
@@ -155,20 +170,23 @@ moves. Each affected product appears once per event.
 | `website/`, `Sites/BoardGames/`, Markdown, docs, artwork sources, store and TestFlight notes, local QA | None |
 
 Directory rules include manifests, test plans, projects, shared schemes,
-resources and tests. The root Swift package is a Mahjong dependency.
+resources and tests. The package in `Apps/Mahjong/` belongs to Mahjong.
 Changes to the shared workspace select all three products, even when
 adding a single app. Use a separate app-only change to test isolation.
-For the [proposed future path overlap](RepositoryLayout.md#check-path-conditions-before-a-move),
-opt in to `--mahjong-transition` on the local predictor. Leave the default
-matrix in place for today's repository.
+The predictor covers [both Mahjong layouts](RepositoryLayout.md#check-path-conditions-before-a-move)
+by default so that old paths in a deletion or rollback still select Mahjong.
 
 ## Regenerate the projects
 
-For reproducible generation use a clean checkout named `PlayTogether`.
-XcodeGen uses the checkout name for the root package folder reference.
-Keep the project name `FuzhouMahjong.xcodeproj`.
-Run `xcodegen generate` in the root, then repeat with
-`--spec Apps/BoardGames/project.yml` and `--spec Apps/CardGames/project.yml`.
+From the repository root, run the following commands. The package reference
+uses the app directory name, so the checkout directory can have any name.
+
+```sh
+xcodegen generate --spec Apps/Mahjong/project.yml
+xcodegen generate --spec Apps/BoardGames/project.yml
+xcodegen generate --spec Apps/CardGames/project.yml
+```
+
 Compare the generated plists, projects and shared schemes with the tracked
 versions. Review the input table when dependencies change or paths move.
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Workspace version="1.0">
-   <FileRef location="group:FuzhouMahjong.xcodeproj"/>
+   <FileRef location="group:Apps/Mahjong/FuzhouMahjong.xcodeproj"/>
    <FileRef location="group:Apps/BoardGames/BoardGames.xcodeproj"/>
    <FileRef location="group:Apps/CardGames/CardGames.xcodeproj"/>
 </Workspace>

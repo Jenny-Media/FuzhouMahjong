@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-// Run from the repository root: swift Artwork/TileFaces/render-numbers-and-symbols.swift
+// From Apps/Mahjong/, run swift Artwork/TileFaces/render-numbers-and-symbols.swift
 // The approved ZIP is the design master. Only the engraved marks and the gold fitting
 // are baked here; the game supplies its chosen material and selection outline.
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)

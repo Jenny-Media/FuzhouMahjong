@@ -43,7 +43,8 @@ def predict(paths, event, branch, *, mahjong_transition=False, simulate_automati
             continue
         if path.startswith(IGNORED):
             continue
-        if mahjong_transition and path.startswith("Apps/Mahjong/"):
+        # Diffs across the move can include deletions at the old root as well.
+        if path.startswith("Apps/Mahjong/"):
             relative = path[len("Apps/Mahjong/"):]
             if relative.startswith(("AppStore/", "Artwork/", "TestFlight/")):
                 continue
@@ -143,26 +144,22 @@ def self_test():
             self.check_routes(["App/Old.swift", "Apps/CardGames/New.swift"], [MAHJONG, CARD])
             self.check_routes(["Apps/CardGames/Old.swift", "docs/archived.txt"], [CARD])
 
-        def test_proposed_mahjong_paths_are_opt_in(self):
+        def test_mahjong_paths_before_and_after_move(self):
             target = "Apps/Mahjong/"
+            for old in [root + "A.swift" for root in MAHJONG_INPUTS] + sorted(ROOT_FILES):
+                new = target + old
+                for change in ([new], [old, new], [new, old]):
+                    self.check_routes(change, [MAHJONG])
+            docs = ["AppStore/metadata.json", "TestFlight/Notes.txt", "Artwork/draft.png"]
+            self.check_routes([target + p for p in docs], [])
+            mixed = [target + "AppInfo.plist", "Apps/CardGames/project.yml"]
+            self.check_routes(mixed, [MAHJONG, CARD])
+            unknown = target + "Packages/PlayTogetherKit/Package.swift"
             for event in ("pr", "push"):
-                for old in [root + "A.swift" for root in MAHJONG_INPUTS] + sorted(ROOT_FILES):
-                    new = target + old
-                    self.assertEqual(predict([new], event, "main")["unmapped"], [new])
-                    for change in ([new], [old, new], [new, old]):
-                        report = predict(change, event, "main", mahjong_transition=True)
-                        self.assertEqual(report["unmapped"], [])
-                        self.assertEqual(report["affected_products"], [MAHJONG])
-                docs = ["AppStore/metadata.json", "TestFlight/Notes.txt", "Artwork/draft.png"]
-                report = predict([target + p for p in docs], event, "main", mahjong_transition=True)
-                self.assertEqual(report["unmapped"], [])
-                self.assertEqual(report["affected_products"], [])
-                unknown = target + "Packages/PlayTogetherKit/Package.swift"
-                report = predict([unknown], event, "main", mahjong_transition=True)
-                self.assertEqual(report["unmapped"], [unknown])
-                mixed = [target + "AppInfo.plist", "Apps/CardGames/project.yml"]
+                self.assertEqual(predict([unknown], event, "main")["unmapped"], [unknown])
                 report = predict(mixed, event, "main", mahjong_transition=True)
-                self.assertEqual(report["affected_products"], sorted([MAHJONG, CARD]))
+                self.assertEqual(report.pop("layout"), "mahjong-transition")
+                self.assertEqual(report, predict(mixed, event, "main"))
 
         def test_mixed_and_branch(self):
             paths = ["App/Game.swift", "Apps/BoardGames/project.yml", "website/index.html",
@@ -222,7 +219,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--mahjong-transition", action="store_true",
-                        help="Rehearse both the current and proposed Apps/Mahjong paths locally")
+                        help="Label a transition report (both layouts are always recognized)")
     parser.add_argument("--simulate-automation", action="store_true",
                         help="Model the former PR and main automation proposal locally")
     parser.add_argument("--event", choices=("pr", "push"))

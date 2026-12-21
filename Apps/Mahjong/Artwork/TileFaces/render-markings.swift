@@ -3,7 +3,7 @@ import CoreText
 import Foundation
 import ImageIO
 
-// Run from the project root with swift Artwork/TileFaces/render-markings.swift.
+// From Apps/Mahjong/, run swift Artwork/TileFaces/render-markings.swift
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let references = root.appending(path: "Artwork/TileFaces")
 let catalog = root.appending(path: "App/Assets.xcassets/TileMarkings")

@@ -160,7 +160,7 @@ Joining a nearby table is always free. The free version also allows two new solo
 
 Verified purchases are cached in the device Keychain and reconciled with StoreKit at launch and foreground. Once activated, the trial or lifetime entitlement works offline. Restoring onto another device requires an internet connection and the purchasing Apple account. Local daily counters include a clock high-water mark; moving the clock backwards does not replenish the allowance.
 
-See [StoreKit setup and validation](StoreKitProducts.md) for product identifiers, release prerequisites, and isolated local purchase tests. Local StoreKit test purchases do not charge an Apple account.
+See [StoreKit setup and validation](Apps/Mahjong/StoreKitProducts.md) for product identifiers, release prerequisites, and isolated local purchase tests. Local StoreKit test purchases do not charge an Apple account.
 
 ## iPhone Duo
 
@@ -170,9 +170,11 @@ Build with an SDK containing `ArrangementView` and reserved-region APIs to enabl
 
 ## Build and run
 
-The working checkout is `~/work/FuzhouMahjong`.
+Open [PlayTogether.xcworkspace](PlayTogether.xcworkspace) to work on
+[Mahjong](Apps/Mahjong/), [Board Games](Apps/BoardGames/README.md) or
+[Card Games](Apps/CardGames/README.md). Each app has its own project and schemes.
 
-Open [FuzhouMahjong.xcodeproj](FuzhouMahjong.xcodeproj) in Xcode and choose the **FuzhouMahjong** scheme. The deployment target is iOS 17. The app has no third-party dependencies. If target configuration changes, run `xcodegen generate` here. Run `swift test` to check the native rules and four encrypted clients on a loopback connection.
+For Mahjong alone, open [FuzhouMahjong.xcodeproj](Apps/Mahjong/FuzhouMahjong.xcodeproj) and choose the **FuzhouMahjong** scheme. The deployment target is iOS 17. The app has no third-party dependencies. If target configuration changes, run `xcodegen generate --spec Apps/Mahjong/project.yml` from the repository root. Run `swift test --package-path Apps/Mahjong` to check the native rules and four encrypted clients on a loopback connection.
 
 For a cruise test, install the app on each iPhone before departure. Enable Airplane Mode, turn Wi-Fi back on, and keep cellular off. Test discovery, a complete hand, and a reconnect with the phones off every Wi-Fi access point. The loopback test exercises the game and network protocol. It cannot reproduce iPhone discovery or the radio behavior on a ship.
 
@@ -182,7 +184,7 @@ For a cruise test, install the app on each iPhone before departure. Enable Airpl
 
 The app uses Simplified Chinese as its development language and also supports Traditional Chinese, English, and Spanish. The first launch offers all four choices and the device language. English and Spanish setup shows Classic and Numbers & Symbols side by side using the same eight of characters and west wind.
 
-The globe on Home and the Language row in Settings reopen the language chooser. When English or Spanish is selected, including through **Use Device Language**, the same two tile faces appear directly below the language list. Players can keep their current face or tap a preview to choose another. **Save** applies their choices together. **Cancel** discards both edits. In every language, Settings → Appearance → Tile Face offers all four styles. See the [localization release materials](AppStore/Localization/README.md) for storefront copy, screenshot slots, and review steps.
+The globe on Home and the Language row in Settings reopen the language chooser. When English or Spanish is selected, including through **Use Device Language**, the same two tile faces appear directly below the language list. Players can keep their current face or tap a preview to choose another. **Save** applies their choices together. **Cancel** discards both edits. In every language, Settings → Appearance → Tile Face offers all four styles. See the [localization release materials](Apps/Mahjong/AppStore/Localization/README.md) for storefront copy, screenshot slots, and review steps.
 
 Use the short calls in table controls and the definitions in the rule guide, gesture practice, and accessibility descriptions. A **hand** (*mano*, 局) runs from the deal to a win or draw. A **match** (*partida*, 场／場) can contain several hands. In Spanish, use *Ganar con la ficha de oro* for the action and *Victoria con la ficha de oro* for the result.
 
@@ -201,6 +203,6 @@ Use the short calls in table controls and the definitions in the rule guide, ges
 | 接炮胡 | 接炮胡 | Win by Discard | Victoria con descarte | Win with another player's discard. The selected rules determine who pays. |
 | 流局 | 流局 | Draw | Empate | The hand ends without a winner. |
 
-For a Rob the Gold example, show a hand with four complete sets, a pair, and 3–4 dots. When 2 dots is revealed, the non-dealer can take it to complete the last sequence. Give the dealer the same tiles plus one spare and show that spare leaving the hand. The app resolves competing opening claims from the dealer onward. QQ Game's rulebook gives a non-dealer priority over an ordinary dealer claim. [App opening rules](Sources/FuzhouCore/FuzhouMatch.swift) · [QQ Game's rules](https://qqgame.qq.com/app/gamedetail_152.shtml)
+For a Rob the Gold example, show a hand with four complete sets, a pair, and 3–4 dots. When 2 dots is revealed, the non-dealer can take it to complete the last sequence. Give the dealer the same tiles plus one spare and show that spare leaving the hand. The app resolves competing opening claims from the dealer onward. QQ Game's rulebook gives a non-dealer priority over an ordinary dealer claim. [App opening rules](Apps/Mahjong/Sources/FuzhouCore/FuzhouMatch.swift) · [QQ Game's rules](https://qqgame.qq.com/app/gamedetail_152.shtml)
 
 Cross-check local rule names and tile vocabulary with the Fuzhou dialect guide. The 2007 Fuzhou tournament report records **老三样** as **抢金、三金倒、金雀**, the same three special bonuses in the app's preset with the Pure Suit bonus turned off. [Fuzhou dialect guide](https://resource.zingzeu.org/kb/word-lists/mahjong) · [Tournament report](https://news.sina.com.cn/s/2007-12-08/021313040540s.shtml) · [Spanish mahjong terminology](https://mahjong-europe.org/portal/images/docs/GreenBookTranslatedintoSpanishbyIvanMaestreRos.pdf)
