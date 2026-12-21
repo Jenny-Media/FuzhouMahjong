@@ -29,7 +29,7 @@ struct LoupeLayout {
     let frame: CGRect
     let offset: CGSize
     let marker: CGSize
-    let scale: CGFloat
+    let scale: CGFloat = 2
 
     // Keep tracking between holes on irregular boards, but dismiss off the board.
     static func dragFocus(_ location: CGPoint?, snapped: CGPoint?, in board: CGSize) -> CGPoint? {
@@ -38,18 +38,18 @@ struct LoupeLayout {
     }
 
     init(board: CGSize, focus: CGPoint, cell: CGSize) {
-        let width = min(board.width * 0.78, max(144, min(320, cell.width * 4.8)))
-        let height = min(board.height * 0.36, max(112, min(236, cell.height * 4)))
-        let gap = max(32, cell.height * 0.65 + 12)
+        // Show a wider neighborhood at the same zoom. Leave room on either
+        // side of the middle row for the whole lens and the fingertip gap.
+        let gap = min(board.height * 0.12, max(32, cell.height * 0.65 + 12))
+        let width = min(board.width * 0.72, max(200, min(360, cell.width * 5.6)))
+        let height = min(board.height * 0.40, board.height / 2 - gap,
+                         max(156, min(272, cell.height * 4.5)))
         let x = min(max(0, focus.x - width / 2), board.width - width)
         let top = focus.y - gap - height
-        let y = top >= 0 ? top : min(focus.y + gap, board.height - height)
+        let y = top >= 0 ? top : focus.y + gap
         frame = CGRect(x: x, y: y, width: width, height: height)
-        // Keep a wide military tile and the aiming brackets inside the lens.
-        let zoom = min(2, width * 0.86 / max(1, cell.width), height * 0.84 / max(1, cell.height))
-        scale = zoom
-        marker = CGSize(width: cell.width * zoom, height: cell.height * zoom)
-        offset = CGSize(width: (board.width / 2 - focus.x) * zoom, height: (board.height / 2 - focus.y) * zoom)
+        marker = CGSize(width: cell.width * scale, height: cell.height * scale)
+        offset = CGSize(width: (board.width / 2 - focus.x) * scale, height: (board.height / 2 - focus.y) * scale)
     }
 }
 

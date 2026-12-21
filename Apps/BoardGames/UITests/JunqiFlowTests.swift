@@ -61,6 +61,8 @@ final class JunqiFlowTests: XCTestCase {
         let frame = first.frame
         let hidden = first.value as? String
         app.buttons["move-mode"].tap()
+        XCTAssertTrue(app.buttons["move-mode-confirm"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.descendants(matching: .any)["board-loupe"].exists)
         app.buttons["move-mode-confirm"].tap()
         let confirm = app.buttons["confirm-move"]
         let buttonFrame = confirm.frame
@@ -159,6 +161,7 @@ final class JunqiFlowTests: XCTestCase {
         XCTAssertTrue(junqi.waitForExistence(timeout: 8))
         junqi.tap()
         XCTAssertTrue(app.staticTexts["军棋"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["board-loupe"].exists)
         capture("junqi-home")
         return app
     }

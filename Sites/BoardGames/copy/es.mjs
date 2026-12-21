@@ -13,7 +13,7 @@ export default {
     ['Un solo pago', 'Desbloquea esta app para siempre por 4,99 USD en Estados Unidos. Consulta el precio local en el App Store. Necesitas internet para iniciar la prueba, comprar o restaurar compras.']
   ],
   ruleTitle: 'Cómo jugar',
-  ruleIntro: 'Toca una pieza y luego su destino, o arrástrala hasta allí. En Gomoku, toca una intersección vacía o arrastra la ficha y suéltala. Mantén pulsado un instante para ampliar la zona. Puedes desactivar Lupa del tablero en la pantalla de inicio o en Controles de juego.',
+  ruleIntro: 'Toca una pieza y luego su destino, o arrástrala hasta allí. En Gomoku, toca una intersección vacía o arrastra la ficha y suéltala. En todos los juegos salvo Junqi, mantén pulsado un instante para ver el destino y las piezas cercanas con un aumento de 2×. Puedes desactivar Lupa del tablero en la pantalla de inicio o en Controles de juego.',
   boards: [
     ['Gomoku', 'Consigue cinco en línea', 'La ficha negra completa la línea de cinco.',
       'Las negras empiezan en un tablero de 15 × 15. Por turnos, coloca una ficha en una intersección vacía. Una vez en el tablero, las fichas se quedan en su sitio.',

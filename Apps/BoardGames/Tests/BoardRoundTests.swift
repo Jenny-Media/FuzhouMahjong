@@ -65,13 +65,34 @@ final class BoardRoundTests: XCTestCase {
         XCTAssertNil(LoupeLayout.dragFocus(CGPoint(x: -10, y: 12), snapped: nil, in: board))
     }
 
-    func testMagnifierFitsWideJunqiTilesAndKeepsTheirAspectRatio() {
-        let layout = LoupeLayout(board: CGSize(width: 700, height: 920), focus: CGPoint(x: 90, y: 240),
-                                 cell: CGSize(width: 131, height: 71))
-        XCTAssertLessThan(layout.marker.width, layout.frame.width)
-        XCTAssertLessThan(layout.marker.height, layout.frame.height)
-        XCTAssertEqual(layout.marker.width / layout.marker.height, 131.0 / 71.0, accuracy: 0.001)
-        XCTAssertGreaterThan(layout.scale, 1)
+    func testLargerMagnifierShowsNeighborsAtDoubleScale() {
+        let board = CGSize(width: 408, height: 408)
+        let grid = BoardGrid(rows: 15, columns: 15, style: .intersections, size: board, flipped: false)
+        let lens = LoupeLayout(board: board, focus: CGPoint(x: 204, y: 204),
+                               cell: CGSize(width: grid.step, height: grid.step))
+        XCTAssertEqual(lens.frame, CGRect(x: 104, y: 16, width: 200, height: 156))
+        XCTAssertEqual(lens.scale, 2)
+        XCTAssertEqual(lens.marker.width, grid.step * 2)
+        XCTAssertEqual(lens.marker.height, grid.step * 2)
+    }
+
+    func testMagnifierKeepsFingerClearWhenChangingSides() {
+        for side: CGFloat in [180, 250, 320, 358, 408, 700] {
+            let size = CGSize(width: side, height: side)
+            for count: CGFloat in [8, 9.6, 13, 15.6] {
+                let step = side / count
+                for y in stride(from: CGFloat.zero, through: side, by: 1) {
+                    let point = CGPoint(x: side / 2, y: y)
+                    let lens = LoupeLayout(board: size, focus: point, cell: CGSize(width: step, height: step))
+                    XCTAssertEqual(lens.scale, 2)
+                    XCTAssertLessThan(lens.marker.width, lens.frame.width)
+                    XCTAssertLessThan(lens.marker.height, lens.frame.height)
+                    XCTAssertTrue(CGRect(origin: .zero, size: size).contains(lens.frame))
+                    let gap = max(lens.frame.minY - y, y - lens.frame.maxY)
+                    XCTAssertGreaterThanOrEqual(gap + 0.001, min(side * 0.12, 32))
+                }
+            }
+        }
     }
 
     func testEveryBoardLeavesRoomForStatusAndActionsOnCompactAndLargeScreens() {

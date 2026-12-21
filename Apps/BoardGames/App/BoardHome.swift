@@ -65,7 +65,9 @@ struct BoardHome: View {
                                 Text("落子方式").font(.subheadline)
                                 BoardMovePicker()
                             }
-                            BoardLoupeToggle().font(.subheadline).frame(minHeight: 44)
+                            if title != .junqi {
+                                BoardLoupeToggle().font(.subheadline).frame(minHeight: 44)
+                            }
                             Toggle("落子音效", isOn: $sounds)
                                 .font(.subheadline)
                                 .frame(minHeight: 44)

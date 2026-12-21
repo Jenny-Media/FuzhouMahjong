@@ -174,8 +174,10 @@ struct BoardTable: View {
                     }
                     .accessibilityIdentifier("move-mode-" + option.rawValue)
                 }
-                Divider()
-                BoardLoupeToggle()
+                if title != .junqi {
+                    Divider()
+                    BoardLoupeToggle()
+                }
             } label: {
                 Label("落子方式", systemImage: moveMode == .confirm ? "checkmark.circle.fill" : "hand.tap")
                     .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)

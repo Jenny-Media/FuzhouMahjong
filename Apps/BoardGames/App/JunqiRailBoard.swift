@@ -14,7 +14,6 @@ struct JunqiRailBoard: View {
     @State private var press: JunqiPress?
     @State private var ready = false
     @GestureState private var drag: JunqiDrag? = nil
-    @GestureState private var contact: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -23,34 +22,27 @@ struct JunqiRailBoard: View {
         GeometryReader { proxy in
             let grid = JunqiGrid(board: board, size: proxy.size, rotation: rotation + (flipped ? 2 : 0))
             let target = drag.flatMap { grid.hitTest($0.location) }
-            let held = press.map { grid.center($0.target) } ?? contact
-            let focus = drag == nil ? held : LoupeLayout.dragFocus(
-                drag?.location, snapped: target.map(grid.center), in: proxy.size)
-            BoardWithLoupe(focus: focus, cell: CGSize(width: grid.width, height: grid.height),
-                           valid: drag == nil || target == drag?.origin || target.map { drag?.targets.contains($0) == true } == true) { layer in
-                ZStack {
-                    JunqiSurface(grid: grid).accessibilityHidden(true)
-                    ForEach(board.points, id: \.self) { point in
-                        let cell = JunqiCell(point: point, state: position, drag: drag, target: target,
-                                             queued: point == queuedPoint)
-                        let lifting = holdToFlip && press?.target == point && position.canReveal(point)
-                        cell.art(grid: grid, lifting: lifting, reduceMotion: reduceMotion,
-                                 lensPress: layer == .lens && lifting && !ready ? press : nil)
-                            .opacity(drag?.origin == point ? 0.35 : 1)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: position.pick)
-                            .position(grid.center(point))
-                        if layer != .lens && cell.visible {
-                            button(for: cell, grid: grid)
-                                .id(grid.rotation).id(grid.width).id(grid.height)
-                        }
+            ZStack {
+                JunqiSurface(grid: grid).accessibilityHidden(true)
+                ForEach(board.points, id: \.self) { point in
+                    let cell = JunqiCell(point: point, state: position, drag: drag, target: target,
+                                         queued: point == queuedPoint)
+                    let lifting = holdToFlip && press?.target == point && position.canReveal(point)
+                    cell.art(grid: grid, lifting: lifting, reduceMotion: reduceMotion)
+                        .opacity(drag?.origin == point ? 0.35 : 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: position.pick)
+                        .position(grid.center(point))
+                    if cell.visible {
+                        button(for: cell, grid: grid)
+                            .id(grid.rotation).id(grid.width).id(grid.height)
                     }
-                    if layer == .normal, let drag, position.canDrag(drag.origin), let piece = position.pieces[drag.origin] {
-                        JunqiTile(piece: piece, grid: grid)
-                            .position(x: drag.location.x, y: drag.location.y - grid.height)
-                            .allowsHitTesting(false).accessibilityHidden(true)
-                    }
+                }
+                if let drag, position.canDrag(drag.origin), let piece = position.pieces[drag.origin] {
+                    JunqiTile(piece: piece, grid: grid)
+                        .position(x: drag.location.x, y: drag.location.y - grid.height)
+                        .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
             .onChange(of: proxy.size) { press = nil }
@@ -97,11 +89,9 @@ struct JunqiRailBoard: View {
                 .position(grid.center(point))
         } else if position.canDrag(point), let drop {
             button.highPriorityGesture(dragPiece(point, grid: grid, drop: drop))
-                .boardContact(at: grid.center(point), enabled: cell.enabled, contact: $contact)
                 .position(grid.center(point))
         } else {
-            button.boardContact(at: grid.center(point), enabled: cell.enabled, contact: $contact)
-                .position(grid.center(point))
+            button.position(grid.center(point))
         }
     }
 
@@ -175,7 +165,6 @@ struct JunqiPress {
     static let duration: TimeInterval = 0.35
     let target: Int
     let deadline: TimeInterval
-    let animationStart = Date.now
 
     init(point: Int, start: TimeInterval) {
         target = point
@@ -246,7 +235,7 @@ private struct JunqiCell {
         return Text("轻点两下选择棋子")
     }
 
-    func art(grid: JunqiGrid, lifting: Bool, reduceMotion: Bool, lensPress: JunqiPress?) -> some View {
+    func art(grid: JunqiGrid, lifting: Bool, reduceMotion: Bool) -> some View {
         let height = grid.height
         let jade = Color(red: 0.01, green: 0.31, blue: 0.24)
         let rim = RoundedRectangle(cornerRadius: height * 0.17)
@@ -259,17 +248,6 @@ private struct JunqiCell {
                         .transition(reduceMotion ? .identity : .asymmetric(
                             insertion: .modifier(active: TileTilt(angle: -86), identity: TileTilt(angle: 0)),
                             removal: .identity))
-                } else if let lensPress, !reduceMotion {
-                    // The lens opens partway through the lift. Draw only this tile
-                    // at its current angle. Only touch timestamps decide a reveal.
-                    TimelineView(.animation) { tick in
-                        let elapsed = tick.date.timeIntervalSince(lensPress.animationStart)
-                        let progress = UnitCurve.easeOut.value(at: min(1, max(0, elapsed / JunqiPress.duration)))
-                        JunqiTile(piece: piece, grid: grid)
-                            .modifier(TileTilt(angle: 82 * progress))
-                            .offset(y: -height * 0.22 * progress)
-                            .shadow(color: .black.opacity(0.35), radius: 3, y: 3)
-                    }
                 } else {
                     JunqiTile(piece: piece, grid: grid)
                         .modifier(TileTilt(angle: !reduceMotion && lifting ? 82 : 0))
