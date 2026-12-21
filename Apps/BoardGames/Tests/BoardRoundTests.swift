@@ -33,6 +33,47 @@ final class BoardRoundTests: XCTestCase {
         XCTAssertFalse(press.canReveal(at: 11, point: 31))
     }
 
+    func testMagnifierCentersFlippedTargetsAndStaysInsideBoard() {
+        for size in [CGSize(width: 250, height: 242), CGSize(width: 358, height: 358),
+                     CGSize(width: 700, height: 810)] {
+            for flipped in [false, true] {
+                let grid = BoardGrid(rows: 15, columns: 15, style: .intersections, size: size, flipped: flipped)
+                for row in [0, 7, 14] {
+                    for column in [0, 7, 14] {
+                        let target = grid.center(BoardPoint(row: row, column: column))
+                        let layout = LoupeLayout(board: size, focus: target,
+                                                 cell: CGSize(width: grid.step, height: grid.step))
+                        XCTAssertEqual(layout.scale, 2)
+                        XCTAssertTrue(CGRect(origin: .zero, size: size).contains(layout.frame))
+                        XCTAssertFalse(layout.frame.contains(target))
+                        XCTAssertEqual((target.x - size.width / 2) * layout.scale + layout.offset.width, 0)
+                        XCTAssertEqual((target.y - size.height / 2) * layout.scale + layout.offset.height, 0)
+                        if target.y < 60 { XCTAssertGreaterThan(layout.frame.minY, target.y) }
+                        if target.y > size.height - 60 { XCTAssertLessThan(layout.frame.maxY, target.y) }
+                    }
+                }
+            }
+        }
+    }
+
+    func testMagnifierTracksGapsAndDismissesOutsideIrregularBoards() {
+        let board = CGSize(width: 310, height: 350)
+        let gap = CGPoint(x: 100, y: 100)
+        let hole = CGPoint(x: 105, y: 103)
+        XCTAssertEqual(LoupeLayout.dragFocus(gap, snapped: nil, in: board), gap)
+        XCTAssertEqual(LoupeLayout.dragFocus(gap, snapped: hole, in: board), hole)
+        XCTAssertNil(LoupeLayout.dragFocus(CGPoint(x: -10, y: 12), snapped: nil, in: board))
+    }
+
+    func testMagnifierFitsWideJunqiTilesAndKeepsTheirAspectRatio() {
+        let layout = LoupeLayout(board: CGSize(width: 700, height: 920), focus: CGPoint(x: 90, y: 240),
+                                 cell: CGSize(width: 131, height: 71))
+        XCTAssertLessThan(layout.marker.width, layout.frame.width)
+        XCTAssertLessThan(layout.marker.height, layout.frame.height)
+        XCTAssertEqual(layout.marker.width / layout.marker.height, 131.0 / 71.0, accuracy: 0.001)
+        XCTAssertGreaterThan(layout.scale, 1)
+    }
+
     func testEveryBoardLeavesRoomForStatusAndActionsOnCompactAndLargeScreens() {
         for size in [CGSize(width: 288, height: 470), CGSize(width: 358, height: 680),
                      CGSize(width: 700, height: 1160)] {

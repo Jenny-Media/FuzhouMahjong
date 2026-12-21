@@ -135,6 +135,79 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(confirm.isEnabled)
     }
 
+    func testMagnifierKeepsHoldDragAndCancellationInSync() {
+        let app = launch()
+        app.buttons["mode-local"].tap()
+        let center = app.buttons["point-7-7"]
+        XCTAssertTrue(center.waitForExistence(timeout: 5))
+        let frame = center.frame
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        center.press(forDuration: 0.7)
+        let confirm = app.buttons["confirm-move"]
+        XCTAssertTrue(confirm.isEnabled)
+        XCTAssertEqual(center.frame, frame)
+        XCTAssertTrue(center.isSelected)
+        app.buttons["cancel-move"].tap()
+        let corner = app.buttons["point-0-0"]
+        center.press(forDuration: 0.55, thenDragTo: corner, withVelocity: .slow, thenHoldForDuration: 0.65)
+        XCTAssertTrue(corner.isSelected)
+        XCTAssertEqual(center.frame, frame)
+        app.buttons["cancel-move"].tap()
+        let outside = corner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -1.3))
+        center.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.4, thenDragTo: outside)
+        XCTAssertFalse(confirm.isEnabled)
+        XCTAssertFalse(app.buttons["review-board"].isEnabled)
+        app.buttons["match-leave"].tap()
+
+        for (game, id) in [("chess", "chess-point-6-4"), ("xiangqi", "xq-point-6-4"),
+                           ("star", "star-point--4-6"), ("junqi", "jq-point-30")] {
+            let choice = app.buttons["choose-" + game]
+            XCTAssertTrue(choice.waitForExistence(timeout: 5))
+            choice.tap()
+            app.buttons["mode-local"].tap()
+            let piece = app.buttons[id]
+            XCTAssertTrue(piece.waitForExistence(timeout: 6), game)
+            let initial = piece.frame
+            piece.press(forDuration: 0.7)
+            XCTAssertEqual(piece.frame, initial)
+            XCTAssertTrue(piece.isSelected, game)
+            XCTAssertFalse(app.buttons["review-board"].isEnabled)
+            app.buttons["match-leave"].tap()
+        }
+    }
+
+    func testMagnifierPreferenceSurvivesRelaunchAndDoesNotChangeInstantMoves() throws {
+        let app = launch()
+        let toggle = app.switches["board-loupe"]
+        func change() {
+            if !toggle.isHittable { app.swipeUp() }
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let initial = try XCTUnwrap(toggle.value as? String)
+        defer {
+            if toggle.exists && toggle.value as? String != initial { change() }
+        }
+        change()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(toggle.value as? String, initial)
+        app.buttons["mode-local"].tap()
+        let center = app.buttons["point-7-7"]
+        XCTAssertTrue(center.waitForExistence(timeout: 5))
+        center.press(forDuration: 0.6)
+        XCTAssertFalse(center.isEnabled)
+        XCTAssertFalse(app.buttons["confirm-move"].exists)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        change()
+        XCTAssertEqual(toggle.value as? String, initial)
+    }
+
     func testMoveSoundPreferenceSurvivesRelaunch() throws {
         let app = launch()
         let toggle = app.switches["board-sounds"]

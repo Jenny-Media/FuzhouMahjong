@@ -50,6 +50,7 @@
 		6B202BEBDBB63537BB270D5E /* PlayTogetherAccess in Frameworks */ = {isa = PBXBuildFile; productRef = 5DA8AF614223DA024C636ED7 /* PlayTogetherAccess */; };
 		6CDB9DB458F3975B8C235FA4 /* XiangqiCore in Frameworks */ = {isa = PBXBuildFile; productRef = B44FAA026D29B0D3F21D4866 /* XiangqiCore */; };
 		6F9B97C0768C34326CE56C1E /* PlayTogetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0A18D19C15B21DF037BD8C2 /* PlayTogetherKit */; };
+		729533B3AD7E448686D37277 /* BoardLoupe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18192A8FFBCF2F63F2068942 /* BoardLoupe.swift */; };
 		76BCBFCE295FE82138FC0142 /* GomokuMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F344875511B0DDA11240CA /* GomokuMatch.swift */; };
 		7A19C89D50D666DB6839BDE2 /* XiangqiStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7602E9741944E9FE71854D8 /* XiangqiStatus.swift */; };
 		8064E6F4FD96D57B0F8273B5 /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3B501C3ECC2C62B512B3BD0B /* ChessCore */; };
@@ -125,6 +126,7 @@
 		168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardReservationTests.swift; sourceTree = "<group>"; };
 		16B593D651D28B2E0E31C3F2 /* JunqiTableContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JunqiTableContent.swift; sourceTree = "<group>"; };
 		16F25467DD595818114393B0 /* BoardKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BoardKit; path = ../../Packages/BoardKit; sourceTree = SOURCE_ROOT; };
+		18192A8FFBCF2F63F2068942 /* BoardLoupe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardLoupe.swift; sourceTree = "<group>"; };
 		1F582FCCD85D21CD040EF668 /* BoardHostRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardHostRestore.swift; sourceTree = "<group>"; };
 		2480662D630CAC39CD81694A /* BoardPracticeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPracticeTests.swift; sourceTree = "<group>"; };
 		2508899F3B3338F0893FDBB1 /* Xiangqi */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Xiangqi; path = ../../Games/Board/Xiangqi; sourceTree = SOURCE_ROOT; };
@@ -246,6 +248,7 @@
 				8A075041DBDB00EBF8D2DBEB /* BoardInvite.swift */,
 				A23E9BA903D7DFD158311A6B /* BoardInvitePreview.swift */,
 				6F3C9FF1A5A853D641C9201D /* BoardLobby.swift */,
+				18192A8FFBCF2F63F2068942 /* BoardLoupe.swift */,
 				51220B7E5B7431A4A986BED0 /* BoardMoveControls.swift */,
 				A9460E6DF78F4BA99DC6F836 /* BoardPolicy.swift */,
 				45EC45CD396013B054FBB75B /* BoardPractice.swift */,
@@ -565,6 +568,7 @@
 				D51D3DE685E24B23A8E78EF3 /* BoardInvite.swift in Sources */,
 				BE68D25FA9E8CE56A554174D /* BoardInvitePreview.swift in Sources */,
 				5D3A41DB4F99CB574667F5CA /* BoardLobby.swift in Sources */,
+				729533B3AD7E448686D37277 /* BoardLoupe.swift in Sources */,
 				321631E0A32DA585D7783F03 /* BoardMoveControls.swift in Sources */,
 				910D332952C1CAA020A296B8 /* BoardPolicy.swift in Sources */,
 				587D102B4194E18146302DD8 /* BoardPractice.swift in Sources */,

@@ -46,6 +46,14 @@ modes, flipping the board, leaving the foreground or changing room revision
 clears it. The board has its own space so status, messages and controls
 cannot shift the grid. Same-screen Chinese Checkers can undo one move.
 
+**Board magnifier** is on by default on both iPhone and iPad. Hold for
+about 120 ms to see a close-up of the target and its neighbors. Slide a
+piece or stone to change the target. Lifting uses the selected move mode.
+A covered Junqi piece still needs a 350 ms hold and release on that same
+piece in Instant mode. Sliding away cancels the reveal. The magnifier
+uses the current player's visible pieces and never displays a hidden rank.
+Toggle it on the home screen or from Move controls during play.
+
 Move sounds are on by default. The switch below the modes on the home
 screen changes only this device. Previewing, undoing or replaying a move
 is silent. The app respects Silent mode.

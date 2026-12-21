@@ -1,6 +1,13 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "落点放大镜": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board magnifier" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Lupa del tablero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "落點放大鏡" } }
+      }
+    },
     "直接落子": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Instant" } },
