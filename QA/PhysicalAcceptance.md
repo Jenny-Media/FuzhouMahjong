@@ -122,7 +122,7 @@ a separate test environment.
 
 For each app check localized descriptions, promotional text, screenshots,
 purchase terms, reviewer notes, TestFlight instructions, support and privacy
-URLs. Start with [Mahjong’s locale list](../AppStore/Localization/README.md),
+URLs. Start with [Mahjong’s locale list](../Apps/Mahjong/AppStore/Localization/README.md),
 [support](https://mj.jenny.media/support/) and [privacy](https://mj.jenny.media/privacy/).
 Record separate approved URLs and materials for Board Games and Card Games.
 

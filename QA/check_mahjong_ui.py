@@ -7,6 +7,7 @@ TableFlowTests and PurchaseFlowTests on both builds to check rendered output,
 interactions and state supplied by the packages.
 """
 
+import filecmp
 import json
 from pathlib import Path
 import subprocess
@@ -16,6 +17,7 @@ import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
+CURRENT = ROOT / "Apps" / "Mahjong"
 BASE = "2c20e233fe39a61d298f0d91d5cbaabdb9fca56e"
 APP = "FuzhouMahjong"
 PROJECT = APP + ".xcodeproj"
@@ -46,7 +48,7 @@ def spec_settings(owner):
 def spec_ui(path):
     spec = json.loads(subprocess.check_output(
         ["xcodegen", "dump", "--type", "json", "--no-env", "--spec", path,
-         "--project-root", ROOT], cwd=ROOT))
+         "--project-root", CURRENT], cwd=CURRENT))
     target = spec["targets"][APP]
     return (spec["options"]["developmentLanguage"], target["sources"], target["info"],
             spec_settings(spec), spec_settings(target), target.get("scheme", {}).get("run"))
@@ -97,20 +99,35 @@ def launch_action(data):
     return ET.tostring(action)
 
 
+def app_inputs(root):
+    # Include untracked resources and compare paths relative to each app root.
+    app = root / "App"
+    files = {path.relative_to(root) for path in app.rglob("*")
+             if path.name != ".DS_Store" and (path.is_symlink() or not path.is_dir())}
+    return files | {Path("AppInfo.plist")}
+
+
 def main():
-    inputs = ["--", "App", "AppInfo.plist"]
-    changed = git("diff", "--no-ext-diff", "--name-only", "-z", BASE, *inputs)
-    added = git("ls-files", "--others", "--exclude=.DS_Store", "-z", *inputs)
-    errors = [p.decode(errors="replace") for p in (changed + added).split(b"\0") if p]
+    errors = []
+    with tempfile.TemporaryDirectory() as temp:
+        baseline = Path(temp)
+        subprocess.run(["tar", "-xf", "-"], cwd=baseline, check=True,
+                       input=git("archive", BASE, "App", "AppInfo.plist"))
+        for name in app_inputs(baseline) | app_inputs(CURRENT):
+            before, after = baseline / name, CURRENT / name
+            if (after.is_symlink() or not after.is_file() or not before.is_file()
+                    or (before.stat().st_mode ^ after.stat().st_mode) & 0o111
+                    or not filecmp.cmp(before, after, shallow=False)):
+                errors.append(str(name))
 
     # Compare the source spec and the actual Xcode project independently.
     with tempfile.TemporaryDirectory() as temp:
         original = Path(temp) / "project.yml"
         original.write_bytes(git("show", BASE + ":project.yml"))
-        if spec_ui(original) != spec_ui(ROOT / "project.yml"):
+        if spec_ui(original) != spec_ui(CURRENT / "project.yml"):
             errors.append("project.yml (Mahjong UI settings)")
     for name, extract in [(PROJECT + "/project.pbxproj", project_ui), (SCHEME, launch_action)]:
-        if extract(git("show", f"{BASE}:{name}")) != extract((ROOT / name).read_bytes()):
+        if extract(git("show", f"{BASE}:{name}")) != extract((CURRENT / name).read_bytes()):
             errors.append(name)
 
     if errors:

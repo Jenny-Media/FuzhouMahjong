@@ -2,8 +2,8 @@
 
 **PR #73 merged at `f99eb92` and the repository is now
 [Jenny-Media/PlayTogether](https://github.com/Jenny-Media/PlayTogether).**
-All three apps share one workspace and separate targets. Mahjong remains at
-the root until a separate PR. Follow the [release checklist](BoardGamesRelease.md#integration-checklist-for-73)
+All three apps share one workspace and separate targets. The separate move
+puts Mahjong in `Apps/Mahjong/` alongside Board Games and Card Games. Follow the [release checklist](BoardGamesRelease.md#integration-checklist-for-73)
 and keep [Cloud starts manual](CloudRouting.md#manual-starts) throughout.
 
 ## Repository rename after integration
@@ -16,7 +16,9 @@ Keep the old name free for redirects and rollback.
 The clean clone and [regenerated projects](CloudRouting.md#regenerate-the-projects)
 had the same nine shared app schemes and release identities. The only project
 change was the root Swift package folder label and its generated reference ID.
-The package path remains `.`. Verify Cloud access before the app move.
+PR #76 merged these reference updates at `9fa3f41`. Both Cloud products
+listed the new branch. The app move keeps the local package path at `.`
+relative to the project and gives its folder the stable name `Mahjong`.
 
 ## Verify Vercel at both steps
 
@@ -30,6 +32,11 @@ After the rename both projects still linked to GitHub ID `1463210372` on
 name. Both aliases retained their production deployments. The 132 Mahjong
 pages at `2c20e23` and 16 Board Games pages at `f99eb92` matched the HTML
 from the merged tree over HTTPS.
+
+Vercel received the #76 merge at `9fa3f41` for both projects. The Mahjong
+build was canceled and its production alias stayed at `2c20e23`. Board Games
+rebuilt at `9fa3f41`. Both domains were verified and all 148 live HTML pages
+still matched the local sites byte for byte.
 
 After the app move, check both Git connections,
 production aliases, HTTPS and localized support, rules and privacy links.
@@ -58,11 +65,11 @@ product, package and scheme names. Regenerate projects from their specs.
 
 ## Check path conditions before a move
 
-`QA/check_cloud_routes.py` uses the current paths by default. Add
-`--mahjong-transition` to predict a temporary overlap. Both old and
-proposed build inputs then select Mahjong. App Store copy, TestFlight
-notes and artwork sources stay outside the build. A shared package nested
-under the proposed app directory is unexpected and fails the check.
+`QA/check_cloud_routes.py` recognizes paths on both sides of the move by
+default. The optional `--mahjong-transition` label remains available for
+older scripts. App Store copy, TestFlight notes and artwork sources stay
+outside the build. A shared package nested under the app directory is
+unexpected and fails the check.
 
 ```sh
 QA/check_cloud_routes.py --self-test
@@ -70,15 +77,14 @@ QA/check_cloud_routes.py --mahjong-transition --event pr AppInfo.plist Apps/Mahj
 git diff --no-renames --name-only -z "$BEFORE" "$AFTER" | QA/check_cloud_routes.py --mahjong-transition --event push --stdin0
 ```
 
-At `ec03828`, a local comparison across all 889 tracked files checked
-each path alone and in the forward and reverse path pairs for both PRs
-and main pushes. The mapping above relocates 466 files. All 273 Mahjong
-build inputs retained their product, and all 193 metadata, artwork and
-planning files stayed outside the build. The other 423 paths kept their
-existing routes. A workspace edit as part of a real move selects all three
-apps. The predictions do not change any live Cloud condition.
+Against `9fa3f41`, all 917 tracked files kept their routing individually
+and in forward and reverse path pairs for PRs and main pushes. Of 466
+moved files, 273 select Mahjong. The other 193 are metadata, artwork and
+planning files. The shared workspace edit selects all three apps for
+manual checks. Neither the push nor the PR predicts an automatic build
+or upload.
 
-## Isolated rehearsal of the app move
+## Validation and rollback
 
 1. Pin the previous revision, deployment and workflow settings, current
    tester groups and next build numbers. Use an isolated checkout with no
@@ -91,9 +97,10 @@ apps. The predictions do not change any live Cloud condition.
    save keys, `_fuzhou._tcp` and `fuzhou-mahjong`. Check existing saves,
    purchases and invitations on an authorized upgrade pair. Repeat the UI
    comparison and two-way old/current room tests.
-3. With approval, verify the same Cloud product retains its history, tester
-   access and numbering. Update its project path, run manual CI and verify
-   no automatic archive or distribution. Check every localized
+3. After merge, follow the [per-branch project instructions](CloudRouting.md#manual-starts)
+   for the two main workflows. Keep the crash branch on the old path.
+   Verify that Cloud retains its history, tester access and numbering.
+   Run manual CI and verify no automatic archive or distribution. Check every localized
    website URL on the original domain. Stop on any mismatch. Roll back by
    reverting the single move and restoring the previous workflow paths.
    Keep uploaded builds in the history.

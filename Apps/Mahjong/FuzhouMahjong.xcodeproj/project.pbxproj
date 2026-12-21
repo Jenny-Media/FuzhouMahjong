@@ -88,10 +88,10 @@
 		1341A781DB8EE5A24CC07824 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		164CFE6037F557B9C818A241 /* Score.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Score.xcstrings; sourceTree = "<group>"; };
 		26E8385EBD42496E8363BC33 /* ShuffleMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuffleMotion.swift; sourceTree = "<group>"; };
+		34F00C624E6555B12E67ABDE /* Mahjong */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Mahjong; path = .; sourceTree = SOURCE_ROOT; };
 		4FB8BEF56EA7EFE126CC8C53 /* LiveTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTable.swift; sourceTree = "<group>"; };
 		587F0BF9F6FB8E3EFB9DF5C5 /* NearbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyView.swift; sourceTree = "<group>"; };
 		59F88E239CA09EAD13179C07 /* meld.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = meld.wav; sourceTree = "<group>"; };
-		5B0C9D6517A7C2D18C512BC5 /* PlayTogether */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogether; path = .; sourceTree = SOURCE_ROOT; };
 		5E91900CAA4008F8AFAFE2A3 /* TablePresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TablePresentationTests.swift; sourceTree = "<group>"; };
 		658421D9AF838407845449F1 /* Appearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appearance.swift; sourceTree = "<group>"; };
 		6607E458A43F0DFF33AB36D4 /* MatchSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchSession.swift; sourceTree = "<group>"; };
@@ -128,7 +128,7 @@
 		F329492C6B675BB95CE6A188 /* FuzhouMahjong.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FuzhouMahjong.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F4B5F54F0B45C8C24C16E168 /* CustomRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomRules.swift; sourceTree = "<group>"; };
 		F880E33A5E264E1131240B60 /* TableAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableAudio.swift; sourceTree = "<group>"; };
-		FCEF10142D655A256AAF9F14 /* PlayTogetherAccess */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherAccess; path = Packages/PlayTogetherAccess; sourceTree = SOURCE_ROOT; };
+		FCEF10142D655A256AAF9F14 /* PlayTogetherAccess */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayTogetherAccess; path = ../../Packages/PlayTogetherAccess; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -190,10 +190,10 @@
 		49BA015CF62795633E9D7EBD /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				5B0C9D6517A7C2D18C512BC5 /* PlayTogether */,
+				34F00C624E6555B12E67ABDE /* Mahjong */,
 				FCEF10142D655A256AAF9F14 /* PlayTogetherAccess */,
 			);
-			path = Packages;
+			name = Packages;
 			sourceTree = "<group>";
 		};
 		6169359C906710A7687B3D75 /* App */ = {
@@ -368,7 +368,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				55C2CD91C59D9A1D93E13693 /* XCLocalSwiftPackageReference "." */,
-				E9A06551FDC612387970F1D0 /* XCLocalSwiftPackageReference "Packages/PlayTogetherAccess" */,
+				B9D829D081C5C398DCE66051 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherAccess" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F04C537D5642049F6187A28D /* Products */;
@@ -774,9 +774,9 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = .;
 		};
-		E9A06551FDC612387970F1D0 /* XCLocalSwiftPackageReference "Packages/PlayTogetherAccess" */ = {
+		B9D829D081C5C398DCE66051 /* XCLocalSwiftPackageReference "../../Packages/PlayTogetherAccess" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/PlayTogetherAccess;
+			relativePath = ../../Packages/PlayTogetherAccess;
 		};
 /* End XCLocalSwiftPackageReference section */
 

@@ -44,16 +44,19 @@ The last recorded external beta status was Waiting for Review.
    - [x] [Board Games CI 4](CloudRouting.md#board-games-on-december-20-2026)
      passed both actions at `851c4fc`. The merge tree matches the tested tree.
      GitHub reported both Vercel checks and no Apple checks on the merge.
-   - [ ] Confirm Cloud history and TestFlight uploads in App Store Connect.
-     Review default branches for manual workflows. Preserve the crash workflow.
+   - [x] After the rename, Cloud history still ended at Mahjong 85 and
+     Board Games 4. No new TestFlight uploads appeared. After #76 merged,
+     Mahjong - CI and BoardGames - TestFlight were saved and verified as
+     manual on main. The recovery branch and tester groups stayed in place.
 3. **Rename, then move** (see [migration checks](RepositoryLayout.md))
    - [x] Rename to Jenny-Media/PlayTogether. Verify the new origin, clean
      generation, nine shared schemes, both Vercel connections and live sites.
-   - [ ] Verify both Xcode Cloud products can access the renamed repository.
-     Check automatic Git deployment on each site's next approved content change.
-   - [ ] Move the Mahjong app to Apps/Mahjong/ in a separate follow-up PR.
-     Keep both website roots in place. Repeat Cloud, website deployment,
-     app identity, purchase, upgrade and UI checks after the move.
+   - [x] Both Xcode Cloud products listed the new #76 branch after the rename.
+     Vercel processed the merge for both websites. See [routing](RepositoryLayout.md#verify-vercel-at-both-steps).
+   - [x] Prepare the separate move to `Apps/Mahjong/` with both website roots intact.
+   - [ ] After merging the move, update the two [main-branch project paths](CloudRouting.md#manual-starts).
+     Verify manual CI, tester access, both websites and a real-device upgrade.
+     Confirm each site's automatic publishing on its next approved content change.
 4. **Resume Board Games beta work**
    - [ ] Prepare a new Board Games build after the fixes. Check both private
      groups, physical play and listing requirements in sections 4 and 5.
@@ -78,7 +81,7 @@ Add the Card Games privacy manifest before distributing that app.
 
 - [x] Confirm one repository. On 2026-12-20 GitHub main was 2c20e23. Local
   codex/play-together at c7b88fc included 40 commits, including shared
-  libraries and Mahjong project changes. Mahjong remains at the root.
+  libraries and Mahjong project changes. Mahjong was then at the root.
   Its folder move and Card Games distribution are separate tasks.
 - [x] On 2026-12-20 confirmed the original Mahjong main workflow watched
   every file and distributed to both groups. The crash recovery workflow

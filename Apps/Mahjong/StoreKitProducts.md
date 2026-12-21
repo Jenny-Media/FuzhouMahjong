@@ -23,7 +23,7 @@ The new bundle identity installs separately from earlier local `xyz.xcv58.Fuzhou
 
 The regular **FuzhouMahjong** scheme uses live StoreKit. Only **FuzhouMahjongPurchases** and its **Purchases** test plan attach `PurchaseTests/FuzhouMahjong.storekit`. Never attach the local catalog to a release archive.
 
-Run package tests with `swift test`. On a fresh simulator or after changing the bundle ID, run the UI test target first so the app registers its local StoreKit test connection, then run the native integration target. The test plan lists UI tests first; explicit `-only-testing:FuzhouPurchaseFlowTests` and `-only-testing:FuzhouPurchasesTests` invocations also work. For local StoreKit integration and UI tests, reuse an existing idle project QA simulator, reserve its lock, and pass its UUID explicitly. Run one destination at a time:
+Run the following commands from `Apps/Mahjong/`. Start with `swift test` for the package tests. On a fresh simulator or after changing the bundle ID, run the UI test target first so the app registers its local StoreKit test connection, then run the native integration target. The test plan lists UI tests first; explicit `-only-testing:FuzhouPurchaseFlowTests` and `-only-testing:FuzhouPurchasesTests` invocations also work. For local StoreKit integration and UI tests, reuse an existing idle project QA simulator, reserve its lock, and pass its UUID explicitly. Run one destination at a time:
 
 ```sh
 xcodebuild -project FuzhouMahjong.xcodeproj \

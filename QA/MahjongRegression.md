@@ -3,7 +3,8 @@
 ## Frozen inputs
 
 The reference is `2c20e233fe39a61d298f0d91d5cbaabdb9fca56e` on `main`, version 1.6.0 (76).
-Keep `FuzhouMahjong.xcodeproj` at the repository root. The release scheme is
+The reference project is at the repository root. The current project is
+`Apps/Mahjong/FuzhouMahjong.xcodeproj`. The release scheme is
 `FuzhouMahjong`, with bundle ID `media.jenny.FuzhouMahjong` and team `5736QK4NZX`.
 Use the existing container, seat archive and saved games. Both `.trial14` and
 `.lifetime` are product suffixes of that bundle ID. Keep Bonjour `_fuzhou._tcp`,
@@ -26,8 +27,8 @@ directory. Set `SIM`, `SUFFIX` (including a leading dot) and `OUTPUT` first.
 
 ```sh
 QA/check_mahjong_ui.py
-swift test
-xcodebuild -project FuzhouMahjong.xcodeproj -scheme FuzhouMahjongCI \
+swift test --package-path Apps/Mahjong
+xcodebuild -project Apps/Mahjong/FuzhouMahjong.xcodeproj -scheme FuzhouMahjongCI \
   -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath "$OUTPUT/build" \
   -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
   VALIDATION_BUNDLE_SUFFIX="$SUFFIX" -resultBundlePath "$OUTPUT/ci.xcresult" test
@@ -70,13 +71,14 @@ argument for each method on the selected device.
 The original phone tests assumed a missing destination could be joined and
 sampled the previous StoreKit state. The existing app keeps the switch disabled
 until rules can be previewed. Test staying, explicit departure and cancellation
-from the lobby. Use the same updated `UITests/PurchaseFlowTests.swift` on both
-sides, including the local catalog and allowance waits. Leave the reference app
+from the lobby. Copy the current `Apps/Mahjong/UITests/PurchaseFlowTests.swift`
+to `UITests/` in an isolated control checkout. Use the root project path for
+the control and the command below for the candidate. Leave the reference app
 and its packages unchanged. Keep test order, language, appearance, device posture,
 entitlements and fixture data consistent.
 
 ```sh
-xcodebuild -project FuzhouMahjong.xcodeproj -scheme FuzhouMahjongPurchases \
+xcodebuild -project Apps/Mahjong/FuzhouMahjong.xcodeproj -scheme FuzhouMahjongPurchases \
   -testPlan Purchases -destination "platform=iOS Simulator,id=$SIM" \
   -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
   -derivedDataPath "$OUTPUT/build" VALIDATION_BUNDLE_SUFFIX="$SUFFIX" \
