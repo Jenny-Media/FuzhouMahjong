@@ -96,12 +96,19 @@ struct GoBoard: View {
     }
 
     private func value(at i: Int) -> Text {
-        if game.dead.contains(i) { return Text("死子") }
-        switch game.stones[i] {
-        case .black: return Text("黑子")
-        case .white: return Text("白子")
-        case nil: return Text("空位")
+        if preview == i, let side = game.turn {
+            return side == .black ? Text("准备落黑子") : Text("准备落白子")
         }
+        if let stone = game.stones[i] {
+            if game.dead.contains(i) {
+                return stone == .black ? Text("黑方死子") : Text("白方死子")
+            }
+            return stone == .black ? Text("黑子") : Text("白子")
+        }
+        if let owner = score?.territory[i] {
+            return owner == .black ? Text("黑方领地") : Text("白方领地")
+        }
+        return Text("空位")
     }
 
     private func artwork(_ grid: BoardGrid) -> some View {

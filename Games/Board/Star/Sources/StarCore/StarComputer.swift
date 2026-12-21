@@ -41,11 +41,12 @@ extension StarGame {
                     // Prefer a simple forward hop. Still finish if the last camp hole is reachable.
                     if path.count > 2 { return }
                     value = from.rotated(by: -home).r - to.rotated(by: -home).r
-                } else if difficulty == .hard {
-                    // Leave a bridge for a trailing marble on the next turn.
+                } else if difficulty == .hard && missing.count > 1 {
+                    // Only reward bridges for trailing marbles. With one
+                    // marble left, prioritize reaching the last open hole.
                     var after = position
                     guard after.play(StarMove(path: path), by: seat) else { return }
-                    for other in StarPoint.all where after.marbles[other] == seat {
+                    for other in StarPoint.all where after.marbles[other] == seat && StarGame.camp(at: other) != goal {
                         let start = other.rotated(by: -home).r
                         for jump in after.jumps(from: other, origin: other) {
                             if jump.rotated(by: -home).r < start { value += 20 }

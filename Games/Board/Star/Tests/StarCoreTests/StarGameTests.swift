@@ -153,6 +153,17 @@ final class StarGameTests: XCTestCase {
         XCTAssertEqual(open.destinations(after: [center], for: 0), [landing])
     }
 
+    func testHardBringsLastMarbleHomeInsteadOfCyclingInsideCamp() throws {
+        // Easy supplies a repeatable opponent. Hard used to shuffle nine
+        // finished marbles while the last one waited outside until the draw.
+        var game = StarGame()
+        while let seat = game.turn {
+            let step = try XCTUnwrap(game.computerMove(difficulty: seat == 0 ? .easy : .hard))
+            guard game.play(step, by: seat) else { return XCTFail("Illegal move") }
+        }
+        XCTAssertEqual(game.winner, 1)
+    }
+
     func testComputerPlaysLegalDeterministicRoutesForEverySeatCount() throws {
         for count in StarGame.supportedSeatCounts {
             var game = try XCTUnwrap(StarGame(seatCount: count))

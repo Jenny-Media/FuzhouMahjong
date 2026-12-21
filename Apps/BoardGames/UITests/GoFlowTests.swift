@@ -50,6 +50,27 @@ final class GoFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["review-board"].isEnabled)
     }
 
+    func testScoringAccessibilityDistinguishesColorsAndNeutralPoints() {
+        let app = open()
+        let black = app.buttons["go-point-0-1"]
+        let white = app.buttons["go-point-8-7"]
+        black.tap()
+        white.tap()
+        app.buttons["go-point-1-0"].tap()
+        app.buttons["go-point-7-8"].tap()
+        for _ in 0..<2 { app.buttons["go-pass"].tap() }
+        XCTAssertTrue(app.buttons["go-accept"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["go-point-0-0"].value as? String, "黑方领地")
+        XCTAssertEqual(app.buttons["go-point-8-8"].value as? String, "白方领地")
+        XCTAssertEqual(app.buttons["go-point-4-4"].value as? String, "空位")
+        black.tap()
+        white.tap()
+        XCTAssertEqual(black.value as? String, "黑方死子")
+        XCTAssertEqual(white.value as? String, "白方死子")
+        white.tap()
+        XCTAssertEqual(white.value as? String, "白子")
+    }
+
     func testLargeBoardDragAndConfirmation() {
         let app = open("19×19")
         let start = app.buttons["go-point-18-18"]
@@ -59,6 +80,7 @@ final class GoFlowTests: XCTestCase {
         app.buttons["move-mode-confirm"].tap()
         start.press(forDuration: 0.45, thenDragTo: center, withVelocity: .slow, thenHoldForDuration: 0.4)
         XCTAssertTrue(center.isSelected)
+        XCTAssertEqual(center.value as? String, "准备落黑子")
         XCTAssertEqual(frame, center.frame)
         XCTAssertFalse(app.buttons["go-pass"].isEnabled)
         capture("go-19-preview")

@@ -64,6 +64,41 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選整塊死子，雙方確認後結算。" } }
       }
     },
+    "黑方死子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Dead black stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Piedra negra muerta" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方死子" } }
+      }
+    },
+    "白方死子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Dead white stone" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Piedra blanca muerta" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方死子" } }
+      }
+    },
+    "黑方领地": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Black territory" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Territorio de las negras" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑方領地" } }
+      }
+    },
+    "白方领地": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "White territory" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Territorio de las blancas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "白方領地" } }
+      }
+    },
+    "你已停一手，等待对方落子。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You passed. Waiting for your opponent." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Has pasado. Esperando a tu rival." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你已停一手，等待對方落子。" } }
+      }
+    },
     "对方停一手。再次停一手将开始计分。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Your opponent passed. Pass to start scoring." } },

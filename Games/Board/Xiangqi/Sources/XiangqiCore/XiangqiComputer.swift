@@ -35,14 +35,17 @@ extension XiangqiGame {
     private func exchangeRisk(_ difficulty: BoardDifficulty) -> Int {
         var risk = 0
         for reply in legalMoves {
-            guard let cost = piece(at: reply.to)?.kind.value, cost > risk else { continue }
-            if difficulty == .hard, let response = current.after(reply) {
+            let cost = piece(at: reply.to)?.kind.value ?? 0
+            if difficulty == .hard {
+                // Even a quiet move or a small capture can end the game.
+                guard let response = current.after(reply) else { continue }
                 if !response.hasLegalMove { return 90_000 }
+                guard cost > risk else { continue }
                 let recapture = response.legalMoves.contains { $0.to == reply.to }
                 let gain = recapture ? (piece(at: reply.from)?.kind.value ?? 0) : 0
                 risk = max(risk, cost - gain)
             } else {
-                risk = cost
+                risk = max(risk, cost)
             }
         }
         return risk

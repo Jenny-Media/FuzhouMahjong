@@ -136,6 +136,15 @@ public struct GoGame: Equatable, Codable, Sendable {
         return true
     }
 
+    /// A score approval belongs to the two people who reviewed it. Rewind
+    /// just the unanswered acceptance so a restored room also asks again.
+    public mutating func cancelScoreApproval() {
+        guard scoring, let side = acceptedBy, moves.last == .accept else { return }
+        moves.removeLast()
+        acceptedBy = nil
+        next = side
+    }
+
     public var score: GoScore {
         var board = stones
         for p in dead { board[p] = nil }

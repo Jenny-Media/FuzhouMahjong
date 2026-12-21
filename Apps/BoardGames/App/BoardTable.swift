@@ -658,8 +658,7 @@ struct BoardTable: View {
             if case .star(let match) = position, !computerTurn {
                 StarRouteControls(game: match.board, allowsInput: canPlay, selection: $route)
             } else if case .go(let match) = position, !computerTurn {
-                Text(match.board.scoring ? "点选整块死子，双方确认后结算。" :
-                    (match.board.passed ? "对方停一手。再次停一手将开始计分。" : "轻点落子，或拖到交叉点后松开"))
+                Text(goHint(match.board))
                     .font(.callout).foregroundStyle(.secondary)
             } else if title != .junqi || computerTurn {
                 Text(computerTurn ? "电脑思考中…" : (title == .gomoku ? "轻点落子，或拖到交叉点后松开" : "轻点棋子再点目标，或直接拖动。"))
@@ -667,6 +666,13 @@ struct BoardTable: View {
             }
         }
         if !deploying { junqiControls }
+    }
+
+    private func goHint(_ game: GoGame) -> LocalizedStringKey {
+        if game.scoring { return "点选整块死子，双方确认后结算。" }
+        guard game.passed else { return "轻点落子，或拖到交叉点后松开" }
+        if online && viewer != activeSeat { return "你已停一手，等待对方落子。" }
+        return "对方停一手。再次停一手将开始计分。"
     }
 
     @ViewBuilder private var junqiControls: some View {

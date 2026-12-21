@@ -84,6 +84,24 @@ final class GoGameTests: XCTestCase {
         XCTAssertTrue(game.moves.isEmpty)
     }
 
+    func testCancellingAnApprovalKeepsMarksAndRestoresTheApprovingTurn() throws {
+        var game = try position([1, 79])
+        XCTAssertTrue(game.play(.pass, by: .black))
+        XCTAssertTrue(game.play(.pass, by: .white))
+        XCTAssertTrue(game.play(.mark(79), by: .black))
+        let marked = game
+        XCTAssertTrue(game.play(.accept, by: .black))
+        game.cancelScoreApproval()
+        game.cancelScoreApproval()
+        XCTAssertEqual(game, marked)
+        XCTAssertEqual(try restored(game), marked)
+        XCTAssertTrue(game.play(.accept, by: .black))
+        XCTAssertTrue(game.play(.accept, by: .white))
+        let result = game
+        game.cancelScoreApproval()
+        XCTAssertEqual(game, result)
+    }
+
     func testScoringDisputeResumesOriginalTurn() throws {
         var game = try position([40])
         XCTAssertTrue(game.play(.pass, by: .white))

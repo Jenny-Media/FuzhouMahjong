@@ -27,6 +27,47 @@ final class NearbyGoTests: XCTestCase {
         }
     }
 
+    func testReplacementMustReviewGoScoreEvenAfterHostRecovery() throws {
+        for size in GoSize.allCases {
+            for party in [false, true] {
+                let setup = GroupSetup(.go, group: party, goSize: size)
+                var room = try setup.room(host: "Black", computerName: "CPU")
+                let token = UUID(), first = UUID()
+                try room.join(name: "White", token: token, connection: first)
+                try room.start()
+                func action(_ move: GoMove) throws -> RoomAction<GroupMove> {
+                    let view = try XCTUnwrap(room.hostSnapshot.game)
+                    return RoomAction(revision: room.revision, move: view.move(.go(.play(move))))
+                }
+                try room.submitHost(action(.place(0)))
+                try room.submit(action(.pass), from: first)
+                try room.submitHost(action(.pass))
+                try room.submit(action(.accept), from: first)
+                room.disconnect(first)
+                let returning = UUID()
+                try room.join(name: "White", token: token, connection: returning)
+                XCTAssertTrue(room.hostSnapshot.canAct)
+                room.disconnect(returning)
+
+                // Exercise both direct takeover and explicit release first.
+                if party { try room.openSeat(at: 1) }
+                let replacement = UUID()
+                try room.replace(at: 1, name: "New", token: replacement, connection: UUID())
+                let data = try JSONEncoder().encode(room)
+                room = try JSONDecoder().decode(GameRoom<BoardGroup>.self, from: data)
+                let joined = UUID()
+                try room.join(name: "New", token: replacement, connection: joined)
+                XCTAssertTrue(try room.snapshot(for: joined).canAct)
+                XCTAssertThrowsError(try room.submitHost(action(.accept)))
+                try room.submit(action(.accept), from: joined)
+                XCTAssertEqual(room.phase, .playing)
+                try room.submitHost(action(.accept))
+                XCTAssertEqual(room.phase, .finished)
+                XCTAssertEqual(room.hostSnapshot.resultSeats?[1].name, "New")
+            }
+        }
+    }
+
     @MainActor
     func testPerSizePracticeResumeDoesNotChargeOrOverwrite() throws {
         let suite = "PracticeGo." + UUID().uuidString

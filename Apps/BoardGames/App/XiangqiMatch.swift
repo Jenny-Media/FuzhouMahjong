@@ -15,6 +15,7 @@ protocol DuelBoard: Codable, Sendable, Equatable {
     mutating func play(_ move: Input, by side: Side) -> Bool
     mutating func resign(_ side: Side) -> Bool
     var allowedOffers: Set<BoardAgreement.Kind> { get }
+    mutating func cancelScoreApproval()
     mutating func agreeDraw() -> Bool
     mutating func undo() -> Bool
     mutating func rematch() -> Bool
@@ -22,6 +23,7 @@ protocol DuelBoard: Codable, Sendable, Equatable {
 
 extension DuelBoard {
     var allowedOffers: Set<BoardAgreement.Kind> { [.undo, .draw] }
+    mutating func cancelScoreApproval() {}
 }
 
 typealias GoMatch = DuelMatch<GoGame>
@@ -64,7 +66,10 @@ struct DuelMatch<Game: DuelBoard>: RoomGame, Equatable {
 
     func view(for seat: Int) -> Self { self }
 
-    mutating func cancelOffers(involving seat: Int) { agreement.positionChanged() }
+    mutating func cancelOffers(involving seat: Int) {
+        agreement.positionChanged()
+        board.cancelScoreApproval()
+    }
 
     func allowsOutOfTurn(_ move: Move, by seat: Int) -> Bool {
         if case .agreement = move { return true }
