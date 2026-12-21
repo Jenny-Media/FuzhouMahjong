@@ -43,8 +43,8 @@ struct BoardMoveDraft<Context: Equatable> {
     let move: BoardMove
     let turn: Context
 
-    static func take(_ slot: inout Self?, id: UUID?, turn: Context) -> BoardMove? {
-        guard let draft = slot, draft.id == id else { return nil }
+    static func take(_ slot: inout Self?, id: UUID?, turn: Context, adjusting: Bool = false) -> BoardMove? {
+        guard !adjusting, let draft = slot, draft.id == id else { return nil }
         slot = nil
         return draft.turn == turn ? draft.move : nil
     }

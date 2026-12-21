@@ -65,6 +65,7 @@ struct BoardTable: View {
     @State private var deployment: JunqiDraft?
     @State private var rotation = 0
     @AppStorage(BoardMoveMode.key) private var moveMode = BoardMoveMode.instant
+    @GestureState private var adjusting = false
     @State private var pending: BoardMoveDraft<Turn>?
     @State private var pick = JunqiPick()
     @State private var lastLocalStar: BoardRound?
@@ -214,7 +215,7 @@ struct BoardTable: View {
     @ViewBuilder private var confirmation: some View {
         if moveMode == .confirm && !finished && !deploying {
             let id = pending?.id
-            BoardConfirmationBar(revealing: revealing, enabled: canPlay && pending?.turn == turn,
+            BoardConfirmationBar(revealing: revealing, enabled: canPlay && !adjusting && pending?.turn == turn,
                                  cancel: cancelMove, confirm: { confirmMove(id) })
         }
     }
@@ -534,6 +535,11 @@ struct BoardTable: View {
                 }
             }
         }
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: .infinity, maximumDistance: .infinity)
+                .updating($adjusting) { _, state, _ in state = true },
+            including: moveMode == .confirm ? .all : .subviews
+        )
         .shadow(color: .black.opacity(0.15), radius: 9, y: 5)
     }
 
@@ -663,7 +669,7 @@ struct BoardTable: View {
 
     private func confirmMove(_ id: UUID?) {
         guard moveMode == .confirm, canPlay,
-              let move = BoardMoveDraft.take(&pending, id: id, turn: turn) else { return }
+              let move = BoardMoveDraft.take(&pending, id: id, turn: turn, adjusting: adjusting) else { return }
         cancelMove()
         play(move)
     }

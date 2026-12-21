@@ -52,7 +52,10 @@ struct XiangqiBoard: View {
     var body: some View {
         GeometryReader { proxy in
             let grid = BoardGrid(rows: 10, columns: 9, style: .intersections, size: proxy.size, flipped: flipped)
-            let origin = drag.map { XiangqiPoint($0.source) } ?? selection.origin
+            let origin = drag.flatMap { drag -> XiangqiPoint? in
+                let source = XiangqiPoint(drag.source)
+                return game.piece(at: source)?.side == game.turn ? source : nil
+            } ?? selection.origin
             let destinations = origin.map { Set(game.legalMoves(from: $0).map(\.to)) } ?? []
             let target = drag?.target.map { XiangqiPoint($0) } ?? pendingMove?.to
             let checkedSide = game.checkedSide
@@ -116,7 +119,7 @@ struct XiangqiBoard: View {
 
         cell.artwork(step: step)
             .frame(width: step, height: step)
-            .opacity(drag?.source == position || pendingMove?.from == point ? 0.45 : pendingMove?.to == point ? 0.24 : 1)
+            .opacity(drag != nil && cell.selected || pendingMove?.from == point ? 0.45 : pendingMove?.to == point ? 0.24 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selection)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
@@ -136,9 +139,10 @@ struct XiangqiBoard: View {
             .accessibilityHint(enabled ? cell.hint : Text(""))
             .accessibilityAddTraits(cell.selected || cell.preview ? .isSelected : [])
             .accessibilityHidden(cell.piece == nil && !cell.legal && !cell.lastFrom)
-            .boardDragSource(position, grid: grid, enabled: enabled && own, drag: $drag) { target in
+            .boardDragSource(position, grid: grid, enabled: enabled, drag: $drag) { target in
                 guard allowsInput, phase == .active,
-                      let move = selection.drop(from: point, to: XiangqiPoint(target), in: game) else { return }
+                      let source = own ? point : selection.origin,
+                      let move = selection.drop(from: source, to: XiangqiPoint(target), in: game) else { return }
                 confirm(move)
             }
             .boardContact(at: grid.center(position), enabled: enabled, contact: $contact)

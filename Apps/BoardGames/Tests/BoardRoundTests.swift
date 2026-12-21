@@ -17,6 +17,7 @@ final class BoardRoundTests: XCTestCase {
         var slot = Optional(next)
         XCTAssertNil(BoardMoveDraft.take(&slot, id: old.id, turn: old.turn))
         XCTAssertEqual(slot?.id, next.id)
+        XCTAssertNil(BoardMoveDraft.take(&slot, id: next.id, turn: old.turn, adjusting: true))
         XCTAssertNotNil(BoardMoveDraft.take(&slot, id: next.id, turn: old.turn))
         XCTAssertNil(BoardMoveDraft.take(&slot, id: next.id, turn: old.turn))
         for changed in ["room-2:seat-0:revision-7", "room-1:seat-1:revision-8"] {

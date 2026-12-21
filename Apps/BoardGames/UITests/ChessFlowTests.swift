@@ -2,6 +2,50 @@ import XCTest
 
 @MainActor
 final class ChessFlowTests: XCTestCase {
+    func testSlideFromHighlightedDestination() {
+        let app = open()
+        app.buttons["mode-local"].tap()
+        let pawn = app.buttons["chess-point-6-4"]
+        XCTAssertTrue(pawn.waitForExistence(timeout: 6))
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        pawn.tap()
+        let e3 = app.buttons["chess-point-5-4"]
+        let e4 = app.buttons["chess-point-4-4"]
+        e3.press(forDuration: 0.45, thenDragTo: e4, withVelocity: .slow, thenHoldForDuration: 0.55)
+        capture("slide-e3-e4")
+        XCTAssertTrue(e4.isSelected)
+        XCTAssertTrue(app.buttons["confirm-move"].isEnabled)
+    }
+
+    func testSpecialMovePreviews() {
+        let app = open()
+        app.buttons["mode-local"].tap()
+        XCTAssertTrue(app.buttons["chess-point-6-4"].waitForExistence(timeout: 5))
+        app.buttons["move-mode"].tap()
+        app.buttons["move-mode-confirm"].tap()
+        func move(_ from: String, _ to: String) {
+            play(app, from, to)
+            app.buttons["confirm-move"].tap()
+        }
+        move("6-4", "4-4")
+        move("1-0", "2-0")
+        move("4-4", "3-4")
+        move("1-3", "3-3")
+        play(app, "3-4", "2-3")
+        capture("en-passant-preview")
+        app.buttons["confirm-move"].tap()
+        move("2-0", "3-0")
+        move("7-6", "5-5")
+        move("1-1", "2-1")
+        move("7-5", "6-4")
+        move("2-1", "3-1")
+        play(app, "7-4", "7-6")
+        capture("castle-preview")
+        app.buttons["confirm-move"].tap()
+        capture("castle-after")
+    }
+
     func testConfirmCanChangePawnDestination() {
         let app = open()
         app.buttons["mode-local"].tap()

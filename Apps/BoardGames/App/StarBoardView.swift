@@ -118,8 +118,8 @@ struct StarBoardView: View {
         .accessibilityValue(cell.value)
         .accessibilityHint(cell.hint)
         .accessibilityAddTraits(cell.selected ? .isSelected : [])
-        if cell.enabled && cell.owner != nil {
-            button.highPriorityGesture(dragPiece(point, grid: grid))
+        if cell.enabled, let origin = cell.owner != nil ? point : move?.path.first {
+            button.highPriorityGesture(dragPiece(origin, grid: grid))
                 .boardContact(at: grid.center(point), enabled: cell.enabled, contact: $contact)
                 .position(grid.center(point))
         } else {
