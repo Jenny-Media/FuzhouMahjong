@@ -14,6 +14,18 @@ extension BoardNickname {
     }
 }
 
+extension MatchMode {
+    func isLocalPlayer(_ seat: Int, in snapshot: RoomSnapshot<GroupPosition>?) -> Bool {
+        switch self {
+        case .computer: return seat == 0
+        case .local: return false
+        case .nearby:
+            guard let snapshot else { return false }
+            return snapshot.game?.playerSeat(for: snapshot.viewer) == seat
+        }
+    }
+}
+
 extension RoomSnapshot where View == GroupPosition {
     /// Game seats can rotate between rounds. A guest can leave while others still read the result.
     func boardPlayerLabel(at seat: Int) -> String? {

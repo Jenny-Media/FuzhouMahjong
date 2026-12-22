@@ -267,18 +267,16 @@ struct HomeGameSetup: View {
             }
             .accessibilityIdentifier("setup-start")
             if mode == .nearby, changingFrom == nil, let join {
-                let row = textSize > .xLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-                row {
+                let joinRoom = Button(action: join) {
+                    Label("加入房间", systemImage: "rectangle.portrait.and.arrow.right")
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                }
+                .accessibilityIdentifier("setup-join")
+                NearbyActionLayout(stack: textSize > .xLarge) {
                     newGame
-                    Button(action: join) {
-                        Label("加入房间", systemImage: "rectangle.portrait.and.arrow.right")
-                            .frame(maxWidth: .infinity, minHeight: 28)
-                    }
-                    .accessibilityIdentifier("setup-join")
+                    joinRoom
                 }
                 .buttonStyle(.borderedProminent)
-                .font(.headline)
-                .minimumScaleFactor(0.8)
             } else if entry?.game != nil {
                 newGame.buttonStyle(.bordered)
             } else {
@@ -359,5 +357,38 @@ private struct HomeRuleBook: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// Both buttons get the same width. The sum of their ideal widths can fit
+/// even when half the row is too narrow for the longer localized label.
+private struct NearbyActionLayout: Layout {
+    let stack: Bool
+    private let gap: CGFloat = 10
+
+    private func frames(width: CGFloat?, buttons: Subviews) -> [CGRect] {
+        let widest = buttons.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let required = widest.rounded(.up) * 2 + gap
+        let available = width.flatMap { $0.isFinite ? max(0, $0) : nil } ?? required
+        let vertical = stack || available < required
+        let width = vertical ? available : (available - gap) / 2
+        let proposal = ProposedViewSize(width: width, height: nil)
+        let height = buttons.map { $0.sizeThatFits(proposal).height }.max() ?? 0
+        return buttons.indices.map { index in
+            CGRect(x: vertical ? 0 : CGFloat(index) * (width + gap),
+                   y: vertical ? CGFloat(index) * (height + gap) : 0, width: width, height: height)
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let last = frames(width: proposal.width, buttons: subviews).last else { return .zero }
+        return CGSize(width: last.maxX, height: last.maxY)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (button, frame) in zip(subviews, frames(width: bounds.width, buttons: subviews)) {
+            button.place(at: CGPoint(x: bounds.minX + frame.midX, y: bounds.minY + frame.midY),
+                         anchor: .center, proposal: ProposedViewSize(frame.size))
+        }
     }
 }

@@ -1,4 +1,6 @@
 import BoardKit
+import ChessCore
+import StarCore
 import PlayTogetherAccess
 import SwiftUI
 import GoCore
@@ -72,6 +74,92 @@ final class UnifiedRoomTests: XCTestCase {
                 XCTAssertTrue(try XCTUnwrap(board.replay(at: 0)).pieces.allSatisfy { $0?.rank == nil })
             }
         }
+    }
+
+    func testWatcherSeesMateButLateAndReplacementMembersCannotReplayChess() throws {
+        var room = try Room.gathering(BoardTitle.chess.newRound(), host: "Lin")
+        let black = UUID(), observer = UUID(), late = UUID()
+        try room.join(name: "Kai", token: UUID(), connection: black)
+        try room.join(name: "Mina", token: UUID(), connection: observer)
+        try room.startUnifiedRound(room.game, expectedRevision: room.revision, computers: [])
+        let identity = try XCTUnwrap(room.snapshot(for: observer).watchIdentity)
+        let id = try XCTUnwrap(room.snapshot(for: observer).watchableRound)
+        for (ply, pair) in [(53, 45), (12, 28), (54, 38), (3, 39)].enumerated() {
+            let (from, to) = pair
+            let move = BoardMove.chess(.play(.init(from: .init(row: from / 8, column: from % 8),
+                                                   to: .init(row: to / 8, column: to % 8))))
+            let action = RoomAction(revision: room.revision, move: try XCTUnwrap(room.hostSnapshot.game).move(move))
+            if ply.isMultiple(of: 2) { try room.submitHost(action) }
+            else { try room.submit(action, from: black) }
+            let view = try room.snapshot(for: observer)
+            XCTAssertEqual(view.watchedPosition(for: id)?.moveCount, ply + 1)
+            XCTAssertNil(view.game?.position)
+            XCTAssertNil(view.publicResult)
+            XCTAssertFalse(view.canAct)
+        }
+        let data = try JSONEncoder().encode(room.snapshot(for: observer))
+        let end = try JSONDecoder().decode(RoomSnapshot<GroupPosition>.self, from: data)
+        XCTAssertEqual(end.phase, .finished)
+        XCTAssertNil(end.watchableRound)
+        XCTAssertEqual(end.watchIdentity, identity)
+        XCTAssertNil(end.watchedPosition(for: UUID()))
+        guard case .chess(let match) = end.watchedPosition(for: id) else { return XCTFail("Missing mate") }
+        XCTAssertEqual(match.board.finish, .checkmate)
+        XCTAssertEqual(match.board.moves.last?.to.notation, "h4")
+        try room.join(name: "Late", token: UUID(), connection: late)
+        XCTAssertNil(try room.snapshot(for: late).watchedPosition(for: id))
+        try room.leave(observer)
+        let replacement = UUID()
+        XCTAssertEqual(try room.join(name: "Mina", token: UUID(), connection: replacement), 2)
+        XCTAssertNil(try room.snapshot(for: replacement).watchedPosition(for: id))
+        XCTAssertNotEqual(try room.snapshot(for: replacement).watchIdentity, identity)
+        let next = try BoardGroup.unified(round: BoardTitle.chess.newRound(), humans: [0, 1])
+        try room.startUnifiedRound(next, expectedRevision: room.revision, computers: [])
+        XCTAssertNotNil(try room.snapshot(for: late).watchableRound)
+        XCTAssertNotEqual(try room.snapshot(for: replacement).watchIdentity?.round, identity.round)
+        XCTAssertNil(try room.snapshot(for: late).watchedPosition(for: id))
+    }
+
+    func testHiddenJunqiFinishAndRewindStayPublic() throws {
+        for variant in [JunqiVariant.hidden, .teamHidden, .teamOpen] {
+            var match = JunqiGame(variant: variant)
+            while match.deploying {
+                let seat = try XCTUnwrap(match.turn)
+                XCTAssertTrue(match.play(.deploy(match.view(for: seat).board.deployment(for: seat)), by: seat))
+            }
+            let players = Array(0..<variant.seatCount)
+            var group = try BoardGroup.unified(round: .junqi(match), humans: players)
+            let move = try XCTUnwrap(match.computerMove())
+            try group.apply(group.view(for: 0).move(.junqi(move)), by: 0)
+            try group.apply(group.view(for: 1).move(.junqi(.resign)), by: 1)
+            let end = group.view(for: players.count)
+            guard case .junqi(let view) = end.spectator else { return XCTFail("Missing result") }
+            XCTAssertNil(view.viewer)
+            XCTAssertNotNil(view.result)
+            XCTAssertNil(group.publicResult)
+            XCTAssertNil(group.unseatedView?.spectator)
+            for count in 0...view.moveCount {
+                let frame = try XCTUnwrap(view.replay(at: count))
+                XCTAssertTrue(frame.pieces.allSatisfy { $0?.rank == nil || $0?.rank == .flag })
+            }
+        }
+    }
+
+    func testRecentMoveLabelsUseTheVisibleBoardCoordinates() throws {
+        let from = try XCTUnwrap(StarPoint(q: -4, r: 6))
+        let to = try XCTUnwrap(StarPoint(q: -4, r: 4))
+        XCTAssertEqual(from.coordinate(orientation: 0), .init(row: 15, column: 1))
+        XCTAssertEqual(to.coordinate(orientation: 0), .init(row: 13, column: 5))
+        for rotation in 0..<6 {
+            XCTAssertEqual(from.rotated(by: -rotation).coordinate(orientation: rotation), from.coordinate(orientation: 0))
+        }
+        let board = JunqiBoard(variant: .flip)
+        XCTAssertEqual(board.coordinate(at: 30, rotation: 0), .init(row: 7, column: 1))
+        XCTAssertEqual(board.coordinate(at: 30, rotation: board.displayRotation(viewer: nil, flipped: true)),
+                       .init(row: 6, column: 5))
+        let team = JunqiBoard(variant: .teamHidden)
+        XCTAssertEqual(team.coordinate(at: 8, rotation: team.displayRotation(viewer: 1, flipped: false)),
+                       .init(row: 9, column: 1))
     }
 
     func testLateEntryAndWaitingDisconnectDoNotInvalidateAMoveOrExposeJunqi() throws {
@@ -633,6 +721,42 @@ final class UnifiedRoomTests: XCTestCase {
     }
 
     @MainActor
+    func testSpectatingHostCanRetrySavingWithoutAcceptingTheFailedMove() async throws {
+        let store = Storage()
+        let host = GroupSession.forGroups(recovery: NearbyHostRecovery(storage: store, rulesVersion: "1"))
+        let first = GroupSession.forGroups(), second = GroupSession.forGroups()
+        defer { store.failing = false; second.leave(); first.leave(); host.leave() }
+        try host.host(.gathering(BoardTitle.gomoku.newRound(), host: "Lin"), name: "Lin", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        try first.join(ad, name: "Kai", token: UUID())
+        try await until { first.status == .joined }
+        try second.join(ad, name: "Mina", token: UUID())
+        try await until { second.status == .joined }
+        try host.startUnified(setup: .init(.gomoku), members: [1, 2], expected: XCTUnwrap(host.hostRoom))
+        try await until { first.snapshot?.canAct == true && host.snapshot?.watchableRound != nil }
+        let identity = try XCTUnwrap(host.snapshot?.watchIdentity)
+        let saved = try XCTUnwrap(store.data)
+        store.failing = true
+        try first.submitBoardMove(.gomoku(.place(.init(row: 7, column: 7))))
+        try await until { host.error == .checkpointFailed }
+        XCTAssertEqual(host.snapshot?.watchIdentity, identity)
+        XCTAssertTrue(host.canRetry)
+        XCTAssertEqual(host.snapshot?.phase, .paused)
+        XCTAssertEqual(store.data, saved)
+        let board = try XCTUnwrap(host.snapshot?.watchedPosition(for: identity.round))
+        XCTAssertEqual(board.moveCount, 0)
+        let access = BoardAccess(defaults: try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)), keychainService: nil)
+        try await capture(BoardSpectator(session: host, access: access, position: board, exit: {}),
+                          name: "spectator-save-failed")
+        store.failing = false
+        host.retryConnection()
+        try await until { host.status == .hosting && host.error == nil }
+        XCTAssertEqual(host.snapshot?.watchIdentity, identity)
+        XCTAssertEqual(host.snapshot?.watchedPosition(for: identity.round)?.moveCount, 0)
+    }
+
+    @MainActor
     func testFailedGameChangePreservesRecoverableResult() async throws {
         let store = Storage()
         let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
@@ -703,6 +827,15 @@ final class UnifiedRoomTests: XCTestCase {
         try await until { waiting.snapshot?.phase == .finished && playing.snapshot?.phase == .finished }
         XCTAssertNil(waiting.snapshot?.watchableRound)
         XCTAssertNil(waiting.snapshot?.game?.spectator)
+        let identity = try XCTUnwrap(waiting.snapshot?.watchIdentity)
+        waiting.background()
+        XCTAssertEqual(waiting.status, .reconnecting)
+        XCTAssertEqual(waiting.snapshot?.watchIdentity, identity)
+        try await until { host.snapshot?.seats[2].status == .disconnected }
+        waiting.foreground()
+        try await until { waiting.status == .joined && host.snapshot?.seats[2].status == .connected }
+        XCTAssertEqual(waiting.snapshot?.watchIdentity, identity)
+        XCTAssertEqual(waiting.snapshot?.watchedPosition(for: identity.round)?.moveCount, 1)
         let revision = try XCTUnwrap(host.hostRoom?.revision)
         try await capture(hall(waiting), name: "guest-result")
         try await capture(LineupEditor(session: host, mode: .players, authorize: { false }), name: "host-players")
@@ -713,6 +846,8 @@ final class UnifiedRoomTests: XCTestCase {
         }
         XCTAssertNil(waiting.snapshot?.game?.position)
         XCTAssertEqual(waiting.snapshot?.publicResult?.position?.moveCount, 1)
+        let finishedID = try XCTUnwrap(waiting.snapshot?.game?.roundID)
+        XCTAssertEqual(waiting.snapshot?.watchedPosition(for: finishedID)?.moveCount, 1)
         XCTAssertEqual(playing.snapshot?.game?.position?.moveCount, 1)
     }
 

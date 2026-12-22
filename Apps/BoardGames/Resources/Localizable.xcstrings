@@ -57,6 +57,34 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "回看" } }
       }
     },
+    "回到终局": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Final position" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Posición final" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "回到終局" } }
+      }
+    },
+    "请布阵": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Set up your pieces" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Coloca tus piezas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請佈陣" } }
+      }
+    },
+    "你赢了": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You won" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ganaste" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你贏了" } }
+      }
+    },
+    "从 %@ 到 %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "From %@ to %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "De %@ a %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "從 %@ 到 %@" } }
+      }
+    },
     "回到实时": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Back to Live" } },
@@ -2825,7 +2853,7 @@
     "电脑陪练": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Play vs. Computer" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Contra la computadora" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Contra la CPU" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "電腦陪練" } }
       }
     },
