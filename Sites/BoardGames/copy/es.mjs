@@ -3,8 +3,8 @@ export default {
   name: 'Juegos de mesa en compañía', short: 'Juegos de mesa', apps: 'Más apps de Jenny Media (en inglés)',
   nav: ['Inicio', 'Reglas', 'Ayuda', 'Privacidad'], skip: 'Ir al contenido',
   tagline: ['Una mesa.', 'Seis juegos.'],
-  intro: 'Pasa el iPhone a quien esté a tu lado o juega con tus amigos por wifi, cada uno en su pantalla. Si estás a solas, practica contra la computadora.',
-  screenshot: 'Los seis juegos y las modalidades en la pantalla de inicio de un iPhone',
+  intro: 'Comparte una pantalla o juega por wifi. Hasta seis personas pueden seguir en la sala aunque cambien de juego o de jugadores. Si prefieres practicar a solas, cada juego tiene tres niveles.',
+  screenshot: 'Los seis juegos y el botón Unirse a una sala en un iPhone',
   games: 'Elige un juego', guide: 'Ver las reglas', help: 'Unirme a una partida', players: 'jugadores',
   accessTitle: '¿Quién necesita la versión completa?',
   access: [
@@ -13,7 +13,7 @@ export default {
     ['Un solo pago', 'Desbloquea esta app para siempre por 4,99 USD en Estados Unidos. Consulta el precio local en el App Store. Necesitas internet para iniciar la prueba, comprar o restaurar compras.']
   ],
   ruleTitle: 'Cómo jugar',
-  ruleIntro: 'Toca una pieza y luego su destino, o arrástrala hasta allí. En Gomoku y Go, toca una intersección vacía o arrastra la ficha y suéltala. En todos los juegos salvo Junqi, mantén pulsado un instante para ver el destino y las piezas cercanas con un aumento de 2×. Puedes desactivar Lupa del tablero en la pantalla de inicio o en Controles de juego. Cada juego recuerda su propio nivel de práctica. Puedes cambiarlo antes o durante la partida.',
+  ruleIntro: 'Toca una pieza y luego su destino, o arrástrala hasta allí. En Gomoku y Go, toca una intersección vacía o arrastra la ficha y suéltala. En todos los juegos salvo Junqi, mantén pulsado un instante para ver el destino y las piezas cercanas con un aumento de 2×. Puedes desactivar Lupa del tablero en Ajustes o en Controles de juego. Cada juego recuerda su propio nivel de práctica. Puedes cambiarlo antes o durante la partida.',
   boards: [
     ['Gomoku', 'Consigue cinco en línea', 'La ficha negra completa la línea de cinco.',
       'Las negras empiezan en un tablero de 15 × 15. Por turnos, coloca una ficha en una intersección vacía. Una vez en el tablero, las fichas se quedan en su sitio.',
@@ -44,28 +44,31 @@ export default {
   supportIntro: 'Abre Juegos de mesa en ambos dispositivos. Activa el wifi y permite el acceso a la red local. Solo quien crea la partida necesita la versión completa.',
   joinTitle: 'Empezar una partida cercana',
   join: [
-    ['Crea una partida', 'Elige el juego, toca Partidas cercanas y luego Crear partida. Comparte la invitación con quienes estén en la mesa.'],
-    ['Únete', 'En Partidas cercanas, toca la sala, escribe el código de cuatro caracteres o escanea el QR en la app. Puedes escribir el código sin dar acceso a la cámara.'],
-    ['A jugar', 'Comprueba los apodos y los asientos. Cuando todo el mundo esté listo, el anfitrión toca Empezar partida.']
+    ['Crear sala', 'Elige un juego y toca Partidas cercanas → Crear sala. Comparte la invitación. Si aparece una partida guardada, comprueba el código antes de reanudarla.'],
+    ['Unirse a una sala', 'En la pantalla de inicio, toca Unirse a una sala. Elige la sala, escribe el código de cuatro caracteres o escanea el código QR. Solo necesitas la cámara para escanear.'],
+    ['Elegir jugadores', 'Quien creó la sala toca Elegir jugadores, revisa quién juega y quién espera e inicia la partida. Si cambia el grupo, confirma de nuevo los puestos.']
   ],
   questions: [
-    ['¿Por qué no veo la sala?', 'Comprueba que todos tengan la misma app y que esté actualizada. Mantén activo el wifi. En Ajustes, abre Privacidad y seguridad y luego Red local. Da permiso a Juegos de mesa en ambos dispositivos y vuelve a Partidas cercanas.'],
-    ['¿Qué pasa si alguien se desconecta?', 'Reserva su asiento. Si se reinició la app del anfitrión, primero debe abrir Partidas cercanas y tocar Reanudar la partida. La persona invitada debe volver con su dispositivo original. Descartar la partida impide que se recupere para todos.'],
-    ['¿Cómo puede entrar un sustituto?', 'Quienes esperan ven los apodos y no el tablero. Un asiento en la sala puede corresponder a un puesto distinto en cada ronda. Antes de aceptar un cambio, verifica el apodo, el número de solicitud y el puesto. En Junqi, el sustituto verá el ejército que le corresponda.'],
-    ['¿Cómo reanudo la práctica?', 'Elige el mismo juego en el dispositivo original. En Go, selecciona el mismo tamaño de tablero (9×9, 13×13 o 19×19). En Junqi, elige la misma variante. Toca Contra la computadora para continuar. Solo las partidas nuevas cuentan para el límite diario.'],
-    ['¿Puedo revisar una jugada antes de hacerla?', 'Las jugadas se realizan al instante por defecto. Elige Confirmar en la pantalla de inicio o durante la partida para ver la jugada solo en tu dispositivo. Puedes cambiar el destino, cancelar o confirmar. En Gomoku, Go, Xiangqi y Ajedrez puedes pedir al rival que acepte deshacer una jugada.'],
-    ['¿Cómo cambio el idioma?', 'Toca el globo terráqueo de la pantalla de inicio y elige 简体中文, 繁體中文, English o Español. Cada persona puede elegir su idioma sin cambiar el del dispositivo.'],
-    ['¿Cómo recupero la versión completa?', 'Conéctate a internet con la cuenta de Apple que usaste para comprar Juegos de mesa. Abre Versión completa y toca Restaurar compras. La prueba de 14 días no se reinicia. Las compras de otras apps son independientes.']
+    ['¿Cómo cambiamos de juego o de jugadores?', 'Al terminar, quien creó la sala puede elegir Volver a jugar, Cambiar jugadores o Cambiar de juego. Elige a los jugadores que necesita la siguiente partida. Los demás pueden esperar en la sala, pedir turno, descansar o sugerir otro juego.'],
+    ['¿Por qué no aparece la sala?', 'Usen la misma versión y la misma red wifi. En los ajustes del dispositivo, abre Privacidad y seguridad → Red local y permite el acceso al juego. Vuelve a Unirse a una sala.'],
+    ['¿Qué pasa si alguien se desconecta?', 'Conserva su asiento. Si la app del anfitrión se reinició, primero debe abrir Unirse a una sala → Reanudar la partida. Los demás vuelven a entrar desde sus dispositivos originales. Si sales sin conexión, el anfitrión podría no enterarse. Para ceder el puesto, vuelve a conectarte antes de salir.'],
+    ['¿Por qué una sala con cinco personas aparece llena?', 'Quien se desconecta conserva su puesto. Si un jugador abandona una sala llena durante la partida, su plaza puede quedar bloqueada hasta que el anfitrión toque Terminar ronda. La sala sigue abierta y la partida termina sin resultado.'],
+    ['¿Cómo creo otra sala?', 'Toca Partidas cercanas → Crear sala. Puedes reanudar la partida guardada o cancelar para conservarla. Descartar y crear otra sala borra la partida anterior para todos, incluso si falla la creación de la nueva sala.'],
+    ['¿Cómo retomo una práctica?', 'En el dispositivo original, toca la partida reciente en la pantalla de inicio o busca en Guardadas. También puedes elegir el mismo juego y configuración y reanudar la partida contra la computadora. Solo las partidas nuevas cuentan para el límite diario.'],
+    ['¿Puedo revisar una jugada antes de hacerla?', 'Por defecto, las jugadas se hacen al instante. Activa Confirmar en Ajustes o durante la partida para revisar, cambiar o cancelar una jugada. En Gomoku, Go, ajedrez chino y ajedrez también puedes pedir al rival que acepte deshacer una jugada.'],
+    ['¿Cómo cambio mi apodo o idioma?', 'Toca tu apodo en la pantalla de inicio antes de unirte. Toca el globo para elegir 简体中文, 繁體中文, English o Español. Cada persona puede elegir su idioma sin cambiar el del dispositivo.'],
+    ['¿Cómo recupero mi compra?', 'Conéctate a internet con la cuenta de Apple que usaste para comprar. Toca el engranaje de inicio y elige Versión completa → Restaurar compras. La prueba mantiene la fecha de vencimiento original. Las compras de otras apps son independientes.']
   ],
   contactTitle: 'Contacta con Jenny Media',
   contact: 'Incluye la versión y el número de compilación de la app, los modelos de dispositivo, el sistema operativo, el idioma y los pasos para reproducir el problema. Omite nombres, invitaciones, rangos ocultos y datos de pago y de la cuenta.',
   privacyTitle: 'Política de privacidad',
   privacyIntro: 'Jenny Media LLC desarrolla Juegos de mesa en compañía. Puedes jugar sin crear una cuenta con nosotros. No gestionamos un servidor de partidas, ni te rastreamos con fines publicitarios, ni vendemos tus datos.',
-  updated: 'Actualizada el 20 de diciembre de 2026',
+  updated: 'Actualizada el 21 de diciembre de 2026',
   privacy: [
     ['En tu dispositivo', 'La app guarda el idioma, los ajustes de sonido y jugadas, el apodo, las prácticas guardadas y el cupo diario en tu dispositivo. Puedes cambiar el apodo antes de crear una partida o unirte. Las partidas guardadas permiten continuar donde lo dejaste.'],
-    ['Jugadores cercanos', 'Al crear una sala, tu dispositivo anuncia en la red local el identificador de la sala, tu apodo, la configuración de la partida, la disponibilidad, la versión del protocolo y la clave pública. Elige un apodo que quieras compartir. Al unirte, se envían al anfitrión tu apodo y un identificador de asiento. En la sala se ven los apodos y el estado de los asientos. Cada jugador recibe las jugadas y la vista permitida por las reglas. Quienes esperan ven los nombres sin el tablero.'],
-    ['Volver a una partida', 'El dispositivo del anfitrión guarda una copia de recuperación en el llavero, con los asientos, las jugadas y las posiciones privadas de Junqi. Los demás dispositivos guardan hasta 24 asientos recientes, con el identificador de sala, la clave pública del anfitrión y un código aleatorio. Liberar un asiento cancela la reserva. El sustituto recibe el puesto y los rangos visibles desde ese asiento. El anfitrión puede descartar la partida. Liberar un asiento no borra lo que los demás ya han visto.'],
+    ['Jugadores cercanos', 'El dispositivo que crea la sala anuncia en la red local el identificador de sala, el apodo del anfitrión, la configuración, la disponibilidad, la versión del protocolo y la clave pública. Al entrar o volver, el anfitrión recibe tu apodo actual y un código de asiento, aunque la lista conserve tu apodo anterior. Elige un apodo que quieras compartir.'],
+    ['Qué ven los demás', 'Los miembros ven apodos, estado de los puestos, solicitudes de turno, sugerencias y resultados. Cada jugador recibe la vista permitida por las reglas. Quienes esperan no reciben el tablero en vivo. Al terminar una partida de Gomoku, todos pueden ver la repetición, incluso quienes llegan antes de la siguiente ronda. Esto no revela los rangos ocultos de Junqi.'],
+    ['Volver a una partida', 'El anfitrión guarda en el llavero del dispositivo una copia de recuperación con puestos, jugadas y posiciones privadas de Junqi. Los demás dispositivos conservan hasta 24 registros de asientos con el identificador de sala, la clave del anfitrión y un código aleatorio. Liberar un puesto cancela su reserva. En salas antiguas que permiten sustituciones, el sustituto ve los rangos correspondientes a ese asiento. Descartar la partida no borra lo que otros ya han visto.'],
     ['Invitaciones y permisos', 'La app usa la red local para buscar partidas y unirse a ellas. Si lo permites, la cámara lee el QR de invitación en tu dispositivo. La app no guarda ni envía esas imágenes. Puedes escribir el código de cuatro caracteres o cambiar los permisos en Ajustes. Cuando compartes un enlace, el servicio elegido recibe la invitación a la sala.'],
     ['Compras', 'Apple procesa los pagos. La app verifica las compras con StoreKit y conserva en el llavero del dispositivo el estado del acceso, las fechas de prueba y un identificador de la transacción de prueba. Así puede reconocer una prueba o compra anterior. No recibimos los datos de tu tarjeta. Los registros del llavero pueden conservarse al eliminar la app.'],
     ['Sitio web y asistencia', 'Esta web no usa scripts de análisis ni cookies de rastreo. Nuestro proveedor de alojamiento, Vercel, procesa datos de conexión como tu dirección IP para servir y proteger estas páginas. Si nos escribes por correo, recibimos tu dirección, mensaje y archivos adjuntos. Los usamos para responder y resolver el problema y los conservamos solo mientras sea necesario para prestar asistencia o cumplir obligaciones legales.'],

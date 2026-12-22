@@ -3,8 +3,8 @@ export default {
   name: 'Board Games · Play Together', short: 'Board Games', apps: 'More Jenny Media apps',
   nav: ['Home', 'Rules', 'Support', 'Privacy'], skip: 'Skip to content',
   tagline: ['One table.', 'Six games.'],
-  intro: 'Pass an iPhone around the table or play on your own screens over Wi-Fi. When you have a moment to yourself, take on the computer.',
-  screenshot: 'The six boards and play modes on an iPhone',
+  intro: 'Pass one device around or play over Wi-Fi. Up to six friends can stay in the room as you switch games and swap players. On your own, try three practice levels in each game.',
+  screenshot: 'The six games and the Join Room button on an iPhone',
   games: 'Choose a game', guide: 'Read the rules', help: 'Join a game', players: 'players',
   accessTitle: 'Who needs full access?',
   access: [
@@ -13,7 +13,7 @@ export default {
     ['Keep it for $4.99', 'A one-time purchase unlocks this app permanently. The US price is $4.99. Check the App Store for your local price. Go online to start the trial, buy or restore.']
   ],
   ruleTitle: 'How to play',
-  ruleIntro: 'Tap to choose a piece, then tap its destination. You can also drag it there. In Gomoku and Go, tap an empty intersection or drag and lift. In every game except Junqi, hold briefly for a 2× view of the target and nearby pieces. You can turn off Board magnifier on the home screen or in Move controls. Each game remembers its own practice level. Choose Easy, Medium or Hard before or during play.',
+  ruleIntro: 'Tap to choose a piece, then tap its destination. You can also drag it there. In Gomoku and Go, tap an empty intersection or drag and lift. In every game except Junqi, hold briefly for a 2× view of the target and nearby pieces. You can turn off Board magnifier in Settings on the home screen or in Move controls. Each game remembers its own practice level. Choose Easy, Medium or Hard before or during play.',
   boards: [
     ['Gomoku', 'Find five in a row', 'Black fills the gap to make five.',
       'Black goes first on a 15 × 15 board. Place one stone at a time on an empty intersection. Once placed, a stone stays put.',
@@ -44,28 +44,31 @@ export default {
   supportIntro: 'Open Board Games on both devices. Turn on Wi-Fi and allow Local Network access. Only the host needs full access.',
   joinTitle: 'Start a nearby game',
   join: [
-    ['Host', 'Choose a board and tap Play Nearby, then Host a Game. Share the invitation with the people at your table.'],
-    ['Join', 'Choose Play Nearby. Tap the room, enter its four-character code or scan the QR code in the app. You can type the code without camera access.'],
-    ['Play', 'Check the names and seats. Once everyone is ready, the host taps Start Game.']
+    ['Host', 'Choose a game, then Play Nearby → Create Room. Share the invitation. If you see a saved room, check its code before deciding whether to resume it.'],
+    ['Join', 'Tap Join Room on the home screen. Select the room, enter the four-character code or scan the QR code. Typing the code needs no camera access.'],
+    ['Play', 'The host taps Choose Players, checks who is playing and who is waiting, then starts the game. If the lineup changes, confirm it again.']
   ],
   questions: [
-    ['Why can’t I see the room?', 'Check that everyone has the same app and an up-to-date version. Leave Wi-Fi on. In Settings, open Privacy & Security and then Local Network. Allow Board Games on both devices and reopen Play Nearby.'],
-    ['What if someone disconnects?', 'Keep their seat reserved. If the host app restarted, the host should open Play Nearby and choose Resume game first. Have the guest rejoin on the original device. Discard saved game ends recovery for everyone.'],
-    ['Who can take over a seat?', 'A waiting member sees player names and has no active board. A room seat may map to a different player position each round. Before approving a replacement, verify the nickname, request number and position. In Junqi, the replacement can see the assigned army.'],
-    ['How do I resume practice?', 'On the original device, select the same game. For Go, choose the original board size (9×9, 13×13 or 19×19). For Junqi, choose the same variant. Tap Play vs. Computer to resume. Only new games count toward the daily allowance.'],
-    ['Can I check a move before playing it?', 'Moves play instantly by default. Choose Confirm Move on the home screen or at the table to preview a move on your device. Change the destination, cancel or confirm at any time. After a move in Gomoku, Go, Xiangqi or Chess you can request a takeback from your opponent.'],
-    ['How do I change languages?', 'Tap the globe on the home screen and choose Simplified Chinese, Traditional Chinese, English or Spanish. Each player can choose independently of the device language.'],
-    ['How do I get my purchase back?', 'Go online with the Apple Account used to buy Board Games. Open Full access and tap Restore Purchases. Restoring does not restart the 14-day trial. Other apps have separate purchases.']
+    ['How do we switch games or players?', 'After a game the host can choose Play Again, Change Players or Change Game. Choose as many players as the next game needs. Everyone else can wait in the room, request the next round, take a break or suggest a game.'],
+    ['Why can’t I see the room?', 'Use the same version on both devices and connect to the same Wi-Fi network. In the device’s Settings → Privacy & Security → Local Network, allow Board Games. Return to Join Room.'],
+    ['What if someone disconnects?', 'Keep their seat. If the host app restarted, the host opens Join Room → Resume game first. Guests rejoin on their original devices. While offline, leaving may not reach the host. Reconnect before leaving if you want to give up your place.'],
+    ['Why does a room with five people look full?', 'A disconnected player’s seat stays reserved. If an active player leaves a full room, their place can stay unavailable until the host chooses End round. This ends the game without a score and keeps the room open.'],
+    ['How do I start a different room?', 'Choose Play Nearby → Create Room. Resume the saved game or cancel to keep it. Discard and Create New Room deletes the old save for everyone, even if the new room fails to open.'],
+    ['How do I resume practice?', 'On the original device, tap the latest game on the home screen or look under All saves when available. You can also choose the same game and settings, then Play vs. Computer → Resume Game. Only new games count toward the daily limit.'],
+    ['Can I check a move before playing it?', 'Moves play immediately by default. Turn on Confirm Move in Settings or during play to preview a move, change the destination or cancel. In Gomoku, Go, Xiangqi and Chess you can also request a takeback from your opponent.'],
+    ['How do I change my name or language?', 'Tap your nickname on the home screen before joining. Tap the globe to choose Simplified Chinese, Traditional Chinese, English or Spanish. Each player can choose independently of the device language.'],
+    ['How do I restore a purchase?', 'Go online with the Apple Account used for the purchase. Open the gear on the home screen, then Full access → Restore Purchases. Restoring keeps the original trial end date. Purchases in other apps are separate.']
   ],
   contactTitle: 'Ask Jenny Media',
   contact: 'Include the app version and build, device models, OS versions, language and steps to reproduce the issue. Leave out names, invites, hidden ranks, payment and account details.',
   privacyTitle: 'Privacy policy',
   privacyIntro: 'Jenny Media LLC makes Board Games · Play Together. You can play without creating an account with us. We do not operate a game server, track you for advertising or sell your data.',
-  updated: 'Updated December 20, 2026',
+  updated: 'Updated December 21, 2026',
   privacy: [
     ['On your device', 'The app saves your language, sound and move preferences, nickname, practice games and daily allowance on your device. Change your nickname before joining or hosting. Local game saves let you pick up where you left off.'],
-    ['Nearby players', 'While hosting, your device announces the room identifier, host nickname, game settings, availability, protocol version and public key on the local network. Use a nickname you’re comfortable sharing. Joining sends your nickname and a seat token to the host. Room members can see names and seat status. Players receive moves and the board view allowed by the rules. Waiting members see names without a board.'],
-    ['Returning to a game', 'The host keeps a local recovery copy in the device keychain, including seats, moves and private Junqi positions. A guest device keeps up to 24 recent seat records, including the room ID, host key and a random token. Releasing a seat ends its reservation. A replacement gets the position and any ranks visible to that seat. The host can discard the saved game. Releasing a seat does not clear data already seen on other devices.'],
+    ['Nearby players', 'Your device advertises the room ID, host nickname, game settings, availability, protocol version and public key on the local network. When you join or rejoin, the host receives your current nickname and a seat token, even if your previous name stays on the roster. Use a nickname you’re comfortable sharing.'],
+    ['What others see', 'Members can see names, seat status, requests, suggestions and results. Players receive the board allowed by the rules. Waiting members do not get a live board. After Gomoku ends, everyone in the room, including people who join before the next round, can replay the moves. Hidden Junqi ranks are not part of this replay.'],
+    ['Returning to a game', 'The host keeps a recovery copy in the device keychain, including seats, moves and private Junqi positions. A guest device keeps up to 24 recent seat records including room ID, host key and a random token. Releasing a seat cancels its reservation. In older rooms that allow replacements, a replacement sees the ranks available to that seat. The host can discard the save. This does not erase information already seen by others.'],
     ['Invitations and permissions', 'The app uses Local Network to find and join games. With your permission the camera scans invitation QR codes on your device. The app does not save or send camera images. Use the four-character code instead, or change permissions in Settings. When you share a link, the service you choose receives the room invitation.'],
     ['Purchases', 'Apple processes payments. The app checks purchases with StoreKit and caches access status, trial dates and a trial transaction identifier in the device keychain. This lets the app recognize an existing trial or unlock. We do not receive your card details. Keychain records may survive app removal.'],
     ['Website and support', 'This website uses no analytics scripts or tracking cookies. Our web host, Vercel, processes connection information such as your IP address to deliver and protect these pages. If you email us, we receive your address, message and any attachments. We use them to respond and resolve the issue, and keep them only as long as needed for support or legal obligations.'],

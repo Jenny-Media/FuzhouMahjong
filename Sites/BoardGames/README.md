@@ -23,10 +23,10 @@ Change the source files and rebuild to update the generated pages.
   paths synchronized with the app’s `BoardWebsite` enum. The Spanish
   footer identifies the English Jenny Media catalog as its destination.
 - The icon is the Board Games app icon preview. The four phone captures
-  come from `boardplay-phone-boards-goFullUI`, the iPhone 17e run of
+  come from `boardplay-phone-boards-fixui1`, the iPhone 17e run of
   December 21, 2026. The page frames each unchanged capture below the
   simulator status bar. To refresh, use the localized `six-home-*`
-  test attachments. Check for sensitive details before replacing assets.
+  test attachments from GoFlowTests/testLocalizedShelfAndGoRules. Check for sensitive details before replacing assets.
 - The six instructional SVG drawings are defined in `scenes.mjs` and
   described in localized captions. Check rules against `Games/Board` and
   pricing against the Board Games catalog whenever they change.
