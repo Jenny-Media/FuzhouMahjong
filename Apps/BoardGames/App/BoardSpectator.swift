@@ -182,11 +182,12 @@ struct BoardSpectator: View {
             ScrollView {
                 VStack(spacing: 12) {
                     if let snapshot = session.snapshot {
-                        if session.canRetry || session.status == .reconnecting {
-                            NearbyReconnectControls(session: session, labels: boardLobbyLabel)
+                        if session.error == .checkpointFailed {
+                            Text("存档操作失败，棋局已暂停。请解锁设备后重试。")
                         } else if snapshot.phase == .paused {
                             Text(snapshot.pauseMessage)
                         }
+                        NearbyReconnectControls(session: session, labels: boardLobbyLabel)
                         let layout = tabletop ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 12))
                         layout {
                             VStack(spacing: 6) {

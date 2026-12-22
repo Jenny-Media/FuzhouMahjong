@@ -721,6 +721,42 @@ final class UnifiedRoomTests: XCTestCase {
     }
 
     @MainActor
+    func testSpectatingHostCanRetrySavingWithoutAcceptingTheFailedMove() async throws {
+        let store = Storage()
+        let host = GroupSession.forGroups(recovery: NearbyHostRecovery(storage: store, rulesVersion: "1"))
+        let first = GroupSession.forGroups(), second = GroupSession.forGroups()
+        defer { store.failing = false; second.leave(); first.leave(); host.leave() }
+        try host.host(.gathering(BoardTitle.gomoku.newRound(), host: "Lin"), name: "Lin", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        try first.join(ad, name: "Kai", token: UUID())
+        try await until { first.status == .joined }
+        try second.join(ad, name: "Mina", token: UUID())
+        try await until { second.status == .joined }
+        try host.startUnified(setup: .init(.gomoku), members: [1, 2], expected: XCTUnwrap(host.hostRoom))
+        try await until { first.snapshot?.canAct == true && host.snapshot?.watchableRound != nil }
+        let identity = try XCTUnwrap(host.snapshot?.watchIdentity)
+        let saved = try XCTUnwrap(store.data)
+        store.failing = true
+        try first.submitBoardMove(.gomoku(.place(.init(row: 7, column: 7))))
+        try await until { host.error == .checkpointFailed }
+        XCTAssertEqual(host.snapshot?.watchIdentity, identity)
+        XCTAssertTrue(host.canRetry)
+        XCTAssertEqual(host.snapshot?.phase, .paused)
+        XCTAssertEqual(store.data, saved)
+        let board = try XCTUnwrap(host.snapshot?.watchedPosition(for: identity.round))
+        XCTAssertEqual(board.moveCount, 0)
+        let access = BoardAccess(defaults: try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)), keychainService: nil)
+        try await capture(BoardSpectator(session: host, access: access, position: board, exit: {}),
+                          name: "spectator-save-failed")
+        store.failing = false
+        host.retryConnection()
+        try await until { host.status == .hosting && host.error == nil }
+        XCTAssertEqual(host.snapshot?.watchIdentity, identity)
+        XCTAssertEqual(host.snapshot?.watchedPosition(for: identity.round)?.moveCount, 0)
+    }
+
+    @MainActor
     func testFailedGameChangePreservesRecoverableResult() async throws {
         let store = Storage()
         let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
