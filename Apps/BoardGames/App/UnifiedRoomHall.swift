@@ -55,7 +55,20 @@ struct RoomExit: Equatable {
     }
 }
 
+/// A transient connection loss keeps the same room reservation. Reusing
+/// the seat in another membership must never reopen the previous viewer.
+struct BoardWatchIdentity: Equatable {
+    let room: UUID
+    let member: UUID
+    let round: UUID
+}
+
 extension RoomSnapshot where View == GroupPosition {
+    var watchIdentity: BoardWatchIdentity? {
+        guard let member = unified?.members[viewer], let round = game?.roundID else { return nil }
+        return BoardWatchIdentity(room: roomID, member: member, round: round)
+    }
+
     /// Only a live round offers Watch. An already open viewer may stay
     /// on its final position, but cannot carry over to a different round.
     func watchedPosition(for round: UUID) -> BoardPosition? {
@@ -117,10 +130,7 @@ struct UnifiedRoomHall: View {
             }
         }
         .modifier(RoundSheets(session: session, access: access, presentation: roundUI))
-        .onChange(of: session.snapshot?.game?.roundID) { watching = nil }
-        .onChange(of: session.status) {
-            if session.status != .hosting && session.status != .joined { watching = nil }
-        }
+        .onChange(of: session.snapshot?.watchIdentity) { watching = nil }
     }
 
     private var hall: some View {

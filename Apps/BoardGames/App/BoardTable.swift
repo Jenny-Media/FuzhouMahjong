@@ -476,7 +476,7 @@ struct BoardTable: View {
                     if nearby.isHost { VacancyControls(session: nearby) }
                 } else if !finished && nearby.pendingAction {
                     Text("正在确认落子…")
-                } else if !finished {
+                } else if !finished && title != .star && title != .junqi {
                     Text(canPlay ? "轮到你了" : "等待对方落子")
                 }
             }
@@ -510,9 +510,9 @@ struct BoardTable: View {
             case .xiangqi(let game):
                 XiangqiStatus(board: game.board)
             case .junqi(let view):
-                JunqiStatus(view: view, mode: mode, snapshot: nearby.snapshot)
+                JunqiStatus(view: view, mode: mode, snapshot: nearby.snapshot, canPlay: canPlay)
             case .star(let match):
-                StarStatus(match: match, mode: mode, snapshot: nearby.snapshot)
+                StarStatus(match: match, mode: mode, snapshot: nearby.snapshot, canPlay: canPlay)
             }
             if title != .star && title != .junqi {
                 ViewThatFits(in: .horizontal) {

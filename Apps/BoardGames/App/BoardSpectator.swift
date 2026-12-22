@@ -4,6 +4,7 @@ import GoCore
 import GomokuCore
 import JunqiCore
 import PlayTogetherKit
+import PlayTogetherUI
 import StarCore
 import SwiftUI
 import XiangqiCore
@@ -181,13 +182,17 @@ struct BoardSpectator: View {
             ScrollView {
                 VStack(spacing: 12) {
                     if let snapshot = session.snapshot {
-                        if snapshot.phase == .paused { Text(snapshot.pauseMessage) }
+                        if session.canRetry || session.status == .reconnecting {
+                            NearbyReconnectControls(session: session, labels: boardLobbyLabel)
+                        } else if snapshot.phase == .paused {
+                            Text(snapshot.pauseMessage)
+                        }
                         let layout = tabletop ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 12))
                         layout {
                             VStack(spacing: 6) {
                                 if finished {
                                     snapshot.roundResult.font(.headline)
-                                } else {
+                                } else if session.status == .joined || session.status == .hosting {
                                     Text(review == nil ? "实时观战" : "回看").font(.headline)
                                 }
                                 ForEach(0..<(snapshot.game?.membersBySeat.count ?? 0), id: \.self) { seat in

@@ -7,6 +7,7 @@ struct StarStatus: View {
     let match: StarMatch
     let mode: MatchMode
     let snapshot: RoomSnapshot<GroupPosition>?
+    let canPlay: Bool
 
     var body: some View {
         VStack(spacing: 8) {
@@ -16,7 +17,7 @@ struct StarStatus: View {
                     HStack {
                         StarSeatBadge(seat: seat)
                         if mode.isLocalPlayer(seat, in: snapshot) {
-                            Text("轮到你了")
+                            if canPlay { Text("轮到你了") } else { name(seat) }
                         } else {
                             name(seat)
                             Text("走棋")

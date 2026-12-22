@@ -82,6 +82,7 @@ final class UnifiedRoomTests: XCTestCase {
         try room.join(name: "Kai", token: UUID(), connection: black)
         try room.join(name: "Mina", token: UUID(), connection: observer)
         try room.startUnifiedRound(room.game, expectedRevision: room.revision, computers: [])
+        let identity = try XCTUnwrap(room.snapshot(for: observer).watchIdentity)
         let id = try XCTUnwrap(room.snapshot(for: observer).watchableRound)
         for (ply, pair) in [(53, 45), (12, 28), (54, 38), (3, 39)].enumerated() {
             let (from, to) = pair
@@ -100,6 +101,7 @@ final class UnifiedRoomTests: XCTestCase {
         let end = try JSONDecoder().decode(RoomSnapshot<GroupPosition>.self, from: data)
         XCTAssertEqual(end.phase, .finished)
         XCTAssertNil(end.watchableRound)
+        XCTAssertEqual(end.watchIdentity, identity)
         XCTAssertNil(end.watchedPosition(for: UUID()))
         guard case .chess(let match) = end.watchedPosition(for: id) else { return XCTFail("Missing mate") }
         XCTAssertEqual(match.board.finish, .checkmate)
@@ -110,9 +112,11 @@ final class UnifiedRoomTests: XCTestCase {
         let replacement = UUID()
         XCTAssertEqual(try room.join(name: "Mina", token: UUID(), connection: replacement), 2)
         XCTAssertNil(try room.snapshot(for: replacement).watchedPosition(for: id))
+        XCTAssertNotEqual(try room.snapshot(for: replacement).watchIdentity, identity)
         let next = try BoardGroup.unified(round: BoardTitle.chess.newRound(), humans: [0, 1])
         try room.startUnifiedRound(next, expectedRevision: room.revision, computers: [])
         XCTAssertNotNil(try room.snapshot(for: late).watchableRound)
+        XCTAssertNotEqual(try room.snapshot(for: replacement).watchIdentity?.round, identity.round)
         XCTAssertNil(try room.snapshot(for: late).watchedPosition(for: id))
     }
 
@@ -787,6 +791,15 @@ final class UnifiedRoomTests: XCTestCase {
         try await until { waiting.snapshot?.phase == .finished && playing.snapshot?.phase == .finished }
         XCTAssertNil(waiting.snapshot?.watchableRound)
         XCTAssertNil(waiting.snapshot?.game?.spectator)
+        let identity = try XCTUnwrap(waiting.snapshot?.watchIdentity)
+        waiting.background()
+        XCTAssertEqual(waiting.status, .reconnecting)
+        XCTAssertEqual(waiting.snapshot?.watchIdentity, identity)
+        try await until { host.snapshot?.seats[2].status == .disconnected }
+        waiting.foreground()
+        try await until { waiting.status == .joined && host.snapshot?.seats[2].status == .connected }
+        XCTAssertEqual(waiting.snapshot?.watchIdentity, identity)
+        XCTAssertEqual(waiting.snapshot?.watchedPosition(for: identity.round)?.moveCount, 1)
         let revision = try XCTUnwrap(host.hostRoom?.revision)
         try await capture(hall(waiting), name: "guest-result")
         try await capture(LineupEditor(session: host, mode: .players, authorize: { false }), name: "host-players")

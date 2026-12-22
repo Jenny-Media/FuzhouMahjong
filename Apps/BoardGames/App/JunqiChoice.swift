@@ -47,6 +47,7 @@ struct JunqiStatus: View {
     let view: JunqiView
     let mode: MatchMode
     let snapshot: RoomSnapshot<GroupPosition>?
+    let canPlay: Bool
 
     var body: some View {
         VStack(spacing: 6) {
@@ -62,8 +63,12 @@ struct JunqiStatus: View {
                     }
                 } else if let seat = view.turn {
                     if mode.isLocalPlayer(seat, in: snapshot) {
-                        StarSeatBadge(seat: seat)
-                        Text(view.deploying ? "请布阵" : "轮到你了")
+                        if canPlay {
+                            StarSeatBadge(seat: seat)
+                            Text(view.deploying ? "请布阵" : "轮到你了")
+                        } else {
+                            player(seat)
+                        }
                     } else {
                         player(seat)
                         Text(view.deploying ? "正在布阵" : "走棋")
