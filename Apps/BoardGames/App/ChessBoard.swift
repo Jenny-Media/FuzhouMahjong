@@ -120,7 +120,12 @@ struct ChessBoard: View {
                 }
             }
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-            .onChange(of: proxy.size) { cancelInput() }
+            .onChange(of: proxy.size) {
+                // Only the drag depends on screen coordinates. A queued
+                // move still refers to the same squares after a resize.
+                drag = nil
+                if pendingMove == nil { selection.cancel() }
+            }
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement(children: .contain)

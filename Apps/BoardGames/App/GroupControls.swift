@@ -45,7 +45,7 @@ struct GroupWaiting: View {
         VStack(spacing: 18) {
             Image(systemName: "person.3").font(.largeTitle).foregroundStyle(.tint)
             if case .party(let info) = session.snapshot?.game,
-               let title = BoardTitle(rawValue: info.gameID) {
+               let title = BoardTitle(rawValue: info.base.gameID) {
                 Text(title.name).font(.title.bold())
             }
             Text("你正在等候下一局").font(.headline)

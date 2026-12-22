@@ -2,13 +2,44 @@ import PlayTogetherAccess
 import PlayTogetherKit
 import SwiftUI
 
+/// Keep the host's private editor and purchase sheet anchored above
+/// ArrangementView so switching panes doesn't discard an in-progress draft.
+@MainActor @Observable
+final class RoundPresentation {
+    var editing: LineupMode?
+    var purchase = false
+    var failed = false
+
+    func authorize(_ access: BoardAccess) -> Bool {
+        guard access.authorizeHosting() else { purchase = true; return false }
+        failed = false
+        return true
+    }
+}
+
+struct RoundSheets: ViewModifier {
+    let session: GroupSession
+    let access: BoardAccess
+    @Bindable var presentation: RoundPresentation
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $presentation.editing) { mode in
+                LineupEditor(session: session, mode: mode) { presentation.authorize(access) }
+                    .sheet(isPresented: $presentation.purchase) { BoardPurchaseView(access: access) }
+            }
+            .sheet(isPresented: Binding(get: { presentation.purchase && presentation.editing == nil },
+                                        set: { presentation.purchase = $0 })) {
+                BoardPurchaseView(access: access)
+            }
+    }
+}
+
 /// Shared by seated players after a result and members waiting in the hall.
 struct UnifiedRoundActions: View {
     let session: GroupSession
     let access: BoardAccess
-    @State private var editing: LineupMode?
-    @State private var purchase = false
-    @State private var failed = false
+    let presentation: RoundPresentation
 
     var body: some View {
         VStack(spacing: 10) {
@@ -21,16 +52,9 @@ struct UnifiedRoundActions: View {
                 guestActions(state.preferences[snapshot.viewer] ?? RoomPreference(), epoch: state.epoch)
                     .disabled(session.status != .joined)
             }
-            if failed { Text("房间状态已改变，请重新安排棋手。").font(.footnote) }
+            if presentation.failed { Text("房间状态已改变，请重新安排棋手。").font(.footnote) }
         }
         .frame(maxWidth: .infinity)
-        .sheet(item: $editing) { mode in
-            LineupEditor(session: session, mode: mode, authorize: authorize)
-                .sheet(isPresented: $purchase) { BoardPurchaseView(access: access) }
-        }
-        .sheet(isPresented: Binding(get: { purchase && editing == nil }, set: { purchase = $0 })) {
-            BoardPurchaseView(access: access)
-        }
     }
 
     @ViewBuilder private func hostActions(_ room: GameRoom<BoardGroup>) -> some View {
@@ -39,11 +63,11 @@ struct UnifiedRoundActions: View {
             let returning = room.returningPlayers
             Button("再来一局") {
                 guard let returning, let setup = GroupSetup(advertisement: room.game.advertisedTitle),
-                      authorize() else { return }
+                      presentation.authorize(access) else { return }
                 do {
                     try session.startUnified(setup: setup, members: returning, expected: room)
-                    failed = false
-                } catch { failed = true }
+                    presentation.failed = false
+                } catch { presentation.failed = true }
             }
             .buttonStyle(.borderedProminent).controlSize(.large)
             .disabled(returning == nil)
@@ -58,9 +82,9 @@ struct UnifiedRoundActions: View {
     }
 
     @ViewBuilder private func editorButtons(_ finished: Bool) -> some View {
-        Button(finished ? "换棋手" : "安排棋手") { editing = .players }
+        Button(finished ? "换棋手" : "安排棋手") { presentation.editing = .players }
             .accessibilityIdentifier("room-players")
-        Button("换个游戏") { editing = .game }
+        Button("换个游戏") { presentation.editing = .game }
             .accessibilityIdentifier("room-change-game")
     }
 
@@ -94,13 +118,7 @@ struct UnifiedRoundActions: View {
     }
 
     private func send(_ wish: RoomWish, _ epoch: UUID) {
-        do { try session.sendWish(wish, epoch: epoch); failed = false }
-        catch { failed = true }
-    }
-
-    private func authorize() -> Bool {
-        guard access.authorizeHosting() else { purchase = true; return false }
-        failed = false
-        return true
+        do { try session.sendWish(wish, epoch: epoch); presentation.failed = false }
+        catch { presentation.failed = true }
     }
 }

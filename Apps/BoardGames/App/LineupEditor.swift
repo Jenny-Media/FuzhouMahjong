@@ -43,36 +43,51 @@ private struct LineupSheet: View {
 
     var body: some View {
         if draft.applies(to: room) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("房间 \(NearbyService.shortCode(for: room.id)) · 仅你可见")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    gameOptions
-                    suggestions
-                    ForEach(draft.notices.dropLast()) { notice in
-                        Text(notice.message).font(.footnote.bold())
+            BoardPanes {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        settings
+                        seats
                     }
-                    if compactFooter { feedback(draft, compatible: session.canSwitchGame(to: draft.setup.unifiedTitle)) }
-                    LineupSeats(draft: $draft)
-                    if draft.people.count < 6, let url = URL(string: BoardInvite.url(for: room.id)) {
-                        ShareLink(item: url) { Label("邀请好友", systemImage: "person.badge.plus") }
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("lineup-invite")
-                    }
-                    if draft.title == .star && draft.starPlayers > 2 { computers }
-                    DisclosureGroup("玩法") { Text(draft.title.rules).padding(.vertical, 8) }
+                    .frame(maxWidth: 560)
+                    .padding()
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: 560)
-                .padding()
-                .frame(maxWidth: .infinity)
+                .safeAreaInset(edge: .bottom, spacing: 0) { footer(displayed: draft) }
+            } first: { _ in
+                BoardPaneScroll { _ in settings }
+            } second: { _ in
+                BoardPaneScroll { _ in seats }
+                    .safeAreaInset(edge: .bottom, spacing: 0) { footer(displayed: draft) }
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(title)
-            .safeAreaInset(edge: .bottom, spacing: 0) { footer(displayed: draft) }
             .onChange(of: LineupMember.roster(room), initial: true) { _, latest in draft.reconcile(latest) }
         } else {
             Text("房间状态已改变，请重新安排棋手。")
         }
+    }
+
+    @ViewBuilder private var settings: some View {
+        Text("房间 \(NearbyService.shortCode(for: room.id)) · 仅你可见")
+            .font(.subheadline).foregroundStyle(.secondary)
+        gameOptions
+        suggestions
+        ForEach(draft.notices.dropLast()) { notice in
+            Text(notice.message).font(.footnote.bold())
+        }
+        if compactFooter { feedback(draft, compatible: session.canSwitchGame(to: draft.setup.unifiedTitle)) }
+    }
+
+    @ViewBuilder private var seats: some View {
+        LineupSeats(draft: $draft)
+        if draft.people.count < 6, let url = URL(string: BoardInvite.url(for: room.id)) {
+            ShareLink(item: url) { Label("邀请好友", systemImage: "person.badge.plus") }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("lineup-invite")
+        }
+        if draft.title == .star && draft.starPlayers > 2 { computers }
+        DisclosureGroup("玩法") { Text(draft.title.rules).padding(.vertical, 8) }
     }
 
     private var title: LocalizedStringKey {

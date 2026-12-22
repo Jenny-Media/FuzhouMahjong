@@ -92,7 +92,9 @@ struct StarBoardView: View {
             }
             .coordinateSpace(name: boardSpace)
             .id(orientation).id(geometry.size.width).id(geometry.size.height)
-            .onChange(of: geometry.size) { selection.cancel() }
+            .onChange(of: geometry.size) {
+                if queuedMove == nil { selection.cancel() }
+            }
         }
         .aspectRatio(13 / (8 * CGFloat(3).squareRoot() + 1), contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)

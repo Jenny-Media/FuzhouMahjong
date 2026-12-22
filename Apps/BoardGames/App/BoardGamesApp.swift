@@ -40,6 +40,8 @@ struct BoardGamesRoot: View {
     var initialURL: URL? = nil
     @State private var showPurchase = false
     @State private var preferredMode = MatchMode.computer
+    @State private var configuring = false
+    @State private var joinRequest = BoardJoinRequest.browse(nil)
     @State private var initialRound: BoardRound?
     @State private var history: BoardHistory?
     @State private var localID = UUID()
@@ -82,7 +84,7 @@ struct BoardGamesRoot: View {
             case .none:
                 BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
                           mode: $preferredMode, access: access, purchase: { showPurchase = true },
-                          join: joinRoom, launch: launch)
+                          join: joinRoom, launch: launch, configuring: $configuring)
             case .nearby:
                 if let snapshot = nearby.snapshot, snapshot.unified != nil, snapshot.game?.position == nil {
                     UnifiedRoomHall(session: nearby, access: access, exit: goHome, history: $history)
@@ -94,7 +96,7 @@ struct BoardGamesRoot: View {
                         GroupWaiting(session: nearby, exit: goHome)
                     }
                 } else {
-                    BoardLobby(session: nearby, invitation: $invitation,
+                    BoardLobby(session: nearby, invitation: $invitation, request: joinRequest,
                                authorizeHost: authorizeHosting, exit: goHome)
                 }
             case .local, .computer:
@@ -108,7 +110,13 @@ struct BoardGamesRoot: View {
         .onChange(of: nearby.snapshot?.game?.roundID) {
             if nearby.snapshot?.game?.position != nil { history = nil }
         }
-        .onChange(of: nearby.snapshot?.roomID) { history = nil }
+        .onChange(of: nearby.snapshot?.roomID) {
+            history = nil
+            if nearby.snapshot != nil {
+                configuring = false
+                joinRequest = .browse(nil)
+            }
+        }
         .sheet(item: $roomRequest, onDismiss: {
             if purchaseAfterRecovery {
                 purchaseAfterRecovery = false
@@ -206,7 +214,8 @@ struct BoardGamesRoot: View {
         nearby.browse()
     }
 
-    private func joinRoom() {
+    private func joinRoom(_ request: BoardJoinRequest) {
+        joinRequest = request
         preferredMode = .nearby
         mode = .nearby
         nearby.browse()
@@ -216,6 +225,7 @@ struct BoardGamesRoot: View {
         guard mode != .nearby else { return }
         preferredMode = choice
         if choice == .nearby { createRoom(round); return }
+        configuring = false
         let rules = HomeRules(round)
         selected = round.title
         if selected == .go { goSize = rules.goSize }
@@ -319,6 +329,8 @@ struct BoardGamesRoot: View {
 
     private func goHome() {
         guard nearby.leave() else { return }
+        configuring = joinRequest.preferredTitle != nil
+        joinRequest = .browse(nil)
         invitation = nil
         initialRound = nil
         mode = nil

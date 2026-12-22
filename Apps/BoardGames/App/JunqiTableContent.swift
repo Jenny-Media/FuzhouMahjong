@@ -35,8 +35,8 @@ struct JunqiTableContent: View {
         .onChange(of: editingSeat, initial: true) { _, seat in
             if draft?.seat != seat {
                 draft = seat.map { JunqiDraft(seat: $0, ranks: view.board.deployment(for: $0)) }
+                pick = JunqiPick()
             }
-            pick = JunqiPick()
         }
         .onChange(of: canAct) { pick = JunqiPick() }
         .onChange(of: view.moveCount) { pick = JunqiPick() }

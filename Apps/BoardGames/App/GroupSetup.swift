@@ -95,7 +95,7 @@ extension NearbyService.Advertisement {
 
 extension GroupPosition {
     var roundID: UUID? {
-        if case .party(let info) = self { return info.roundID }
+        if case .party(let info) = self { return info.base.roundID }
         return nil
     }
 }

@@ -98,7 +98,12 @@ struct XiangqiBoard: View {
                     }
                 }
             }
-            .onChange(of: proxy.size) { cancelInput() }
+            .onChange(of: proxy.size) {
+                // Only the drag depends on screen coordinates. A queued
+                // move still refers to the same squares after a resize.
+                drag = nil
+                if pendingMove == nil { selection.cancel() }
+            }
         }
         .aspectRatio(9.6 / 10.6, contentMode: .fit)
         .environment(\.layoutDirection, .leftToRight)
