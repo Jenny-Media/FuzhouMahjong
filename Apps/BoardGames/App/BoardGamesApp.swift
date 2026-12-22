@@ -61,6 +61,7 @@ struct BoardGamesRoot: View {
     @State private var players = 2
     @AppStorage("go.size") private var goSize = GoSize.nine
     @State private var variant: JunqiVariant = .flip
+    @AppStorage("board.lastHostedTitle") private var lastHostedTitle = BoardTitle.gomoku
     @State private var selected: BoardTitle = .gomoku
     @State private var nearby = GroupSession.forGroups(
         recovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
@@ -83,7 +84,8 @@ struct BoardGamesRoot: View {
             switch mode {
             case .none:
                 BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
-                          mode: $preferredMode, access: access, purchase: { showPurchase = true },
+                          mode: $preferredMode, lastHostedTitle: lastHostedTitle, access: access,
+                          purchase: { showPurchase = true },
                           join: joinRoom, launch: launch, configuring: $configuring)
             case .nearby:
                 if let snapshot = nearby.snapshot, snapshot.unified != nil, snapshot.game?.position == nil {
@@ -109,6 +111,10 @@ struct BoardGamesRoot: View {
         .sheet(item: $history) { $0.replay }
         .onChange(of: nearby.snapshot?.game?.roundID) {
             if nearby.snapshot?.game?.position != nil { history = nil }
+        }
+        // Includes restored rooms and game changes. Guests never have a hostRoom.
+        .onChange(of: nearby.hostRoom?.game.round.title) { _, title in
+            if let title { lastHostedTitle = title }
         }
         .onChange(of: nearby.snapshot?.roomID) {
             history = nil

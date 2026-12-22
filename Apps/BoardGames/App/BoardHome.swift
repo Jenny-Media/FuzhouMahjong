@@ -81,6 +81,8 @@ struct BoardHome: View {
     @Binding var variant: JunqiVariant
     @Binding var goSize: GoSize
     @Binding var mode: MatchMode
+    let lastHostedTitle: BoardTitle
+    @State private var modeBeforeCreate: MatchMode?
     let access: BoardAccess
     let purchase: () -> Void
     let join: (BoardJoinRequest) -> Void
@@ -102,7 +104,7 @@ struct BoardHome: View {
     var body: some View {
         if configuring {
             HomeGameSetup(title: $title, players: $players, variant: $variant, goSize: $goSize,
-                          mode: $mode, access: access, cancel: { configuring = false },
+                          mode: $mode, access: access, cancel: cancelSetup,
                           purchase: purchase, join: { join(.browse(title)) }, launch: launch)
         } else {
             BoardPanes {
@@ -132,7 +134,7 @@ struct BoardHome: View {
                         BoardNicknameButton()
                     }
                     VStack(spacing: 14) {
-                        quickJoin
+                        roomActions
                         Divider()
                         Button { join(.scan) } label: {
                             Label("扫描邀请二维码", systemImage: "qrcode.viewfinder")
@@ -184,6 +186,7 @@ struct BoardHome: View {
         let recent = entries.first { $0.playedAt != nil }
         return GeometryReader { proxy in
             let wide = proxy.size.width >= 680
+            let dockActions = !wide && proxy.size.height >= 585 && textSize <= .xLarge
             let threeAcross = wide && proxy.size.width >= proxy.size.height
             let rows: CGFloat = threeAcross ? 2 : 3
             let available = proxy.size.height - (recent == nil ? 320 : 440)
@@ -218,14 +221,22 @@ struct BoardHome: View {
                         title = choice
                         configuring = true
                     }
-                    if !wide { Spacer(minLength: 4) }
-                    quickJoin
+                    if !dockActions { roomActions }
                 }
-                .frame(maxWidth: wide ? 960 : 540, minHeight: max(0, proxy.size.height - 24))
+                .frame(maxWidth: wide ? 960 : 540, minHeight: dockActions ? nil : max(0, proxy.size.height - 24))
                 .padding(.horizontal, 17).padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if dockActions {
+                    roomActions
+                        .frame(maxWidth: 540)
+                        .padding(.horizontal, 17).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.homePaper)
+                }
+            }
         }
         .background(Color.homePaper.ignoresSafeArea())
     }
@@ -258,30 +269,37 @@ struct BoardHome: View {
         }
     }
 
-    private var quickJoin: some View {
-        Button { join(.browse(nil)) } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "wifi")
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        Text("加入房间")
-                        Spacer(minLength: 6)
-                        Text("附近房间或邀请码").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("加入房间")
-                        Text("附近房间或邀请码").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Image(systemName: "chevron.forward").font(.footnote.bold())
-            }
-            .font(.headline)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(.tint.opacity(0.095), in: RoundedRectangle(cornerRadius: 17))
+    private func cancelSetup() {
+        if let modeBeforeCreate {
+            mode = modeBeforeCreate
+            self.modeBeforeCreate = nil
         }
-        .accessibilityIdentifier("board-join")
+        configuring = false
+    }
+
+    private var roomActions: some View {
+        NearbyActionLayout(stack: textSize > .xLarge) {
+            Button {
+                modeBeforeCreate = mode
+                title = lastHostedTitle
+                mode = .nearby
+                configuring = true
+            } label: {
+                Label("创建房间", systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .accessibilityIdentifier("board-create")
+            Button { join(.browse(nil)) } label: {
+                Label("加入房间", systemImage: "rectangle.portrait.and.arrow.right")
+                    .frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .accessibilityIdentifier("board-join")
+            .accessibilityHint("附近房间或邀请码")
+        }
+        .buttonStyle(.borderedProminent)
+        .font(.headline)
+        .controlSize(.large)
+        .buttonBorderShape(.roundedRectangle(radius: 15))
     }
 
     private var library: some View {

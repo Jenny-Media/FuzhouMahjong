@@ -362,7 +362,7 @@ private struct HomeRuleBook: View {
 
 /// Both buttons get the same width. The sum of their ideal widths can fit
 /// even when half the row is too narrow for the longer localized label.
-private struct NearbyActionLayout: Layout {
+struct NearbyActionLayout: Layout {
     let stack: Bool
     private let gap: CGFloat = 10
 
