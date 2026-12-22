@@ -852,9 +852,10 @@ public final class NearbyRoomSession<Game: RoomGame> {
             peer.send(Reply.closed)
             peer.finishSending()
         }
-        // An offline exit may race a new socket that has sent its join but has no
-        // snapshot yet. Close that socket without surrendering the reserved place.
-        if let channel = guest, snapshot?.unified == nil || status == .joined {
+        // Both automatic reconnects and manual returns can send a join before
+        // the first reply. Cancel that socket without surrendering the reserved seat.
+        let returning = snapshot?.unified != nil || reservation?.expectedMembership != nil
+        if let channel = guest, !returning || status == .joined {
             guest = nil
             channel.send(Request.leave)
             channel.finishSending()

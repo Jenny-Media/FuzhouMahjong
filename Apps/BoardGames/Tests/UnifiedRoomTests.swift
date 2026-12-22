@@ -313,12 +313,27 @@ final class UnifiedRoomTests: XCTestCase {
         XCTAssertEqual(offline.action, .offline)
         XCTAssertNotEqual(connected, offline)
 
-        // Race a new socket before the host has acknowledged the reconnect.
+        // Hold back the first reply until the host has actually committed each return.
         guest.foreground()
-        XCTAssertNotNil(guest.guest)
+        try XCTUnwrap(guest.guest).received = { _, _ in }
+        try await until { host.snapshot?.phase == .playing }
         XCTAssertEqual(RoomExit(guest), offline)
         XCTAssertTrue(guest.leave())
         XCTAssertNil(guest.snapshot)
+        try await until { host.snapshot?.phase == .paused }
+        XCTAssertEqual(host.snapshot?.seats[1].membershipID, member)
+
+        // Cancel a manual return from Home in the same window, with no local snapshot.
+        guest.makeBrowser = { _ in EmptyBrowser() }
+        try guest.join(ad, name: "B", token: token, expectedMembership: member)
+        try XCTUnwrap(guest.guest).received = { _, _ in }
+        try await until { host.snapshot?.phase == .playing }
+        XCTAssertNil(guest.snapshot)
+        guest.cancelAndBrowse()
+        try await until { host.snapshot?.phase == .paused }
+        XCTAssertEqual(host.snapshot?.seats[1].status, .disconnected)
+        XCTAssertEqual(host.snapshot?.seats[1].membershipID, member)
+
         try guest.join(ad, name: "B", token: token, expectedMembership: member)
         try await until { guest.status == .joined && host.snapshot?.phase == .playing }
         XCTAssertEqual(host.snapshot?.seats[1].membershipID, member)
@@ -434,9 +449,14 @@ final class UnifiedRoomTests: XCTestCase {
         let second = try Room.gathering(BoardTitle.chess.newRound(), host: "B")
         try original?.host(first, name: "A", advertise: false)
         let bytes = try XCTUnwrap(store.data)
+        var state = BoardHostSave()
+        state.refresh(next)
         XCTAssertThrowsError(try next.replaceSavedHost(second, name: "B", advertise: false)) {
-            XCTAssertEqual($0 as? NearbyRoomError, .checkpointExists)
+            state.failed($0)
         }
+        XCTAssertEqual(state.issue, .checkpointExists)
+        XCTAssertFalse(state.canDiscard)
+        XCTAssertEqual(bytes, store.data)
         original = nil
         let factory = next.listener.makeListener
         next.listener.makeListener = { _ in throw NearbyRoomError.unavailable }

@@ -248,7 +248,7 @@ struct BoardGamesRoot: View {
             }
             roomRequest = nil
             mode = .nearby
-        } catch NearbyRoomError.checkpointExists {
+        } catch NearbyRoomError.checkpointExists where !replacing {
             hostSave.refresh(nearby)
             roomRequest = RoomRequest(round: round)
         } catch {
