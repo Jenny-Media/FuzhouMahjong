@@ -5,10 +5,12 @@ import SwiftUI
 
 extension RoomSnapshot where View == GroupPosition {
     /// A disconnected member still owns their place. Leaving removes it permanently for this round.
-    var activePlayerLeft: Bool {
-        guard unified != nil, phase == .paused, let game else { return false }
-        return seats.contains { $0.status == .open && game.membersBySeat.contains($0.id) }
+    var heldSeats: [RoomSeat] {
+        guard let unified, phase == .paused, let game else { return [] }
+        return seats.prefix(unified.capacity).filter { $0.status == .open && game.membersBySeat.contains($0.id) }
     }
+
+    var activePlayerLeft: Bool { !heldSeats.isEmpty }
 
     var viewerIsPlaying: Bool {
         (phase == .playing || phase == .paused) && game?.membersBySeat.contains(viewer) == true
@@ -20,6 +22,39 @@ extension RoomSnapshot where View == GroupPosition {
     }
 }
 
+/// Confirm the action the guest saw, even if the socket or round changes under the alert.
+struct RoomExit: Equatable {
+    enum Action { case end, leave, leavePlayer, offline }
+    let room: UUID
+    let epoch: UUID?
+    let action: Action
+
+    @MainActor init?(_ session: GroupSession) {
+        guard let snapshot = session.snapshot, let state = snapshot.unified else { return nil }
+        room = snapshot.roomID
+        epoch = state.epoch
+        if session.isHost { action = .end }
+        else if session.status != .joined { action = .offline }
+        else { action = snapshot.viewerIsPlaying ? .leavePlayer : .leave }
+    }
+
+    var label: LocalizedStringKey {
+        switch action {
+        case .end: "结束房间"
+        case .offline: "返回首页"
+        case .leave, .leavePlayer: "离开房间"
+        }
+    }
+
+    var title: LocalizedStringKey {
+        switch action {
+        case .end: "结束房间？"
+        case .offline: "离线返回首页？"
+        case .leave, .leavePlayer: "离开房间？"
+        }
+    }
+}
+
 /// No live position is needed here, including during a hidden deployment.
 struct UnifiedRoomHall: View {
     let session: GroupSession
@@ -28,7 +63,7 @@ struct UnifiedRoomHall: View {
     var fromTable = false
     @Environment(\.dismiss) private var dismiss
     @Binding var history: BoardHistory?
-    @State private var leaving = false
+    @State private var leaving: RoomExit?
     @State private var stopping: UUID?
     @State private var release: Reservation?
     @State private var failed = false
@@ -42,10 +77,13 @@ struct UnifiedRoomHall: View {
 
     var body: some View {
         NavigationStack {
-            if let snapshot = session.snapshot, let state = snapshot.unified {
+            if let snapshot = session.snapshot, let state = snapshot.unified, let intent = RoomExit(session) {
                 let host = session.isHost
                 let live = snapshot.phase == .playing || snapshot.phase == .paused
                 let members = snapshot.seats.prefix(state.capacity).filter { $0.status != .open }
+                let held = snapshot.heldSeats
+                let headerLabel: LocalizedStringKey = held.isEmpty
+                    ? "房间成员 · \(members.count)/6" : "房间座位 · \(members.count + held.count)/6"
                 let suggested = suggestedMembers(snapshot)
                 List {
                     Section {
@@ -66,7 +104,11 @@ struct UnifiedRoomHall: View {
                             .accessibilityIdentifier("room-replay")
                         }
                     }
-                    Section("房间成员 · \(members.count)/6") {
+                    Section(headerLabel) {
+                        ForEach(held) { seat in
+                            Label("#\(seat.id + 1) · 房主结束本局后开放", systemImage: "lock.fill")
+                                .font(.subheadline)
+                        }
                         ForEach(members) { member in
                             memberRow(member, snapshot, state, suggested: suggested.contains(member.id))
                             if member.status == .disconnected, let id = member.membershipID, host, !live {
@@ -93,7 +135,7 @@ struct UnifiedRoomHall: View {
                         }
                     }
                     if host && live && !snapshot.activePlayerLeft { stopButton(state.epoch) }
-                    Button(host ? "结束房间" : "离开房间", role: .destructive) { leaving = true }
+                    Button(intent.label, role: .destructive) { leaving = intent }
                         .accessibilityIdentifier("nearby-leave")
                 }
                 .navigationTitle("房间 \(NearbyService.shortCode(for: snapshot.roomID))")
@@ -103,15 +145,24 @@ struct UnifiedRoomHall: View {
                         ToolbarItem(placement: .confirmationAction) { Button("返回") { dismiss() } }
                     }
                 }
-                .alert(host ? "结束房间？" : "离开房间？", isPresented: $leaving) {
-                    Button(host ? "结束房间" : "离开房间", role: .destructive, action: exit)
-                        .accessibilityIdentifier("confirm-end-room")
+                .alert((leaving ?? intent).title, isPresented: Binding(get: { leaving != nil },
+                       set: { if !$0 { leaving = nil } }), presenting: leaving) { target in
+                    Button(target.label, role: .destructive) {
+                        guard RoomExit(session) == target else { failed = true; return }
+                        exit()
+                    }
+                    .accessibilityIdentifier("confirm-end-room")
                     Button("取消", role: .cancel) {}
-                } message: {
-                    if host { Text("房间内的 \(members.count - 1) 位棋友将断开连接。") }
-                    else if snapshot.viewerIsPlaying {
-                        Text("离开后你无法再回到本局，其他棋手也无法继续。房主需要结束本局才能重新开局。")
-                    } else { Text("离开后将无法继续这局棋。") }
+                } message: { target in
+                    switch target.action {
+                    case .end: Text("房间内的 \(members.count - 1) 位棋友将断开连接。")
+                    case .offline:
+                        Text("当前已断线，无法通知房主。房主可能仍会保留你的座位并等你回来。要放弃座位，请先重新连接再离开。")
+                    case .leavePlayer:
+                        Text("房主收到离开请求后，本局将无法继续，需要房主结束本局。若连接中断，座位可能仍会保留。")
+                    case .leave:
+                        Text("房主收到离开请求后会释放你的座位。若连接中断，座位可能仍会保留。")
+                    }
                 }
             }
         }

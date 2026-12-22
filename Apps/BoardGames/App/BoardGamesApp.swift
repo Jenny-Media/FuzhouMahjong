@@ -227,10 +227,25 @@ struct BoardGamesRoot: View {
     }
 
     private func createRoom(_ round: BoardRound) {
+        // Resuming a game or viewing a result remains free after hosting access expires.
+        hostSave.refresh(nearby)
+        if hostSave.needsReview {
+            roomRequest = RoomRequest(round: round)
+            return
+        }
         guard authorizeHosting() else { return }
+        startRoom(round, replacing: false)
+    }
+
+    private func startRoom(_ round: BoardRound, replacing: Bool) {
         let name = BoardNickname.clean(UserDefaults.standard.string(forKey: BoardNickname.storageKey) ?? "")
         do {
-            try nearby.host(.gathering(round, host: name), name: name)
+            let room = try GameRoom<BoardGroup>.gathering(round, host: name)
+            if replacing {
+                try nearby.replaceSavedHost(room, name: name)
+            } else {
+                try nearby.host(room, name: name)
+            }
             roomRequest = nil
             mode = .nearby
         } catch NearbyRoomError.checkpointExists {
@@ -261,7 +276,7 @@ struct BoardGamesRoot: View {
                 }, replacement: rules, resumed: {
                     roomRequest = nil
                     mode = .nearby
-                }, create: { createRoom(request.round) })
+                }, create: { startRoom(request.round, replacing: $0) })
             }
             .navigationTitle("上次创建的棋局")
             .navigationBarTitleDisplayMode(.inline)

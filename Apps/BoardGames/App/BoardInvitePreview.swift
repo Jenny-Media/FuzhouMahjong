@@ -4,6 +4,7 @@ import SwiftUI
 
 extension NearbyService.Advertisement {
     var roundInProgress: Bool { record["phase"] == "playing" || record["phase"] == "paused" }
+    var acceptsWaiters: Bool { roundInProgress && admission == .open }
 }
 
 struct BoardInviteIdentity: View {
@@ -44,7 +45,7 @@ struct BoardInviteIdentity: View {
             } else {
                 Text("新加入时的昵称 · \(nickname)")
             }
-            if room.roundInProgress { Text("对弈中 · 新成员等候下一局").foregroundStyle(.secondary) }
+            if room.acceptsWaiters && checked?.seat == nil { Text("对弈中 · 新成员等候下一局").foregroundStyle(.secondary) }
         }
         .onChange(of: room.record, initial: true) { refresh() }
         .onDisappear { requestID = UUID(); lookup?.close(); lookup = nil }
@@ -90,9 +91,16 @@ struct BoardJoinPreview {
         self.seat = seat
     }
 
+    /// The host already knows a returning member by the name in the preview.
+    func joinName(newMember: String) -> String? {
+        if let seat { return seat.name }
+        return newMember
+    }
+
     func permits(_ room: NearbyService.Advertisement, directory: URL = .applicationSupportDirectory) -> Bool {
         guard room.id == advertisement.id, room.record == advertisement.record,
               NearbySeatHistory.board.canSwitch(to: room, directory: directory) else { return false }
+        if let seat, seat.name == nil { return false }
         if room.record["phase"] != nil && room.admission == .returning {
             return seat?.membershipID != nil && seat?.status == .disconnected
         }

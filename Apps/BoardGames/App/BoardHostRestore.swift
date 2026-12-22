@@ -7,6 +7,13 @@ struct BoardHostSave {
     private(set) var saved: NearbySavedHost?
     private(set) var issue: NearbyRoomError?
 
+    var needsReview: Bool { saved != nil || issue != nil }
+
+    @MainActor func canResume(authorizeHost: () -> Bool) -> Bool {
+        guard let saved, issue == nil else { return false }
+        return saved.phase != .lobby || authorizeHost()
+    }
+
     var canDiscard: Bool {
         if let issue { return issue == .invalidCheckpoint || issue == .incompatibleCheckpoint }
         return saved != nil
@@ -35,7 +42,7 @@ struct BoardHostRestore: View {
     let authorizeHost: @MainActor () -> Bool
     var replacement: HomeRules?
     var resumed: () -> Void = {}
-    var create: () -> Void = {}
+    var create: (_ replacing: Bool) -> Void = { _ in }
     @State private var pendingDiscard: BoardHostSave?
     @State private var changed = false
 
@@ -60,7 +67,7 @@ struct BoardHostRestore: View {
                 if preview.issue == nil {
                     Button {
                         guard state.matches(preview, in: session) else { changed = true; return }
-                        guard saved.phase != .lobby || authorizeHost() else { return }
+                        guard state.canResume(authorizeHost: authorizeHost) else { return }
                         do {
                             try session.restoreHost()
                             resumed()
@@ -87,8 +94,8 @@ struct BoardHostRestore: View {
             }
             if let replacement {
                 LabeledContent("新房间") { Text(replacement.summary) }
-                if preview.saved == nil && preview.issue == nil {
-                    Button("创建房间", action: create)
+                if !preview.needsReview {
+                    Button("创建房间") { if authorizeHost() { create(false) } }
                         .accessibilityIdentifier("retry-create-room")
                 }
             }
@@ -103,11 +110,13 @@ struct BoardHostRestore: View {
                        presenting: pendingDiscard) { target in
                     Button(replacement == nil ? "放弃存档" : "放弃存档并创建新房间", role: .destructive) {
                         guard state.matches(target, in: session) else { changed = true; return }
-                        guard replacement == nil || authorizeHost() else { return }
+                        if replacement != nil {
+                            if authorizeHost() { create(true) }
+                            return
+                        }
                         do {
                             try session.discardSavedHost()
                             state.refresh(session)
-                            create()
                         } catch { state.failed(error) }
                     }
                     .accessibilityIdentifier("confirm-discard-host")
@@ -119,7 +128,7 @@ struct BoardHostRestore: View {
                 }
             }
         } header: {
-            if replacement == nil && (preview.saved != nil || preview.issue != nil) {
+            if replacement == nil && preview.needsReview {
                 Label("上次创建的棋局", systemImage: "clock.arrow.circlepath")
             }
         }
