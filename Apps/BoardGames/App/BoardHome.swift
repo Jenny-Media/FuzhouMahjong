@@ -82,13 +82,17 @@ struct BoardHome: View {
     @Binding var goSize: GoSize
     @Binding var mode: MatchMode
     let lastHostedTitle: BoardTitle
-    @State private var modeBeforeCreate: MatchMode?
     let access: BoardAccess
     let purchase: () -> Void
     let join: (BoardJoinRequest) -> Void
     @State private var inviteCode = ""
     let launch: (MatchMode, BoardRound) -> Void
-    @Binding var configuring: Bool
+    // The root retains this while the room browser temporarily replaces Home.
+    enum Setup {
+        case game
+        case create(previous: MatchMode)
+    }
+    @Binding var setup: Setup?
 
     private enum Panel: Int, Identifiable {
         case settings, saves
@@ -102,7 +106,7 @@ struct BoardHome: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if configuring {
+        if setup != nil {
             HomeGameSetup(title: $title, players: $players, variant: $variant, goSize: $goSize,
                           mode: $mode, access: access, cancel: cancelSetup,
                           purchase: purchase, join: { join(.browse(title)) }, launch: launch)
@@ -115,7 +119,7 @@ struct BoardHome: View {
                     HomeGameGrid(selection: nil, wide: fold == .tabletop,
                                  artHeight: fold.tileHeight(in: size)) { choice in
                         title = choice
-                        configuring = true
+                        setup = .game
                     }
                 }
             } second: { _ in
@@ -219,7 +223,7 @@ struct BoardHome: View {
                     .frame(minHeight: 36)
                     HomeGameGrid(selection: nil, wide: threeAcross, artHeight: tileHeight) { choice in
                         title = choice
-                        configuring = true
+                        setup = .game
                     }
                     if !dockActions { roomActions }
                 }
@@ -270,20 +274,16 @@ struct BoardHome: View {
     }
 
     private func cancelSetup() {
-        if let modeBeforeCreate {
-            mode = modeBeforeCreate
-            self.modeBeforeCreate = nil
-        }
-        configuring = false
+        if case let .create(previous) = setup { mode = previous }
+        setup = nil
     }
 
     private var roomActions: some View {
         NearbyActionLayout(stack: textSize > .xLarge) {
             Button {
-                modeBeforeCreate = mode
+                setup = .create(previous: mode)
                 title = lastHostedTitle
                 mode = .nearby
-                configuring = true
             } label: {
                 Label("创建房间", systemImage: "plus")
                     .frame(maxWidth: .infinity, minHeight: 28)

@@ -489,6 +489,20 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["mode-nearby"].exists)
     }
 
+    func testHomeCreateCancelAfterBrowsingRestoresPriorMode() {
+        let app = launch(setup: false)
+        app.openBoardSetup("go")
+        app.tapBoardAction("mode-local")
+        app.tapBoardAction("setup-cancel")
+        app.tapBoardAction("board-create")
+        app.tapBoardAction("setup-join")
+        app.tapBoardAction("nearby-leave")
+        app.tapBoardAction("setup-cancel")
+        app.openBoardSetup("chess")
+        capture("after-browsing-cancel")
+        XCTAssertTrue(app.buttons["mode-local"].isSelected)
+    }
+
     func testHomeCreateOpensNearbySetupWithoutStartingARoom() {
         let app = launch(setup: false)
         let create = app.buttons["board-create"]
@@ -852,6 +866,7 @@ final class GomokuFlowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
+        app.launchEnvironment["BOARD_HOST_TEST"] = UUID().uuidString
         app.launch()
         let gomoku = app.buttons["choose-gomoku"]
         XCTAssertTrue(gomoku.waitForExistence(timeout: 8))
