@@ -347,7 +347,8 @@ struct BoardTable: View {
                     VStack(spacing: 18) {
                         columns {
                             status
-                            BoardRecentMoves(position: position, through: position.moveCount)
+                            BoardRecentMoves(position: position, through: position.moveCount,
+                                             starOrientation: starOrientation, flipped: flipped)
                         }
                         VStack(spacing: 10) { actions(undoBesideBoard: tabletop && sideTools && proposal == nil) }
                     }
@@ -514,14 +515,20 @@ struct BoardTable: View {
                 StarStatus(match: match, mode: mode, snapshot: nearby.snapshot)
             }
             if title != .star && title != .junqi {
-                HStack(spacing: 16) {
-                    participant(first: true)
-                    if case .go(let match) = position {
-                        Text(verbatim: match.board.size.label).monospacedDigit().foregroundStyle(.secondary)
-                    } else {
-                        Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        participant(first: true)
+                        boardProgress
+                        participant(first: false)
                     }
-                    participant(first: false)
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: 4) {
+                        HStack(spacing: 12) {
+                            participant(first: true)
+                            participant(first: false)
+                        }
+                        boardProgress
+                    }
                 }
                 .font(.subheadline)
             }
@@ -544,6 +551,14 @@ struct BoardTable: View {
         case .black: Text("黑子")
         case .white: Text("白子")
         case nil: Text("和棋")
+        }
+    }
+
+    @ViewBuilder private var boardProgress: some View {
+        if case .go(let match) = position {
+            Text(verbatim: match.board.size.label).monospacedDigit().foregroundStyle(.secondary)
+        } else {
+            Text("第 \(position.moveCount) 手").monospacedDigit().foregroundStyle(.secondary)
         }
     }
 
@@ -683,37 +698,20 @@ struct BoardTable: View {
                 Text("等待房主再开一局").foregroundStyle(.secondary)
             }
         } else {
-            let horizontal = proposal == nil && !textSize.isAccessibilitySize
-            let layout = horizontal ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout())
-            layout {
-                if case .go(let match) = position {
-                    if match.board.scoring {
-                        Button("确认计分") { play(.go(.play(.accept))) }
-                            .buttonStyle(.borderedProminent)
-                            .accessibilityIdentifier("go-accept").disabled(!canPlay)
-                        Button("继续对弈") { play(.go(.play(.resume))) }
-                            .accessibilityIdentifier("go-resume").disabled(!canPlay)
-                    } else {
-                        if proposal == nil {
-                            Button("停一手") { play(.go(.play(.pass))) }
-                                .accessibilityIdentifier("go-pass").disabled(!canPlay)
-                        }
+            ViewThatFits(in: .horizontal) {
+                if proposal == nil && !textSize.isAccessibilitySize {
+                    if title != .go {
+                        HStack(spacing: 8) { playButtons(undoBesideBoard: undoBesideBoard) }
+                            .fixedSize(horizontal: true, vertical: false)
                     }
+                    HStack(spacing: 8) { playButtons(undoBesideBoard: undoBesideBoard) }
+                        .controlSize(.regular)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(minHeight: 44)
                 }
-                if !undoBesideBoard { roundUndo.labelStyle(.titleOnly) }
-                if (title == .xiangqi || title == .chess) && proposal == nil && mode != .computer {
-                    Button("提议和棋") { play(position.offer(.request(.draw))) }
-                        .accessibilityIdentifier("offer-draw")
-                }
-                Button("认输", role: .destructive) {
-                    resignRevision = playRevision
-                    prompt = .resign
-                }
-                .disabled(title == .junqi && !canPlay)
-                .accessibilityIdentifier(title.rawValue + "-resign")
+                VStack(spacing: 8) { playButtons(undoBesideBoard: undoBesideBoard) }
             }
             .buttonStyle(.bordered).controlSize(title == .go ? .regular : .large)
-            .frame(minHeight: title == .go ? 44 : nil)
             .disabled(!connected || pending != nil || (online && nearby.pendingAction))
             if case .star(let match) = position, !computerTurn {
                 StarRouteControls(game: match.board, allowsInput: canPlay, selection: $route)
@@ -726,6 +724,34 @@ struct BoardTable: View {
             }
         }
         if !deploying { junqiControls }
+    }
+
+    @ViewBuilder private func playButtons(undoBesideBoard: Bool) -> some View {
+        if case .go(let match) = position {
+            if match.board.scoring {
+                Button("确认计分") { play(.go(.play(.accept))) }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("go-accept").disabled(!canPlay)
+                Button("继续对弈") { play(.go(.play(.resume))) }
+                    .accessibilityIdentifier("go-resume").disabled(!canPlay)
+            } else {
+                if proposal == nil {
+                    Button("停一手") { play(.go(.play(.pass))) }
+                        .accessibilityIdentifier("go-pass").disabled(!canPlay)
+                }
+            }
+        }
+        if !undoBesideBoard { roundUndo.labelStyle(.titleOnly) }
+        if (title == .xiangqi || title == .chess) && proposal == nil && mode != .computer {
+            Button("提议和棋") { play(position.offer(.request(.draw))) }
+                .accessibilityIdentifier("offer-draw")
+        }
+        Button("认输", role: .destructive) {
+            resignRevision = playRevision
+            prompt = .resign
+        }
+        .disabled(title == .junqi && !canPlay)
+        .accessibilityIdentifier(title.rawValue + "-resign")
     }
 
     private func goHint(_ game: GoGame) -> LocalizedStringKey {

@@ -15,16 +15,28 @@ struct StarStatus: View {
                 if let seat = match.board.turn {
                     HStack {
                         StarSeatBadge(seat: seat)
-                        name(seat)
-                        Text("走棋")
+                        if mode.isLocalPlayer(seat, in: snapshot) {
+                            Text("轮到你了")
+                        } else {
+                            name(seat)
+                            Text("走棋")
+                        }
                     }
                     .font(.title2.bold())
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("star-turn")
                 }
             case .won(let seat):
-                HStack { StarSeatBadge(seat: seat); name(seat); Text("获胜") }
-                    .font(.title2.bold()).accessibilityElement(children: .combine)
+                HStack {
+                    StarSeatBadge(seat: seat)
+                    if mode.isLocalPlayer(seat, in: snapshot) {
+                        Text("你赢了")
+                    } else {
+                        name(seat)
+                        Text("获胜")
+                    }
+                }
+                .font(.title2.bold()).accessibilityElement(children: .combine)
             case .resigned(let seat):
                 HStack { name(seat); Text("认输") }.font(.title2.bold()).accessibilityElement(children: .combine)
             case .draw: Text("和棋").font(.title2.bold())

@@ -18,9 +18,9 @@ struct JunqiRailBoard: View {
 
     var body: some View {
         let board = position.board
-        let rotation = position.viewer.map { board.rotation(for: $0) } ?? 0
+        let rotation = board.displayRotation(viewer: position.viewer, flipped: flipped)
         GeometryReader { proxy in
-            let grid = JunqiGrid(board: board, size: proxy.size, rotation: rotation + (flipped ? 2 : 0))
+            let grid = JunqiGrid(board: board, size: proxy.size, rotation: rotation)
             let target = drag.flatMap { grid.hitTest($0.location) }
             ZStack {
                 JunqiSurface(grid: grid).accessibilityHidden(true)
@@ -74,7 +74,7 @@ struct JunqiRailBoard: View {
         .buttonStyle(.plain)
         .disabled(!cell.enabled)
         .accessibilityIdentifier("jq-point-\(point)")
-        .accessibilityLabel(cell.label)
+        .accessibilityLabel(grid.board.coordinate(at: point, rotation: grid.rotation).label)
         .accessibilityValue(cell.value)
         .accessibilityHint(!holdToFlip && position.canReveal(point) ? Text("轻点两下选择棋子") : cell.hint)
         .accessibilityAddTraits(cell.selected || cell.queued ? .isSelected : [])
@@ -201,11 +201,6 @@ private struct JunqiCell {
         case .flipped(let target): point == target
         default: false
         }
-    }
-
-    var label: Text {
-        let columns = state.board.columns
-        return Text("第 \(point / columns + 1) 行，第 \(point % columns + 1) 列")
     }
 
     var value: Text {

@@ -8,9 +8,19 @@ import StarCore
 import SwiftUI
 import XiangqiCore
 
+/// One-based coordinates as seen from the current side of the board.
+struct BoardCoordinate: Equatable {
+    let row: Int
+    let column: Int
+
+    var label: Text { Text("第 \(row) 行，第 \(column) 列") }
+}
+
 struct BoardRecentMoves: View {
     let position: BoardPosition
     let through: Int
+    var starOrientation = 0
+    var flipped = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -33,6 +43,19 @@ struct BoardRecentMoves: View {
         .padding(12)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityIdentifier("recent-moves")
+    }
+
+    private func route(_ start: BoardCoordinate, _ end: BoardCoordinate) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { start.label; Text("→"); end.label }
+                .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .trailing, spacing: 2) {
+                start.label
+                HStack(spacing: 4) { Text("→"); end.label }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("从 \(start.label) 到 \(end.label)"))
     }
 
     @ViewBuilder private func description(_ index: Int) -> some View {
@@ -59,12 +82,14 @@ struct BoardRecentMoves: View {
         case .star(let game):
             let path = game.board.moves[index].path
             if let first = path.first, let last = path.last {
-                Text(verbatim: "(\(first.q), \(first.r)) → (\(last.q), \(last.r))")
+                route(first.coordinate(orientation: starOrientation), last.coordinate(orientation: starOrientation))
             }
         case .junqi(let view):
+            let rotation = view.board.displayRotation(viewer: view.viewer, flipped: flipped)
+            let coordinate = { view.board.coordinate(at: $0, rotation: rotation) }
             switch view.replay(at: index + 1)?.lastMove {
-            case .flipped(let point): HStack { Text("翻棋"); Text(verbatim: "\(point + 1)") }
-            case .moved(let from, let to, _): Text(verbatim: "\(from + 1) → \(to + 1)")
+            case .flipped(let point): HStack { Text("翻棋"); coordinate(point).label }
+            case .moved(let from, let to, _): route(coordinate(from), coordinate(to))
             case .resigned: Text("认输")
             default: Text("布阵")
             }
@@ -84,6 +109,7 @@ struct BoardSpectator: View {
     @State private var roundUI = RoundPresentation()
     @State private var review: Int?
 
+    private var finished: Bool { session.snapshot?.phase == .finished }
     private var cursor: Int { min(review ?? position.moveCount, position.moveCount) }
 
     var body: some View {
@@ -113,6 +139,7 @@ struct BoardSpectator: View {
         } controls: { fold in
             controls(tabletop: fold == .tabletop)
         }
+        .onChange(of: finished) { review = nil }
         .onChange(of: position.moveCount) {
             if let review, review >= position.moveCount { self.review = nil }
         }
@@ -158,11 +185,15 @@ struct BoardSpectator: View {
                         let layout = tabletop ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 12))
                         layout {
                             VStack(spacing: 6) {
-                                Text(review == nil ? "实时观战" : "回看").font(.headline)
+                                if finished {
+                                    snapshot.roundResult.font(.headline)
+                                } else {
+                                    Text(review == nil ? "实时观战" : "回看").font(.headline)
+                                }
                                 ForEach(0..<(snapshot.game?.membersBySeat.count ?? 0), id: \.self) { seat in
                                     HStack {
                                         Image(systemName: "play.fill")
-                                            .opacity(review == nil && seat == position.activeSeat ? 1 : 0)
+                                            .opacity(!finished && review == nil && seat == position.activeSeat ? 1 : 0)
                                         side(seat)
                                         Text(verbatim: snapshot.boardPlayerLabel(at: seat) ?? "—")
                                     }
@@ -171,7 +202,7 @@ struct BoardSpectator: View {
                             BoardRecentMoves(position: position, through: cursor)
                         }
                     }
-                    if !session.isHost { UnifiedRoundActions(session: session, access: access, presentation: roundUI) }
+                    if !finished && !session.isHost { UnifiedRoundActions(session: session, access: access, presentation: roundUI) }
                 }
             }.scrollBounceBehavior(.basedOnSize)
             let adjacent = tabletop && !placement.boardFirst(watching: true)
@@ -180,7 +211,7 @@ struct BoardSpectator: View {
                 VStack {
                     Text(verbatim: "\(cursor) / \(position.moveCount)").monospacedDigit()
                     Button { review = nil } label: {
-                        Text("回到实时").frame(minHeight: 32)
+                        Text(finished ? "回到终局" : "回到实时").frame(minHeight: 32)
                     }
                     .disabled(review == nil).accessibilityIdentifier("watch-live")
                 }.frame(maxWidth: .infinity)

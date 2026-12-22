@@ -52,12 +52,22 @@ struct JunqiStatus: View {
         VStack(spacing: 6) {
             HStack {
                 if case .win(let seat) = view.result {
-                    player(seat)
-                    if view.seatCount == 4 { player((seat + 2) % 4) }
-                    Text("获胜")
+                    if view.seatCount == 2 && mode.isLocalPlayer(seat, in: snapshot) {
+                        StarSeatBadge(seat: seat)
+                        Text("你赢了")
+                    } else {
+                        player(seat)
+                        if view.seatCount == 4 { player((seat + 2) % 4) }
+                        Text("获胜")
+                    }
                 } else if let seat = view.turn {
-                    player(seat)
-                    Text(view.deploying ? "布阵" : "走棋")
+                    if mode.isLocalPlayer(seat, in: snapshot) {
+                        StarSeatBadge(seat: seat)
+                        Text(view.deploying ? "请布阵" : "轮到你了")
+                    } else {
+                        player(seat)
+                        Text(view.deploying ? "正在布阵" : "走棋")
+                    }
                 } else {
                     Text("和棋")
                 }

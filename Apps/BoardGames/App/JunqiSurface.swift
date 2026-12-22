@@ -1,6 +1,22 @@
 import JunqiCore
 import SwiftUI
 
+extension JunqiBoard {
+    func displayRotation(viewer: Int?, flipped: Bool) -> Int {
+        ((viewer.map { rotation(for: $0) } ?? 0) + (flipped ? 2 : 0)) % 4
+    }
+
+    func coordinate(at point: Int, rotation: Int) -> BoardCoordinate {
+        var row = point / columns, col = point % columns
+        if columns == 5 {
+            if rotation == 2 { row = rows - row - 1; col = columns - col - 1 }
+        } else {
+            for _ in 0..<(rotation % 4) { (row, col) = (col, rows - row - 1) }
+        }
+        return BoardCoordinate(row: row + 1, column: col + 1)
+    }
+}
+
 /// Rotate the point mapping, leaving the text on each piece upright.
 struct JunqiGrid {
     let board: JunqiBoard
@@ -25,12 +41,8 @@ struct JunqiGrid {
     }
 
     func center(_ point: Int) -> CGPoint {
-        var row = point / board.columns, col = point % board.columns
-        if board.columns == 5 {
-            if rotation == 2 { row = board.rows - row - 1; col = board.columns - col - 1 }
-        } else {
-            for _ in 0..<rotation { (row, col) = (col, board.rows - row - 1) }
-        }
+        let position = board.coordinate(at: point, rotation: rotation)
+        let row = position.row - 1, col = position.column - 1
         let pass: CGFloat = board.columns == 5 && row >= 6 ? 0.58 : 0
         return CGPoint(x: width * (CGFloat(col) + 0.68), y: height * (CGFloat(row) + 0.68 + pass))
     }

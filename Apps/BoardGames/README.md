@@ -109,7 +109,10 @@ count toward that limit. Chinese Checkers computers use separate places
 and require at least two human players. Hosts can sit out and still manage
 the room, except in Junqi, where the host plays and all seats are human.
 Waiting members can watch the public board, step through recent moves, return
-to live play and request a seat. An older host still shows the waiting hall.
+to live play and request a seat. When a round ends, an open spectator
+view stays on the final move until the viewer returns to the room or a
+new round starts. Only Gomoku offers a replay to members arriving after
+the result. Older hosts may return the viewer to the room at the end.
 Players alone receive their playable positions. Junqi withholds the board
 during deployment and masks private ranks in live play and replay.
 

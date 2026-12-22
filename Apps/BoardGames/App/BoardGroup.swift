@@ -222,7 +222,13 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
         case .party(let party):
             let base = party.view(for: member)
             guard party.seatCount == 10, (0..<6).contains(member),
-                  base.playerSeat == nil, party.turn != .finished else {
+                  base.playerSeat == nil else {
+                return .party(BoardPartyView(base))
+            }
+            // GameRoom sends unseatedView to replacements and late arrivals.
+            // Existing members can follow the last move. Finished Gomoku already
+            // travels in publicResult, so avoid duplicating its history.
+            if party.turn == .finished, case .gomoku = party.game {
                 return .party(BoardPartyView(base))
             }
             let board: BoardPosition?

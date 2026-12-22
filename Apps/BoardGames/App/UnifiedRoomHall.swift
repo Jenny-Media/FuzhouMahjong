@@ -56,6 +56,29 @@ struct RoomExit: Equatable {
 }
 
 extension RoomSnapshot where View == GroupPosition {
+    /// Only a live round offers Watch. An already open viewer may stay
+    /// on its final position, but cannot carry over to a different round.
+    func watchedPosition(for round: UUID) -> BoardPosition? {
+        guard unified != nil, game?.roundID == round, game?.position == nil else { return nil }
+        if phase == .finished {
+            return game?.spectator ?? publicResult?.position
+        }
+        return watchableRound == round ? game?.spectator : nil
+    }
+
+    var roundResult: Text {
+        let roster = resultSeats ?? seats
+        let name: (Int) -> String = { id in
+            roster.first { $0.id == id }.map { BoardNickname.label(for: $0, among: roster) } ?? "—"
+        }
+        return switch unified?.outcome {
+        case .won(let ids): Text("\(ids.map(name).joined(separator: " · ")) 获胜")
+        case .resigned(let id): Text("\(name(id)) 认输")
+        case .draw: Text("和棋")
+        case nil: Text("本局结束")
+        }
+    }
+
     var watchableRound: UUID? {
         guard unified != nil, phase == .playing || phase == .paused,
               !viewerIsPlaying, game?.spectator != nil else { return nil }
@@ -86,8 +109,7 @@ struct UnifiedRoomHall: View {
 
     var body: some View {
         Group {
-            if let watching, let snapshot = session.snapshot, watching == snapshot.watchableRound,
-               let position = snapshot.game?.spectator {
+            if let watching, let position = session.snapshot?.watchedPosition(for: watching) {
                 BoardSpectator(session: session, access: access, position: position) { self.watching = nil }
                     .id(watching)
             } else {
@@ -95,7 +117,7 @@ struct UnifiedRoomHall: View {
             }
         }
         .modifier(RoundSheets(session: session, access: access, presentation: roundUI))
-        .onChange(of: session.snapshot?.watchableRound) { watching = nil }
+        .onChange(of: session.snapshot?.game?.roundID) { watching = nil }
         .onChange(of: session.status) {
             if session.status != .hosting && session.status != .joined { watching = nil }
         }
@@ -241,7 +263,7 @@ struct UnifiedRoomHall: View {
                         if let turn = state.turnMember, let player = snapshot.seats.first(where: { $0.id == turn }) {
                             Text("轮到 \(BoardNickname.label(for: player, among: snapshot.seats))")
                         } else { Text("正在布阵") }
-                    case .finished: result(state.outcome, roster: snapshot.resultSeats ?? snapshot.seats)
+                    case .finished: snapshot.roundResult
                     }
                 }
                 .font(.subheadline)
@@ -252,18 +274,6 @@ struct UnifiedRoomHall: View {
             let players = active.compactMap { id in roster.first { $0.id == id } }
             Text(verbatim: players.map { BoardNickname.label(for: $0, among: roster) }.joined(separator: " · "))
                 .font(.subheadline).foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder private func result(_ outcome: RoomOutcome?, roster: [RoomSeat]) -> some View {
-        let name: (Int) -> String = { id in
-            roster.first { $0.id == id }.map { BoardNickname.label(for: $0, among: roster) } ?? "—"
-        }
-        switch outcome {
-        case .won(let ids): Text("\(ids.map(name).joined(separator: " · ")) 获胜")
-        case .resigned(let id): Text("\(name(id)) 认输")
-        case .draw: Text("和棋")
-        case nil: Text("本局结束")
         }
     }
 

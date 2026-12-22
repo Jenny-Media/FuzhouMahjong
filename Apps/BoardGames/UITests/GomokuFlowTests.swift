@@ -487,6 +487,34 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["mode-nearby"].exists)
     }
 
+    func testSpanishNearbyActionsAndJunqiTurn() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES", "--isolated-practice"]
+        app.launch()
+        app.openBoardSetup("gomoku")
+        app.tapBoardAction("mode-nearby")
+        let create = app.buttons["setup-start"]
+        let join = app.buttons["setup-join"]
+        XCTAssertTrue(join.waitForExistence(timeout: 5))
+        XCTAssertTrue(join.label.contains("Unirse a una sala"))
+        XCTAssertFalse(create.frame.intersects(join.frame))
+        if app.frame.width <= 402 {
+            XCTAssertLessThanOrEqual(create.frame.maxY, join.frame.minY)
+        }
+        capture("es-nearby-actions")
+        app.tapBoardAction("setup-join")
+        XCTAssertTrue(app.buttons["nearby-scan"].waitForExistence(timeout: 5))
+        app.tapBoardAction("nearby-leave")
+        app.tapBoardAction("choose-junqi")
+        app.startBoardGame("computer")
+        let turn = app.descendants(matching: .any).matching(identifier: "junqi-turn").firstMatch
+        XCTAssertTrue(turn.waitForExistence(timeout: 6))
+        XCTAssertTrue(turn.label.contains("Te toca"), turn.label)
+        capture("es-junqi-turn")
+    }
+
     func testNearbyLobbyShowsFreeJoiningBeforeTheHostOffer() {
         let app = launch(setup: false)
         app.tapBoardAction("board-join")

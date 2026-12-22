@@ -2,6 +2,15 @@ import BoardKit
 import StarCore
 import SwiftUI
 
+extension StarPoint {
+    private static let leftEdge = Dictionary(grouping: StarPoint.all, by: \.r).mapValues { $0[0].q }
+
+    func coordinate(orientation: Int) -> BoardCoordinate {
+        let local = rotated(by: orientation)
+        return BoardCoordinate(row: local.r + 9, column: local.q - (Self.leftEdge[local.r] ?? 0) + 1)
+    }
+}
+
 /// An adjacent step ends the turn. Jumps leave the rest of the board
 /// unchanged, so the first legal path to each hole is a shortest route.
 struct StarRoutes {
@@ -267,12 +276,8 @@ private struct StarCell {
         active != nil && (owner == active || choice || (landing != nil && !preview))
     }
 
-    private static let leftEdge = Dictionary(grouping: StarPoint.all, by: \.r).mapValues { $0[0].q }
-
     func label(orientation: Int) -> Text {
-        let local = point.rotated(by: orientation)
-        let column = local.q - (Self.leftEdge[local.r] ?? 0) + 1
-        let position = Text("第 \(local.r + 9) 行，第 \(column) 列")
+        let position = point.coordinate(orientation: orientation).label
         if let camp = StarGame.camp(at: point) { return Text("\(position)，\(camp + 1) 号营地") }
         return position
     }
