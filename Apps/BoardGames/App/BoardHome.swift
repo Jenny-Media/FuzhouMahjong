@@ -93,6 +93,7 @@ struct BoardHome: View {
         case create(previous: MatchMode)
     }
     @Binding var setup: Setup?
+    let cancelSetup: () -> Void
 
     private enum Panel: Int, Identifiable {
         case settings, saves
@@ -271,11 +272,6 @@ struct BoardHome: View {
                 .accessibilityIdentifier("board-settings")
             }
         }
-    }
-
-    private func cancelSetup() {
-        if case let .create(previous) = setup { mode = previous }
-        setup = nil
     }
 
     private var roomActions: some View {

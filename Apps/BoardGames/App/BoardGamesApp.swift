@@ -95,8 +95,8 @@ struct BoardGamesRoot: View {
             case .none:
                 BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
                           mode: $preferredMode, lastHostedTitle: lastHostedTitle, access: access,
-                          purchase: { showPurchase = true },
-                          join: joinRoom, launch: launch, setup: $setup)
+                          purchase: { showPurchase = true }, join: joinRoom, launch: launch,
+                          setup: $setup, cancelSetup: cancelSetup)
             case .nearby:
                 if let snapshot = nearby.snapshot, snapshot.unified != nil, snapshot.game?.position == nil {
                     UnifiedRoomHall(session: nearby, access: access, exit: goHome, history: $history)
@@ -343,9 +343,14 @@ struct BoardGamesRoot: View {
         try? nearby.submitBoardComputer(decision, at: job.seat, revision: job.revision)
     }
 
+    private func cancelSetup() {
+        if case let .create(previous) = setup { preferredMode = previous }
+        setup = nil
+    }
+
     private func goHome() {
         guard nearby.leave() else { return }
-        if joinRequest.preferredTitle == nil { setup = nil }
+        if joinRequest.preferredTitle == nil { cancelSetup() }
         joinRequest = .browse(nil)
         invitation = nil
         initialRound = nil

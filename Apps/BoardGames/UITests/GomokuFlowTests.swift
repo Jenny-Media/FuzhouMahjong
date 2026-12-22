@@ -504,7 +504,7 @@ final class GomokuFlowTests: XCTestCase {
     }
 
     func testHomeCreateOpensNearbySetupWithoutStartingARoom() {
-        let app = launch(setup: false)
+        let app = launch(setup: false, standardText: true)
         let create = app.buttons["board-create"]
         let join = app.buttons["board-join"]
         XCTAssertTrue(create.isHittable && join.isHittable)
@@ -621,13 +621,32 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["board-join"].waitForExistence(timeout: 5))
     }
 
-    func testMissingInvitationKeepsBoardAndDismissesTheOfferForAGuest() throws {
+    func testHomeCreateInterruptedByInvitationRestoresPriorMode() throws {
         let app = launch(setup: false)
+        app.openBoardSetup("go")
+        app.tapBoardAction("mode-local")
+        app.tapBoardAction("setup-cancel")
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(try missingInvitationURL())
+        app.tapBoardAction("cancel-invite-search")
+        app.tapBoardAction("nearby-leave")
+        app.openBoardSetup("chess")
+        capture("after-invitation-cancel")
+        XCTAssertTrue(app.buttons["mode-local"].isSelected)
+    }
+
+    private func missingInvitationURL() throws -> URL {
         let prefix = "media.jenny.BoardGames.UITests"
         let bundle = try XCTUnwrap(Bundle(for: type(of: self)).bundleIdentifier)
         XCTAssertTrue(bundle.hasPrefix(prefix))
         let suffix = bundle.dropFirst(prefix.count)
-        let url = try XCTUnwrap(URL(string: "board-games\(suffix)://join/\(UUID().uuidString)"))
+        return try XCTUnwrap(URL(string: "board-games\(suffix)://join/\(UUID().uuidString)"))
+    }
+
+    func testMissingInvitationKeepsBoardAndDismissesTheOfferForAGuest() throws {
+        let app = launch(setup: false)
+        let url = try missingInvitationURL()
         app.tapBoardAction("board-settings")
         app.tapBoardAction("board-access")
         let close = app.buttons["purchase-close"]
@@ -861,11 +880,14 @@ final class GomokuFlowTests: XCTestCase {
         #endif
     }
 
-    private func launch(setup: Bool = true) -> XCUIApplication {
+    private func launch(setup: Bool = true, standardText: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
+        if standardText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        }
         app.launchEnvironment["BOARD_HOST_TEST"] = UUID().uuidString
         app.launch()
         let gomoku = app.buttons["choose-gomoku"]
