@@ -1,6 +1,6 @@
 # Physical acceptance and independent releases (#71)
 
-All candidate device, Cloud and distribution results are pending. For prior
+Record device, Cloud and distribution results separately. For prior
 Mahjong builds see [the live history](CloudRouting.md#actual-runs-before-migration). Copy the sheet
 for each candidate. Keep [simulator and loopback evidence](PlayTogetherMilestone.md)
 separate. A pass requires the observed outcome on the named devices.
@@ -121,7 +121,7 @@ a separate test environment.
 | Candidate | [Cloud runs](CloudRouting.md) / SHA / archive build | Processing | Internal group / tester install | Physical acceptance | Store materials | Review / publication |
 | --- | --- | --- | --- | --- | --- | --- |
 | Mahjong | Pending | Pending | Pending | Pending | Pending | Pending / pending |
-| Board Games | CI 3 passed at `25ca06f`. Signed archive 1.0.0 (1) at `f97856b` | Complete | Internal build installed | Four iPhone sandbox checks passed. Multiplayer pending | [Checklist](BoardGamesRelease.md) | External beta waiting for review. Public version unsubmitted |
+| Board Games | 1.0.0 (7), `16034d3` | Complete | Internal and external testing | Build 7 device checks pending | [Checklist](BoardGamesRelease.md) | Public version unsubmitted |
 | Card Games | Pending | Pending | Pending | Pending | Pending | Pending / pending |
 
 For each app check localized descriptions, promotional text, screenshots,
@@ -129,6 +129,23 @@ purchase terms, reviewer notes, TestFlight instructions, support and privacy
 URLs. Start with [Mahjong’s locale list](../Apps/Mahjong/AppStore/Localization/README.md),
 [support](https://mj.jenny.media/support/) and [privacy](https://mj.jenny.media/privacy/).
 Record separate approved URLs and materials for Board Games and Card Games.
+
+### Board Games TestFlight 1.0.0 (7)
+
+Use build 7 on both devices. Record the models, OS versions, languages,
+access tiers and observed outcomes. Use disposable games when testing
+departure or discard. Leave personal saves and purchase history intact.
+
+| Check | Expected result | Observed |
+| --- | --- | --- |
+| Home and nickname | Choose an app language independently of system language. Change nickname, select a game and change your mind. Verify the home grid and saved practice on phone and tablet. | Pending |
+| Free play | Join and rejoin free. Share one screen without limits. Start two free practice games across different titles, resume one, then check the third new game asks for access. | Pending |
+| Purchases | With an eligible account, cancel first, then try the 14-day trial before lifetime. Verify restore and offline hosting. A used trial keeps its original expiry. | Pending |
+| Nearby access | Host with Create Room. Join from home by discovery, code and QR. Deny then allow network access. Declining camera access still permits the code. | Pending |
+| Room changes | Rematch, change players and switch from Gomoku to four-player Chinese Checkers and back. Try six players, computer seats, requests, suggestions, resting and a waiting player. | Pending |
+| Recovery | Interrupt Wi-Fi and compare leaving while disconnected with leaving while connected. Check the host’s status and the guest’s seat after reconnecting. Relaunch the host and check Join Room → Resume game. | Pending |
+| Information boundaries | No live position for waiting members. Verify the finished Gomoku replay and private Junqi ranks. Change the nickname while disconnected and check the returning seat. | Pending |
+| Rules and input | Finish each game. Try all three practice levels, tap, drag, confirmation and VoiceOver. Check Go at all sizes, reconnect during scoring and edit a proposal. Try a small phone and iPad. | Pending |
 
 ### Board Games TestFlight 1.0.0 (1)
 

@@ -1,20 +1,102 @@
 # 同桌棋院 1.0.0 release checklist
 
-The first milestone is a signed build available to both TestFlight groups with
-working sandbox purchases. Keep evidence with each item, including build
-number and Git revision. Keep personal addresses, invite links and signing
-material out of this file. Check a box only after verifying the outcome.
-See [project milestone](PlayTogetherMilestone.md), [routing](CloudRouting.md),
-[store copy](BoardGamesStoreDraft.md) and [device checks](PhysicalAcceptance.md).
+**1.0.0 (7) is in TestFlight. App Review has not started.** Record build
+numbers, source revisions and the result of each check. Keep contact details,
+invitation links and signing material out of this file. Earlier entries are
+historical and may describe an older build or a different tester policy.
 
-## Current checkpoint · 2026-12-21
+See the [App Store Connect draft](https://appstoreconnect.apple.com/apps/6849987616/distribution/ios/version/inflight),
+[store copy](BoardGamesStoreDraft.md), [device checks](PhysicalAcceptance.md#board-games-testflight-100-7)
+and [routing](CloudRouting.md).
+
+## Release candidate · December 21, 2026
+
+### 1. Identify the build
+
+- [x] [PR 81](https://github.com/Jenny-Media/PlayTogether/pull/81) merged at
+  `16034d3bf46dc4d68cba700658da8e2f7a760fd3`. Its tree matches `3778d86`.
+  Version 1.0.0 (7) is selectable in App Store Connect and testing with
+  Internal Testers and External Testers. Keep the existing external link.
+- [x] Check that the store draft is set to manual release. Leave the build
+  unattached until the candidate is accepted. Other apps ship independently.
+
+### 2. Configure the app and purchases
+
+- [x] Set Games → Board, no third-party content and the calculated 9+ rating
+  with regional variations. Occasional weapon references cover abstract
+  Junqi and Xiangqi pieces. No Kids category or age override.
+- [x] Publish Data Not Collected and check all five privacy URLs. Device
+  storage, traffic between nearby players and Apple-managed purchases do
+  not give the developer access to gameplay data. Recheck if services change.
+- [x] Verify the free app, $0 US 14-day trial and $4.99 US lifetime unlock.
+  Restrict the app and both purchases to 173 of 175 storefronts. Exclude
+  China mainland and [Vietnam](https://developer.apple.com/news/?id=06h4gf33).
+  Free and Paid Apps agreements and EU trader registration are active.
+- [x] Confirm both purchase review screenshots are present. Save separate
+  review instructions using Settings → Full access. Both products remain drafts.
+
+### 3. Match the listing to the app
+
+- [x] Save and reload the name, subtitle, promotional copy, description,
+  keywords, support and marketing URLs in Simplified Chinese (primary),
+  Traditional Chinese, US English, Mexican Spanish and Spanish for Spain.
+- [x] Set the copyright and App Review contact, clear Sign-in required and
+  include steps for single-device play, practice, purchases, nearby rooms
+  and Go scoring. Apple masks the saved phone and email.
+- [x] Update four localized home images, support steps, rules and privacy
+  pages for room changes, nicknames and the finished Gomoku replay.
+  The static build checks 16 pages and 536 references.
+- [ ] Verify the release on board.jenny.media. Check the current captures,
+  all support and privacy URLs, language switching and FAQ behavior.
+
+### 4. Review and playtest
+
+- [x] Three independent source reviews of build 7 against build 5
+  (`713e0fc`) covered the full change, multiplayer and recovery, and access
+  and persistence. A macOS loopback exercise covered 22 round starts
+  across all six titles. Fourteen older checkpoint fixtures restored.
+  Separate simulated transaction checks passed for daily limits, free
+  resume, trial expiry, lifetime access and revocation.
+- [x] Correct the stale instructions and explain public finished Gomoku
+  replays to waiting players, including people joining after the result.
+  No live board or private Junqi ranks were seen by a waiting player.
+- [ ] Triage the five app findings below. Keep fixes separate from the
+  store and website changes. Recheck the relevant paths on any replacement.
+- [ ] Record [physical results for build 7](PhysicalAcceptance.md#board-games-testflight-100-7).
+  Neither earlier beta feedback nor the macOS exercises establish these results.
+
+| Priority | Trigger and effect on build 7 | Evidence and next check |
+| --- | --- | --- |
+| P2 | Disconnect during a game, then choose Leave Room before reconnecting. The device exits but the host can keep waiting for that player. The same guest can return to the original seat. | Reproduced with hidden Junqi on loopback. Compare connected departure. Require host confirmation or explain that offline exit can preserve the reservation. |
+| P3 | In a full room an active guest leaves. The room can show five members but refuse new waiters until End round. | Reproduced in the room model. Explain the held place without exposing the abandoned board. |
+| P3 | Discard and Create New Room deletes the old save before creating the new one. If storage fails, neither room can be resumed. | Reproduced with injected write failure after explicit discard. Test rollback using disposable storage only. |
+| P3 | After trial expiry, Create Room opens the paywall before offering a saved active game or result. Join Room still offers recovery. | Source analysis. Check for existing saves before gating a new room. |
+| P3 | Disconnect, change nickname and rejoin. The old name stays on the roster but the request sends the current name to the host. | Source analysis. Match the name sent to the reservation preview. |
+
+### 5–10. After candidate testing
+
+- [ ] Decide which app issues to fix, retest any changed build and verify
+  the accepted TestFlight number and source. Recheck export compliance.
+- [ ] Capture and review the [seven scenes](BoardGamesStoreDraft.md#screenshot-plan--captures-pending)
+  in four languages on iPhone and iPad. Reuse Spanish images for both
+  Spanish listings. Upload to the required device slots.
+- [ ] Select the accepted build and include both first purchases with
+  1.0.0. Audit the assembled submission and keep manual release selected.
+- [ ] Obtain separate approval before submitting for App Review. After
+  approval, confirm publication separately and verify public links and prices.
+
+## Historical preparation
+
+<details>
+<summary>Earlier milestones and decisions through build 1</summary>
+
+### Earlier checkpoint · 2026-12-21
 
 [PR 78](https://github.com/Jenny-Media/PlayTogether/pull/78) merged at
 `ffa2a8d`. The local [six-game candidate](PlayTogetherMilestone.md#board-games--six-game-candidate)
-includes Go and three practice levels for every game. Its checks and remaining
-device work are listed below. Build 1 predates these changes.
+includes Go and three practice levels for every game. See the current candidate checklist for device coverage. Build 1 predates these changes.
 
-## Earlier checkpoint · 2026-12-20
+### Earlier checkpoint · 2026-12-20
 
 [PR 73](https://github.com/Jenny-Media/PlayTogether/pull/73) merged at
 `f99eb92` before the repository rename. All five Xcode Cloud workflows
@@ -65,8 +147,8 @@ The last recorded external beta status was Waiting for Review.
      Verify manual CI, tester access, both websites and a real-device upgrade.
      Confirm each site's automatic publishing on its next approved content change.
 4. **Resume Board Games beta work**
-   - [ ] Prepare a new Board Games build after the fixes. Check both private
-     groups, physical play and listing requirements in sections 4 and 5.
+   - [x] Build 7 is available to both groups. See the current release candidate
+     checklist for physical play and listing requirements.
      Public submission requires a separate decision.
 
 **Separate Mahjong follow-ups.** Track [invitation switching in #74](https://github.com/Jenny-Media/PlayTogether/issues/74)
@@ -193,38 +275,7 @@ takeback or draw requests.
   including cancellation, guest access, allowance and expiry.
 - [x] Added build 1 to External Testers and submitted for TestFlight Beta
   App Review with automatic notification. Observed Waiting for Review.
-- [ ] Check approval and external tester access. Record the private invitation
-  and installation separately. The public app remains unsubmitted.
+- [x] External testing is available for build 7 and the existing public link
+  remains enabled by owner choice. The public app remains unsubmitted.
 
-## 5. Playtest and prepare the listing
-
-### Six-game build
-
-- [ ] Refresh all five App Store localizations and screenshot sets for the six-board home screen. Include Go scoring and practice difficulty.
-- [ ] Verify Easy, Medium and Hard separately in all six games. Check a saved practice game, a level change during play and a host-controlled computer seat in Chinese Checkers.
-- [ ] On two devices, try 9×9, 13×13 and 19×19 Go. Capture, undo by agreement, reconnect during scoring, edit a proposal, resume, accept and swap colors. Test switching with a guest on the previous build.
-- [ ] Check the 19×19 magnifier, VoiceOver and score controls on a small iPhone and an iPad. Confirm fast practice replies on older devices and check the shared two-game allowance.
-- [ ] Run the new build through internal and external TestFlight. The earlier purchase and offline hosting results apply to build 1 only.
-
-### Release acceptance
-
-- [ ] Run [physical checks](PhysicalAcceptance.md) on at least two devices.
-  Complete all six games, check offline discovery, QR and code, permissions,
-  disconnects, recovery, rematch, undo timing, hidden Junqi ranks and
-  four- and six-player Chinese Checkers. Check drag input, difficulty,
-  sound, accessibility, languages and iPad. Triage feedback and retest fixes.
-- [ ] Capture and inspect 56 images (7 scenes × 4 languages × iPhone/iPad).
-  Use the same Spanish images for Spain and Mexico. Confirm the final order
-  covers game selection, Gomoku, Go, Xiangqi, Chinese Checkers, Junqi and Chess.
-- [ ] Finish en-US, zh-Hans, zh-Hant, es-ES and es-MX listings, keywords,
-  category, URLs, age rating, app privacy, export answers, rights and review
-  instructions. Check regional eligibility and product availability again.
-
-## 6. Public release, after beta acceptance
-
-- [ ] Independently review the release candidate, fix blockers, verify the
-  exact tested build and all five localizations. Attach both first purchases
-  to the same version submission. Set manual release.
-- [ ] Obtain the owner's go-ahead for public App Review, then track the review.
-  Obtain final publication confirmation before releasing and verify public
-  product links, availability and price.
+</details>

@@ -5,6 +5,12 @@ import { readFileSync, existsSync } from 'node:fs'
 export function verify(origin, paths, email) {
   const pages = new Map(paths.map(path => [path, readFileSync('public'+path+'index.html', 'utf8')]))
   const languages = new Map([['zh-Hans',''], ['zh-Hant','zh-hant/'], ['en','en/'], ['es','es/']])
+  const roomLabels = {
+    'zh-Hans': ['创建房间', '加入房间', '安排棋手', '换个游戏', '恢复购买'],
+    'zh-Hant': ['建立房間', '加入房間', '安排棋手', '換個遊戲', '回復購買項目'],
+    en: ['Create Room', 'Join Room', 'Choose Players', 'Change Game', 'Restore Purchases'],
+    es: ['Crear sala', 'Unirse a una sala', 'Elegir jugadores', 'Cambiar de juego', 'Restaurar compras']
+  }
   const sitemap = readFileSync('public/sitemap.xml', 'utf8')
   assert.equal(pages.size, 16)
   let links = 0
@@ -34,7 +40,11 @@ export function verify(origin, paths, email) {
         assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1170, 2532], image)
       }
       if (section==='rules/') assert.equal(html.match(/<figcaption>/g)?.length, 6)
-      if (section==='support/') assert.equal(html.match(/<details><summary>/g)?.length, 7)
+      if (section==='support/') {
+        assert.equal(html.match(/<details><summary>/g)?.length, 9)
+        for (const label of roomLabels[lang]) assert(html.includes(label), path+' missing '+label)
+      }
+      if (section==='privacy/') assert(html.includes(lang.startsWith('zh') ? '五子棋' : 'Gomoku'), path)
       if (!section || section==='support/') {
         assert.match(html, /4[.,]99/)
         assert.match(html, /\b14\b/)
