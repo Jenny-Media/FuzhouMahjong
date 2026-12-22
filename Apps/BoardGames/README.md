@@ -86,10 +86,15 @@ and share the app's daily allowance.
 
 ## Nearby rooms
 
-Choose **Join room** from home to browse nearby rooms or use a code, QR
-or invitation. Check the host, game and whether new members will have to
-wait. Only the host needs an active trial or lifetime unlock. To host,
-choose a game, select nearby play and create the room.
+Choose **Create Room** on Home to open nearby setup. The last game you
+hosted is selected, with Gomoku as the first default. Change the game
+or its options here, then tap **Create Room** to start hosting. You can
+also pick a game on Home and select nearby play. Only the host needs
+an active trial or lifetime unlock to create a new room.
+
+Choose **Join Room** on Home to browse nearby rooms, scan a QR code or
+enter an invitation code. Check the host, game and whether new members
+will have to wait. Joining is free.
 
 The host edits the next lineup privately. Everyone else keeps the current
 result until a new round starts.

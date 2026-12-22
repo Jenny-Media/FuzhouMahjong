@@ -49,12 +49,14 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["language-en"].exists)
         XCTAssertTrue(app.buttons["language-es"].exists)
         XCTAssertFalse(nearby.exists)
+        XCTAssertFalse(app.buttons["board-create"].exists)
         XCTAssertFalse(app.buttons["board-join"].exists)
         XCTAssertFalse(app.buttons["board-nickname"].exists)
         capture("board-language")
         traditional.tap()
         XCTAssertTrue(chess.waitForExistence(timeout: 5))
         XCTAssertEqual(chess.label, "國際象棋")
+        XCTAssertTrue(app.buttons["board-create"].label.contains("建立房間"))
         capture("board-home-zh-Hant")
         app.tapBoardAction("board-settings")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "board-support").firstMatch.label, "說明與支援")
@@ -487,14 +489,79 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["mode-nearby"].exists)
     }
 
+    func testHomeCreateCancelAfterBrowsingRestoresPriorMode() {
+        let app = launch(setup: false)
+        app.openBoardSetup("go")
+        app.tapBoardAction("mode-local")
+        app.tapBoardAction("setup-cancel")
+        app.tapBoardAction("board-create")
+        app.tapBoardAction("setup-join")
+        app.tapBoardAction("nearby-leave")
+        app.tapBoardAction("setup-cancel")
+        app.openBoardSetup("chess")
+        capture("after-browsing-cancel")
+        XCTAssertTrue(app.buttons["mode-local"].isSelected)
+    }
+
+    func testHomeCreateOpensNearbySetupWithoutStartingARoom() {
+        let app = launch(setup: false, standardText: true)
+        let create = app.buttons["board-create"]
+        let join = app.buttons["board-join"]
+        XCTAssertTrue(create.isHittable && join.isHittable)
+        XCTAssertLessThanOrEqual(create.frame.maxX, join.frame.minX)
+        XCTAssertEqual(create.frame.width, join.frame.width, accuracy: 1)
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
+        XCTAssertTrue(app.buttons["choose-gomoku"].isSelected)
+        XCTAssertFalse(app.buttons["purchase-close"].exists)
+        app.tapBoardAction("choose-go")
+        XCTAssertTrue(app.buttons["choose-go"].isSelected)
+        app.tapBoardAction("setup-cancel")
+        app.openBoardSetup("chess")
+        XCTAssertTrue(app.buttons["mode-computer"].isSelected)
+        app.tapBoardAction("setup-cancel")
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["setup-start"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["choose-gomoku"].isSelected)
+        app.tapBoardAction("setup-start")
+        XCTAssertTrue(app.buttons["purchase-close"].waitForExistence(timeout: 5))
+    }
+
+    func testHomeCreateUsesHostedTitleAndStacksWithLargeText() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "--isolated-practice",
+                               "-board.lastHostedTitle", "chess", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch()
+        let create = app.buttons["board-create"]
+        let join = app.buttons["board-join"]
+        XCTAssertTrue(join.waitForExistence(timeout: 8))
+        XCTAssertTrue(create.label.contains("Create Room"))
+        XCTAssertLessThanOrEqual(create.frame.maxY, join.frame.minY)
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["setup-start"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
+        XCTAssertTrue(app.buttons["choose-chess"].isSelected)
+    }
+
     func testSpanishNearbyActionsAndJunqiTurn() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES", "--isolated-practice"]
         app.launch()
-        app.openBoardSetup("gomoku")
-        app.tapBoardAction("mode-nearby")
+        let homeJoin = app.buttons["board-join"]
+        let homeCreate = app.buttons["board-create"]
+        XCTAssertTrue(homeJoin.waitForExistence(timeout: 8))
+        XCTAssertTrue(homeCreate.label.contains("Crear sala"))
+        XCTAssertTrue(homeJoin.label.contains("Unirse a una sala"))
+        XCTAssertFalse(homeCreate.frame.intersects(homeJoin.frame))
+        if app.frame.width <= 402 {
+            XCTAssertLessThanOrEqual(homeCreate.frame.maxY, homeJoin.frame.minY)
+        }
+        app.tapBoardAction("board-create")
         let create = app.buttons["setup-start"]
         let join = app.buttons["setup-join"]
         XCTAssertTrue(join.waitForExistence(timeout: 5))
@@ -554,13 +621,32 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["board-join"].waitForExistence(timeout: 5))
     }
 
-    func testMissingInvitationKeepsBoardAndDismissesTheOfferForAGuest() throws {
+    func testHomeCreateInterruptedByInvitationRestoresPriorMode() throws {
         let app = launch(setup: false)
+        app.openBoardSetup("go")
+        app.tapBoardAction("mode-local")
+        app.tapBoardAction("setup-cancel")
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(try missingInvitationURL())
+        app.tapBoardAction("cancel-invite-search")
+        app.tapBoardAction("nearby-leave")
+        app.openBoardSetup("chess")
+        capture("after-invitation-cancel")
+        XCTAssertTrue(app.buttons["mode-local"].isSelected)
+    }
+
+    private func missingInvitationURL() throws -> URL {
         let prefix = "media.jenny.BoardGames.UITests"
         let bundle = try XCTUnwrap(Bundle(for: type(of: self)).bundleIdentifier)
         XCTAssertTrue(bundle.hasPrefix(prefix))
         let suffix = bundle.dropFirst(prefix.count)
-        let url = try XCTUnwrap(URL(string: "board-games\(suffix)://join/\(UUID().uuidString)"))
+        return try XCTUnwrap(URL(string: "board-games\(suffix)://join/\(UUID().uuidString)"))
+    }
+
+    func testMissingInvitationKeepsBoardAndDismissesTheOfferForAGuest() throws {
+        let app = launch(setup: false)
+        let url = try missingInvitationURL()
         app.tapBoardAction("board-settings")
         app.tapBoardAction("board-access")
         let close = app.buttons["purchase-close"]
@@ -614,6 +700,11 @@ final class GomokuFlowTests: XCTestCase {
             }
         }
         check("home", app.buttons["choose-junqi"], app.buttons["board-join"])
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
+        app.tapBoardAction("setup-cancel")
+        XCTAssertTrue(app.buttons["board-join"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["nearby-scan"].isHittable)
         let code = app.textFields["nearby-code"]
         XCTAssertTrue(code.isHittable)
@@ -789,11 +880,15 @@ final class GomokuFlowTests: XCTestCase {
         #endif
     }
 
-    private func launch(setup: Bool = true) -> XCUIApplication {
+    private func launch(setup: Bool = true, standardText: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
+        if standardText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        }
+        app.launchEnvironment["BOARD_HOST_TEST"] = UUID().uuidString
         app.launch()
         let gomoku = app.buttons["choose-gomoku"]
         XCTAssertTrue(gomoku.waitForExistence(timeout: 8))

@@ -40,7 +40,7 @@ struct BoardGamesRoot: View {
     var initialURL: URL? = nil
     @State private var showPurchase = false
     @State private var preferredMode = MatchMode.computer
-    @State private var configuring = false
+    @State private var setup: BoardHome.Setup?
     @State private var joinRequest = BoardJoinRequest.browse(nil)
     @State private var initialRound: BoardRound?
     @State private var history: BoardHistory?
@@ -61,10 +61,21 @@ struct BoardGamesRoot: View {
     @State private var players = 2
     @AppStorage("go.size") private var goSize = GoSize.nine
     @State private var variant: JunqiVariant = .flip
+    // A reused UI test install can already have a host preference and a recoverable room.
+    private static let hostTestSuffix: String = {
+        #if DEBUG
+        if let run = ProcessInfo.processInfo.environment["BOARD_HOST_TEST"] { return ".test." + run }
+        #endif
+        return ""
+    }()
+    @AppStorage("board.lastHostedTitle" + BoardGamesRoot.hostTestSuffix)
+    private var lastHostedTitle = BoardTitle.gomoku
     @State private var selected: BoardTitle = .gomoku
     @State private var nearby = GroupSession.forGroups(
-        recovery: .keychain(service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host",
-                            rulesVersion: "1")
+        recovery: .keychain(
+            service: (Bundle.main.bundleIdentifier ?? BoardPolicy.productNamespace) + ".host" + BoardGamesRoot.hostTestSuffix,
+            rulesVersion: "1"
+        )
     )
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
@@ -83,8 +94,9 @@ struct BoardGamesRoot: View {
             switch mode {
             case .none:
                 BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
-                          mode: $preferredMode, access: access, purchase: { showPurchase = true },
-                          join: joinRoom, launch: launch, configuring: $configuring)
+                          mode: $preferredMode, lastHostedTitle: lastHostedTitle, access: access,
+                          purchase: { showPurchase = true }, join: joinRoom, launch: launch,
+                          setup: $setup, cancelSetup: cancelSetup)
             case .nearby:
                 if let snapshot = nearby.snapshot, snapshot.unified != nil, snapshot.game?.position == nil {
                     UnifiedRoomHall(session: nearby, access: access, exit: goHome, history: $history)
@@ -110,10 +122,14 @@ struct BoardGamesRoot: View {
         .onChange(of: nearby.snapshot?.game?.roundID) {
             if nearby.snapshot?.game?.position != nil { history = nil }
         }
+        // Includes restored rooms and game changes. Guests never have a hostRoom.
+        .onChange(of: nearby.hostRoom?.game.round.title) { _, title in
+            if let title { lastHostedTitle = title }
+        }
         .onChange(of: nearby.snapshot?.roomID) {
             history = nil
             if nearby.snapshot != nil {
-                configuring = false
+                setup = nil
                 joinRequest = .browse(nil)
             }
         }
@@ -225,7 +241,7 @@ struct BoardGamesRoot: View {
         guard mode != .nearby else { return }
         preferredMode = choice
         if choice == .nearby { createRoom(round); return }
-        configuring = false
+        setup = nil
         let rules = HomeRules(round)
         selected = round.title
         if selected == .go { goSize = rules.goSize }
@@ -327,9 +343,14 @@ struct BoardGamesRoot: View {
         try? nearby.submitBoardComputer(decision, at: job.seat, revision: job.revision)
     }
 
+    private func cancelSetup() {
+        if case let .create(previous) = setup { preferredMode = previous }
+        setup = nil
+    }
+
     private func goHome() {
         guard nearby.leave() else { return }
-        configuring = joinRequest.preferredTitle != nil
+        if joinRequest.preferredTitle == nil { cancelSetup() }
         joinRequest = .browse(nil)
         invitation = nil
         initialRound = nil
