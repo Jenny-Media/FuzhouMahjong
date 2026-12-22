@@ -1,6 +1,40 @@
 # Xcode Cloud routing preflight
 
+## Board Games automation
+
+Both workflows keep their manual branch starts. App Store Connect also
+applies the following automatic conditions. Both require `BoardGamesCI`.
+
+| Event with a matching change | Workflow | Result after success |
+| --- | --- | --- |
+| PR opened or updated against `main` | BoardGames - CI | Test and build only |
+| Push to `main`, including a merge | BoardGames - TestFlight | Archive BoardGames and distribute to Internal Testers |
+
+Check the PR revision before merging. Wait for the automatic archive after
+merge to avoid duplicate uploads. Verify the processed build in TestFlight.
+Promote that same build to the external group separately after device testing.
+Mahjong remains manual. Card Games has no Cloud workflow.
+
+Both workflows use the same 15 positive file rules, verified after saving.
+One match is sufficient, including in a mixed change.
+
+| Repository folders | Matching files |
+| --- | --- |
+| `Apps/BoardGames/Resources/`, `Apps/BoardGames/BoardGames.xcodeproj/`, `Apps/BoardGames/PurchaseTests/` | All |
+| `PlayTogether.xcworkspace/`, `ci_scripts/`, `scripts/` | All |
+| `Apps/BoardGames/` | swift, xctestplan, plist or yml extension |
+| `Games/Board/`, `Packages/BoardKit/`, `Packages/PlayTogetherAccess/`, `Packages/PlayTogetherUI/`, `Packages/PlayTogetherKit/` | swift extension |
+
+Changes confined to the other apps, websites, QA or existing READMEs skip
+both workflows. Shared package changes can trigger Board Games alone.
+When adding inputs such as package resources, update both Cloud filters and
+`QA/check_cloud_routes.py` together. Run its `--self-test` and
+[check the diff](#check-one-change). The script predicts routing locally.
+Always check Cloud and TestFlight separately for actual outcomes.
+
 ## Manual starts
+
+These are the historical integration settings before Board Games automation.
 
 On 2026-12-20 we checked all five workflows in App Store Connect. Removed
 only Branch Changes from Mahjong's [Main - TestFlight](https://appstoreconnect.apple.com/teams/69a6de81-5b05-47e3-e053-5b8c7c11a4d1/xcode-cloud/products/b044aea4-4670-416f-b972-81691677ee07/workflows/397B55B3-0420-4906-9878-379D7C3D016C).
@@ -38,11 +72,6 @@ same Mahjong build and test inputs at `c663808`. A release workflow can distribu
 when started manually. Keep Mahjong at 1.6.0. After integration verify that
 neither pushes nor PRs started a build. Check TestFlight separately. Vercel
 continues to use its own automatic Git deployments.
-
-Run `QA/check_cloud_routes.py --self-test` with Python 3. The local tool
-identifies affected products for manual testing. It cannot query or change
-Cloud. The default policy expects zero automatic runs or uploads. The former
-six-workflow proposal is available only with `--simulate-automation`.
 
 ## Previous Mahjong push filter on December 20, 2026
 
@@ -148,7 +177,7 @@ two actual runs motivated the new exclusions.
 ## Historical automation proposal
 
 The following hypothetical PR and push workflows apply only in the
-`--simulate-automation` rehearsal. They are superseded by manual starts.
+`--simulate-automation` rehearsal. See [current triggers](#board-games-automation).
 The last column lists local test and archive schemes.
 
 | Product | PR | Push | Test / archive schemes |
@@ -262,7 +291,8 @@ git diff --no-renames --name-only -z "$BEFORE" "$AFTER" | QA/check_cloud_routes.
 
 `--branch` defaults to `main` and names the PR base or pushed branch.
 Use `affected_products` to select manual tests. `expected` lists automatic
-starts and uploads. `mahjong_main_trigger` is false under the manual policy.
+starts and uploads on success. `mahjong_main_trigger` stays false under the
+current `board-internal` policy.
 Exit 2 means invalid input or an unmapped path that needs review.
 
 ## Record actual results
