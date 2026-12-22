@@ -69,6 +69,7 @@ struct BoardConfirmationBar: View {
     let enabled: Bool
     let cancel: () -> Void
     let confirm: () -> Void
+    var flanking = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -76,12 +77,15 @@ struct BoardConfirmationBar: View {
                 Label("取消", systemImage: "xmark").frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.bordered)
+            .frame(maxWidth: flanking ? 60 : .infinity)
             .accessibilityIdentifier("cancel-move")
+            if flanking { Spacer(minLength: 0) }
             Button(action: confirm) {
                 Label(revealing ? "确认翻棋" : "确认落子", systemImage: "checkmark")
                     .frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.borderedProminent)
+            .frame(maxWidth: flanking ? 60 : .infinity)
             .accessibilityIdentifier("confirm-move")
         }
         .font(.headline)

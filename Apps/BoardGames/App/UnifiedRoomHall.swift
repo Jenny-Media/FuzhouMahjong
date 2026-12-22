@@ -55,7 +55,14 @@ struct RoomExit: Equatable {
     }
 }
 
-/// No live position is needed here, including during a hidden deployment.
+extension RoomSnapshot where View == GroupPosition {
+    var watchableRound: UUID? {
+        guard unified != nil, phase == .playing || phase == .paused,
+              !viewerIsPlaying, game?.spectator != nil else { return nil }
+        return game?.roundID
+    }
+}
+
 struct UnifiedRoomHall: View {
     let session: GroupSession
     let access: BoardAccess
@@ -63,6 +70,8 @@ struct UnifiedRoomHall: View {
     var fromTable = false
     @Environment(\.dismiss) private var dismiss
     @Binding var history: BoardHistory?
+    @State private var roundUI = RoundPresentation()
+    @State private var watching: UUID?
     @State private var leaving: RoomExit?
     @State private var stopping: UUID?
     @State private var release: Reservation?
@@ -76,6 +85,23 @@ struct UnifiedRoomHall: View {
     }
 
     var body: some View {
+        Group {
+            if let watching, let snapshot = session.snapshot, watching == snapshot.watchableRound,
+               let position = snapshot.game?.spectator {
+                BoardSpectator(session: session, access: access, position: position) { self.watching = nil }
+                    .id(watching)
+            } else {
+                hall
+            }
+        }
+        .modifier(RoundSheets(session: session, access: access, presentation: roundUI))
+        .onChange(of: session.snapshot?.watchableRound) { watching = nil }
+        .onChange(of: session.status) {
+            if session.status != .hosting && session.status != .joined { watching = nil }
+        }
+    }
+
+    private var hall: some View {
         NavigationStack {
             if let snapshot = session.snapshot, let state = snapshot.unified, let intent = RoomExit(session) {
                 let host = session.isHost
@@ -85,7 +111,7 @@ struct UnifiedRoomHall: View {
                 let headerLabel: LocalizedStringKey = held.isEmpty
                     ? "房间成员 · \(members.count)/6" : "房间座位 · \(members.count + held.count)/6"
                 let suggested = suggestedMembers(snapshot)
-                List {
+                BoardLists {
                     Section {
                         header(snapshot, state)
                         if session.error == .checkpointFailed {
@@ -93,8 +119,13 @@ struct UnifiedRoomHall: View {
                         }
                         NearbyReconnectControls(session: session, labels: boardLobbyLabel)
                         if host && snapshot.activePlayerLeft { stopButton(state.epoch) }
+                        if !fromTable, let id = snapshot.watchableRound {
+                            Button { watching = id } label: { Label("观战", systemImage: "eye") }
+                                .disabled(session.status != .hosting && session.status != .joined)
+                                .accessibilityIdentifier("room-watch")
+                        }
                         if !fromTable {
-                            UnifiedRoundActions(session: session, access: access)
+                            UnifiedRoundActions(session: session, access: access, presentation: roundUI)
                                 .buttonStyle(.borderless)
                         }
                         if let position = snapshot.publicResult?.position, position.moveCount > 0 {
@@ -104,6 +135,7 @@ struct UnifiedRoomHall: View {
                             .accessibilityIdentifier("room-replay")
                         }
                     }
+                } details: {
                     Section(headerLabel) {
                         ForEach(held) { seat in
                             Label("#\(seat.id + 1) · 房主结束本局后开放", systemImage: "lock.fill")

@@ -233,8 +233,9 @@ takeback or draw requests.
 - [x] Configured [independent workflows](CloudRouting.md#board-games-on-december-20-2026).
   Cloud builds 2 at f77ec69 and 3 at 25ca06f each passed the device build
   and 182/182 BoardGamesCI tests without distribution. The second run
-  included the Xcode Cloud manifest. BoardGames - TestFlight is a manual archive
-  for the internal group only. Verify its first run at the next approved beta.
+  included the Xcode Cloud manifest. [Board Games automation](CloudRouting.md#board-games-automation)
+  now runs CI on relevant PRs and distributes successful main builds to
+  Internal Testers. External distribution remains manual.
 
 ## 3. Website and privacy (in parallel with Apple setup)
 

@@ -36,23 +36,55 @@ enum BoardEnvelope<Direct: Codable & Sendable, Group: Codable & Sendable>: Codab
 }
 
 typealias BoardGroup = BoardEnvelope<BoardRound, PartyGame<BoardRound>>
-typealias GroupPosition = BoardEnvelope<BoardPosition, PartyGame<BoardRound>.View>
+typealias GroupPosition = BoardEnvelope<BoardPosition, BoardPartyView>
 typealias GroupMove = BoardEnvelope<BoardMove, PartyGame<BoardRound>.Move>
 typealias GroupSession = NearbyRoomSession<BoardGroup>
 
+/// Keep the existing party fields at their original wire level. Older guests
+/// ignore the optional public board. Older hosts still provide a waiting hall.
+struct BoardPartyView: Codable, Sendable {
+    let base: PartyGame<BoardRound>.View
+    let spectator: BoardPosition?
+    private enum Keys: CodingKey { case spectator }
+
+    init(_ base: PartyGame<BoardRound>.View, spectator: BoardPosition? = nil) {
+        self.base = base
+        self.spectator = spectator
+    }
+
+    init(from decoder: Decoder) throws {
+        base = try PartyGame<BoardRound>.View(from: decoder)
+        let fields = try decoder.container(keyedBy: Keys.self)
+        spectator = try fields.decodeIfPresent(BoardPosition.self, forKey: .spectator)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        try base.encode(to: encoder)
+        if let spectator {
+            var fields = encoder.container(keyedBy: Keys.self)
+            try fields.encode(spectator, forKey: .spectator)
+        }
+    }
+}
+
 extension GroupPosition {
-    /// A waiting member receives the round identity and seats but no position.
+    var spectator: BoardPosition? {
+        guard case .party(let view) = self, view.base.playerSeat == nil, view.base.game == nil else { return nil }
+        return view.spectator
+    }
+
+    /// Only a seated player can receive a playable position.
     var position: BoardPosition? {
         switch self {
         case .direct(let board): board
-        case .party(let view): view.game
+        case .party(let view): view.base.game
         }
     }
 
     var membersBySeat: [Int] {
         switch self {
         case .direct: [0, 1]
-        case .party(let view): view.membersBySeat
+        case .party(let view): view.base.membersBySeat
         }
     }
 
@@ -61,7 +93,7 @@ extension GroupPosition {
     func move(_ input: BoardMove) -> GroupMove {
         switch self {
         case .direct: .direct(input)
-        case .party(let view): .party(view.move(input))
+        case .party(let view): .party(view.base.move(input))
         }
     }
 }
@@ -85,7 +117,7 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
 
     var unseatedView: GroupPosition? {
         guard case .party(let party) = self, party.seatCount == 10 else { return nil }
-        return .party(party.view(for: -1))
+        return .party(BoardPartyView(party.view(for: -1)))
     }
 
     var publicOutcome: RoomOutcome? {
@@ -186,8 +218,21 @@ extension BoardEnvelope: RoomGame where Direct == BoardRound, Group == PartyGame
 
     func view(for member: Int) -> GroupPosition {
         switch self {
-        case .direct(let game): .direct(game.view(for: member))
-        case .party(let party): .party(party.view(for: member))
+        case .direct(let game): return .direct(game.view(for: member))
+        case .party(let party):
+            let base = party.view(for: member)
+            guard party.seatCount == 10, (0..<6).contains(member),
+                  base.playerSeat == nil, party.turn != .finished else {
+                return .party(BoardPartyView(base))
+            }
+            let board: BoardPosition?
+            switch party.game {
+            case .junqi(let game):
+                board = game.deploying ? nil : .junqi(game.view(for: nil))
+            case .gomoku, .xiangqi, .go, .chess, .star:
+                board = party.game.view(for: 0)
+            }
+            return .party(BoardPartyView(base, spectator: board))
         }
     }
 

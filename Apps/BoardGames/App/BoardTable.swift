@@ -37,6 +37,7 @@ struct BoardTable: View {
     let access: BoardAccess
     let launch: (MatchMode, BoardRound) -> Void
     let purchase: () -> Void
+    @State private var roundUI = RoundPresentation()
     @State private var roomDetails = false
     @State private var chooseNext = false
     @State private var changeTitle: BoardTitle
@@ -85,6 +86,7 @@ struct BoardTable: View {
     @State private var route = StarSelection()
     @State private var deployment: JunqiDraft?
     @State private var rotation = 0
+    @AppStorage(BoardMoveMode.key + ".tabletop.play") private var placement = TabletopPlacement.automatic
     @AppStorage(BoardMoveMode.key) private var moveMode = BoardMoveMode.instant
     @GestureState private var adjusting = false
     @State private var pending: BoardMoveDraft<Turn>?
@@ -180,7 +182,7 @@ struct BoardTable: View {
         return false
     }
 
-    private var toolbar: some View {
+    private func toolbar(tabletop: Bool = false) -> some View {
         HStack(spacing: 6) {
             Button {
                 cancelMove()
@@ -192,33 +194,11 @@ struct BoardTable: View {
             }
             .accessibilityIdentifier("match-leave")
             Spacer()
+            if tabletop { TabletopPicker(placement: $placement) }
             Text(mode.label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Spacer()
-            Menu {
-                ForEach(BoardMoveMode.allCases, id: \.self) { option in
-                    Button {
-                        moveMode = option
-                    } label: {
-                        if option == moveMode { Label(option.label, systemImage: "checkmark") }
-                        else { Text(option.label) }
-                    }
-                    .accessibilityIdentifier("move-mode-" + option.rawValue)
-                }
-                if controlsComputer {
-                    Divider()
-                    DifficultyPicker(title: title).id(title).pickerStyle(.menu)
-                }
-                if title != .junqi {
-                    Divider()
-                    BoardLoupeToggle()
-                }
-            } label: {
-                Label("落子方式", systemImage: moveMode == .confirm ? "checkmark.circle.fill" : "hand.tap")
-                    .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityIdentifier("move-mode")
-            .accessibilityValue(Text(moveMode.label))
+            if !tabletop || !sideTools { moveMenu }
             Button {
                 cancelMove()
                 if title == .star { rotation = (rotation + 1) % 6 }
@@ -237,20 +217,48 @@ struct BoardTable: View {
         }
     }
 
-    private var aspect: CGFloat {
-        switch position {
-        case .xiangqi: 9.6 / 10.6
-        case .junqi(let view): view.board.columns == 5 ? 0.76 : 1
-        case .star: 0.875
-        default: 1
+    private var moveMenu: some View {
+        Menu {
+            ForEach(BoardMoveMode.allCases, id: \.self) { option in
+                Button {
+                    moveMode = option
+                } label: {
+                    if option == moveMode { Label(option.label, systemImage: "checkmark") }
+                    else { Text(option.label) }
+                }
+                .accessibilityIdentifier("move-mode-" + option.rawValue)
+            }
+            if controlsComputer {
+                Divider()
+                DifficultyPicker(title: title).id(title).pickerStyle(.menu)
+            }
+            if title != .junqi {
+                Divider()
+                BoardLoupeToggle()
+            }
+        } label: {
+            Label("落子方式", systemImage: moveMode == .confirm ? "checkmark.circle.fill" : "hand.tap")
+                .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
         }
+        .accessibilityIdentifier("move-mode")
+        .accessibilityValue(Text(moveMode.label))
     }
 
-    @ViewBuilder private var confirmation: some View {
-        if moveMode == .confirm && !finished && !deploying && !scoringGo {
+    private var sideTools: Bool {
+        !placement.boardFirst(watching: false) && moveMode == .instant && !finished && !deploying && !scoringGo
+    }
+
+    private var aspect: CGFloat { position.boardAspect }
+
+    private var hasConfirmation: Bool {
+        moveMode == .confirm && !finished && !deploying && !scoringGo
+    }
+
+    @ViewBuilder private func confirmation(flanking: Bool = false) -> some View {
+        if hasConfirmation {
             let id = pending?.id
             BoardConfirmationBar(revealing: revealing, enabled: canPlay && !adjusting && pending?.turn == turn,
-                                 cancel: cancelMove, confirm: { confirmMove(id) })
+                                 cancel: cancelMove, confirm: { confirmMove(id) }, flanking: flanking)
         }
     }
 
@@ -267,14 +275,14 @@ struct BoardTable: View {
     private var panel: some View {
         VStack(spacing: 8) {
             ScrollView { status }.scrollBounceBehavior(.basedOnSize)
-            confirmation
-            ScrollView { VStack(spacing: 10) { actions } }.scrollBounceBehavior(.basedOnSize)
+            confirmation()
+            ScrollView { VStack(spacing: 10) { actions() } }.scrollBounceBehavior(.basedOnSize)
         }
     }
 
     private var singlePane: some View {
         VStack(spacing: 4) {
-            toolbar
+            toolbar()
             GeometryReader { bounds in
                 let size = bounds.size
                 if size.width > size.height * 1.25 && size.width > 560 {
@@ -293,9 +301,9 @@ struct BoardTable: View {
                             .frame(height: slots.header)
                         surface.frame(width: width, height: slots.board)
                         VStack(spacing: 8) {
-                            confirmation
+                            confirmation()
                             ScrollView {
-                                VStack(spacing: 12) { actions }.frame(maxWidth: .infinity)
+                                VStack(spacing: 12) { actions() }.frame(maxWidth: .infinity)
                             }
                             .scrollBounceBehavior(.basedOnSize)
                         }
@@ -308,45 +316,52 @@ struct BoardTable: View {
         .padding(.horizontal, 16)
     }
 
-    @ViewBuilder private var layout: some View {
-        #if canImport(SwiftUI, _version: 8.0.85)
-        if #available(iOS 27.1, *) {
-            GeometryReader { geometry in
-                if geometry.reservedRegions(kind: .division, layoutDirectionBehavior: .fixed).contains(where: { region in
-                    guard region.isActive else { return false }
-                    let bounds = CGRect(origin: .zero, size: geometry.size)
-                    let split = region.frame.intersection(bounds)
-                    guard !split.isEmpty else { return false }
-                    if split.width > split.height {
-                        return min(split.minY, bounds.maxY - split.maxY) >= 44
+    private var layout: some View {
+        MatchPanes(placement: placement, watching: false) {
+            singlePane
+        } board: { fold in
+            let adjacent = fold == .tabletop && !placement.boardFirst(watching: false)
+            ZStack {
+                FittedBoard(aspect: aspect) { surface.id(fold) }
+                    .padding(.horizontal, adjacent ? 68 : 0)
+                if adjacent && sideTools {
+                    HStack {
+                        if proposal == nil {
+                            roundUndo
+                                .buttonStyle(.bordered).controlSize(.large).labelStyle(.iconOnly)
+                                .disabled(!connected || (online && nearby.pendingAction))
+                        }
+                        Spacer()
+                        moveMenu.buttonStyle(.bordered)
                     }
-                    return min(split.minX, bounds.maxX - split.maxX) >= 44
-                }) {
-                    ArrangementView {
-                        surface.padding(16)
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier("folded-board")
-                    } secondary: {
-                        VStack(spacing: 8) { toolbar; panel }
-                            .padding(16)
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier("folded-controls")
-                    }
-                    .arrangementViewStyle(.split)
-                } else {
-                    singlePane
+                } else if adjacent {
+                    confirmation(flanking: true).labelStyle(.iconOnly)
                 }
             }
-        } else {
-            singlePane
+        } controls: { fold in
+            let tabletop = fold == .tabletop
+            let columns = tabletop ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 20))
+            VStack(spacing: 10) {
+                toolbar(tabletop: tabletop)
+                ScrollView {
+                    VStack(spacing: 18) {
+                        columns {
+                            status
+                            BoardRecentMoves(position: position, through: position.moveCount)
+                        }
+                        VStack(spacing: 10) { actions(undoBesideBoard: tabletop && sideTools && proposal == nil) }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                if !tabletop || placement.boardFirst(watching: false) { confirmation() }
+            }
         }
-        #else
-        singlePane
-        #endif
     }
 
     var body: some View {
         layout
+        .modifier(RoundSheets(session: nearby, access: access, presentation: roundUI))
         .sheet(isPresented: $roomDetails) {
             UnifiedRoomHall(session: nearby, access: access, exit: exit, fromTable: true, history: $history)
         }
@@ -622,11 +637,11 @@ struct BoardTable: View {
         .shadow(color: .black.opacity(0.15), radius: 9, y: 5)
     }
 
-    @ViewBuilder private var actions: some View {
+    @ViewBuilder private func actions(undoBesideBoard: Bool = false) -> some View {
         if deploying { junqiControls }
         if finished {
             if unified {
-                UnifiedRoundActions(session: nearby, access: access)
+                UnifiedRoundActions(session: nearby, access: access, presentation: roundUI)
             } else if !online || nearby.isHost {
                 Button("再来一局") {
                     do {
@@ -671,16 +686,6 @@ struct BoardTable: View {
             let horizontal = proposal == nil && !textSize.isAccessibilitySize
             let layout = horizontal ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout())
             layout {
-                if title == .star && mode == .local {
-                    Button("悔棋") {
-                        if let previous = lastLocalStar {
-                            lastLocalStar = nil
-                            local = previous
-                        }
-                    }
-                    .disabled(lastLocalStar == nil)
-                    .accessibilityIdentifier("undo-move")
-                }
                 if case .go(let match) = position {
                     if match.board.scoring {
                         Button("确认计分") { play(.go(.play(.accept))) }
@@ -693,9 +698,9 @@ struct BoardTable: View {
                             Button("停一手") { play(.go(.play(.pass))) }
                                 .accessibilityIdentifier("go-pass").disabled(!canPlay)
                         }
-                        undoControls.disabled(!match.board.canUndo)
                     }
-                } else if title != .junqi && (title != .star || mode == .computer) { undoControls }
+                }
+                if !undoBesideBoard { roundUndo.labelStyle(.titleOnly) }
                 if (title == .xiangqi || title == .chess) && proposal == nil && mode != .computer {
                     Button("提议和棋") { play(position.offer(.request(.draw))) }
                         .accessibilityIdentifier("offer-draw")
@@ -739,9 +744,26 @@ struct BoardTable: View {
         }
     }
 
+    @ViewBuilder private var roundUndo: some View {
+        if title == .star && mode == .local {
+            Button {
+                if let previous = lastLocalStar {
+                    lastLocalStar = nil
+                    local = previous
+                }
+            } label: { Label("悔棋", systemImage: "arrow.uturn.backward") }
+            .disabled(lastLocalStar == nil)
+            .accessibilityIdentifier("undo-move")
+        } else if case .go(let match) = position {
+            if !match.board.scoring { undoControls.disabled(!match.board.canUndo) }
+        } else if title != .junqi && (title != .star || mode == .computer) {
+            undoControls
+        }
+    }
+
     @ViewBuilder private var undoControls: some View {
         if mode == .computer {
-            Button("悔棋") {
+            Button {
                 do {
                     var next = local
                     try next.undoPracticeTurn()
@@ -750,7 +772,7 @@ struct BoardTable: View {
                     local = next
                     moveFailed = false
                 } catch { moveFailed = true }
-            }
+            } label: { Label("悔棋", systemImage: "arrow.uturn.backward") }
             .disabled(computerTurn || !local.canUndoPractice)
             .accessibilityIdentifier("undo-move")
         } else if let proposal {
@@ -770,7 +792,9 @@ struct BoardTable: View {
                 }
             }
         } else if let activeSeat, supportsUndo {
-            Button("请求悔棋") { play(position.offer(.request(.undo)), localSeat: 1 - activeSeat) }
+            Button { play(position.offer(.request(.undo)), localSeat: 1 - activeSeat) } label: {
+                Label("请求悔棋", systemImage: "arrow.uturn.backward")
+            }
                 .disabled(position.moveCount == 0 || (online && viewer == activeSeat))
                 .accessibilityIdentifier("request-undo")
         }

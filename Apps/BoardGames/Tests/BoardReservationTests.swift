@@ -5,6 +5,20 @@ import XCTest
 @testable import BoardGames
 
 final class BoardReservationTests: XCTestCase {
+    func testSelectedGameGroupsAllSizesFirstWithoutHidingOtherRooms() throws {
+        let service = BoardInvite.service
+        let rooms = try ["room.chess", "room.go.19", "room.gomoku", "room.go.9"].map { game in
+            let record = service.record(id: UUID(), name: game, publicKey: Data(repeating: 1, count: 32),
+                                        metadata: ["game": game, "phase": "lobby", "join": "open"])
+            return try XCTUnwrap(service.advertisement(from: record, endpoint: .hostPort(host: "127.0.0.1", port: 1234)))
+        }
+        let (preferred, others) = BoardJoinRequest.browse(.go).groups(rooms)
+        XCTAssertEqual(preferred.map(\.id), [rooms[1].id, rooms[3].id])
+        XCTAssertEqual(others.map(\.id), [rooms[0].id, rooms[2].id])
+        XCTAssertEqual(BoardJoinRequest.browse(nil).groups(rooms).others.map(\.id), rooms.map(\.id))
+        XCTAssertEqual(BoardJoinRequest.browse(.junqi).groups(rooms).others.map(\.id), rooms.map(\.id))
+    }
+
     func testReturningOnlyRequiresLiveConfirmationInAdditionToLocalHistory() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

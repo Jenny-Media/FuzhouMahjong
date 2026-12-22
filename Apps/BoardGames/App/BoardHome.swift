@@ -83,14 +83,15 @@ struct BoardHome: View {
     @Binding var mode: MatchMode
     let access: BoardAccess
     let purchase: () -> Void
-    let join: () -> Void
+    let join: (BoardJoinRequest) -> Void
+    @State private var inviteCode = ""
     let launch: (MatchMode, BoardRound) -> Void
+    @Binding var configuring: Bool
 
     private enum Panel: Int, Identifiable {
         case settings, saves
         var id: Int { rawValue }
     }
-    @State private var configuring = false
     @State private var panel: Panel?
     @State private var pendingPurchase = false
     @State private var resumeFailed = false
@@ -102,9 +103,50 @@ struct BoardHome: View {
         if configuring {
             HomeGameSetup(title: $title, players: $players, variant: $variant, goSize: $goSize,
                           mode: $mode, access: access, cancel: { configuring = false },
-                          purchase: purchase, launch: launch)
+                          purchase: purchase, join: { join(.browse(title)) }, launch: launch)
         } else {
-            home
+            BoardPanes {
+                home
+            } first: { fold in
+                BoardPaneScroll { size in
+                    header(wide: true, folded: true)
+                    HomeGameGrid(selection: nil, wide: fold == .tabletop,
+                                 artHeight: fold.tileHeight(in: size)) { choice in
+                        title = choice
+                        configuring = true
+                    }
+                }
+            } second: { _ in
+                BoardPaneScroll { _ in
+                    if let recent = access.practiceLibrary.first(where: { $0.playedAt != nil }) {
+                        Button { resume(recent) } label: { HomeResumeCard(entry: recent).id(recent.id) }
+                            .buttonStyle(.plain).accessibilityIdentifier("continue-practice")
+                    }
+                    if !access.practiceLibrary.isEmpty {
+                        Button("全部存档 \(access.practiceLibrary.count)") { panel = .saves }
+                            .frame(minHeight: 44).accessibilityIdentifier("all-practice")
+                    }
+                    HStack {
+                        Text("附近对弈").font(.title2.bold())
+                        Spacer()
+                        BoardNicknameButton()
+                    }
+                    VStack(spacing: 14) {
+                        quickJoin
+                        Divider()
+                        Button { join(.scan) } label: {
+                            Label("扫描邀请二维码", systemImage: "qrcode.viewfinder")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .accessibilityIdentifier("nearby-scan")
+                        BoardInviteCode(code: $inviteCode) { join(.code($0)) }
+                            .textFieldStyle(.roundedBorder)
+                    }
+                    .padding(16)
+                    .background(Color.homeTile, in: RoundedRectangle(cornerRadius: 18))
+                }
+            }
+                .background(Color.homePaper.ignoresSafeArea())
                 .sheet(item: $panel, onDismiss: {
                     if pendingPurchase {
                         pendingPurchase = false
@@ -188,7 +230,7 @@ struct BoardHome: View {
         .background(Color.homePaper.ignoresSafeArea())
     }
 
-    private func header(wide: Bool) -> some View {
+    private func header(wide: Bool, folded: Bool = false) -> some View {
         let wrap = textSize > .xLarge || (!wide && !locale.identifier.hasPrefix("zh"))
         let layout = wrap ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                           : AnyLayout(HStackLayout(spacing: 6))
@@ -203,7 +245,7 @@ struct BoardHome: View {
             .layoutPriority(1)
             HStack(spacing: 0) {
                 if !wrap { Spacer(minLength: 0) }
-                BoardNicknameButton()
+                if !folded { BoardNicknameButton() }
                 if wrap { Spacer(minLength: 0) }
                 GameLanguageButton()
                 Button { panel = .settings } label: {
@@ -217,7 +259,7 @@ struct BoardHome: View {
     }
 
     private var quickJoin: some View {
-        Button(action: join) {
+        Button { join(.browse(nil)) } label: {
             HStack(spacing: 10) {
                 Image(systemName: "wifi")
                 ViewThatFits(in: .horizontal) {
@@ -292,10 +334,18 @@ struct BoardHome: View {
     }
 }
 
+extension BoardFold {
+    func tileHeight(in size: CGSize) -> CGFloat {
+        let rows: CGFloat = self == .tabletop ? 2 : 3
+        return max(48, min(138, (size.height - 112) / rows - 40))
+    }
+}
+
 struct HomeGameGrid: View {
     let selection: BoardTitle?
     var idPrefix = "choose-"
     var wide = false
+    var book = false
     var artHeight: CGFloat = 53
     let choose: (BoardTitle) -> Void
     @Environment(\.dynamicTypeSize) private var textSize
@@ -304,7 +354,7 @@ struct HomeGameGrid: View {
     private let order: [BoardTitle] = [.gomoku, .go, .star, .xiangqi, .chess, .junqi]
 
     var body: some View {
-        let count = textSize.isAccessibilitySize ? 1 : ((compact || wide) && textSize <= .xLarge ? 3 : 2)
+        let count = textSize.isAccessibilitySize ? 1 : (!book && (compact || wide) && textSize <= .xLarge ? 3 : 2)
         let gap: CGFloat = wide ? 14 : 9
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: gap), count: count), spacing: gap) {
             ForEach(order, id: \.self) { game in

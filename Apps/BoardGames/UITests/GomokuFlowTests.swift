@@ -507,6 +507,14 @@ final class GomokuFlowTests: XCTestCase {
         app.tapBoardAction("mode-nearby")
         XCTAssertTrue(app.buttons["board-nickname"].exists)
         XCTAssertTrue(app.buttons["setup-start"].label.contains("创建房间"))
+        app.tapBoardAction("setup-join")
+        XCTAssertTrue(app.buttons["nearby-scan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["nearby-code"].exists)
+        XCTAssertFalse(app.buttons["purchase-close"].exists)
+        app.tapBoardAction("nearby-leave")
+        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["choose-gomoku"].isSelected)
+        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
         app.tapBoardAction("setup-start")
         let close = app.buttons["purchase-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
@@ -551,6 +559,168 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(center.isEnabled)
     }
 
+    func testFoldedGameSetupJoinAndAllSixBoards() throws {
+        #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
+        guard #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge else {
+            throw XCTSkip("Requires an iPhone Duo simulator")
+        }
+        let angle = hinge.angle
+        let orientation = XCUIDevice.shared.orientation
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.orientation = orientation
+            XCUIDevice.shared.hinge?.angle = angle
+        }
+        hinge.angle = .pi
+        let app = launch(setup: false)
+        hinge.angle = .pi * 0.56
+        func check(_ stage: String, _ left: XCUIElement, _ right: XCUIElement, playing: Bool = false) {
+            for book in [true, false] {
+                XCUIDevice.shared.orientation = book ? .portrait : .landscapeLeft
+                let separated = expectation(for: NSPredicate { _, _ in
+                    guard left.exists, right.exists else { return false }
+                    if book { return left.frame.maxX < right.frame.minX }
+                    return playing ? left.frame.minY > right.frame.maxY : left.frame.maxY < right.frame.minY
+                }, evaluatedWith: app)
+                wait(for: [separated], timeout: 6)
+                capture(stage + (book ? "-book" : "-tabletop"))
+            }
+        }
+        check("home", app.buttons["choose-junqi"], app.buttons["board-join"])
+        XCTAssertTrue(app.buttons["nearby-scan"].isHittable)
+        let code = app.textFields["nearby-code"]
+        XCTAssertTrue(code.isHittable)
+        code.tap()
+        code.typeText("K1B2")
+        app.tapBoardAction("nearby-code-join")
+        XCTAssertTrue(app.buttons["nearby-leave"].waitForExistence(timeout: 5))
+        XCTAssertEqual(code.value as? String, "K1B2")
+        app.tapBoardAction("nearby-leave")
+        app.openBoardSetup("go")
+        app.tapBoardAction("mode-nearby")
+        app.segmentedControls.buttons["13×13"].tap()
+        check("setup", app.buttons["choose-junqi"], app.buttons["setup-join"])
+        app.tapBoardAction("setup-join")
+        XCTAssertTrue(app.buttons["nearby-scan"].waitForExistence(timeout: 5))
+        capture("join-tabletop")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.textFields["nearby-code"].isHittable)
+        capture("join-book")
+        app.tapBoardAction("nearby-leave")
+        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["choose-go"].isSelected)
+        XCTAssertTrue(app.segmentedControls.buttons["13×13"].isSelected)
+        app.segmentedControls.buttons["9×9"].tap()
+        app.tapBoardAction("setup-cancel")
+        for (title, point) in [("go", "go-point-0-0"), ("xiangqi", "xq-point-9-0"),
+                               ("chess", "chess-point-7-0"), ("junqi", "jq-point-30"),
+                               ("star", "star-point--4-6"), ("gomoku", "point-0-0")] {
+            app.openBoardSetup(title)
+            app.startBoardGame("local")
+            check(title, app.buttons[point], app.buttons["flip-board"], playing: true)
+            if title != "gomoku" { app.tapBoardAction("match-leave") }
+        }
+        app.tapBoardAction("move-mode")
+        app.tapBoardAction("move-mode-confirm")
+        let stone = app.buttons["point-7-7"]
+        let confirm = app.buttons["confirm-move"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 4))
+        let initial = confirm.frame
+        stone.tap()
+        XCTAssertTrue(stone.isSelected)
+        XCTAssertEqual(initial, confirm.frame)
+        XCTAssertGreaterThan(confirm.frame.minX, app.buttons["point-14-14"].frame.maxX)
+        capture("confirm-tabletop")
+        app.tapBoardAction("tabletop-placement")
+        app.tapBoardAction("tabletop-above")
+        XCTAssertTrue(stone.isSelected)
+        XCTAssertLessThan(stone.frame.maxY, app.buttons["flip-board"].frame.minY)
+        capture("override-tabletop")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(stone.isSelected)
+        XCTAssertFalse(app.buttons["tabletop-placement"].exists)
+        let controlsOnRight = expectation(for: NSPredicate { _, _ in
+            stone.frame.maxX < confirm.frame.minX && confirm.isHittable
+        }, evaluatedWith: app)
+        wait(for: [controlsOnRight], timeout: 5)
+        capture("confirm-book")
+        XCUIDevice.shared.orientation = .landscapeRight
+        XCTAssertLessThan(stone.frame.maxY, app.buttons["flip-board"].frame.minY)
+        app.tapBoardAction("tabletop-placement")
+        app.tapBoardAction("tabletop-automatic")
+        XCTAssertGreaterThan(stone.frame.minY, app.buttons["flip-board"].frame.maxY)
+        XCTAssertTrue(stone.isSelected)
+        app.tapBoardAction("confirm-move")
+        XCTAssertFalse(stone.isEnabled)
+        XCTAssertFalse(confirm.isEnabled)
+        #else
+        throw XCTSkip("Requires an iPhone Duo simulator")
+        #endif
+    }
+
+    func testQueuedMovesSurviveRotationWithBoardAbove() throws {
+        #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
+        guard #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge else {
+            throw XCTSkip("Requires an iPhone Duo simulator")
+        }
+        let angle = hinge.angle
+        let orientation = XCUIDevice.shared.orientation
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.orientation = orientation
+            XCUIDevice.shared.hinge?.angle = angle
+        }
+        hinge.angle = .pi
+        let app = launch(setup: false)
+        hinge.angle = .pi * 0.56
+        let moves = [
+            ("xiangqi", ["xq-point-6-4", "xq-point-5-4"]),
+            ("chess", ["chess-point-6-4", "chess-point-5-4"]),
+            ("star", ["star-point--4-6", "star-point--4-4"]),
+            ("go", ["go-point-0-0"]),
+            ("junqi", ["jq-point-30"])
+        ]
+        XCTAssertTrue(app.buttons["nearby-scan"].waitForExistence(timeout: 6))
+        for (title, points) in moves {
+            app.openBoardSetup(title)
+            if title == "star" { app.segmentedControls.buttons["4 人"].tap() }
+            app.startBoardGame("local")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let menu = app.buttons["tabletop-placement"]
+            XCTAssertTrue(menu.waitForExistence(timeout: 6))
+            if title == "xiangqi" {
+                app.tapBoardAction("tabletop-placement")
+                app.tapBoardAction("tabletop-above")
+                app.tapBoardAction("move-mode")
+                app.tapBoardAction("move-mode-confirm")
+            }
+            let confirm = app.buttons["confirm-move"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 4))
+            for point in points { app.tapBoardAction(point) }
+            XCTAssertTrue(confirm.isEnabled, title)
+            XCUIDevice.shared.orientation = .portrait
+            XCTAssertTrue(menu.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(confirm.isEnabled, title)
+            let controlsOnRight = expectation(for: NSPredicate { _, _ in
+                app.buttons[points[0]].frame.maxX < confirm.frame.minX && confirm.isHittable
+            }, evaluatedWith: app)
+            wait(for: [controlsOnRight], timeout: 5)
+            capture(title + "-pending-book")
+            XCUIDevice.shared.orientation = .landscapeRight
+            XCTAssertTrue(menu.waitForExistence(timeout: 5))
+            XCTAssertTrue(confirm.isEnabled, title)
+            let controlsBelow = expectation(for: NSPredicate { _, _ in
+                app.buttons[points[0]].frame.maxY < app.buttons["flip-board"].frame.minY && confirm.isHittable
+            }, evaluatedWith: app)
+            wait(for: [controlsBelow], timeout: 5)
+            capture(title + "-pending-above")
+            app.tapBoardAction("cancel-move")
+            XCTAssertFalse(confirm.isEnabled)
+            app.tapBoardAction("match-leave")
+        }
+        #else
+        throw XCTSkip("Requires an iPhone Duo simulator")
+        #endif
+    }
+
     func testFoldedBoardAndControlsStayOnSeparateSides() throws {
         #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
         guard #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge else {
@@ -562,6 +732,7 @@ final class GomokuFlowTests: XCTestCase {
             XCUIDevice.shared.orientation = orientation
             XCUIDevice.shared.hinge?.angle = angle
         }
+        hinge.angle = .pi
         let app = launch()
         app.startBoardGame("local")
         hinge.angle = .pi / 2
@@ -576,8 +747,7 @@ final class GomokuFlowTests: XCTestCase {
                 guard first.exists, last.exists, control.exists else { return false }
                 let grid = first.frame.union(last.frame)
                 let tools = control.frame
-                return book ? grid.maxX < tools.minX || grid.minX > tools.maxX
-                            : grid.maxY < tools.minY || grid.minY > tools.maxY
+                return book ? grid.maxX < tools.minX : grid.minY > tools.maxY
             }, evaluatedWith: app)
             wait(for: [separated], timeout: 6)
             let move = app.buttons[book ? "point-7-7" : "point-6-6"]

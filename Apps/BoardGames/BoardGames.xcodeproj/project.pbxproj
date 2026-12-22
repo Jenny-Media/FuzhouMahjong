@@ -79,6 +79,7 @@
 		A09CC5AFD7306270D1E5B72D /* ChessStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF30D79AD21E4DAAF38E25F /* ChessStatus.swift */; };
 		A2C0876FCEDA842EB63B3A29 /* LineupEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EBF837CE43F4C141ECC092A /* LineupEditor.swift */; };
 		A40D254D945045232FB6C11F /* JunqiCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1690E027CD4E608AD7CA340 /* JunqiCore */; };
+		A83592C9D7BB279DA0929C4E /* BoardPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D2C6067725D453E655243E /* BoardPanes.swift */; };
 		A91AC16651106BC6D16E5196 /* BoardGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB71E25B6A46B6C9A0457A /* BoardGroup.swift */; };
 		ABB0851A3B159B94F96DBE81 /* GroupControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8A6F4FDD7F972208E7D483D /* GroupControls.swift */; };
 		AE03A3CD2773635CBC9354FE /* BoardGamesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C591A33437475051BA26B45A /* BoardGamesApp.swift */; };
@@ -105,6 +106,7 @@
 		EFF9B02EB433DCD1F24E5AFE /* UnifiedRoundActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B446E9FBF722FE0DECE202D /* UnifiedRoundActions.swift */; };
 		F10F791EC1B4B9C2F7C0EA13 /* GomokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = FF188ED167FD1CF44A0EA95C /* GomokuCore */; };
 		F18399FD40DA7E2A442A39F8 /* LineupDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3EF871B63D2AAC223A3AEC /* LineupDraft.swift */; };
+		F526BB433D424FDE22CDE2F8 /* BoardSpectator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D5972795655661B5BB0246E /* BoardSpectator.swift */; };
 		F640C3D7F2AAFF82364DE1DF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E1484E39EC01A89A6CDF926F /* Localizable.xcstrings */; };
 		F6828EF9096B798D575974E7 /* BoardPracticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2480662D630CAC39CD81694A /* BoardPracticeTests.swift */; };
 		FBDEBCF0A47028662D111B04 /* NearbyBoardRoundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B683D6FE91704857DCE3C802 /* NearbyBoardRoundTests.swift */; };
@@ -142,6 +144,7 @@
 		07FF4D1200340A2FAC8CD096 /* BoardPurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPurchaseTests.swift; sourceTree = "<group>"; };
 		0862C7DEC6B575D1CF74D849 /* NearbyChessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyChessTests.swift; sourceTree = "<group>"; };
 		0C7DF967E79B6894C6C6AEC9 /* HomePracticeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePracticeTests.swift; sourceTree = "<group>"; };
+		0D5972795655661B5BB0246E /* BoardSpectator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardSpectator.swift; sourceTree = "<group>"; };
 		0F2F817D5AC4CFB64D5AB198 /* BoardGames.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BoardGames.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0FF30D79AD21E4DAAF38E25F /* ChessStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessStatus.swift; sourceTree = "<group>"; };
 		168E39ADD9FEE9483F5F1460 /* BoardReservationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardReservationTests.swift; sourceTree = "<group>"; };
@@ -150,6 +153,7 @@
 		18192A8FFBCF2F63F2068942 /* BoardLoupe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardLoupe.swift; sourceTree = "<group>"; };
 		193DAD3FB3A0486682772EC1 /* LineupDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineupDraftTests.swift; sourceTree = "<group>"; };
 		1F582FCCD85D21CD040EF668 /* BoardHostRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardHostRestore.swift; sourceTree = "<group>"; };
+		22D2C6067725D453E655243E /* BoardPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPanes.swift; sourceTree = "<group>"; };
 		2480662D630CAC39CD81694A /* BoardPracticeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardPracticeTests.swift; sourceTree = "<group>"; };
 		2502B6171189C82E9E7974D7 /* NearbyGoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyGoTests.swift; sourceTree = "<group>"; };
 		2508899F3B3338F0893FDBB1 /* Xiangqi */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Xiangqi; path = ../../Games/Board/Xiangqi; sourceTree = SOURCE_ROOT; };
@@ -293,11 +297,13 @@
 				51220B7E5B7431A4A986BED0 /* BoardMoveControls.swift */,
 				419ABEE179BDD9D9050B2BBC /* BoardNickname.swift */,
 				D5D405D209FFA721F9AB9B48 /* BoardNicknameButton.swift */,
+				22D2C6067725D453E655243E /* BoardPanes.swift */,
 				A9460E6DF78F4BA99DC6F836 /* BoardPolicy.swift */,
 				45EC45CD396013B054FBB75B /* BoardPractice.swift */,
 				70BB610BD80DE9BCF34E6FEB /* BoardPurchaseView.swift */,
 				80FE10E91AEE9EA830778702 /* BoardReservation.swift */,
 				BAAFF4C88D924F99467605FA /* BoardRound.swift */,
+				0D5972795655661B5BB0246E /* BoardSpectator.swift */,
 				9E9D8DB4249BBD7461276202 /* BoardTable.swift */,
 				E9705992C4F20E1598715300 /* ChessArtwork.swift */,
 				CAF55C31D68A0BCBB74E5616 /* ChessBoard.swift */,
@@ -635,11 +641,13 @@
 				321631E0A32DA585D7783F03 /* BoardMoveControls.swift in Sources */,
 				492B1D87D853D392B59C55E1 /* BoardNickname.swift in Sources */,
 				4BCF04241C9AAF8A375618C6 /* BoardNicknameButton.swift in Sources */,
+				A83592C9D7BB279DA0929C4E /* BoardPanes.swift in Sources */,
 				910D332952C1CAA020A296B8 /* BoardPolicy.swift in Sources */,
 				587D102B4194E18146302DD8 /* BoardPractice.swift in Sources */,
 				5A881E93FA83E1D2F14D04A0 /* BoardPurchaseView.swift in Sources */,
 				D18DB6ABBD3273391B74F35B /* BoardReservation.swift in Sources */,
 				504C1FB98B21EA05C6BB9807 /* BoardRound.swift in Sources */,
+				F526BB433D424FDE22CDE2F8 /* BoardSpectator.swift in Sources */,
 				11C649B1EFE6F494A2008AB9 /* BoardTable.swift in Sources */,
 				2D1CA4AF025E2C9C7C8EB326 /* ChessArtwork.swift in Sources */,
 				C9A980B0A626CBF27B1C87E0 /* ChessBoard.swift in Sources */,

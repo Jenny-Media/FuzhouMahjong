@@ -45,7 +45,7 @@ export default {
   joinTitle: 'Start a nearby game',
   join: [
     ['Host', 'Choose a game, then Play Nearby → Create Room. Share the invitation. If you see a saved room, check its code before deciding whether to resume it.'],
-    ['Join', 'Tap Join Room on the home screen. Select the room, enter the four-character code or scan the QR code. Typing the code needs no camera access.'],
+    ['Join', 'Tap Join Room on the home screen or under Play Nearby after choosing a game. Select the room, enter the four-character code or scan the QR code. Typing the code needs no camera access.'],
     ['Play', 'The host taps Choose Players, checks who is playing and who is waiting, then starts the game. If the lineup changes, confirm it again.']
   ],
   questions: [
@@ -67,7 +67,7 @@ export default {
   privacy: [
     ['On your device', 'The app saves your language, sound and move preferences, nickname, practice games and daily allowance on your device. Change your nickname before joining or hosting. Local game saves let you pick up where you left off.'],
     ['Nearby players', 'Your device advertises the room ID, host nickname, game settings, availability, protocol version and public key on the local network. When you join for the first time, the host receives your current nickname and a seat token. When you return to a reserved seat, the app sends the nickname shown in the room preview and the seat token. Older rooms may still receive your current nickname. Use a nickname you’re comfortable sharing.'],
-    ['What others see', 'Members can see names, seat status, requests, suggestions and results. Players receive the board allowed by the rules. Waiting members do not get a live board. After Gomoku ends, everyone in the room, including people who join before the next round, can replay the moves. Hidden Junqi ranks are not part of this replay.'],
+    ['What others see', 'Members can see names, seat status, requests, suggestions and results. Players receive the board allowed by the rules. On compatible versions, waiting members receive the public board and moves for live viewing and replay. They cannot see hidden Junqi ranks or watch deployment. After Gomoku ends, everyone in the room, including people who join before the next round, can replay the moves. Hidden Junqi ranks are not part of this replay.'],
     ['Returning to a game', 'The host keeps a recovery copy in the device keychain, including seats, moves and private Junqi positions. A guest device keeps up to 24 recent seat records including room ID, host key and a random token. Releasing a seat cancels its reservation. In older rooms that allow replacements, a replacement sees the ranks available to that seat. The host can discard the save. This does not erase information already seen by others.'],
     ['Invitations and permissions', 'The app uses Local Network to find and join games. With your permission the camera scans invitation QR codes on your device. The app does not save or send camera images. Use the four-character code instead, or change permissions in Settings. When you share a link, the service you choose receives the room invitation.'],
     ['Purchases', 'Apple processes payments. The app checks purchases with StoreKit and caches access status, trial dates and a trial transaction identifier in the device keychain. This lets the app recognize an existing trial or unlock. We do not receive your card details. Keychain records may survive app removal.'],

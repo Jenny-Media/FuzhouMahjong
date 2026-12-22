@@ -108,7 +108,18 @@ suggest a game. Up to six people can stay connected. Offline reservations
 count toward that limit. Chinese Checkers computers use separate places
 and require at least two human players. Hosts can sit out and still manage
 the room, except in Junqi, where the host plays and all seats are human.
-Waiting members receive public status and results without private boards.
+Waiting members can watch the public board, step through recent moves, return
+to live play and request a seat. An older host still shows the waiting hall.
+Players alone receive their playable positions. Junqi withholds the board
+during deployment and masks private ranks in live play and replay.
+
+On iPhone Duo in Book, the board occupies the left pane. In Tabletop the
+board defaults to the lower pane for players and the upper pane for viewers.
+Use Board Position to choose either pane or return to Automatic. Separate
+preferences for playing and watching persist on this device. Rotating or
+changing the pane keeps an unconfirmed move when the turn is unchanged.
+From any game, Play Nearby offers Create Room and Join Room. The browser
+lists the chosen game first and keeps other rooms available.
 
 An active player's disconnection pauses play. A waiting player's absence
 does not. Rejoin on the original device. The invitation checks again while
@@ -217,7 +228,7 @@ For a team test, invite four players and a fifth waiting member. Compare
 opposite partners in 四暗 and 双明 before and after all four confirm.
 Only 双明 shares a partner's ranks after setup. Repeat after locking and
 rejoining. Compare the battle result and each player's replay. The
-waiting member should see names and no board. The first flag capture
+waiting member should see no board until setup completes and no private ranks in live play or replay. The first flag capture
 ends the team game under the current family rules.
 
 ## Two-phone acceptance run

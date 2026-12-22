@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check manual-only Xcode Cloud routing and identify affected products. No network or build access."""
+"""Predict Board Games Xcode Cloud starts and identify affected products. No network or build access."""
 
 import argparse
 import json
@@ -23,6 +23,20 @@ CURRENT = {
 }
 IGNORED = ("website/", "Sites/BoardGames/", "docs/", "Docs/", "AppStore/", "Artwork/", "TestFlight/", "QA/")
 
+# Mirror the Files and Folders rules on both Board Games workflows. Product
+# impact is broader than these rules, e.g. a new package resource may need CI.
+BOARD_FOLDERS = ("Apps/BoardGames/Resources/", "Apps/BoardGames/BoardGames.xcodeproj/",
+                 "Apps/BoardGames/PurchaseTests/", "PlayTogether.xcworkspace/",
+                 "ci_scripts/", "scripts/")
+BOARD_SWIFT = ("Apps/BoardGames/", "Games/Board/", "Packages/BoardKit/",
+               "Packages/PlayTogetherKit/", "Packages/PlayTogetherAccess/") + UI
+
+
+def board_trigger(path):
+    return (path.startswith(BOARD_FOLDERS)
+            or (path.startswith(BOARD_SWIFT) and path.endswith(".swift"))
+            or (path.startswith("Apps/BoardGames/") and path.endswith((".xctestplan", ".plist", ".yml"))))
+
 
 def ignored_name(path):
     return path.endswith(".md") or path.rsplit("/", 1)[-1] == ".gitignore"
@@ -36,9 +50,11 @@ def proposed_workflows(products, event):
 
 def predict(paths, event, branch, *, mahjong_transition=False, simulate_automation=False):
     current, unmapped = set(), set()
+    start_board = False
     for path in paths:
         if any(part in ("", ".", "..") for part in path.split("/")):
             raise ValueError(f"Expected repository-relative file path: {path!r}")
+        start_board |= board_trigger(path)
         if ignored_name(path):
             continue
         if path.startswith(IGNORED):
@@ -60,13 +76,19 @@ def predict(paths, event, branch, *, mahjong_transition=False, simulate_automati
         if not active:
             unmapped.add(path)
         current.update(active)
-    # Manual starts are independent of a push or PR. Keep the earlier routing
-    # proposal available for local rehearsals without predicting real uploads.
+    # Manual starts are independent of a push or PR. Keep the historical
+    # multi-product proposal separate from the active Board Games triggers.
     expected = {"workflows": [], "testflight": []}
-    if simulate_automation and branch == "main":
-        expected = proposed_workflows(current, event)
+    if branch == "main":
+        if simulate_automation:
+            expected = proposed_workflows(current, event)
+        elif start_board:
+            if event == "pr":
+                expected["workflows"] = ["BoardGames - CI"]
+            else:
+                expected = {"workflows": ["BoardGames - TestFlight"], "testflight": [BOARD]}
     report = {"event": event, "branch": branch, "expected": expected,
-              "policy": "simulated-automation" if simulate_automation else "manual-only",
+              "policy": "simulated-automation" if simulate_automation else "board-internal",
               "affected_products": sorted(current),
               "mahjong_main_trigger": MAHJONG in expected["testflight"],
               "future_additions": {"workflows": [], "testflight": []},
@@ -90,12 +112,19 @@ def self_test():
     import unittest
 
     class Routes(unittest.TestCase):
-        def check_routes(self, paths, products, branch="main"):
+        def check_routes(self, paths, products, branch="main", *, triggers_board=None):
+            if triggers_board is None:
+                triggers_board = BOARD in products
             for event, suffix in (("pr", "PR"), ("push", "TestFlight")):
                 with self.subTest(paths=paths, event=event, branch=branch):
                     report = predict(paths, event, branch)
                     self.assertEqual(report["unmapped"], [])
-                    self.assertEqual(report["expected"], {"workflows": [], "testflight": []})
+                    starts = triggers_board and branch == "main"
+                    workflow = "BoardGames - CI" if event == "pr" else "BoardGames - TestFlight"
+                    self.assertEqual(report["expected"], {
+                        "workflows": [workflow] if starts else [],
+                        "testflight": [BOARD] if starts and event == "push" else [],
+                    })
                     self.assertFalse(report["mahjong_main_trigger"])
                     self.assertEqual(report["affected_products"], sorted(products))
                     simulated = predict(paths, event, branch, simulate_automation=True)
@@ -174,15 +203,26 @@ def self_test():
             self.check_routes(site + ["Apps/BoardGames/App/BoardHome.swift"], [BOARD])
             self.check_routes(site + ["App/ContentView.swift"], [MAHJONG])
 
-        def test_no_automatic_runs_even_with_unknown_inputs(self):
-            paths = ["website/index.html", "App/Game.swift", "Packages/PlayTogetherKit/Package.swift",
-                     "NewInput/file"]
+        def test_board_file_conditions(self):
+            for path in ("Resources/PrivacyInfo.xcprivacy", "Resources/Localizable.xcstrings",
+                         "PurchaseTests/BoardGames.storekit", "Tests/A.swift", "UITests/B.swift"):
+                self.check_routes(["Apps/BoardGames/" + path], [BOARD])
+            self.check_routes(["Apps/BoardGames/README.md", "Packages/BoardKit/README.md"], [])
+            self.check_routes(["Packages/BoardKit/NewResource.json"], [BOARD], triggers_board=False)
+            self.check_routes(["Apps/CardGames/App/A.swift", "Apps/Mahjong/App/B.swift"], [CARD, MAHJONG])
+
+        def test_unknown_input_does_not_start_or_suppress_a_build(self):
+            paths = ["website/index.html", "App/Game.swift", "NewInput/file"]
             for event in ("pr", "push"):
                 report = predict(paths, event, "main")
                 self.assertEqual(report["unmapped"], ["NewInput/file"])
-                self.assertEqual(report["policy"], "manual-only")
+                self.assertEqual(report["policy"], "board-internal")
                 self.assertEqual(report["expected"], {"workflows": [], "testflight": []})
                 self.assertFalse(report["mahjong_main_trigger"])
+                mixed = predict(paths + ["Packages/PlayTogetherKit/Package.swift"], event, "main")
+                self.assertEqual(mixed["unmapped"], ["NewInput/file"])
+                self.assertEqual(len(mixed["expected"]["workflows"]), 1)
+                self.assertEqual(mixed["expected"]["testflight"], [BOARD] if event == "push" else [])
 
         def test_docs_only(self):
             self.check_routes(["website/package.json", "docs/design.txt", "Games/Board/Gomoku/README.md",

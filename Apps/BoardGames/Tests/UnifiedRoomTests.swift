@@ -10,6 +10,70 @@ import XCTest
 final class UnifiedRoomTests: XCTestCase {
     private typealias Room = GameRoom<BoardGroup>
 
+    func testTabletopFollowsRoleAndPreservesExplicitSide() {
+        XCTAssertFalse(TabletopPlacement.automatic.boardFirst(watching: false))
+        XCTAssertTrue(TabletopPlacement.automatic.boardFirst(watching: true))
+        for watching in [true, false] {
+            XCTAssertTrue(TabletopPlacement.above.boardFirst(watching: watching))
+            XCTAssertFalse(TabletopPlacement.below.boardFirst(watching: watching))
+        }
+        let size = CGSize(width: 660, height: 900)
+        XCTAssertEqual(BoardFold(division: CGRect(x: 310, y: 0, width: 40, height: 900), size: size), .book)
+        XCTAssertEqual(BoardFold(division: CGRect(x: 0, y: 430, width: 660, height: 40), size: size), .tabletop)
+        XCTAssertNil(BoardFold(division: CGRect(x: 650, y: 0, width: 40, height: 900), size: size))
+    }
+
+    func testPublicBoardsAreReadOnlyAndCompatibleWithOlderHostsAndGuests() throws {
+        typealias Original = BoardEnvelope<BoardPosition, PartyGame<BoardRound>.View>
+        for title in BoardTitle.allCases {
+            let round = title.newRound()
+            let group = try BoardGroup.unified(round: round, humans: [0, 1])
+            let spectator = group.view(for: 2)
+            XCTAssertEqual(spectator.spectator?.title, title)
+            XCTAssertNil(spectator.position)
+            XCTAssertNil(group.view(for: 0).spectator)
+            XCTAssertNil(group.unseatedView?.spectator)
+            XCTAssertNil(try BoardGroup.party(round: round, membersBySeat: [0, 1]).view(for: 2).spectator)
+            let data = try JSONEncoder().encode(spectator)
+            let old = try JSONDecoder().decode(Original.self, from: data)
+            guard case .party(let decoded) = old else { return XCTFail("Missing party") }
+            XCTAssertNil(decoded.game)
+            XCTAssertNil(decoded.playerSeat)
+            let newer = try JSONDecoder().decode(GroupPosition.self, from: JSONEncoder().encode(old))
+            XCTAssertNil(newer.spectator)
+            XCTAssertNil(newer.position)
+            XCTAssertEqual(newer.roundID, spectator.roundID)
+            let current = try PropertyListDecoder().decode(GroupPosition.self, from: PropertyListEncoder().encode(spectator))
+            XCTAssertNil(current.position)
+            XCTAssertEqual(current.spectator?.title, title)
+        }
+    }
+
+    func testSpectatorJunqiProjectionNeverIncludesPrivateRanksOrDrafts() throws {
+        for variant in JunqiVariant.allCases {
+            var match = JunqiGame(variant: variant)
+            let seats = Array(0..<variant.seatCount)
+            let viewer = seats.count
+            while match.deploying {
+                let group = try BoardGroup.unified(round: .junqi(match), humans: seats)
+                XCTAssertNil(group.view(for: viewer).spectator)
+                let seat = try XCTUnwrap(match.turn)
+                let ranks = match.view(for: seat).board.deployment(for: seat)
+                guard match.play(.deploy(ranks), by: seat) else { return XCTFail("Invalid draft") }
+            }
+            let group = try BoardGroup.unified(round: .junqi(match), humans: seats)
+            let data = try JSONEncoder().encode(group.view(for: viewer))
+            let decoded = try JSONDecoder().decode(GroupPosition.self, from: data)
+            guard case .junqi(let board) = decoded.spectator else { return XCTFail("Missing board") }
+            XCTAssertNil(board.viewer)
+            XCTAssertEqual(board, match.view(for: nil))
+            if variant != .open {
+                XCTAssertTrue(board.pieces.allSatisfy { $0?.rank == nil })
+                XCTAssertTrue(try XCTUnwrap(board.replay(at: 0)).pieces.allSatisfy { $0?.rank == nil })
+            }
+        }
+    }
+
     func testLateEntryAndWaitingDisconnectDoNotInvalidateAMoveOrExposeJunqi() throws {
         for variant in JunqiVariant.allCases {
             let game = BoardTitle.junqi.newRound(variant: variant)
@@ -125,6 +189,9 @@ final class UnifiedRoomTests: XCTestCase {
         try second.join(ad, name: "C", token: UUID())
         try await until { second.status == .joined }
         XCTAssertNil(second.snapshot?.game?.position)
+        XCTAssertNotNil(second.snapshot?.watchableRound)
+        XCTAssertEqual(second.snapshot?.game?.spectator?.title, .gomoku)
+        XCTAssertThrowsError(try second.submitBoardMove(.gomoku(.resign)))
         let epoch = try XCTUnwrap(second.snapshot?.unified?.epoch)
         try second.sendWish(.play(true), epoch: epoch)
         try second.sendWish(.suggest("star"), epoch: epoch)
@@ -149,6 +216,8 @@ final class UnifiedRoomTests: XCTestCase {
         try host.startUnified(setup: setup, members: [1, 2], expected: XCTUnwrap(host.hostRoom))
         try await until { first.snapshot?.game?.position?.title == .star && second.snapshot?.game?.position?.title == .star }
         XCTAssertNil(host.snapshot?.game?.position)
+        XCTAssertEqual(host.snapshot?.game?.spectator?.title, .star)
+        XCTAssertNotNil(host.snapshot?.watchableRound)
         XCTAssertEqual(host.snapshot?.roomID, ad.id)
         XCTAssertEqual(host.localAdvertisement?.record["game"], setup.unifiedTitle)
         for (index, human) in [first, second].enumerated() {
@@ -626,8 +695,14 @@ final class UnifiedRoomTests: XCTestCase {
         try waiting.sendWish(.suggest("go"), epoch: XCTUnwrap(waiting.snapshot?.unified?.epoch))
         try await until { host.snapshot?.unified?.preferences[2]?.suggestion == "go" }
         try await capture(hall(waiting), name: "guest-waiting")
+        try await until { waiting.snapshot?.game?.spectator?.moveCount == 1 }
+        let board = try XCTUnwrap(waiting.snapshot?.game?.spectator)
+        try await capture(BoardSpectator(session: waiting, access: access, position: board, exit: {}),
+                          name: "guest-watching")
         try playing.submitBoardMove(.gomoku(.resign))
         try await until { waiting.snapshot?.phase == .finished && playing.snapshot?.phase == .finished }
+        XCTAssertNil(waiting.snapshot?.watchableRound)
+        XCTAssertNil(waiting.snapshot?.game?.spectator)
         let revision = try XCTUnwrap(host.hostRoom?.revision)
         try await capture(hall(waiting), name: "guest-result")
         try await capture(LineupEditor(session: host, mode: .players, authorize: { false }), name: "host-players")

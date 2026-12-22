@@ -1,6 +1,90 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "自动": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Automatic" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Automático" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "自動" } }
+      }
+    },
+    "棋盘在上": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board Above" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tablero arriba" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋盤在上" } }
+      }
+    },
+    "棋盘在下": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board Below" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tablero abajo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋盤在下" } }
+      }
+    },
+    "棋盘位置": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Board Position" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Posición del tablero" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋盤位置" } }
+      }
+    },
+    "最近落子": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Recent moves" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Últimas jugadas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "最近落子" } }
+      }
+    },
+    "观战": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Watch Game" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ver partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "觀戰" } }
+      }
+    },
+    "实时观战": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Watching live" } },
+        "es": { "stringUnit": { "state": "translated", "value": "En directo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "即時觀戰" } }
+      }
+    },
+    "回看": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reviewing moves" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revisando jugadas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "回看" } }
+      }
+    },
+    "回到实时": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Back to Live" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver al directo" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "回到即時" } }
+      }
+    },
+    "翻棋": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reveal" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revelar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "翻棋" } }
+      }
+    },
+    "其他棋类": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Other games" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Otros juegos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "其他棋類" } }
+      }
+    },
+    "免费加入 · 浏览附近房间、扫码或输入邀请码": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Join for free · Browse rooms, scan a QR code or enter an invite code" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Únete gratis · Busca salas, escanea un QR o escribe un código" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "免費加入 · 瀏覽附近房間、掃碼或輸入邀請碼" } }
+      }
+    },
     "放弃存档并创建新房间": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Discard and Create New Room" } },

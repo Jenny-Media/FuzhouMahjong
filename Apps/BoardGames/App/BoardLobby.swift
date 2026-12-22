@@ -4,9 +4,50 @@ import PlayTogetherUI
 import SwiftUI
 import JunqiCore
 
+enum BoardJoinRequest {
+    case browse(BoardTitle?), scan, code(String)
+
+    /// Preserve Bonjour's ordering within each section. A code can identify
+    /// a different game in the same group of friends.
+    func groups(_ rooms: [NearbyService.Advertisement]) -> (preferred: [NearbyService.Advertisement],
+                                                          others: [NearbyService.Advertisement]) {
+        guard let preferredTitle else { return ([], rooms) }
+        return (rooms.filter { $0.boardSetup.title == preferredTitle },
+                rooms.filter { $0.boardSetup.title != preferredTitle })
+    }
+
+    var preferredTitle: BoardTitle? {
+        if case .browse(let title) = self { return title }
+        return nil
+    }
+}
+
+struct BoardInviteCode: View {
+    @Binding var code: String
+    let find: (String) -> Void
+    var edited: () -> Void = {}
+
+    var body: some View {
+        let cleaned = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        HStack {
+            TextField("4 位邀请码", text: $code)
+                .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                .accessibilityIdentifier("nearby-code")
+                .onChange(of: code) { edited() }
+                .onSubmit { if cleaned.count == 4 { find(cleaned) } }
+            Button("查找") { find(cleaned) }
+                .buttonStyle(.bordered)
+                .disabled(cleaned.count != 4)
+                .accessibilityIdentifier("nearby-code-join")
+        }
+    }
+}
+
 struct BoardLobby: View {
     let session: GroupSession
     @Binding var invitation: UUID?
+    var request: BoardJoinRequest = .browse(nil)
+    @State private var handledRequest = false
     @State private var hostSave = BoardHostSave()
     let authorizeHost: @MainActor () -> Bool
     let exit: () -> Void
@@ -17,7 +58,8 @@ struct BoardLobby: View {
     @State private var endLegacy = false
     @State private var editName = false
     @State private var code = ""
-    @State private var searchByCode = false
+    @State private var filterCode: String?
+    @State private var finding = false
     @State private var scanning = false
     @State private var lookup = InvitationLookup<NearbyService.Advertisement>()
     @State private var problem: LobbyLabel?
@@ -62,7 +104,24 @@ struct BoardLobby: View {
         .sheet(isPresented: $editName) {
             BoardNicknameEditor(nickname: $nickname, language: .current)
         }
-        .onAppear { if session.status == .idle { session.browse() } }
+        .onAppear {
+            if session.status == .idle { session.browse() }
+            guard !handledRequest, invitation == nil else { return }
+            handledRequest = true
+            switch request {
+            case .browse: break
+            case .scan: scanning = true
+            case .code(let input):
+                code = input
+                filterCode = input
+                finding = true
+            }
+        }
+        .task(id: finding) {
+            guard finding else { return }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            finding = false
+        }
         .onChange(of: invitation, initial: true) {
             problem = nil
             checked = nil
@@ -95,7 +154,7 @@ struct BoardLobby: View {
     }
 
     private var discovery: some View {
-        List {
+        BoardLists {
             if let invitation {
                 Section("收到邀请") {
                     Text("棋局 \(NearbyService.shortCode(for: invitation))")
@@ -104,19 +163,7 @@ struct BoardLobby: View {
                         Text(room.boardSetup.summary).font(.headline)
                         Text(room.boardSetup.title.rules)
                         room.boardSetup.details
-                        if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)) }
-                        Button("加入房间") {
-                            do { try join(room) } catch { problem = .joinFailed }
-                        }
-                        .disabled(checked?.permits(room) != true)
-                        .accessibilityIdentifier("join-preview")
-                    } else if lookup.state == .unavailable {
-                        Text(boardLobbyLabel(.inviteUnavailable))
-                        Button("重新查找") { lookup.retry(); resolve() }
-                    } else {
-                        ProgressView("正在查找棋局…")
                     }
-                    Button("取消邀请") { self.invitation = nil }.accessibilityIdentifier("cancel-invite-search")
                 }
             } else {
                 BoardHostRestore(session: session, state: $hostSave, authorizeHost: authorizeHost)
@@ -135,38 +182,50 @@ struct BoardLobby: View {
                         Label("扫描邀请二维码", systemImage: "qrcode.viewfinder")
                     }
                     .accessibilityIdentifier("nearby-scan")
-                    HStack {
-                        TextField("4 位邀请码", text: $code)
-                            .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                            .accessibilityIdentifier("nearby-code")
-                            .onChange(of: code) { searchByCode = false }
-                        Button("查找") {
-                            searchByCode = true
-                            if matches.count == 1 { invitation = matches.first?.id }
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(cleanedCode.count != 4)
-                        .accessibilityIdentifier("nearby-code-join")
+                    BoardInviteCode(code: $code) { cleaned in
+                        filterCode = cleaned
+                        if matches.count == 1 { invitation = matches.first?.id }
+                    } edited: {
+                        guard code != filterCode else { return }
+                        filterCode = nil
+                        finding = false
                     }
                 }
-                Section("加入朋友的棋局") {
-                    if matches.isEmpty {
-                        if searchByCode { Text(boardLobbyLabel(.invalidCode)) }
-                        else { ProgressView("正在查找附近的棋局…") }
-                    }
-                    ForEach(matches) { room in
-                        Button { invitation = room.id } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(verbatim: room.name).font(.headline)
-                                    Text(room.boardSetup.summary).foregroundStyle(.secondary)
-                                    if room.acceptsWaiters { Text("对弈中 · 新成员等候下一局").font(.footnote) }
-                                    if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)).font(.footnote) }
-                                }
-                                Spacer()
-                                Text(verbatim: NearbyService.shortCode(for: room.id)).monospaced()
-                            }
+            }
+        } details: {
+            if let invitation {
+                Section {
+                    if let room = lookup.destination(in: session.rooms), room.id == invitation {
+                        if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)) }
+                        Button("加入房间") {
+                            do { try join(room) } catch { problem = .joinFailed }
                         }
+                        .disabled(checked?.permits(room) != true)
+                        .accessibilityIdentifier("join-preview")
+                    } else if lookup.state == .unavailable {
+                        Text(boardLobbyLabel(.inviteUnavailable))
+                        Button("重新查找") { lookup.retry(); resolve() }
+                    } else {
+                        ProgressView("正在查找棋局…")
+                    }
+                    Button("取消邀请") { self.invitation = nil }.accessibilityIdentifier("cancel-invite-search")
+                }
+            } else {
+                if let preferredTitle = request.preferredTitle, !matches.isEmpty {
+                    let (preferred, others) = request.groups(matches)
+                    if !preferred.isEmpty {
+                        Section(preferredTitle.name) { rows(preferred) }
+                    }
+                    if !others.isEmpty {
+                        Section("其他棋类") { rows(others) }
+                    }
+                } else {
+                    Section("加入朋友的棋局") {
+                        if matches.isEmpty {
+                            if filterCode != nil && !finding { Text(boardLobbyLabel(.invalidCode)) }
+                            else { ProgressView("正在查找附近的棋局…") }
+                        }
+                        rows(matches)
                     }
                 }
             }
@@ -188,9 +247,26 @@ struct BoardLobby: View {
         }
     }
 
-    private var cleanedCode: String { code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }
+    private func rows(_ rooms: [NearbyService.Advertisement]) -> some View {
+        ForEach(rooms) { room in
+            Button { invitation = room.id } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(verbatim: room.name).font(.headline)
+                        Text(room.boardSetup.summary).foregroundStyle(.secondary)
+                        if room.acceptsWaiters { Text("对弈中 · 新成员等候下一局").font(.footnote) }
+                        if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)).font(.footnote) }
+                    }
+                    Spacer()
+                    Text(verbatim: NearbyService.shortCode(for: room.id)).monospaced()
+                }
+            }
+        }
+    }
+
     private var matches: [NearbyService.Advertisement] {
-        session.rooms.filter { !searchByCode || NearbyService.shortCode(for: $0.id) == cleanedCode }
+        guard let filterCode else { return session.rooms }
+        return session.rooms.filter { NearbyService.shortCode(for: $0.id) == filterCode }
     }
 
     private func join(_ preview: NearbyService.Advertisement) throws {

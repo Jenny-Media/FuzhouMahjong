@@ -15,6 +15,7 @@ struct HomeGameSetup: View {
     var changingFrom: BoardRound? = nil
     let cancel: () -> Void
     let purchase: () -> Void
+    var join: (() -> Void)? = nil
     let launch: (MatchMode, BoardRound) -> Void
 
     @Environment(\.dynamicTypeSize) private var textSize
@@ -33,6 +34,52 @@ struct HomeGameSetup: View {
 
     var body: some View {
         let entry = mode == .computer ? access.practiceEntry(rules) : nil
+        BoardPanes {
+            standard(entry)
+        } first: { fold in
+            BoardPaneScroll { size in
+                navigation
+                HomeGameGrid(selection: title, wide: fold == .tabletop, book: fold == .book,
+                             artHeight: fold.tileHeight(in: size)) { title = $0 }
+            }
+        } second: { _ in
+            BoardPaneScroll { _ in
+                options(entry)
+                actions(entry)
+            }
+        }
+        .background(Color.homePaper.ignoresSafeArea())
+        .sheet(isPresented: $showingRules) {
+            HomeRuleBook(rules: rules)
+        }
+        .alert("替换存档？", isPresented: Binding(get: { replacement != nil },
+                                                set: { if !$0 { replacement = nil } }),
+               presenting: replacement) { request in
+            Button("替换并开始", role: .destructive) {
+                start(request.new, replacing: request.old)
+            }
+            .accessibilityIdentifier("setup-replace")
+            Button("保留原存档", role: .cancel) {}
+        } message: { request in
+            if let moves = request.old.moves {
+                Text("新开的\(Text(request.new.summary))将替换\(Text(request.old.rules.summary))的第 \(moves) 手存档。使用免费次数时将扣除一次。")
+            } else {
+                Text("无法读取陪练存档。新开的\(Text(request.new.summary))将替换原存档。使用免费次数时将扣除一次。")
+            }
+        }
+        .alert("无法打开棋局", isPresented: $failure) {
+            Button("关闭", role: .cancel) {}
+        } message: {
+            Text("存档已变更或暂时不可用，请重新选择。")
+        }
+        .onOpenURL { _ in
+            showingRules = false
+            replacement = nil
+            failure = false
+        }
+    }
+
+    private func standard(_ entry: HomePractice?) -> some View {
         GeometryReader { proxy in
             let spacious = proxy.size.width >= 690 && !textSize.isAccessibilitySize
             let wide = spacious && proxy.size.width >= proxy.size.height
@@ -68,35 +115,6 @@ struct HomeGameSetup: View {
                         .background(Color.homePaper)
                 }
             }
-        }
-        .background(Color.homePaper.ignoresSafeArea())
-        .sheet(isPresented: $showingRules) {
-            HomeRuleBook(rules: rules)
-        }
-        .alert("替换存档？", isPresented: Binding(get: { replacement != nil },
-                                                set: { if !$0 { replacement = nil } }),
-               presenting: replacement) { request in
-            Button("替换并开始", role: .destructive) {
-                start(request.new, replacing: request.old)
-            }
-            .accessibilityIdentifier("setup-replace")
-            Button("保留原存档", role: .cancel) {}
-        } message: { request in
-            if let moves = request.old.moves {
-                Text("新开的\(Text(request.new.summary))将替换\(Text(request.old.rules.summary))的第 \(moves) 手存档。使用免费次数时将扣除一次。")
-            } else {
-                Text("无法读取陪练存档。新开的\(Text(request.new.summary))将替换原存档。使用免费次数时将扣除一次。")
-            }
-        }
-        .alert("无法打开棋局", isPresented: $failure) {
-            Button("关闭", role: .cancel) {}
-        } message: {
-            Text("存档已变更或暂时不可用，请重新选择。")
-        }
-        .onOpenURL { _ in
-            showingRules = false
-            replacement = nil
-            failure = false
         }
     }
 
@@ -248,7 +266,20 @@ struct HomeGameSetup: View {
                     .frame(maxWidth: .infinity, minHeight: 28)
             }
             .accessibilityIdentifier("setup-start")
-            if entry?.game != nil {
+            if mode == .nearby, changingFrom == nil, let join {
+                let row = textSize > .xLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+                row {
+                    newGame
+                    Button(action: join) {
+                        Label("加入房间", systemImage: "rectangle.portrait.and.arrow.right")
+                            .frame(maxWidth: .infinity, minHeight: 28)
+                    }
+                    .accessibilityIdentifier("setup-join")
+                }
+                .buttonStyle(.borderedProminent)
+                .font(.headline)
+                .minimumScaleFactor(0.8)
+            } else if entry?.game != nil {
                 newGame.buttonStyle(.bordered)
             } else {
                 newGame.buttonStyle(.borderedProminent)
@@ -277,7 +308,7 @@ struct HomeGameSetup: View {
         if entry?.game != nil { return "续局不消耗次数 · 新开会替换这份存档" }
         if entry != nil { return "新棋局会替换原存档，并按当前方案计入陪练次数。" }
         return switch mode {
-        case .nearby: "开房后可邀请棋友、安排棋手或换游戏"
+        case .nearby: "免费加入 · 浏览附近房间、扫码或输入邀请码"
         case .local: "在同一台设备上轮流下棋"
         case .computer: rules.players > 2 ? "1 位真人 · \(rules.players - 1) 位电脑棋手" : "与电脑对弈 · 可随时续局"
         }
