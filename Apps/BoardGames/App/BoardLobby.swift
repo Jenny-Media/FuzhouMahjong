@@ -160,7 +160,7 @@ struct BoardLobby: View {
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(verbatim: room.name).font(.headline)
                                     Text(room.boardSetup.summary).foregroundStyle(.secondary)
-                                    if room.roundInProgress { Text("对弈中 · 新成员等候下一局").font(.footnote) }
+                                    if room.acceptsWaiters { Text("对弈中 · 新成员等候下一局").font(.footnote) }
                                     if let hint = room.admission?.lobbyHint { Text(boardLobbyLabel(hint)).font(.footnote) }
                                 }
                                 Spacer()
@@ -198,7 +198,7 @@ struct BoardLobby: View {
               let room = session.rooms.first(where: { $0.id == preview.id && $0.publicKey == preview.publicKey }),
               room.record["game"] == preview.record["game"], room.record["phase"] == preview.record["phase"],
               let checked, checked.permits(room),
-              let name = previewName else { throw NearbyRoomError.joinRejected }
+              let previewName, let name = checked.joinName(newMember: previewName) else { throw NearbyRoomError.joinRejected }
         try session.join(room, name: name, token: BoardReservation.token(for: room),
                          expectedMembership: checked.seat?.membershipID)
         joining = room.boardSetup

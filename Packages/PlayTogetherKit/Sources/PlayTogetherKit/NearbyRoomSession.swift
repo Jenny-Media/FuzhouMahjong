@@ -253,7 +253,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
         guard let version = service.supportedVersions.sorted().first else {
             throw NearbyRoomError.unavailable
         }
-        try beginHosting(room, name: name, version: version, key: .init(), advertise: advertise, creating: true)
+        try beginHosting(room, name: name, version: version, key: .init(), advertise: advertise, checkpoint: .create)
     }
 
     public func savedHost() throws -> NearbySavedHost? {
@@ -268,7 +268,7 @@ public final class NearbyRoomSession<Game: RoomGame> {
             throw NearbyRoomError.unavailable
         }
         try beginHosting(saved.room, name: saved.name, version: saved.version, key: saved.key,
-                         advertise: advertise, creating: false)
+                         advertise: advertise, checkpoint: .restore)
     }
 
     /// Also works when a newer or damaged checkpoint cannot be read.
@@ -277,8 +277,19 @@ public final class NearbyRoomSession<Game: RoomGame> {
         try hostRecovery.discard(self, gameID: gameID)
     }
 
+    /// Call synchronously after confirming the current save. Keep the previous checkpoint
+    /// until the replacement can listen and its complete record can be written atomically.
+    public func replaceSavedHost(_ room: GameRoom<Game>, name: String, advertise: Bool = true) throws {
+        guard room.unified != nil, hostRecovery != nil, let version = service.supportedVersions.sorted().first else {
+            throw NearbyRoomError.unavailable
+        }
+        try beginHosting(room, name: name, version: version, key: .init(), advertise: advertise, checkpoint: .replace)
+    }
+
+    private enum CheckpointAction { case create, restore, replace }
+
     private func beginHosting(_ room: GameRoom<Game>, name: String, version: String,
-                              key: Curve25519.KeyAgreement.PrivateKey, advertise: Bool, creating: Bool) throws {
+                              key: Curve25519.KeyAgreement.PrivateKey, advertise: Bool, checkpoint: CheckpointAction) throws {
         guard !isHost, reservation == nil, !backgrounded else { throw NearbyRoomError.unavailable }
         let title = try title(for: room.game)
         try hostRecovery?.claim(self, gameID: gameID)
@@ -288,13 +299,19 @@ public final class NearbyRoomSession<Game: RoomGame> {
                           record: record, advertise: advertise)
         var createdCheckpoint = false
         do {
-            if creating, hostRecovery != nil {
+            if checkpoint == .create, hostRecovery != nil {
                 try saveHost(room, creating: true)
                 createdCheckpoint = true
             }
             hostRoom = room
             try restartListener()
+            if checkpoint == .replace, let hostRecovery, let hosting {
+                // Listener callbacks run on the main actor after this synchronous commit.
+                try hostRecovery.save(room, name: hosting.name, key: key, service: service,
+                                      gameID: gameID, version: version, creating: false)
+            }
         } catch {
+            if checkpoint == .replace { listener.cancel(); listening = false }
             defer {
                 hostRecovery?.release(self, gameID: gameID)
                 hosting = nil
@@ -835,7 +852,10 @@ public final class NearbyRoomSession<Game: RoomGame> {
             peer.send(Reply.closed)
             peer.finishSending()
         }
-        if let channel = guest {
+        // Both automatic reconnects and manual returns can send a join before
+        // the first reply. Cancel that socket without surrendering the reserved seat.
+        let returning = snapshot?.unified != nil || reservation?.expectedMembership != nil
+        if let channel = guest, !returning || status == .joined {
             guest = nil
             channel.send(Request.leave)
             channel.finishSending()

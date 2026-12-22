@@ -246,7 +246,10 @@ final class UnifiedRoomTests: XCTestCase {
         try await until { preview?.seat?.status == .disconnected }
         XCTAssertEqual(host.localAdvertisement?.record, ad.record)
         XCTAssertEqual(preview?.seat?.membershipID, member)
-        XCTAssertTrue(try XCTUnwrap(preview).permits(ad, directory: directory))
+        let returning = try XCTUnwrap(preview)
+        XCTAssertTrue(returning.permits(ad, directory: directory))
+        XCTAssertEqual(returning.joinName(newMember: "Changed"), "B")
+        XCTAssertEqual(BoardJoinPreview(ad, seat: nil).joinName(newMember: "Changed"), "Changed")
     }
 
     @MainActor
@@ -284,6 +287,77 @@ final class UnifiedRoomTests: XCTestCase {
             XCTAssertNil(guest.snapshot?.game?.position)
             XCTAssertEqual(host.snapshot?.phase, .playing)
         }
+    }
+
+    @MainActor
+    func testOfflineExitAndConnectedLeaveHaveDifferentConsequences() async throws {
+        let host = GroupSession.forGroups(), guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        let setup = GroupSetup(.junqi, variant: .hidden)
+        try host.host(.gathering(setup.round, host: "A"), name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let ad = try XCTUnwrap(host.localAdvertisement)
+        let token = UUID()
+        try guest.join(ad, name: "B", token: token)
+        try await until { guest.status == .joined }
+        XCTAssertEqual(RoomExit(host)?.action, .end)
+        XCTAssertEqual(RoomExit(guest)?.action, .leave)
+        try host.startUnified(setup: setup, members: [0, 1], expected: XCTUnwrap(host.hostRoom))
+        try await until { guest.snapshot?.phase == .playing }
+        let connected = try XCTUnwrap(RoomExit(guest))
+        XCTAssertEqual(connected.action, .leavePlayer)
+        let member = try XCTUnwrap(guest.snapshot?.seats[1].membershipID)
+        guest.background()
+        try await until { host.snapshot?.phase == .paused }
+        let offline = try XCTUnwrap(RoomExit(guest))
+        XCTAssertEqual(offline.action, .offline)
+        XCTAssertNotEqual(connected, offline)
+
+        // Hold back the first reply until the host has actually committed each return.
+        guest.foreground()
+        try XCTUnwrap(guest.guest).received = { _, _ in }
+        try await until { host.snapshot?.phase == .playing }
+        XCTAssertEqual(RoomExit(guest), offline)
+        XCTAssertTrue(guest.leave())
+        XCTAssertNil(guest.snapshot)
+        try await until { host.snapshot?.phase == .paused }
+        XCTAssertEqual(host.snapshot?.seats[1].membershipID, member)
+
+        // Cancel a manual return from Home in the same window, with no local snapshot.
+        guest.makeBrowser = { _ in EmptyBrowser() }
+        try guest.join(ad, name: "B", token: token, expectedMembership: member)
+        try XCTUnwrap(guest.guest).received = { _, _ in }
+        try await until { host.snapshot?.phase == .playing }
+        XCTAssertNil(guest.snapshot)
+        guest.cancelAndBrowse()
+        try await until { host.snapshot?.phase == .paused }
+        XCTAssertEqual(host.snapshot?.seats[1].status, .disconnected)
+        XCTAssertEqual(host.snapshot?.seats[1].membershipID, member)
+
+        try guest.join(ad, name: "B", token: token, expectedMembership: member)
+        try await until { guest.status == .joined && host.snapshot?.phase == .playing }
+        XCTAssertEqual(host.snapshot?.seats[1].membershipID, member)
+        XCTAssertNotEqual(RoomExit(guest), offline)
+        XCTAssertTrue(guest.leave())
+        try await until { host.snapshot?.activePlayerLeft == true }
+        XCTAssertEqual(host.snapshot?.heldSeats.map(\.id), [1])
+    }
+
+    func testFullRoomShowsHeldSeatUntilHostEndsRound() throws {
+        var room = try Room.gathering(BoardTitle.junqi.newRound(variant: .hidden), host: "A")
+        let guests = (1...5).map { _ in UUID() }
+        for guest in guests { try room.join(name: "B", token: UUID(), connection: guest) }
+        try room.startUnifiedRound(room.game, expectedRevision: room.revision, computers: [])
+        XCTAssertTrue(room.hostSnapshot.heldSeats.isEmpty)
+        try room.leave(guests[0])
+        let waiter = try room.snapshot(for: guests[4])
+        XCTAssertEqual(waiter.heldSeats.map(\.id), [1])
+        XCTAssertNil(waiter.game?.position)
+        XCTAssertEqual(room.hostSnapshot.heldSeats.count + (room.unified?.members.count ?? 0), 6)
+        XCTAssertThrowsError(try room.join(name: "New", token: UUID(), connection: UUID()))
+        try room.stopUnifiedRound(epoch: XCTUnwrap(room.unified?.epoch))
+        XCTAssertTrue(room.hostSnapshot.heldSeats.isEmpty)
+        XCTAssertEqual(try room.join(name: "New", token: UUID(), connection: UUID()), 1)
     }
 
     func testActiveDepartureRequiresEndingTheRoundEvenAfterRejoining() throws {
@@ -328,7 +402,8 @@ final class UnifiedRoomTests: XCTestCase {
             return data
         }
         func write(_ data: Data, gameID: String, creating: Bool) throws {
-            if failing { throw NearbyRoomError.checkpointFailed }
+            if failing || (!creating && self.data == nil) { throw NearbyRoomError.checkpointFailed }
+            if creating && self.data != nil { throw NearbyRoomError.checkpointExists }
             self.data = data
         }
         func remove(gameID: String) { data = nil }
@@ -361,6 +436,80 @@ final class UnifiedRoomTests: XCTestCase {
         XCTAssertGreaterThan(store.reads, reads)
         XCTAssertNil(session.snapshot)
         XCTAssertEqual(try session.savedHost()?.id, room.id)
+    }
+
+    @MainActor
+    func testReplacementDoesNotDiscardSaveOnFailureOrOverrideLiveOwner() throws {
+        let store = Storage()
+        let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
+        var original: GroupSession? = .forGroups(recovery: recovery)
+        let next = GroupSession.forGroups(recovery: recovery)
+        defer { next.leave() }
+        let first = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        let second = try Room.gathering(BoardTitle.chess.newRound(), host: "B")
+        try original?.host(first, name: "A", advertise: false)
+        let bytes = try XCTUnwrap(store.data)
+        var state = BoardHostSave()
+        state.refresh(next)
+        XCTAssertThrowsError(try next.replaceSavedHost(second, name: "B", advertise: false)) {
+            state.failed($0)
+        }
+        XCTAssertEqual(state.issue, .checkpointExists)
+        XCTAssertFalse(state.canDiscard)
+        XCTAssertEqual(bytes, store.data)
+        original = nil
+        let factory = next.listener.makeListener
+        next.listener.makeListener = { _ in throw NearbyRoomError.unavailable }
+        XCTAssertThrowsError(try next.replaceSavedHost(second, name: "B", advertise: false)) {
+            XCTAssertEqual($0 as? NearbyRoomError, .unavailable)
+        }
+        XCTAssertEqual(bytes, store.data)
+        next.listener.makeListener = factory
+        store.failing = true
+        XCTAssertThrowsError(try next.replaceSavedHost(second, name: "B", advertise: false)) {
+            XCTAssertEqual($0 as? NearbyRoomError, .checkpointFailed)
+        }
+        XCTAssertNil(next.hostRoom)
+        XCTAssertNil(next.snapshot)
+        XCTAssertEqual(store.data, bytes)
+        store.failing = false
+        original = .forGroups(recovery: recovery)
+        try original?.restoreHost(advertise: false)
+        XCTAssertEqual(original?.snapshot?.roomID, first.id)
+        original = nil
+        try next.replaceSavedHost(second, name: "B", advertise: false)
+        XCTAssertEqual(try next.savedHost()?.id, second.id)
+        XCTAssertEqual(next.snapshot?.roomID, second.id)
+    }
+
+    @MainActor
+    func testExpiredHostCanRecoverGamesAndResultsButCannotHostLobby() async throws {
+        let recovery = NearbyHostRecovery(storage: Storage(), rulesVersion: "1")
+        let host = GroupSession.forGroups(recovery: recovery)
+        let reader = GroupSession.forGroups(recovery: recovery)
+        defer { host.leave() }
+        var state = BoardHostSave()
+        state.refresh(reader)
+        XCTAssertFalse(state.needsReview)
+        let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        try host.host(room, name: "A", advertise: false)
+        state.refresh(reader)
+        XCTAssertTrue(state.needsReview)
+        XCTAssertFalse(state.canResume { false })
+        XCTAssertTrue(state.canResume { true })
+        let guest = GroupSession.forGroups()
+        defer { guest.leave() }
+        try await until { host.localAdvertisement != nil }
+        try guest.join(XCTUnwrap(host.localAdvertisement), name: "B", token: UUID())
+        try await until { guest.status == .joined }
+        try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: XCTUnwrap(host.hostRoom))
+        state.refresh(reader)
+        XCTAssertTrue(state.needsReview)
+        XCTAssertTrue(state.canResume { XCTFail("Resume must skip purchase"); return false })
+        try host.submitBoardMove(.gomoku(.resign))
+        state.refresh(reader)
+        XCTAssertEqual(state.saved?.phase, .finished)
+        XCTAssertTrue(state.canResume { XCTFail("Viewing a result must skip purchase"); return false })
     }
 
     @MainActor

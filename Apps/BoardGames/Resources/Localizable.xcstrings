@@ -36,11 +36,53 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在等待原連線中斷…" } }
       }
     },
-    "离开后你无法再回到本局，其他棋手也无法继续。房主需要结束本局才能重新开局。": {
+    "房间座位 · %lld/6": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "If you leave, nobody can resume this round. The host will need to end it before starting another one." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Si sales, nadie podrá reanudar esta ronda. El anfitrión tendrá que finalizarla antes de empezar otra." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "離開後你無法再回到本局，其他棋手也無法繼續。房主需要結束本局才能重新開局。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Room seats · %lld/6" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Asientos · %lld/6" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間座位 · %lld/6" } }
+      }
+    },
+    "#%lld · 房主结束本局后开放": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "#%lld · Opens when the host ends this round" } },
+        "es": { "stringUnit": { "state": "translated", "value": "#%lld · Se libera cuando el anfitrión termina la ronda" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "#%lld · 房主結束本局後開放" } }
+      }
+    },
+    "返回首页": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Return Home" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver al inicio" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "返回首頁" } }
+      }
+    },
+    "离线返回首页？": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Return home while offline?" } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Volver al inicio sin conexión?" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "離線返回首頁？" } }
+      }
+    },
+    "当前已断线，无法通知房主。房主可能仍会保留你的座位并等你回来。要放弃座位，请先重新连接再离开。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You’re offline. The host can’t be notified and may keep your seat and wait for you. To give up your seat, reconnect before leaving." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No tienes conexión. No se puede avisar al anfitrión y puede que te espere y guarde tu asiento. Para liberarlo, vuelve a conectarte antes de salir." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "目前已斷線，無法通知房主。房主可能仍會保留你的座位並等你回來。若要放棄座位，請先重新連線再離開。" } }
+      }
+    },
+    "房主收到离开请求后，本局将无法继续，需要房主结束本局。若连接中断，座位可能仍会保留。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Once the host receives your request to leave, play can’t continue and the host must end the round. If the connection drops, your seat may stay reserved." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cuando el anfitrión reciba tu solicitud de salida, nadie podrá seguir jugando y tendrá que finalizar la ronda. Si se pierde la conexión, tu asiento puede quedar reservado." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房主收到離開請求後，本局將無法繼續，需要房主結束本局。若連線中斷，座位可能仍會保留。" } }
+      }
+    },
+    "房主收到离开请求后会释放你的座位。若连接中断，座位可能仍会保留。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The host will release your seat on receiving your request to leave. If the connection drops, your seat may stay reserved." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El anfitrión liberará tu asiento cuando reciba tu solicitud de salida. Si se pierde la conexión, tu asiento puede quedar reservado." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房主收到離開請求後會釋出你的座位。若連線中斷，座位可能仍會保留。" } }
       }
     },
     "预计上场": {

@@ -60,8 +60,12 @@ and [routing](CloudRouting.md).
 - [x] Correct the stale instructions and explain public finished Gomoku
   replays to waiting players, including people joining after the result.
   No live board or private Junqi ranks were seen by a waiting player.
-- [ ] Triage the five app findings below. Keep fixes separate from the
-  store and website changes. Recheck the relevant paths on any replacement.
+- [x] Address the five findings below in the Board Games app and add
+  regression coverage in `UnifiedRoomTests`.
+- [ ] Repeat the five scenarios on the replacement beta. Check the offline
+  warning, locked place count and release after End Round, resume after
+  trial expiry, and the name in the return preview. Use disposable test
+  storage for replacement failures. Keep existing player saves intact.
 - [ ] Record [physical results for build 7](PhysicalAcceptance.md#board-games-testflight-100-7).
   Neither earlier beta feedback nor the macOS exercises establish these results.
 

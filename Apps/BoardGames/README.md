@@ -113,19 +113,27 @@ Waiting members receive public status and results without private boards.
 An active player's disconnection pauses play. A waiting player's absence
 does not. Rejoin on the original device. The invitation checks again while
 the previous connection closes. Use **Search Again** if the seat still looks busy.
-After the host releases a reservation, tap Join to enter as a new member.
+Returning to a reserved seat uses the room nickname shown in the preview.
+After the host releases a reservation, join with your current nickname.
 
-If an active guest chooses Leave Room, their place in that round is gone.
-Rejoining puts them on the waiting list. The host must choose Room, then
-End Round to keep the room and start again without scoring. In the lobby
+While disconnected, **Return Home** only exits on this device. The host
+may still hold your seat and wait for you. Reconnect before choosing
+**Leave Room** to give up your seat. Once the host receives an active
+player’s departure, the room shows their place as locked until the host
+chooses **Room → End Round**. A new or returning guest can wait in another
+open place if one is available. Ending the round keeps everyone else in
+the room and clears the locked place without scoring. In the lobby
 or after a result, the host may explicitly release an offline reservation.
 Wait for offline members to reconnect before changing rules, or release
 their seats. To close the room for everyone, confirm **结束房间**.
 
 If a previously hosted room is saved, **Create Room** shows its game and
 room code. Resume it, cancel to keep both the save and your new setup, or
-confirm **Discard and Create New Room**. Discarding ends recovery for every
-player in the old room. **Join Room** also shows the saved room above the
+confirm **Discard and Create New Room**. Resuming a game in progress or
+viewing a result stays free after a trial expires. Creating a new room
+or resuming a lobby requires hosting access. The old save remains usable
+if writing the replacement fails. A successful replacement ends recovery
+for everyone in the old room. **Join Room** also shows the saved room above the
 invitation controls. Check Wi-Fi and Local Network permission before retrying
 a failed connection. New rooms use distinct
 advertised game IDs. Earlier rooms and their checkpoints retain their
