@@ -22,6 +22,12 @@ extension GameRoom where Game == BoardGroup {
 }
 
 extension GroupSession {
+    func configureLobby(_ setup: GroupSetup, expected room: GameRoom<BoardGroup>) throws {
+        guard setup.computers == 0 else { throw RoomError.invalidConfiguration }
+        let next = try BoardGroup.unified(round: setup.round, humans: Array(0..<setup.players))
+        try configureUnifiedLobby(next, expected: room)
+    }
+
     func startUnified(setup: GroupSetup, members: [Int], expected room: GameRoom<BoardGroup>) throws {
         guard room.unified != nil, members.count == setup.players - setup.computers else {
             throw RoomError.invalidConfiguration

@@ -283,6 +283,23 @@ public struct GameRoom<Game: RoomGame>: Codable, Sendable {
         revision += 1
     }
 
+    /// Change a waiting room's rules without starting a round or changing any membership.
+    public mutating func configureUnifiedLobby(_ next: Game, expectedRevision: Int) throws {
+        guard let state = unified, phase == .lobby, revision == expectedRevision,
+              next.unseatedView != nil, Self.validTurn(next, seats: occupants.count), next.turn != .finished,
+              !occupants.indices.dropFirst(state.capacity).contains(where: { next.requiresPlayer(at: $0) })
+        else { throw RoomError.notReady }
+        // A stopped round can still have computer seats. New bots are chosen at start.
+        for index in occupants.indices.dropFirst(state.capacity) {
+            occupants[index] = .open
+            receipts[index] = nil
+        }
+        game = next
+        unified?.epoch = UUID()
+        unified?.stopped = false
+        seatingChanged()
+    }
+
     /// Validate the entire selection before discarding the previous result, even for a rematch.
     public mutating func startUnifiedRound(_ next: Game, expectedRevision: Int,
                                            computers: [String]) throws {

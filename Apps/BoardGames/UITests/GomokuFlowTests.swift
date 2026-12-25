@@ -495,15 +495,15 @@ final class GomokuFlowTests: XCTestCase {
         app.tapBoardAction("mode-local")
         app.tapBoardAction("setup-cancel")
         app.tapBoardAction("board-create")
-        app.tapBoardAction("setup-join")
+        app.tapBoardAction("purchase-close")
+        app.tapBoardAction("board-join")
         app.tapBoardAction("nearby-leave")
-        app.tapBoardAction("setup-cancel")
         app.openBoardSetup("chess")
         capture("after-browsing-cancel")
         XCTAssertTrue(app.buttons["mode-local"].isSelected)
     }
 
-    func testHomeCreateOpensNearbySetupWithoutStartingARoom() {
+    func testHomeCreateChecksAccessWithoutOpeningGameSetup() {
         let app = launch(setup: false, standardText: true)
         let create = app.buttons["board-create"]
         let join = app.buttons["board-join"]
@@ -511,29 +511,59 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertLessThanOrEqual(create.frame.maxX, join.frame.minX)
         XCTAssertEqual(create.frame.width, join.frame.width, accuracy: 1)
         app.tapBoardAction("board-create")
-        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
-        XCTAssertTrue(app.buttons["choose-gomoku"].isSelected)
-        XCTAssertFalse(app.buttons["purchase-close"].exists)
-        app.tapBoardAction("choose-go")
-        XCTAssertTrue(app.buttons["choose-go"].isSelected)
-        app.tapBoardAction("setup-cancel")
-        app.openBoardSetup("chess")
-        XCTAssertTrue(app.buttons["mode-computer"].isSelected)
-        app.tapBoardAction("setup-cancel")
-        app.tapBoardAction("board-create")
-        XCTAssertTrue(app.buttons["setup-start"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["choose-gomoku"].isSelected)
-        app.tapBoardAction("setup-start")
         XCTAssertTrue(app.buttons["purchase-close"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["mode-nearby"].exists)
+        XCTAssertFalse(app.buttons["setup-join"].exists)
+    }
+
+    func testOneTapHostCanChangeGamesAndRecoverWithoutMixingInJoin() {
+        let app = launch(setup: false, host: true)
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["room-change-game"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["room-players"].exists)
+        XCTAssertFalse(app.buttons["room-start"].exists)
+        XCTAssertFalse(app.buttons["mode-nearby"].exists)
+        XCTAssertTrue(app.buttons["room-share"].exists)
+        capture("waiting-for-friends")
+        app.tapBoardAction("room-change-game")
+        app.tapBoardAction("choose-go")
+        app.segmentedControls.buttons["13×13"].tap()
+        app.tapBoardAction("lobby-apply")
+        XCTAssertTrue(app.buttons["room-change-game"].waitForExistence(timeout: 5))
+        let title = app.navigationBars.firstMatch.identifier
+        app.terminate()
+        app.launch()
+        let resume = app.buttons["home-resume-room"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 8))
+        XCTAssertTrue(resume.label.contains("13×13"), resume.label)
+        capture("saved-room")
+        app.tapBoardAction("board-join")
+        XCTAssertTrue(app.buttons["nearby-scan"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["resume-host"].exists)
+        XCTAssertFalse(app.buttons["discard-host"].exists)
+        app.tapBoardAction("nearby-leave")
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["resume-host"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["discard-host"].exists)
+        capture("resume-or-replace")
+        app.tapBoardAction("cancel-host-recovery")
+        app.tapBoardAction("home-resume-room")
+        XCTAssertTrue(app.buttons["room-change-game"].waitForExistence(timeout: 6))
+        XCTAssertEqual(app.navigationBars.firstMatch.identifier, title)
+        app.tapBoardAction("nearby-leave")
+        app.alerts.buttons.matching(identifier: "confirm-end-room").firstMatch.tap()
+        XCTAssertTrue(app.buttons["board-create"].waitForExistence(timeout: 5))
+        XCTAssertFalse(resume.exists)
     }
 
     func testHomeCreateUsesHostedTitleAndStacksWithLargeText() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
+        let run = UUID().uuidString
+        app.launchEnvironment["BOARD_HOST_TEST"] = run
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "--isolated-practice",
-                               "-board.lastHostedTitle", "chess", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+                               "--ui-test-host", "-board.lastHostedTitle.test.\(run)", "chess", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
         app.launch()
         let create = app.buttons["board-create"]
         let join = app.buttons["board-join"]
@@ -541,9 +571,12 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(create.label.contains("Create Room"))
         XCTAssertLessThanOrEqual(create.frame.maxY, join.frame.minY)
         app.tapBoardAction("board-create")
-        XCTAssertTrue(app.buttons["setup-start"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
+        app.tapBoardAction("room-change-game")
+        XCTAssertTrue(app.buttons["choose-chess"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["choose-chess"].isSelected)
+        app.tapBoardAction("lineup-cancel")
+        app.tapBoardAction("nearby-leave")
+        app.alerts.buttons.matching(identifier: "confirm-end-room").firstMatch.tap()
     }
 
     func testSpanishNearbyActionsAndJunqiTurn() {
@@ -561,7 +594,8 @@ final class GomokuFlowTests: XCTestCase {
         if app.frame.width <= 402 {
             XCTAssertLessThanOrEqual(homeCreate.frame.maxY, homeJoin.frame.minY)
         }
-        app.tapBoardAction("board-create")
+        app.openBoardSetup("gomoku")
+        app.tapBoardAction("mode-nearby")
         let create = app.buttons["setup-start"]
         let join = app.buttons["setup-join"]
         XCTAssertTrue(join.waitForExistence(timeout: 5))
@@ -627,7 +661,7 @@ final class GomokuFlowTests: XCTestCase {
         app.tapBoardAction("mode-local")
         app.tapBoardAction("setup-cancel")
         app.tapBoardAction("board-create")
-        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["purchase-close"].waitForExistence(timeout: 5))
         XCUIDevice.shared.system.open(try missingInvitationURL())
         app.tapBoardAction("cancel-invite-search")
         app.tapBoardAction("nearby-leave")
@@ -701,9 +735,8 @@ final class GomokuFlowTests: XCTestCase {
         }
         check("home", app.buttons["choose-junqi"], app.buttons["board-join"])
         app.tapBoardAction("board-create")
-        XCTAssertTrue(app.buttons["setup-join"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["mode-nearby"].isSelected)
-        app.tapBoardAction("setup-cancel")
+        XCTAssertTrue(app.buttons["purchase-close"].waitForExistence(timeout: 5))
+        app.tapBoardAction("purchase-close")
         XCTAssertTrue(app.buttons["board-join"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["nearby-scan"].isHittable)
         let code = app.textFields["nearby-code"]
@@ -880,11 +913,12 @@ final class GomokuFlowTests: XCTestCase {
         #endif
     }
 
-    private func launch(setup: Bool = true, standardText: Bool = false) -> XCUIApplication {
+    private func launch(setup: Bool = true, standardText: Bool = false, host: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "--isolated-practice"]
+        if host { app.launchArguments.append("--ui-test-host") }
         if standardText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         }

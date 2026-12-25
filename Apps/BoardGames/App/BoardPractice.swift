@@ -1,7 +1,11 @@
 import Foundation
 import GoCore
 import JunqiCore
+#if DEBUG && targetEnvironment(simulator)
+@_spi(Testing) import PlayTogetherAccess
+#else
 import PlayTogetherAccess
+#endif
 import StarCore
 
 /// Normalize the draft without discarding choices for games or modes the
@@ -152,11 +156,27 @@ extension BoardAccess {
         return commitPractice(key: game.practiceKey, save: data, starting: starting)
     }
 
+    static var isolatedHostFixture: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        let process = ProcessInfo.processInfo
+        return process.arguments.contains("--isolated-practice") && process.arguments.contains("--ui-test-host")
+            && UUID(uuidString: process.environment["BOARD_HOST_TEST"] ?? "") != nil
+        #else
+        return false
+        #endif
+    }
+
     static func forApp() -> BoardAccess {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--isolated-practice"),
            let defaults = UserDefaults(suiteName: "BoardGames.UITests." + UUID().uuidString) {
-            return BoardAccess(defaults: defaults, keychainService: nil)
+            let access = BoardAccess(defaults: defaults, keychainService: nil)
+            #if targetEnvironment(simulator)
+            if isolatedHostFixture {
+                access.simulateEntitlements(.init(lifetime: true), trialHistory: nil)
+            }
+            #endif
+            return access
         }
         #endif
         return BoardAccess()

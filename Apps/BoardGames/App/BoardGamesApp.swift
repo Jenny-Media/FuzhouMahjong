@@ -40,7 +40,7 @@ struct BoardGamesRoot: View {
     var initialURL: URL? = nil
     @State private var showPurchase = false
     @State private var preferredMode = MatchMode.computer
-    @State private var setup: BoardHome.Setup?
+    @State private var setup = false
     @State private var joinRequest = BoardJoinRequest.browse(nil)
     @State private var initialRound: BoardRound?
     @State private var history: BoardHistory?
@@ -94,9 +94,10 @@ struct BoardGamesRoot: View {
             switch mode {
             case .none:
                 BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
-                          mode: $preferredMode, lastHostedTitle: lastHostedTitle, access: access,
-                          purchase: { showPurchase = true }, join: joinRoom, launch: launch,
-                          setup: $setup, cancelSetup: cancelSetup)
+                          mode: $preferredMode, hostSave: hostSave, resumeRoom: resumeRoom,
+                          create: { createRoom(defaultHostedRound) }, access: access,
+                          purchase: { showPurchase = true }, join: joinRoom, launch: launch, setup: $setup)
+                    .onAppear { if !hostedTest { hostSave.refresh(nearby) } }
             case .nearby:
                 if let snapshot = nearby.snapshot, snapshot.unified != nil, snapshot.game?.position == nil {
                     UnifiedRoomHall(session: nearby, access: access, exit: goHome, history: $history)
@@ -129,11 +130,12 @@ struct BoardGamesRoot: View {
         .onChange(of: nearby.snapshot?.roomID) {
             history = nil
             if nearby.snapshot != nil {
-                setup = nil
+                setup = false
                 joinRequest = .browse(nil)
             }
         }
         .sheet(item: $roomRequest, onDismiss: {
+            if mode == nil { hostSave.refresh(nearby) }
             if purchaseAfterRecovery {
                 purchaseAfterRecovery = false
                 showPurchase = true
@@ -154,14 +156,15 @@ struct BoardGamesRoot: View {
             if !busy { presentInvitation() }
         }
         .task {
-            guard !hostedTest else { return }
+            guard !hostedTest, !BoardAccess.isolatedHostFixture else { return }
             await access.start()
         }
         .onChange(of: phase) { _, new in
             if new == .active {
                 nearby.foreground()
+                if mode == nil && roomRequest == nil && !hostedTest { hostSave.refresh(nearby) }
                 access.refreshClock()
-                if !hostedTest { Task { await access.refreshEntitlements() } }
+                if !hostedTest && !BoardAccess.isolatedHostFixture { Task { await access.refreshEntitlements() } }
             }
             if new == .background { nearby.background() }
         }
@@ -232,7 +235,6 @@ struct BoardGamesRoot: View {
 
     private func joinRoom(_ request: BoardJoinRequest) {
         joinRequest = request
-        preferredMode = .nearby
         mode = .nearby
         nearby.browse()
     }
@@ -241,7 +243,7 @@ struct BoardGamesRoot: View {
         guard mode != .nearby else { return }
         preferredMode = choice
         if choice == .nearby { createRoom(round); return }
-        setup = nil
+        setup = false
         let rules = HomeRules(round)
         selected = round.title
         if selected == .go { goSize = rules.goSize }
@@ -250,6 +252,30 @@ struct BoardGamesRoot: View {
         initialRound = round
         localID = UUID()
         mode = choice
+    }
+
+    private var defaultHostedRound: BoardRound {
+        GroupSetup(lastHostedTitle, players: players, variant: variant, goSize: goSize).round
+    }
+
+    private func resumeRoom(_ preview: BoardHostSave) {
+        if preview.issue != nil {
+            hostSave.refresh(nearby)
+            if hostSave.issue != nil { roomRequest = RoomRequest(round: defaultHostedRound) }
+            return
+        }
+        guard hostSave.matches(preview, in: nearby) else {
+            hostError = "存档已变更或暂时不可用，请重新选择。"
+            return
+        }
+        guard hostSave.canResume(authorizeHost: authorizeHosting) else { return }
+        do {
+            try nearby.restoreHost()
+            mode = .nearby
+        } catch {
+            hostSave.failed(error)
+            roomRequest = RoomRequest(round: defaultHostedRound)
+        }
     }
 
     private func createRoom(_ round: BoardRound) {
@@ -304,7 +330,7 @@ struct BoardGamesRoot: View {
                     mode = .nearby
                 }, create: { startRoom(request.round, replacing: $0) })
             }
-            .navigationTitle("上次创建的棋局")
+            .navigationTitle("上次创建的房间")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -343,14 +369,9 @@ struct BoardGamesRoot: View {
         try? nearby.submitBoardComputer(decision, at: job.seat, revision: job.revision)
     }
 
-    private func cancelSetup() {
-        if case let .create(previous) = setup { preferredMode = previous }
-        setup = nil
-    }
-
     private func goHome() {
         guard nearby.leave() else { return }
-        if joinRequest.preferredTitle == nil { cancelSetup() }
+        if joinRequest.preferredTitle == nil { setup = false }
         joinRequest = .browse(nil)
         invitation = nil
         initialRound = nil
@@ -383,7 +404,7 @@ extension BoardTitle {
 
     var rules: LocalizedStringKey {
         switch self {
-        case .go: "黑先，白贴 7.5 目。气尽的棋子会被提走，禁止自杀和重复棋形。双方连续停一手后，点选整块死子，双方确认后按活子和围空计分。有争议可继续对弈。"
+        case .go: "黑先，白贴 7.5 目。气尽的棋子会被提走，禁止自杀和重复棋形。双方连续停一手后开始计分。点选整块死子，再点可取消。每颗活子和每个仅由己方围住的空点各计 1 目，双方共有的空点不计分。白棋已加 7.5 目。双方确认后结束，有争议可继续对弈。"
         case .chess: "白方先行，不计时。将死获胜。无子可动且未被将军、子力不足、三次重复局面或触发五十回合规则时和棋。"
         case .junqi: "沿公路走一步，铁路可直行多步，工兵可转弯。炸弹同归于尽，工兵可排雷。夺旗获胜。"
         case .gomoku: "15 × 15，自由规则。黑棋先行，五子或以上连线即胜。"

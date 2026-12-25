@@ -7,6 +7,16 @@ struct BoardHostSave {
     private(set) var saved: NearbySavedHost?
     private(set) var issue: NearbyRoomError?
 
+    var action: LocalizedStringKey {
+        guard issue == nil, let saved else { return "重试" }
+        switch saved.phase {
+        case .lobby: return "返回房间"
+        case .playing: return "继续对弈"
+        case .paused: return "恢复房间"
+        case .finished: return "查看上局结果"
+        }
+    }
+
     var needsReview: Bool { saved != nil || issue != nil }
 
     @MainActor func canResume(authorizeHost: () -> Bool) -> Bool {
@@ -40,9 +50,9 @@ struct BoardHostRestore: View {
     let session: GroupSession
     @Binding var state: BoardHostSave
     let authorizeHost: @MainActor () -> Bool
-    var replacement: HomeRules?
-    var resumed: () -> Void = {}
-    var create: (_ replacing: Bool) -> Void = { _ in }
+    let replacement: HomeRules
+    let resumed: () -> Void
+    let create: (_ replacing: Bool) -> Void
     @State private var pendingDiscard: BoardHostSave?
     @State private var changed = false
 
@@ -65,6 +75,11 @@ struct BoardHostRestore: View {
                     }
                 }
                 if preview.issue == nil {
+                    if saved.phase == .lobby || saved.phase == .finished {
+                        Text("想和原来的棋友玩别的游戏？返回房间后选择“更换游戏”。").font(.subheadline)
+                    } else {
+                        Text("恢复房间可继续本局。若想更换游戏，请先结束本局。").font(.subheadline)
+                    }
                     Button {
                         guard state.matches(preview, in: session) else { changed = true; return }
                         guard state.canResume(authorizeHost: authorizeHost) else { return }
@@ -73,7 +88,7 @@ struct BoardHostRestore: View {
                             resumed()
                         } catch { state.failed(error) }
                     } label: {
-                        Label(saved.phase == .finished ? "查看上次的结果" : "恢复棋局", systemImage: "arrow.clockwise")
+                        Label(preview.action, systemImage: "arrow.clockwise")
                             .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.borderedProminent)
@@ -92,15 +107,13 @@ struct BoardHostRestore: View {
                 Button("重试") { state.refresh(session) }
                     .accessibilityIdentifier("retry-host")
             }
-            if let replacement {
-                LabeledContent("新房间") { Text(replacement.summary) }
-                if !preview.needsReview {
-                    Button("创建房间") { if authorizeHost() { create(false) } }
-                        .accessibilityIdentifier("retry-create-room")
-                }
+            LabeledContent("新房间") { Text(replacement.summary) }
+            if !preview.needsReview {
+                Button("创建房间") { if authorizeHost() { create(false) } }
+                    .accessibilityIdentifier("retry-create-room")
             }
             if preview.canDiscard {
-                Button(replacement == nil ? "放弃存档" : "放弃存档并创建新房间", role: .destructive) {
+                Button("结束原房间并新建", role: .destructive) {
                     pendingDiscard = preview
                 }
                 .accessibilityIdentifier("discard-host")
@@ -108,16 +121,9 @@ struct BoardHostRestore: View {
                        isPresented: Binding(get: { pendingDiscard != nil },
                                             set: { if !$0 { pendingDiscard = nil } }),
                        presenting: pendingDiscard) { target in
-                    Button(replacement == nil ? "放弃存档" : "放弃存档并创建新房间", role: .destructive) {
+                    Button("结束原房间并新建", role: .destructive) {
                         guard state.matches(target, in: session) else { changed = true; return }
-                        if replacement != nil {
-                            if authorizeHost() { create(true) }
-                            return
-                        }
-                        do {
-                            try session.discardSavedHost()
-                            state.refresh(session)
-                        } catch { state.failed(error) }
+                        if authorizeHost() { create(true) }
                     }
                     .accessibilityIdentifier("confirm-discard-host")
                     Button("取消", role: .cancel) {}
@@ -126,10 +132,6 @@ struct BoardHostRestore: View {
                         Text("\(Text(game.summary)) · \(NearbyService.shortCode(for: saved.id))")
                     }
                 }
-            }
-        } header: {
-            if replacement == nil && preview.needsReview {
-                Label("上次创建的棋局", systemImage: "clock.arrow.circlepath")
             }
         }
         .alert("存档已变更或暂时不可用，请重新选择。", isPresented: $changed) {

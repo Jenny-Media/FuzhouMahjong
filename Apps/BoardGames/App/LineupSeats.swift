@@ -33,7 +33,7 @@ struct LineupSeats: View {
                     .frame(minHeight: 44)
             }
             if !draft.waiting.isEmpty {
-                Text("等候下一局").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("等候中").font(.headline).accessibilityAddTraits(.isHeader)
                 if draft.vacancies == 0 && draft.setup.computers == 0 && draft.waiting.contains(where: \.eligible) {
                     Text("先点选一位上场棋手，再换人。").font(.footnote).foregroundStyle(.secondary)
                 }
@@ -80,7 +80,7 @@ struct LineupSeats: View {
                         Group {
                             if member.number == 0 { Text("你 · 房主") }
                             if let position { seat(position) }
-                            else { Text("等候下一局") }
+                            else { Text("等候中") }
                             if member.offline { Text("断线 · 保留座位") }
                             else if member.resting { Text("这局休息") }
                             else if member.requested { Text("想上场").foregroundStyle(.tint) }

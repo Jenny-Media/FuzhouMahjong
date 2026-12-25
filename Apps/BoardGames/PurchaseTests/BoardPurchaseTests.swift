@@ -61,12 +61,54 @@ final class BoardPurchaseTests: XCTestCase {
         XCTAssertTrue(session.allTransactions().isEmpty)
     }
 
+    func testFailedPurchaseCancellationAndPendingRetryDoNotGrantUnverifiedAccess() async throws {
+        let access = open()
+        let id = BoardAccess.lifetimeID
+        await access.start()
+        try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
+        await access.purchase(id)
+        XCTAssertEqual(access.message, .purchaseIncomplete)
+        XCTAssertFalse(access.authorizeHosting())
+        XCTAssertTrue(access.canJoin)
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        await access.complete(.userCancelled, productID: id)
+        XCTAssertNil(access.message)
+        await access.complete(.pending, productID: id)
+        XCTAssertEqual(access.message, .pendingApproval)
+        await access.complete(.userCancelled, productID: id)
+        XCTAssertEqual(access.message, .approvalStatusUnknown)
+        XCTAssertTrue(access.pending.contains(id))
+        XCTAssertFalse(open().authorizeHosting())
+        XCTAssertTrue(session.allTransactions().isEmpty)
+        await access.purchase(id)
+        XCTAssertEqual(access.tier, .lifetime)
+        XCTAssertTrue(access.pending.isEmpty)
+        XCTAssertTrue(open().authorizeHosting())
+    }
+
+    func testRestoreFailurePreservesVerifiedOfflineAccessAndCanBeRetried() async throws {
+        let access = open()
+        await access.start()
+        await access.purchase(BoardAccess.lifetimeID)
+        let offline = open()
+        XCTAssertTrue(offline.authorizeHosting())
+        try await session.setSimulatedError(.generic(.unknown), forAPI: .appStoreSync)
+        await offline.restore()
+        XCTAssertEqual(offline.message, .restoreFailed)
+        XCTAssertTrue(offline.authorizeHosting())
+        XCTAssertTrue(open().authorizeHosting())
+        try await session.setSimulatedError(nil, forAPI: .appStoreSync)
+        await offline.restore()
+        XCTAssertEqual(offline.message, .lifetimeRestored)
+    }
+
     func testFreeGuestWithNoPracticeLeftCanJoinAndReconnectToPaidHost() async throws {
         let guestSuite = suite + ".guest"
         let guestDefaults = try XCTUnwrap(UserDefaults(suiteName: guestSuite))
         defer { guestDefaults.removePersistentDomain(forName: guestSuite) }
         let guest = BoardAccess(defaults: guestDefaults, keychainService: nil, now: { self.now })
-        XCTAssertEqual(guest.remainingPractice, 2)
+        XCTAssertEqual(guest.remainingPractice, 5)
+        for _ in 0..<3 { XCTAssertTrue(guest.beginPractice(key: "go", save: Data([0]))) }
         XCTAssertTrue(guest.beginPractice(key: "gomoku", save: Data([1])))
         XCTAssertTrue(guest.beginPractice(key: "gomoku", save: Data([2])))
         XCTAssertFalse(guest.beginPractice(key: "gomoku", save: Data([3])))
@@ -148,7 +190,7 @@ final class BoardPurchaseTests: XCTestCase {
         let offline = open()
         XCTAssertTrue(offline.authorizeHosting())
         for _ in 0..<3 { XCTAssertTrue(offline.beginPractice(key: "gomoku", save: Data([1]))) }
-        XCTAssertEqual(offline.remainingPractice, 2)
+        XCTAssertEqual(offline.remainingPractice, 5)
         now = end
         XCTAssertFalse(offline.authorizeHosting())
         offline.savePractice(key: "gomoku", save: Data([2]))
@@ -164,6 +206,7 @@ final class BoardPurchaseTests: XCTestCase {
 
     func testLifetimeRefundRemovesOfflineHostingButPreservesTheCurrentGame() async throws {
         let access = open()
+        for _ in 0..<3 { XCTAssertTrue(access.beginPractice(key: "go", save: Data([0]))) }
         XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([1])))
         XCTAssertTrue(access.beginPractice(key: "gomoku", save: Data([2])))
         await access.start()

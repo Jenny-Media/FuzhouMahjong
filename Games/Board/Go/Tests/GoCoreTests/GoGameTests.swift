@@ -53,6 +53,20 @@ final class GoGameTests: XCTestCase {
         XCTAssertTrue(game.canPlace(10))
     }
 
+    func testOppositeCornersLeaveSharedSpaceNeutralAndWhiteWinsByKomi() throws {
+        var game = try position([0, 80])
+        XCTAssertTrue(game.play(.pass, by: .black))
+        XCTAssertTrue(game.play(.pass, by: .white))
+        XCTAssertTrue(game.scoring)
+        XCTAssertEqual(game.score.black, 1)
+        XCTAssertEqual(game.score.white, 8.5)
+        XCTAssertTrue(game.play(.accept, by: .black))
+        XCTAssertNil(game.winner)
+        game = try restored(game)
+        XCTAssertTrue(game.play(.accept, by: .white))
+        XCTAssertEqual(game.winner, .white)
+    }
+
     func testScoringRequiresTwoApprovalsOfSamePosition() throws {
         var game = try position([1, 79, 9, 78])
         XCTAssertTrue(game.play(.pass, by: .black))

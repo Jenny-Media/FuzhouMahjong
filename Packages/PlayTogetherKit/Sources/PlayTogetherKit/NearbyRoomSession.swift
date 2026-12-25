@@ -529,6 +529,15 @@ public final class NearbyRoomSession<Game: RoomGame> {
               guest.send(Request.wish(wish, epoch: epoch)) else { throw NearbyRoomError.unavailable }
     }
 
+    public func configureUnifiedLobby(_ next: Game, expected: GameRoom<Game>) throws {
+        let title = try title(for: next)
+        guard status == .hosting, hostRoom?.id == expected.id, canSwitchGame(to: title) else {
+            throw NearbyRoomError.unavailable
+        }
+        try commitHost { try $0.configureUnifiedLobby(next, expectedRevision: expected.revision) }
+        publish(announcing: title)
+    }
+
     public func startUnifiedRound(_ next: Game, expected: GameRoom<Game>, computers: [String]) throws {
         let title = try title(for: next)
         guard status == .hosting, hostRoom?.id == expected.id, canSwitchGame(to: title) else {

@@ -2,6 +2,7 @@ import GoCore
 import BoardKit
 import JunqiCore
 import PlayTogetherAccess
+import PlayTogetherKit
 import PlayTogetherUI
 import SwiftUI
 
@@ -81,19 +82,16 @@ struct BoardHome: View {
     @Binding var variant: JunqiVariant
     @Binding var goSize: GoSize
     @Binding var mode: MatchMode
-    let lastHostedTitle: BoardTitle
+    let hostSave: BoardHostSave
+    let resumeRoom: (BoardHostSave) -> Void
+    let create: () -> Void
     let access: BoardAccess
     let purchase: () -> Void
     let join: (BoardJoinRequest) -> Void
     @State private var inviteCode = ""
     let launch: (MatchMode, BoardRound) -> Void
     // The root retains this while the room browser temporarily replaces Home.
-    enum Setup {
-        case game
-        case create(previous: MatchMode)
-    }
-    @Binding var setup: Setup?
-    let cancelSetup: () -> Void
+    @Binding var setup: Bool
 
     private enum Panel: Int, Identifiable {
         case settings, saves
@@ -107,9 +105,9 @@ struct BoardHome: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if setup != nil {
+        if setup {
             HomeGameSetup(title: $title, players: $players, variant: $variant, goSize: $goSize,
-                          mode: $mode, access: access, cancel: cancelSetup,
+                          mode: $mode, access: access, cancel: { setup = false },
                           purchase: purchase, join: { join(.browse(title)) }, launch: launch)
         } else {
             BoardPanes {
@@ -120,11 +118,12 @@ struct BoardHome: View {
                     HomeGameGrid(selection: nil, wide: fold == .tabletop,
                                  artHeight: fold.tileHeight(in: size)) { choice in
                         title = choice
-                        setup = .game
+                        setup = true
                     }
                 }
             } second: { _ in
                 BoardPaneScroll { _ in
+                    savedRoom
                     if let recent = access.practiceLibrary.first(where: { $0.playedAt != nil }) {
                         Button { resume(recent) } label: { HomeResumeCard(entry: recent).id(recent.id) }
                             .buttonStyle(.plain).accessibilityIdentifier("continue-practice")
@@ -199,6 +198,7 @@ struct BoardHome: View {
             ScrollView {
                 VStack(spacing: wide ? 16 : 10) {
                     header(wide: wide)
+                    savedRoom
                     if let recent {
                         Button { resume(recent) } label: {
                             HomeResumeCard(entry: recent).id(recent.id)
@@ -224,7 +224,7 @@ struct BoardHome: View {
                     .frame(minHeight: 36)
                     HomeGameGrid(selection: nil, wide: threeAcross, artHeight: tileHeight) { choice in
                         title = choice
-                        setup = .game
+                        setup = true
                     }
                     if !dockActions { roomActions }
                 }
@@ -274,13 +274,37 @@ struct BoardHome: View {
         }
     }
 
+    @ViewBuilder private var savedRoom: some View {
+        if hostSave.needsReview {
+            Button { resumeRoom(hostSave) } label: {
+                HStack(spacing: 12) {
+                    if let saved = hostSave.saved, let setup = GroupSetup(advertisement: saved.gameID) {
+                        BoardIllustration(game: setup.title)
+                            .frame(width: 64, height: 56).clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(hostSave.action).font(.headline).foregroundStyle(.tint)
+                        if let saved = hostSave.saved, let setup = GroupSetup(advertisement: saved.gameID) {
+                            Text("\(Text(setup.summary)) · 房间 \(NearbyService.shortCode(for: saved.id))")
+                                .font(.subheadline.monospacedDigit())
+                        } else {
+                            Text("上次创建的房间").font(.subheadline)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.forward").foregroundStyle(.tint)
+                }
+                .padding(12).background(.background, in: RoundedRectangle(cornerRadius: 16))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home-resume-room")
+        }
+    }
+
     private var roomActions: some View {
         NearbyActionLayout(stack: textSize > .xLarge) {
-            Button {
-                setup = .create(previous: mode)
-                title = lastHostedTitle
-                mode = .nearby
-            } label: {
+            Button(action: create) {
                 Label("创建房间", systemImage: "plus")
                     .frame(maxWidth: .infinity, minHeight: 28)
             }

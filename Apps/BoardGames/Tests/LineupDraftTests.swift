@@ -10,6 +10,37 @@ final class LineupDraftTests: XCTestCase {
         (0..<size).map { LineupMember(id: UUID(), number: $0, label: "Player \($0)") }
     }
 
+    func testDirectStartRequiresAnExactReadyRosterAndTeamReview() throws {
+        for title in BoardTitle.allCases {
+            let pair = roster(2)
+            var draft = LineupDraft(setup: GroupSetup(title), mode: .players, people: pair)
+            XCTAssertTrue(draft.canStartDirectly)
+            XCTAssertEqual(draft.readyMembers(current: pair, compatible: true), [0, 1])
+            draft.moveUp(pair[1].id)
+            XCTAssertEqual(draft.readyMembers(current: pair, compatible: true), [1, 0])
+            XCTAssertNil(draft.readyMembers(current: roster(2), compatible: true))
+            XCTAssertNil(draft.readyMembers(current: pair, compatible: false))
+            draft.reconcile(pair + [roster(3)[2]])
+            XCTAssertFalse(draft.canStartDirectly)
+        }
+        let group = roster(4)
+        XCTAssertFalse(LineupDraft(setup: GroupSetup(.junqi, variant: .teamHidden),
+                                   mode: .players, people: group).canStartDirectly)
+        for count in StarGame.supportedSeatCounts {
+            XCTAssertTrue(LineupDraft(setup: GroupSetup(.star, players: count),
+                                      mode: .players, people: roster(count)).canStartDirectly)
+        }
+        var people = roster(3)
+        people[1].resting = true
+        var ready = LineupDraft(setup: GroupSetup(.chess), mode: .players, people: people)
+        XCTAssertTrue(ready.canStartDirectly)
+        XCTAssertEqual(ready.selected.map(\.number), [0, 2])
+        people[2].offline = true
+        ready.reconcile(people)
+        XCTAssertFalse(ready.canStartDirectly)
+        XCTAssertFalse(LineupDraft(setup: GroupSetup(.chess), mode: .players, people: people).canStartDirectly)
+    }
+
     func testEditorStaysPrivateAndCannotApplyAfterTheRoomStartsAndStops() throws {
         var room = try GameRoom<BoardGroup>.gathering(BoardTitle.go.newRound(goSize: .nineteen), host: "Lin")
         try room.join(name: "Lin", token: UUID(), connection: UUID())

@@ -42,7 +42,8 @@ changes apply to new memberships. A returning seat keeps the name it had
 when it joined. People sharing a name have distinct room numbers.
 
 The home screen offers the latest dated practice and a list when there
-are multiple saves or an older undated save. Resuming is free. Starting
+are multiple saves or an older undated save. Five new computer practice
+games are free per local day across all six titles. Resuming is free. Starting
 over requires confirmation before replacing a save. Junqi variants and Go
 sizes have separate slots. All player counts in Chinese Checkers share
 one slot, so you can resume a four-player game while choosing a new
@@ -86,24 +87,31 @@ and share the app's daily allowance.
 
 ## Nearby rooms
 
-Choose **Create Room** on Home to open nearby setup. The last game you
-hosted is selected, with Gomoku as the first default. Change the game
-or its options here, then tap **Create Room** to start hosting. You can
-also pick a game on Home and select nearby play. Only the host needs
-an active trial or lifetime unlock to create a new room.
+Choose **Create Room** on Home to host immediately. The first room uses
+Gomoku. Later rooms default to the last game you hosted. Invite friends
+with the code, QR or share link. **Change Game** lets you change games,
+board sizes, variants or player counts in the waiting room. Tap **Done**
+to share the rules without starting or disconnecting anyone. Only the
+host needs an active trial or lifetime unlock to open a new room.
 
 Choose **Join Room** on Home to browse nearby rooms, scan a QR code or
 enter an invitation code. Check the host, game and whether new members
 will have to wait. Joining is free.
+
+With exactly enough available players, tap **Start Game** directly. For a
+duel, the host can swap who starts. The room never starts automatically.
+Check teams for four-player Junqi. Choose players when there are extra
+people or computer seats. Resting members are excluded. A disconnected
+seat stays reserved until explicitly released.
 
 The host edits the next lineup privately. Everyone else keeps the current
 result until a new round starts.
 
 - **再来一局** keeps the same people, rules and computers, with the usual
   rotation of sides or starting turn.
-- **换棋手** lets you pick different players for the same game. A request takes
+- **更换棋手** lets you pick different players for the same game. A request takes
   priority in suggestions, followed by waiting time and room order.
-- **换个游戏** lets you change the rules, size, number of players or game. Check
+- **更换游戏** lets you change the rules, size, number of players or game. Check
   the selected and waiting names before starting. A change in availability
   during editing requires another review. Browsing a different game and
   coming back preserves the seat order and any places left vacant.
@@ -146,14 +154,14 @@ or after a result, the host may explicitly release an offline reservation.
 Wait for offline members to reconnect before changing rules, or release
 their seats. To close the room for everyone, confirm **结束房间**.
 
-If a previously hosted room is saved, **Create Room** shows its game and
+Home shows one saved host room. Tap its card to return, continue, recover
+or see the result. **Create Room** first shows the saved game and
 room code. Resume it, cancel to keep both the save and your new setup, or
-confirm **Discard and Create New Room**. Resuming a game in progress or
+confirm **End Room and Create New**. Resuming a game in progress or
 viewing a result stays free after a trial expires. Creating a new room
 or resuming a lobby requires hosting access. The old save remains usable
 if writing the replacement fails. A successful replacement ends recovery
-for everyone in the old room. **Join Room** also shows the saved room above the
-invitation controls. Check Wi-Fi and Local Network permission before retrying
+for everyone in the old room. **Join Room** is only for guests. Check Wi-Fi and Local Network permission before retrying
 a failed connection. New rooms use distinct
 advertised game IDs. Earlier rooms and their checkpoints retain their
 original rules, including the previous replacement approval flow. Finish

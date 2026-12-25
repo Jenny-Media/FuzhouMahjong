@@ -48,7 +48,6 @@ struct BoardLobby: View {
     @Binding var invitation: UUID?
     var request: BoardJoinRequest = .browse(nil)
     @State private var handledRequest = false
-    @State private var hostSave = BoardHostSave()
     let authorizeHost: @MainActor () -> Bool
     let exit: () -> Void
     @AppStorage(BoardNickname.storageKey) private var nickname = ""
@@ -75,7 +74,7 @@ struct BoardLobby: View {
                     NearbyLobby(session: session, nickname: $nickname, invitation: $invitation,
                                 labels: boardLobbyLabel, inviteURL: { URL(string: BoardInvite.url(for: $0)) },
                                 parseInvite: BoardInvite.id, roomDetails: { $0.boardSetup.summary },
-                                previewBeforeJoining: true, waitingLabel: "等候下一局",
+                                previewBeforeJoining: true, waitingLabel: "等候中",
                                 host: nil, authorizeStart: authorizeHost, join: join) {
                         if session.snapshot != nil {
                             Text("旧版房间沿用原有规则。结束后可创建新房间。").font(.footnote)
@@ -166,7 +165,6 @@ struct BoardLobby: View {
                     }
                 }
             } else {
-                BoardHostRestore(session: session, state: $hostSave, authorizeHost: authorizeHost)
                 Section {
                     Button { editName = true } label: {
                         HStack {
@@ -235,9 +233,6 @@ struct BoardLobby: View {
                 if let url = URL(string: UIApplication.openSettingsURLString) { Link("打开设置", destination: url) }
             }
         }
-        .onChange(of: phase == .active && invitation == nil, initial: true) { _, visible in
-            if visible { hostSave.refresh(session) }
-        }
         .sheet(isPresented: $scanning) {
             InvitationScanner(labels: boardLobbyLabel) { address in
                 guard let id = BoardInvite.id(from: address) else { return false }
@@ -292,7 +287,7 @@ struct BoardVacancy: Identifiable {
 
     var label: String {
         let member = GameLanguage.text("房间座位 \(id + 1)")
-        let role = playerSeat.map { GameLanguage.text("棋手 \($0 + 1)") } ?? GameLanguage.text("等候下一局")
+        let role = playerSeat.map { GameLanguage.text("棋手 \($0 + 1)") } ?? GameLanguage.text("等候中")
         return "\(member) · \(role)"
     }
 }

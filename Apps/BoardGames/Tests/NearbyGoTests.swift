@@ -80,7 +80,9 @@ final class NearbyGoTests: XCTestCase {
         try game.apply(.go(.play(.place(100))), by: 1)
         access.recordRound(game)
         XCTAssertNil(access.practice(.go))
-        XCTAssertTrue(access.beginRound(BoardTitle.go.newRound()))
+        for title in [BoardTitle.gomoku, .chess, .star, .go] {
+            XCTAssertTrue(access.beginRound(title.newRound()))
+        }
         let reopened = BoardAccess(defaults: defaults, keychainService: nil)
         XCTAssertEqual(reopened.remainingPractice, 0)
         XCTAssertEqual(reopened.practice(.go, goSize: .nineteen)?.view(for: 0), game.view(for: 0))

@@ -1,6 +1,83 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "无法更换游戏，请重试。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t change games. Try again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo cambiar de juego. Inténtalo de nuevo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法更換遊戲，請重試。" } }
+      }
+    },
+    "%@ · 房间 %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@ · Room %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@ · Sala %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@ · 房間 %@" } }
+      }
+    },
+    "先手：%@ · 交换先后手": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@ goes first · Swap turns" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empieza %@ · Cambiar orden" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "先手：%@ · 交換先後手" } }
+      }
+    },
+    "已申请上场": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Requested a seat" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Lugar solicitado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已申請上場" } }
+      }
+    },
+    "恢复房间": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Restore Room" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Recuperar sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "恢復房間" } }
+      }
+    },
+    "恢复房间可继续本局。若想更换游戏，请先结束本局。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Restore the room to continue this game. To change games, end this round first." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Recupera la sala para seguir jugando. Para cambiar de juego, primero termina la partida." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "恢復房間可繼續本局。若想更換遊戲，請先結束本局。" } }
+      }
+    },
+    "想和原来的棋友玩别的游戏？返回房间后选择“更换游戏”。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Want to play something else with the same friends? Return to the room and tap Change Game." } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Quieres probar otro juego con los mismos amigos? Vuelve a la sala y toca Cambiar de juego." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "想和原來的棋友玩別的遊戲？返回房間後選擇「更換遊戲」。" } }
+      }
+    },
+    "所有人留在房间，选好游戏后再开始对弈。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Everyone stays in the room. Start the game when you’re ready." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Todos seguirán en la sala. Inicia la partida cuando quieras." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "所有人留在房間，選好遊戲後再開始對弈。" } }
+      }
+    },
+    "确认分队": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Review Teams" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revisar equipos" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認分隊" } }
+      }
+    },
+    "等待房主开始对弈": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for the host to start" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esperando a que el anfitrión inicie la partida" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等待房主開始對弈" } }
+      }
+    },
+    "返回房间": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Return to Room" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a la sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "返回房間" } }
+      }
+    },
     "自动": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Automatic" } },
@@ -113,11 +190,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "免費加入 · 瀏覽附近房間、掃碼或輸入邀請碼" } }
       }
     },
-    "放弃存档并创建新房间": {
+    "结束原房间并新建": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Discard and Create New Room" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Descartar y crear otra sala" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "放棄存檔並建立新房間" } }
+        "en": { "stringUnit": { "state": "translated", "value": "End Room and Create New" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cerrar sala y crear otra" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "結束原房間並新建" } }
       }
     },
     "新房间": {
@@ -197,11 +274,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "房主收到離開請求後會釋出你的座位。若連線中斷，座位可能仍會保留。" } }
       }
     },
-    "预计上场": {
+    "本局对弈": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Suggested" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Propuesto" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "預計上場" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Playing this round" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Juega esta ronda" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "本局對弈" } }
       }
     },
     "%@ 获胜": {
@@ -344,11 +421,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "2/3/4/6 人" } }
       }
     },
-    "上场 %lld 人 · 最多 6 人入房": {
+    "邀请码：%@": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%lld players · Room for 6" } },
-        "es": { "stringUnit": { "state": "translated", "value": "%lld jugadores · Sala para 6" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "上場 %lld 人 · 最多 6 人入房" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Invite code: %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Código de invitación: %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "邀請碼：%@" } }
       }
     },
     "上场棋手 · %lld / %lld": {
@@ -365,11 +442,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "下一組家庭稱呼" } }
       }
     },
-    "下局想上场": {
+    "申请上场": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Request next round" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Quiero jugar la próxima" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "下局想上場" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Request a Seat" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Pedir un lugar" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "申請上場" } }
       }
     },
     "与电脑对弈 · 可随时续局": {
@@ -484,11 +561,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "原暱稱" } }
       }
     },
-    "原阵容暂不可用，请换棋手或等待棋友返回。": {
+    "原阵容暂不可用，请更换棋手或等待棋友返回。": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "The previous lineup is unavailable. Change players or wait for them to return." } },
-        "es": { "stringUnit": { "state": "translated", "value": "La alineación anterior no está disponible. Cambia de jugadores o espera a que vuelvan." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "原陣容暫不可用，請換棋手或等待棋友返回。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Change players or wait for the previous players to return." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cambia de jugadores o espera a que vuelvan los anteriores." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "原陣容暫時無法上場，請更換棋手或等待棋友返回。" } }
       }
     },
     "可保留原昵称。新昵称最多 12 个字符。": {
@@ -519,11 +596,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "存檔已變更或暫時無法使用，請重新選擇。" } }
       }
     },
-    "安排棋手": {
+    "选择棋手": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Choose Players" } },
         "es": { "stringUnit": { "state": "translated", "value": "Elegir jugadores" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "安排棋手" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇棋手" } }
       }
     },
     "完成": {
@@ -666,11 +743,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間成員 · %lld/6" } }
       }
     },
-    "房间状态已改变，请重新安排棋手。": {
+    "房间状态已改变，请重新选择棋手。": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "The room has changed. Choose the players again." } },
-        "es": { "stringUnit": { "state": "translated", "value": "La sala ha cambiado. Vuelve a elegir a los jugadores." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間狀態已改變，請重新安排棋手。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "The room changed. Choose the players again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sala cambió. Vuelve a elegir a los jugadores." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間狀態已改變，請重新選擇棋手。" } }
       }
     },
     "换一批": {
@@ -680,18 +757,18 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "換一批" } }
       }
     },
-    "换个游戏": {
+    "更换游戏": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Change Game" } },
         "es": { "stringUnit": { "state": "translated", "value": "Cambiar de juego" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "換個遊戲" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "更換遊戲" } }
       }
     },
-    "换棋手": {
+    "更换棋手": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Change Players" } },
         "es": { "stringUnit": { "state": "translated", "value": "Cambiar jugadores" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "換棋手" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "更換棋手" } }
       }
     },
     "撤回上场请求": {
@@ -820,11 +897,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "未能開局。請檢查房間狀態後重試。" } }
       }
     },
-    "本局不计胜负。所有人留在房间，可重新安排棋手。": {
+    "本局不计胜负。所有人留在房间，可重新选择棋手。": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "No winner will be recorded. Everyone stays in the room and you can choose players again." } },
-        "es": { "stringUnit": { "state": "translated", "value": "La ronda quedará sin ganador. Todos se quedarán en la sala y podrás volver a elegir jugadores." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "本局不計勝負。所有人留在房間，可重新安排棋手。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "This round will have no winner. Everyone stays in the room and you can choose players again." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esta partida terminará sin ganador. Todos seguirán en la sala y podrás volver a elegir a los jugadores." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "本局不計勝負。所有人留在房間，可重新選擇棋手。" } }
       }
     },
     "本局已结束，不计胜负。": {
@@ -862,11 +939,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "甲隊 · %lld 號位" } }
       }
     },
-    "确认阵容": {
+    "确认选择": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Confirm Players" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Confirmar jugadores" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認陣容" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Confirm Selection" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Confirmar selección" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "確認選擇" } }
       }
     },
     "离开房间": {
@@ -1121,11 +1198,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續對弈" } }
       }
     },
-    "点选整块死子，双方确认后结算。": {
+    "点选死子，双方确认。白棋已加 7.5 目。": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Tap a group to mark or unmark it as dead. Both players must accept the score." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Toca un grupo para marcarlo como muerto o desmarcarlo. Ambos jugadores deben aceptar la puntuación." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選整塊死子，雙方確認後結算。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Mark dead stones, then both confirm. White includes 7.5 bonus points." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Marquen las piedras muertas y confirmen. Las blancas ya tienen 7,5 puntos extra." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "點選死子，雙方確認。白棋已加 7.5 目。" } }
       }
     },
     "黑方死子": {
@@ -1191,11 +1268,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑 %lld · 白 %@" } }
       }
     },
-    "黑先，白贴 7.5 目。气尽的棋子会被提走，禁止自杀和重复棋形。双方连续停一手后，点选整块死子，双方确认后按活子和围空计分。有争议可继续对弈。": {
+    "黑先，白贴 7.5 目。气尽的棋子会被提走，禁止自杀和重复棋形。双方连续停一手后开始计分。点选整块死子，再点可取消。每颗活子和每个仅由己方围住的空点各计 1 目，双方共有的空点不计分。白棋已加 7.5 目。双方确认后结束，有争议可继续对弈。": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Black plays first. White gets 7.5 points. A group is captured when it has no adjacent empty intersections. Suicide and repeating a board position are illegal. After two passes, tap dead groups. Count live stones and surrounded empty points. Both players accept the score or resume play." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Empiezan las negras. Las blancas reciben 7,5 puntos. Se capturan los grupos sin libertades. No se permite el suicidio ni repetir una posición. Tras dos pases, marca los grupos muertos. Se suman las piedras vivas y los puntos vacíos rodeados. Ambos jugadores pueden aceptar el resultado o reanudar la partida." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑先，白貼 7.5 目。氣盡的棋子會被提走，禁止自殺和重複棋形。雙方連續停一手後，點選整塊死子，雙方確認後按活子和圍空計分。有爭議可繼續對弈。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Black plays first. Stones with no liberties are captured. Suicide and repeated positions are illegal. After two consecutive passes, tap a group to mark it dead or tap again to undo. Each live stone and each empty point surrounded by one color counts as one point. Shared space scores zero. White’s total includes 7.5 extra points. Both players confirm the score or resume play to settle a dispute." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Empiezan las negras. Se capturan las piedras sin libertades. No se permite el suicidio ni repetir posiciones. Tras dos pases seguidos, toca un grupo para marcarlo como muerto o vuelve a tocarlo para desmarcarlo. Cada piedra viva y cada punto vacío rodeado por un solo color valen un punto. Los espacios compartidos no suman. Las blancas ya tienen 7,5 puntos extra. Ambos jugadores confirman el resultado o reanudan el juego si no están de acuerdo." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "黑先，白貼 7.5 目。氣盡的棋子會被提走，禁止自殺和重複棋形。雙方連續停一手後開始計分。點選整塊死子，再點可取消。每顆活子和每個僅由己方圍住的空點各計 1 目，雙方共有的空點不計分。白棋已加 7.5 目。雙方確認後結束，有爭議可繼續對弈。" } }
       }
     },
     "落点放大镜": {
@@ -1982,11 +2059,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "上一手起點" } }
       }
     },
-    "上次创建的棋局": {
+    "上次创建的房间": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Your saved room" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Tu partida guardada" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "上次建立的棋局" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Your previous room" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tu sala anterior" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "上次建立的房間" } }
       }
     },
     "下一局交换红黑": {
@@ -2647,11 +2724,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "找不到這局棋，請確認房主仍在附近。" } }
       }
     },
-    "查看上次的结果": {
+    "查看上局结果": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "View last result" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Ver el último resultado" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "查看上次的結果" } }
+        "en": { "stringUnit": { "state": "translated", "value": "View Last Result" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ver último resultado" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "查看上局結果" } }
       }
     },
     "棋友": {
@@ -2976,11 +3053,11 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "第 %lld 橫列，第 %lld 直行" } }
       }
     },
-    "等候下一局": {
+    "等候中": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Waiting for next game" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting" } },
         "es": { "stringUnit": { "state": "translated", "value": "En espera" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等候下一局" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "等候中" } }
       }
     },
     "等待对方落子": {

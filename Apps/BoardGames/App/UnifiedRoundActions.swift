@@ -40,6 +40,7 @@ struct UnifiedRoundActions: View {
     let session: GroupSession
     let access: BoardAccess
     let presentation: RoundPresentation
+    @State private var swapped: [UUID]?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -49,10 +50,11 @@ struct UnifiedRoundActions: View {
                         .disabled(session.status != .hosting)
                 }
             } else if let snapshot = session.snapshot, let state = snapshot.unified {
-                guestActions(state.preferences[snapshot.viewer] ?? RoomPreference(), epoch: state.epoch)
+                guestActions(state.preferences[snapshot.viewer] ?? RoomPreference(), epoch: state.epoch,
+                             playingNext: snapshot.suggestedPlayers.contains(snapshot.viewer))
                     .disabled(session.status != .joined)
             }
-            if presentation.failed { Text("房间状态已改变，请重新安排棋手。").font(.footnote) }
+            if presentation.failed { Text("房间状态已改变，请重新选择棋手。").font(.footnote) }
         }
         .frame(maxWidth: .infinity)
     }
@@ -72,25 +74,81 @@ struct UnifiedRoundActions: View {
             .buttonStyle(.borderedProminent).controlSize(.large)
             .disabled(returning == nil)
             .accessibilityIdentifier(room.game.round.title.rawValue + "-rematch")
-            if returning == nil { Text("原阵容暂不可用，请换棋手或等待棋友返回。").font(.footnote) }
+            if returning == nil { Text("原阵容暂不可用，请更换棋手或等待棋友返回。").font(.footnote) }
+            editorChoices("更换棋手")
+        } else if let draft = LineupDraft(room: room, mode: .players) {
+            if draft.canStartDirectly {
+                directStart(draft, room)
+                changeGame.buttonStyle(.bordered)
+            } else if draft.vacancies > 0 && !draft.canAddComputer {
+                Text("还缺 \(draft.vacancies) 位棋手").font(.subheadline).foregroundStyle(.secondary)
+                changeGame.buttonStyle(.bordered)
+            } else {
+                editorChoices(draft.teamGame ? "确认分队" : "选择棋手")
+            }
         }
+    }
+
+    private func directStart(_ draft: LineupDraft, _ room: GameRoom<BoardGroup>) -> some View {
+        let pair = draft.selected.map(\.id)
+        let reverse = pair.count == 2 && swapped == pair
+        let ordered = reverse ? Array(draft.selected.reversed()) : draft.selected
+        return VStack(spacing: 8) {
+            if pair.count == 2 {
+                Button {
+                    swapped = reverse ? nil : pair
+                } label: {
+                    Label("先手：\(ordered[0].label) · 交换先后手", systemImage: "arrow.left.arrow.right")
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("room-swap")
+            } else {
+                Text(verbatim: ordered.map(\.label).joined(separator: " · ")).font(.subheadline)
+            }
+            Button {
+                guard let current = session.hostRoom, current.id == room.id, current.revision == room.revision,
+                      let members = draft.readyMembers(current: LineupMember.roster(current),
+                                                       compatible: session.canSwitchGame(to: draft.setup.unifiedTitle)),
+                      presentation.authorize(access) else { return }
+                do {
+                    try session.startUnified(setup: draft.setup, members: reverse ? Array(members.reversed()) : members,
+                                             expected: room)
+                    presentation.failed = false
+                } catch { presentation.failed = true }
+            } label: {
+                Text("开始对弈").frame(maxWidth: .infinity, minHeight: 32)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("room-start")
+        }
+        .onChange(of: room.unified?.epoch) { swapped = nil }
+        .onChange(of: pair) { swapped = nil }
+    }
+
+    private func editorChoices(_ title: LocalizedStringKey) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack { editorButtons(finished) }
-            VStack { editorButtons(finished) }
+            HStack { editorButtons(title) }
+            VStack { editorButtons(title) }
         }
         .buttonStyle(.bordered)
     }
 
-    @ViewBuilder private func editorButtons(_ finished: Bool) -> some View {
-        Button(finished ? "换棋手" : "安排棋手") { presentation.editing = .players }
+    @ViewBuilder private func editorButtons(_ title: LocalizedStringKey) -> some View {
+        Button(title) { presentation.editing = .players }
             .accessibilityIdentifier("room-players")
-        Button("换个游戏") { presentation.editing = .game }
+        changeGame
+    }
+
+    private var changeGame: some View {
+        Button("更换游戏") { presentation.editing = .game }
             .accessibilityIdentifier("room-change-game")
     }
 
-    @ViewBuilder private func guestActions(_ preference: RoomPreference, epoch: UUID) -> some View {
-        if !preference.resting {
-            Button(preference.wantsSeat ? "撤回上场请求" : "下局想上场") {
+    @ViewBuilder private func guestActions(_ preference: RoomPreference, epoch: UUID, playingNext: Bool) -> some View {
+        if playingNext && !preference.resting {
+            Text("等待房主开始对弈").font(.subheadline).foregroundStyle(.secondary)
+        } else if !preference.resting {
+            Button(preference.wantsSeat ? "撤回上场请求" : "申请上场") {
                 send(.play(!preference.wantsSeat), epoch)
             }
             .buttonStyle(.borderedProminent)
