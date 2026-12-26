@@ -2,9 +2,9 @@
 
 The in-app languages are Simplified Chinese, Traditional Chinese, English, and Spanish. The App Store drafts include English (U.S.), both Chinese scripts, and separate Spanish listings for Mexico and Spain. Both Spanish listings use the same in-app Spanish, with localized storefront copy. [App Store locale reference](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations)
 
-Apply the Promotional Text from each draft in App Store Connect and verify the saved value in all five storefront locales.
+For 1.7.0, update the description and What’s New in all five localizations. Use the [two-device review instructions](AppReview.en-US.txt) in App Review Information. Keep contact details in App Store Connect. Preserve the existing promotional text and purchase terms.
 
-Keep live gameplay first in each gallery and show the new ruleset chooser near the front. The galleries use the iPhone with Dynamic Island (medium display), iPad 13-inch, and iPhone Duo slots. Use the supported resolution for each slot. [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
+Keep live gameplay first. Replace the old nearby lobby with Home and update the language chooser. Preserve the Duo tabletop and outer-display views. Show the ruleset picker and the host’s recovery option in the remaining slots. The galleries use the iPhone with Dynamic Island (medium display), iPad 13-inch, and iPhone Duo slots. Use the supported resolution for each slot. [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
 
 Publish the localized support and privacy pages before using their URLs in App Store Connect or distributing a build that links to them. The pages contain a language picker and retain the existing Simplified Chinese URLs. Product copy for the trial and one-time unlock is in [InAppPurchases.md](InAppPurchases.md).
 

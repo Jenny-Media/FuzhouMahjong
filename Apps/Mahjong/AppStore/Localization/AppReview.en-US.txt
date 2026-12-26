@@ -1,0 +1,11 @@
+Mahjong · Play Together 1.7.0
+
+No sign-in is required. Choose a language on first launch. From Home, tap New Game, select a ruleset and tap Start Game to play offline against computer players. Two new solo hands are free each day. Resuming a hand is free.
+
+To host, open More → Settings → Access & Purchases and tap the current access status. While online, use an eligible 14-day trial or the one-time lifetime unlock. The trial does not renew or charge automatically. Restore Purchases is on the purchase screen.
+
+To test nearby play, use two devices running 1.7.0, enable Wi-Fi and allow Local Network access. The devices do not need to join the same network. On the host, tap Create Table on Home and choose rules if prompted. On the other device, tap Join Table and select the table or enter its four-character code. Guests join for free. Share Invite and Scan to Join also work with camera access on the guest.
+
+Before the first deal, the host can tap Change Rules. Have the seated guest accept or decline the proposal. The table code stays the same. Tap Start Game on the host. Computers fill empty seats.
+
+After a confirmed discard, close the host app without tapping Leave Table. Reopen it on the same device and tap Resume Hosted Table. The guest can reconnect on the original device using Rejoin Last Table. Check the seats, hands and turn. Ending or replacing a table removes its save.
