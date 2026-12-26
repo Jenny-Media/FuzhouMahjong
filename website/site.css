@@ -155,6 +155,7 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
   position: relative;
   justify-self: center;
   width: min(100%, 23rem, max(16.5rem, 42svh));
+  aspect-ratio: 9 / 16;
   border-radius: 1.5rem;
   background: var(--deep) center / cover;
   box-shadow: 0 0 0 1px #bc8d5d80, 0 1.4rem 3rem #030c0899, 0 0 6rem #2956405e;
@@ -162,29 +163,72 @@ html:lang(zh-Hant) { --display: "Songti TC", "Noto Serif CJK TC", "PMingLiU", se
 .hero-film video {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 9 / 16;
-  /* WebKit can hide the native poster before the first frame or script arrives. */
-  background: inherit;
+  height: 100%;
+  object-fit: contain;
   border-radius: inherit;
-}
-.hero-film video[inert] { visibility: hidden; }
-.hero-film video:focus-visible { outline: 2px solid var(--brass); outline-offset: 5px; }
-.hero-film video:fullscreen { border-radius: 0; background: #000; }
-.promo-retry {
-  position: absolute;
-  bottom: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 90%;
-  border: 0;
-  font: inherit;
-  font-weight: 650;
+  background: inherit;
   cursor: pointer;
 }
-.promo-retry[hidden] { display: none; }
-.promo-retry:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
+/* A direct video link works even if the player script is late or blocked. */
+.hero-film video[controls] { visibility: hidden; }
+@media (scripting: none) {
+  .hero-film video[controls] { visibility: visible; }
+  .hero-film a.promo-start { display: none; }
+}
+.hero-film video[inert] { opacity: 0; pointer-events: none; }
+.hero-film :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.hero-film :is(button, .promo-start) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  height: 44px;
+  min-width: 44px;
+  border: 1px solid #e8c88880;
+  border-radius: 40px;
+  background: #09241ae6;
+  color: var(--brass);
+  font: 550 14px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 12px #08261970;
+  cursor: pointer;
+}
+.hero-film :is(button, .promo-start):hover { color: white; border-color: var(--text); }
+.hero-film .promo-start {
+  position: absolute;
+  bottom: 4.2%;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 9px;
+  min-width: 88px;
+  padding-inline: 15px;
+}
+.promo-start::before {
+  content: "";
+  border-left: 9px solid currentColor;
+  border-block: 6px solid transparent;
+}
+.promo-start[aria-busy="true"] { opacity: .55; cursor: default; }
+.promo-controls {
+  position: absolute;
+  inset: auto 4% 3.5%;
+  max-width: 34rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1vw, 9px);
+}
+.promo-controls input { min-width: 0; flex: 1; height: 44px; margin: 0; accent-color: var(--brass); cursor: pointer; }
+.promo-controls svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hero-film [hidden] { display: none; }
+.hero-film:fullscreen, .hero-film:fullscreen video { background: black; border-radius: 0; }
+@media (hover: hover) {
+  .hero-film.is-playing:not(:hover):not(:focus-within) .promo-controls { opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-film video:not([inert]), .promo-controls, .promo-start { transition: opacity .2s ease-out; }
+}
+
 .modes { padding-block: 3.1rem 4rem; border-top: 1px solid var(--line); }
 .mode-grid {
   display: grid;

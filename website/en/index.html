@@ -14,7 +14,9 @@
   <link rel="alternate" hreflang="x-default" href="https://mj.jenny.media/">
   <link rel="icon" type="image/png" href="/assets/icon-96.png">
   <link rel="apple-touch-icon" href="/assets/icon.png">
+  <link rel="preload" as="image" href="/assets/video/nearby-en.webp" fetchpriority="high">
   <link rel="stylesheet" href="/site.css">
+  <script defer src="/promo.js"></script>
   <meta property="og:locale" content="en_US">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mahjong · Play Together">
@@ -74,7 +76,14 @@
                aria-label="Play together offline" aria-describedby="promo-summary">
           <a href="/assets/video/nearby-en.mp4">Watch video</a>
         </video>
-        <button class="button promo-retry" type="button" hidden>Retry video</button>
+        <a class="promo-start" href="/assets/video/nearby-en.mp4" aria-label="Watch demo 0:15"
+           data-loading="Loading" data-retry="Retry" aria-describedby="promo-summary">0:15</a>
+        <div class="promo-controls" hidden>
+          <button type="button" class="promo-play" data-play="Play" data-pause="Pause"></button>
+          <input type="range" min="0" max="15" step="0.1" value="0" aria-label="Seek">
+          <button type="button" class="promo-sound" data-unmute="Unmute" data-mute="Mute"></button>
+          <button type="button" class="promo-expand" data-enter="Full screen" data-exit="Exit full screen"></button>
+        </div>
         <p id="promo-summary" hidden>Turn on Wi-Fi without joining a network. Lin hosts a table and Alex joins for free. Lin discards the One of Characters, and Alex sees the same tile on the other phone.</p>
       </div>
     </section>
@@ -156,6 +165,5 @@
       </nav>
     </div>
   </footer>
-  <script defer src="/promo.js"></script>
 </body>
 </html>

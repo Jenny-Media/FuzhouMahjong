@@ -14,7 +14,9 @@
   <link rel="alternate" hreflang="x-default" href="https://mj.jenny.media/">
   <link rel="icon" type="image/png" href="/assets/icon-96.png">
   <link rel="apple-touch-icon" href="/assets/icon.png">
+  <link rel="preload" as="image" href="/assets/video/nearby-es.webp" fetchpriority="high">
   <link rel="stylesheet" href="/site.css">
+  <script defer src="/promo.js"></script>
   <meta property="og:locale" content="es_ES">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mahjong en compañía">
@@ -74,7 +76,14 @@
                aria-label="Jugar sin internet" aria-describedby="promo-summary">
           <a href="/assets/video/nearby-es.mp4">Ver vídeo</a>
         </video>
-        <button class="button promo-retry" type="button" hidden>Volver a intentarlo</button>
+        <a class="promo-start" href="/assets/video/nearby-es.mp4" aria-label="Ver demo 0:15"
+           data-loading="Cargando" data-retry="Reintentar" aria-describedby="promo-summary">0:15</a>
+        <div class="promo-controls" hidden>
+          <button type="button" class="promo-play" data-play="Reproducir" data-pause="Pausa"></button>
+          <input type="range" min="0" max="15" step="0.1" value="0" aria-label="Posición del vídeo">
+          <button type="button" class="promo-sound" data-unmute="Activar sonido" data-mute="Silenciar"></button>
+          <button type="button" class="promo-expand" data-enter="Pantalla completa" data-exit="Salir de pantalla completa"></button>
+        </div>
         <p id="promo-summary" hidden>Activa el wifi sin conectarte a una red. Lin crea una mesa y Alex se une gratis. Cuando Lin descarta el uno de caracteres, Alex ve la misma ficha en su pantalla.</p>
       </div>
     </section>
@@ -156,6 +165,5 @@
       </nav>
     </div>
   </footer>
-  <script defer src="/promo.js"></script>
 </body>
 </html>
