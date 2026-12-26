@@ -118,6 +118,9 @@ public final class NearbyRoomSession<Game: RoomGame> {
         let name: String
         let token: UUID
         let expectedMembership: UUID?
+        // Discovery can change both the endpoint and the game before our first request.
+        // A new member of a unified room must still join the game they reviewed.
+        let previewedGame: String?
         var sentJoin = false
     }
 
@@ -634,7 +637,9 @@ public final class NearbyRoomSession<Game: RoomGame> {
               service.advertisement(from: room.record, endpoint: room.endpoint) != nil else {
             throw NearbyRoomError.unavailable
         }
-        let saved = Reservation(room: room, name: name, token: token, expectedMembership: expectedMembership)
+        let preview = expectedMembership == nil && room.record["phase"] != nil ? room.record["game"] : nil
+        let saved = Reservation(room: room, name: name, token: token, expectedMembership: expectedMembership,
+                                previewedGame: preview)
         let channel = try makeChannel(saved)
         stopSearch()
         reservation = saved
@@ -661,7 +666,8 @@ public final class NearbyRoomSession<Game: RoomGame> {
 
     private func makeChannel(_ saved: Reservation) throws -> NearbyChannel {
         let room = saved.room
-        guard let game = room.record["game"] else { throw NearbyRoomError.unavailable }
+        let preview = saved.sentJoin ? nil : saved.previewedGame
+        guard let game = preview ?? room.record["game"] else { throw NearbyRoomError.unavailable }
         let channel = try NearbyChannel(connectingTo: room.endpoint, room: room.id, hostKey: room.publicKey)
         channel.opened = { [weak self] peer in
             guard let self, guest === peer else { peer.close(); return }

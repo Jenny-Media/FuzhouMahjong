@@ -6,6 +6,14 @@ import SwiftUI
 /// ArrangementView so switching panes doesn't discard an in-progress draft.
 @MainActor @Observable
 final class RoundPresentation {
+    // The controls move between lists as a Duo folds. Keep the choice in the hall,
+    // and apply it only to the same two memberships in the same round.
+    struct OpeningPair: Equatable {
+        let epoch: UUID?
+        let members: [UUID]
+    }
+
+    var swapped: OpeningPair?
     var editing: LineupMode?
     var purchase = false
     var failed = false
@@ -40,7 +48,6 @@ struct UnifiedRoundActions: View {
     let session: GroupSession
     let access: BoardAccess
     let presentation: RoundPresentation
-    @State private var swapped: [UUID]?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -95,12 +102,13 @@ struct UnifiedRoundActions: View {
 
     private func directStart(_ draft: LineupDraft, _ room: GameRoom<BoardGroup>) -> some View {
         let pair = draft.selected.map(\.id)
-        let reverse = pair.count == 2 && swapped == pair
+        let opening = RoundPresentation.OpeningPair(epoch: room.unified?.epoch, members: pair)
+        let reverse = pair.count == 2 && presentation.swapped == opening
         let ordered = reverse ? Array(draft.selected.reversed()) : draft.selected
         return VStack(spacing: 8) {
             if pair.count == 2 {
                 Button {
-                    swapped = reverse ? nil : pair
+                    presentation.swapped = reverse ? nil : opening
                 } label: {
                     Label("先手：\(ordered[0].label) · 交换先后手", systemImage: "arrow.left.arrow.right")
                         .frame(minHeight: 44)
@@ -125,8 +133,7 @@ struct UnifiedRoundActions: View {
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("room-start")
         }
-        .onChange(of: room.unified?.epoch) { swapped = nil }
-        .onChange(of: pair) { swapped = nil }
+        .onChange(of: opening) { presentation.swapped = nil }
     }
 
     private func editorChoices(_ title: LocalizedStringKey) -> some View {

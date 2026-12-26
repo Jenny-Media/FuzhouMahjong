@@ -44,6 +44,7 @@ struct BoardInviteEntry: View {
             .accessibilityIdentifier("nearby-enter-code")
         } else {
             BoardInviteCode(code: $code, find: find, edited: edited)
+                .accessibilityHidden(editing)
         }
     }
 }
@@ -283,6 +284,14 @@ struct BoardLobby: View {
                     Button("取消邀请") { self.invitation = nil }.accessibilityIdentifier("cancel-invite-search")
                 }
             } else {
+                if filterCode != nil {
+                    Button("显示所有房间") {
+                        code = ""
+                        filterCode = nil
+                        finding = false
+                    }
+                    .accessibilityIdentifier("nearby-clear-code")
+                }
                 if let preferredTitle = request.preferredTitle, !matches.isEmpty {
                     let (preferred, others) = request.groups(matches)
                     if !preferred.isEmpty {

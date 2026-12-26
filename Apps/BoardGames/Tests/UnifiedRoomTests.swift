@@ -259,6 +259,31 @@ final class UnifiedRoomTests: XCTestCase {
     }
 
     @MainActor
+    func testRediscoveryBeforeFirstJoinKeepsReviewedGame() async throws {
+        let host = GroupSession.forGroups(), guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        try host.host(room, name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let original = try XCTUnwrap(host.localAdvertisement)
+        guard case .hostPort(_, let port) = original.endpoint else { return XCTFail("Expected loopback") }
+        // Two addresses for the same loopback listener model a change of interface.
+        let preview = try XCTUnwrap(BoardInvite.service.advertisement(
+            from: original.record, endpoint: .hostPort(host: "localhost", port: port)))
+        XCTAssertNotEqual(preview.endpoint, original.endpoint)
+        try guest.join(preview, name: "B", token: UUID())
+        guest.background() // Interrupt the first connection before the request is sent.
+        try host.configureLobby(GroupSetup(.go, goSize: .thirteen), expected: room)
+        guest.foreground()
+        guest.discovered([try XCTUnwrap(host.localAdvertisement)])
+        try await until { guest.status == .joined || guest.status == .failed }
+        XCTAssertEqual(guest.status, .failed)
+        XCTAssertEqual(guest.error, .joinRejected)
+        XCTAssertNil(guest.snapshot?.lobbyTitle)
+        XCTAssertEqual(host.hostRoom?.seats[1].status, .open)
+    }
+
+    @MainActor
     func testConfigureWaitingRoomBeforeAndAfterJoinWithoutStarting() async throws {
         let store = Storage()
         let host = GroupSession.forGroups(recovery: .init(storage: store, rulesVersion: "1"))

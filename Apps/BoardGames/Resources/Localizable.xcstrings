@@ -1,6 +1,13 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "显示所有房间": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show All Rooms" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mostrar todas las salas" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "顯示所有房間" } }
+      }
+    },
     "无法更换游戏，请重试。": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Couldn’t change games. Try again." } },
