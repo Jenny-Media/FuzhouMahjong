@@ -446,37 +446,100 @@ final class HostedTableTests: XCTestCase {
         }
     }
 
+    private typealias Record = [String: Any]
+
+    @MainActor
+    private func checkDamagedHostSave(_ rules: FuzhouRuleset, preset: FuzhouHouseRules? = nil,
+                                      file: StaticString = #filePath, line: UInt = #line,
+                                      damage: (inout Record) throws -> Void) throws {
+        var match = NearbyMatch(hostName: "East", ruleset: rules, houseRules: preset)
+        XCTAssertEqual(match.join(key: UUID(), name: "South"), .south)
+        XCTAssertTrue(match.start())
+        let table = HostedTable(name: "East", selectedRuleset: rules, match: match)
+        let bytes = try table.encoded()
+        let valid = try HostedTable(checkpoint: bytes)
+        XCTAssertEqual(valid.match.update(for: .east), match.update(for: .east), file: file, line: line)
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? Record)
+        var nearby = try XCTUnwrap(record["match"] as? Record)
+        var hand = try XCTUnwrap(nearby["match"] as? Record)
+        if rules.isFuzhou {
+            try damage(&hand)
+        } else {
+            var engine = try XCTUnwrap(hand["regionalMatch"] as? Record)
+            try damage(&engine)
+            hand["regionalMatch"] = engine
+        }
+        nearby["match"] = hand
+        record["match"] = nearby
+        let broken = try JSONSerialization.data(withJSONObject: record)
+        let storage = TestHostStorage()
+        storage.data = broken
+        let session = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: storage))
+        XCTAssertNil(session.savedHost, file: file, line: line)
+        XCTAssertEqual(session.hostSaveError, .invalid, file: file, line: line)
+        session.create(name: "Replacement")
+        XCTAssertFalse(session.isHost, file: file, line: line)
+        XCTAssertEqual(storage.data, broken, file: file, line: line)
+        session.discardUnreadableHost()
+        XCTAssertNil(storage.data, file: file, line: line)
+        XCTAssertNil(session.hostSaveError, file: file, line: line)
+    }
+
     @MainActor
     func testEmptyPungOffersInvalidSaveRecoveryBeforeProjectingEitherGameEngine() throws {
         for rules in [FuzhouRuleset.pureSuit, .sanma] {
-            var match = NearbyMatch(hostName: "East", ruleset: rules)
-            XCTAssertEqual(match.join(key: UUID(), name: "South"), .south)
-            XCTAssertTrue(match.start())
-            let table = HostedTable(name: "East", selectedRuleset: rules, match: match)
-            let bytes = try table.encoded()
-            var record = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
-            var nearby = try XCTUnwrap(record["match"] as? [String: Any])
-            var hand = try XCTUnwrap(nearby["match"] as? [String: Any])
-            var engine = rules.isFuzhou ? hand : try XCTUnwrap(hand["regionalMatch"] as? [String: Any])
-            var melds = try XCTUnwrap(engine["melds"] as? [[Any]])
-            melds[0] = [["kind": "pung", "tiles": []] as [String: Any]]
-            engine["melds"] = melds
-            if rules.isFuzhou { hand = engine } else { hand["regionalMatch"] = engine }
-            nearby["match"] = hand
-            record["match"] = nearby
-            let broken = try JSONSerialization.data(withJSONObject: record)
+            try checkDamagedHostSave(rules) { engine in
+                var melds = try XCTUnwrap(engine["melds"] as? [[Any]])
+                melds[0] = [["kind": "pung", "tiles": []] as Record]
+                engine["melds"] = melds
+            }
+        }
+    }
 
-            let storage = TestHostStorage()
-            storage.data = broken
-            let session = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: storage))
-            XCTAssertNil(session.savedHost)
-            XCTAssertEqual(session.hostSaveError, .invalid)
-            session.create(name: "Replacement")
-            XCTAssertFalse(session.isHost)
-            XCTAssertEqual(storage.data, broken)
-            session.discardUnreadableHost()
-            XCTAssertNil(storage.data)
-            XCTAssertNil(session.hostSaveError)
+    @MainActor
+    func testRecoveryRejectsDuplicateTileIDsInBothEngines() throws {
+        for rules in [FuzhouRuleset.pureSuit, .riichi] {
+            try checkDamagedHostSave(rules) { engine in
+                var hands = try XCTUnwrap(engine["hands"] as? [[Record]])
+                hands[1][1]["id"] = hands[1][0]["id"]
+                engine["hands"] = hands
+            }
+        }
+        try checkDamagedHostSave(.riichi) { engine in
+            let hands = try XCTUnwrap(engine["hands"] as? [[Record]])
+            var drawn = try XCTUnwrap(engine["drawn"] as? Record)
+            drawn["id"] = hands[0][0]["id"]
+            engine["drawn"] = drawn
+        }
+    }
+
+    @MainActor
+    func testRecoveryRequiresTheSameCustomScoringRulesInTheLobbyAndHand() throws {
+        let rules = FuzhouHouseRules(name: "Family", discardPayment: .allOpponents)
+        try checkDamagedHostSave(.pureSuit, preset: rules) { $0.removeValue(forKey: "houseRules") }
+        try checkDamagedHostSave(.pureSuit, preset: rules) { hand in
+            var preset = try XCTUnwrap(hand["houseRules"] as? Record)
+            preset["discardPayment"] = FuzhouHouseRules.DiscardPayment.discarder.rawValue
+            hand["houseRules"] = preset
+        }
+    }
+
+    @MainActor
+    func testRecoveryRejectsInvalidRiichiIndicatorAndReplacementCounts() throws {
+        let edits: [(String, Any)] = [
+            ("completedQuads", -2), ("completedQuads", 5), ("visibleQuads", -2),
+            ("visibleQuads", 1), ("replacementDraws", -1), ("replacementTiles", []),
+            ("doraIndicators", []), ("uraIndicators", [])
+        ]
+        for rules in [FuzhouRuleset.riichi, .sanma] {
+            for (field, value) in edits {
+                try checkDamagedHostSave(rules) { engine in
+                    var round = try XCTUnwrap(engine["riichi"] as? Record)
+                    round[field] = value
+                    engine["riichi"] = round
+                }
+            }
+            try checkDamagedHostSave(rules) { $0.removeValue(forKey: "riichi") }
         }
     }
 
@@ -510,7 +573,6 @@ final class HostedTableTests: XCTestCase {
         XCTAssertNotNil(result.regional)
         XCTAssertEqual(rules.seats.map { result.delta(for: $0) }.reduce(0, +), 0)
 
-        typealias Record = [String: Any]
         var record = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? Record)
         var nearby = try XCTUnwrap(record["match"] as? Record)
         var hand = try XCTUnwrap(nearby["match"] as? Record)

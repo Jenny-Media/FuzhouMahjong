@@ -552,89 +552,89 @@
         }
       }
     },
-    "结算后会向同桌所有人公开你的手牌。": {
+    "将开启结算后公开手牌。牌友可查看你的手牌，玩法规定保密时除外。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everyone at the table will see your tiles after each hand."
+            "value": "Hand review will be on. Others can see your hand after scoring unless the rules keep it hidden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos verán tus fichas al final de cada mano."
+            "value": "Se activará la revisión de manos. Los demás verán tu mano al puntuar, salvo que las reglas exijan ocultarla."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "结算后会向同桌所有人公开你的手牌。"
+            "value": "将开启结算后公开手牌。牌友可查看你的手牌，玩法规定保密时除外。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "結算後會向同桌所有人公開你的手牌。"
+            "value": "將開啟結算後公開手牌。牌友可查看你的手牌，玩法規定保密時除外。"
           }
         }
       }
     },
-    "结算后不公开手牌。": {
+    "将关闭结算后公开手牌。按规则亮出的手牌仍然可见。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hands stay private after scoring."
+            "value": "Hand review will be off. Hands shown for scoring stay visible."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las manos se mantienen privadas tras la puntuación."
+            "value": "Se desactivará la revisión de manos. Las manos que se muestren para puntuar seguirán visibles."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "结算后不公开手牌。"
+            "value": "将关闭结算后公开手牌。按规则亮出的手牌仍然可见。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "結算後不公開手牌。"
+            "value": "將關閉結算後公開手牌。按規則亮出的手牌仍然可見。"
           }
         }
       }
     },
-    "同意玩法并公开手牌": {
+    "同意并开启手牌公开": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accept and Reveal Hands After Scoring"
+            "value": "Accept and Enable Hand Review"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aceptar y mostrar las manos al puntuar"
+            "value": "Aceptar y activar la revisión de manos"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "同意玩法并公开手牌"
+            "value": "同意并开启手牌公开"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "同意玩法並公開手牌"
+            "value": "同意並開啟手牌公開"
           }
         }
       }
@@ -8600,30 +8600,30 @@
         }
       }
     },
-    "开启后，每局结束时，同桌玩家都能查看公开的手牌。%@": {
+    "开启后，牌友可在结算后互看手牌，玩法规定保密时除外。关闭后，按规则亮出的手牌仍然可见。%@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启后，每局结束时，同桌玩家都能查看公开的手牌。%@"
+            "value": "开启后，牌友可在结算后互看手牌，玩法规定保密时除外。关闭后，按规则亮出的手牌仍然可见。%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟後，每局結束時，同桌玩家都能查看公開的手牌。%@"
+            "value": "開啟後，牌友可在結算後互看手牌，玩法規定保密時除外。關閉後，按規則亮出的手牌仍然可見。%@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After each hand, everyone at the table can see the available hands. %@"
+            "value": "Players can review each other’s hands after scoring when the rules allow. Hands shown for scoring stay visible even with this off. %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al terminar cada mano, todos pueden ver las fichas de las manos disponibles. %@"
+            "value": "Al puntuar, los jugadores pueden ver las manos de los demás si las reglas lo permiten. Las manos que se muestren para puntuar seguirán visibles aunque desactives esta opción. %@"
           }
         }
       }
@@ -12236,30 +12236,30 @@
         }
       }
     },
-    "本桌会公开手牌": {
+    "本桌已开启结算后公开手牌": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本桌会公开手牌"
+            "value": "本桌已开启结算后公开手牌"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本桌會公開手牌"
+            "value": "本桌已開啟結算後公開手牌"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Table Reveals All Hands"
+            "value": "Hand Review Is On"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En esta mesa se muestran las manos"
+            "value": "Revisión de manos activada"
           }
         }
       }
@@ -13076,30 +13076,30 @@
         }
       }
     },
-    "每局结束时，同桌玩家都能查看你的手牌。你也可以查看他们的手牌。": {
+    "结算后，牌友可互看手牌，玩法规定保密时除外。": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每局结束时，同桌玩家都能查看你的手牌。你也可以查看他们的手牌。"
+            "value": "结算后，牌友可互看手牌，玩法规定保密时除外。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每局結束時，同桌玩家都能查看你的手牌。你也可以查看他們的手牌。"
+            "value": "結算後，牌友可互看手牌，玩法規定保密時除外。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "At the end of each hand, you and the other players can see one another’s tiles."
+            "value": "After scoring, players can see each other’s hands unless the rules keep them hidden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al terminar cada mano, los demás podrán ver tus fichas y tú podrás ver las suyas."
+            "value": "Al puntuar, los jugadores pueden ver las manos de los demás, salvo que las reglas exijan ocultarlas."
           }
         }
       }

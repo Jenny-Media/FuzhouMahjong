@@ -56,6 +56,7 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
         }
         return result?.regional == nil && ruleset.isFuzhou && dealerTurns < Self.scheduledHands &&
             [hands.count, flowers.count, ponds.count, melds.count].allSatisfy { $0 == Seat.allCases.count } &&
+            Tile.haveUniqueRackIDs(hands, drawn: drawn) &&
             melds.allSatisfy { $0.allSatisfy(\.hasValidTileCount) }
     }
 

@@ -777,7 +777,10 @@ final class PurchaseFlowTests: XCTestCase {
         let handReview = app.switches["room-reveal-hands-toggle"]
         XCTAssertTrue(handReview.waitForExistence(timeout: 5))
         XCTAssertEqual(handReview.value as? String, "0")
-        XCTAssertTrue(app.staticTexts["room-hand-review-setup-note"].label.contains("只接受支持此功能的版本"))
+        let reviewNote = app.staticTexts["room-hand-review-setup-note"].label
+        XCTAssertTrue(reviewNote.contains("玩法规定保密时除外"))
+        XCTAssertTrue(reviewNote.contains("按规则亮出的手牌仍然可见"))
+        XCTAssertTrue(reviewNote.contains("只接受支持此功能的版本"))
         reveal(handReview, in: app)
         handReview.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         XCTAssertEqual(handReview.value as? String, "1")

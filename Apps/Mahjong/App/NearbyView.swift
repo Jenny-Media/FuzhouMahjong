@@ -343,10 +343,10 @@ struct NearbyView: View {
 
     private var handReviewConfirmation: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("本桌会公开手牌")
+            Text("本桌已开启结算后公开手牌")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("每局结束时，同桌玩家都能查看你的手牌。你也可以查看他们的手牌。")
+            Text("结算后，牌友可互看手牌，玩法规定保密时除外。")
                 .font(.subheadline)
             Button("同意并加入") { session.confirmHandReview() }
                 .buttonStyle(TeaButtonStyle())
@@ -554,14 +554,14 @@ struct NearbyView: View {
             Text("更换玩法").font(.headline)
             let rules = proposal.rules
             Text(rules.selection.displayTitle(houseRules: rules.houseRules)).bold()
-            Text(rules.reveal ? "结算后会向同桌所有人公开你的手牌。" : "结算后不公开手牌。")
+            Text(rules.reveal ? "将开启结算后公开手牌。牌友可查看你的手牌，玩法规定保密时除外。" : "将关闭结算后公开手牌。按规则亮出的手牌仍然可见。")
                 .font(.subheadline)
             RulesetDetailsButton(ruleset: rules.selection, houseRules: rules.houseRules, resetsStreakOnPassingDraw: true)
             if !session.isHost, let seat = session.update?.viewer, proposal.waiting.contains(seat) {
                 Button {
                     session.respondToProposal(proposal.id, accept: true)
                 } label: {
-                    Text(rules.reveal ? "同意玩法并公开手牌" : "同意更换").frame(maxWidth: .infinity)
+                    Text(rules.reveal ? "同意并开启手牌公开" : "同意更换").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(TeaButtonStyle())
                 .disabled(!session.connected)
@@ -665,7 +665,7 @@ struct HostSetup: View {
             Toggle("结算后公开手牌", isOn: $reveal)
                 .accessibilityIdentifier("room-reveal-hands-toggle")
             let requirement = localizedString("公开手牌的牌桌只接受支持此功能的版本。")
-            Text("开启后，每局结束时，同桌玩家都能查看公开的手牌。\(requirement)")
+            Text("开启后，牌友可在结算后互看手牌，玩法规定保密时除外。关闭后，按规则亮出的手牌仍然可见。\(requirement)")
                 .font(.footnote).foregroundStyle(TeaTheme.muted)
                 .accessibilityIdentifier("room-hand-review-setup-note")
         }

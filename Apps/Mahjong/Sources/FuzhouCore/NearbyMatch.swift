@@ -105,7 +105,8 @@ public struct NearbyMatch: Codable, Sendable {
             && seats.count == reservations.count && seats.isSubset(of: ruleset.seats)
             && Set(reservations.map(\.key)).count == reservations.count
             && revision >= 0 && revision < Int.max - 1 && (0...revision).contains(moveFloor)
-            && (match == nil || (match?.ruleset == ruleset && match?.validHostedState == true))
+            && (match == nil || (match?.ruleset == ruleset && match?.houseRules == houseRules &&
+                                 match?.validHostedState == true))
             && (houseRules == nil || houseRules?.baseRuleset == ruleset)
             && handList?.edition == ruleset.handListEdition
     }
