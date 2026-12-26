@@ -6,10 +6,13 @@ export function verify(origin, paths, email) {
   const pages = new Map(paths.map(path => [path, readFileSync('public'+path+'index.html', 'utf8')]))
   const languages = new Map([['zh-Hans',''], ['zh-Hant','zh-hant/'], ['en','en/'], ['es','es/']])
   const roomLabels = {
-    'zh-Hans': ['创建房间', '加入房间', '安排棋手', '换个游戏', '恢复购买'],
-    'zh-Hant': ['建立房間', '加入房間', '安排棋手', '換個遊戲', '回復購買項目'],
-    en: ['Create Room', 'Join Room', 'Choose Players', 'Change Game', 'Restore Purchases'],
-    es: ['Crear sala', 'Unirse a una sala', 'Elegir jugadores', 'Cambiar de juego', 'Restaurar compras']
+    'zh-Hans': ['创建房间', '加入房间', '开始对弈', '选择棋手', '更换游戏', '结束原房间并新建', '恢复购买'],
+    'zh-Hant': ['建立房間', '加入房間', '開始對弈', '選擇棋手', '更換遊戲', '結束原房間並新建', '回復購買項目'],
+    en: ['Create Room', 'Join Room', 'Start Game', 'Choose Players', 'Change Game', 'End Room and Create New', 'Restore Purchases'],
+    es: ['Crear sala', 'Unirse a una sala', 'Empezar partida', 'Elegir jugadores', 'Cambiar de juego', 'Cerrar sala y crear otra', 'Restaurar compras']
+  }
+  const dailyLimit = {
+    'zh-Hans': '新开五局', 'zh-Hant': '新開五局', en: 'five free computer games', es: 'cinco partidas al día'
   }
   const sitemap = readFileSync('public/sitemap.xml', 'utf8')
   assert.equal(pages.size, 16)
@@ -33,6 +36,7 @@ export function verify(origin, paths, email) {
           assert(html.includes('src="/assets/'+game+'.svg"'))
       }
       if (!section) {
+        assert(html.includes(dailyLimit[lang]), path+' missing free practice allowance')
         const image = '/assets/board-home-'+lang+'.png'
         assert(html.includes(image))
         const png = readFileSync('public'+image)

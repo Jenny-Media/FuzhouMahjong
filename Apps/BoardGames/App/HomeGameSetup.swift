@@ -124,7 +124,7 @@ struct HomeGameSetup: View {
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("setup-cancel")
             Spacer(minLength: 0)
-            Text(changingFrom == nil ? "对局设置" : "换个游戏")
+            Text(changingFrom == nil ? "对局设置" : "更换游戏")
                 .font(.headline).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             Button { showingRules = true } label: {

@@ -220,8 +220,15 @@ final class BoardRoundTests: XCTestCase {
         var legacy = GomokuMatch()
         try legacy.apply(.place(.init(row: 7, column: 7)), by: 0)
         XCTAssertTrue(try access.beginPractice(key: "gomoku.v1", save: JSONEncoder().encode(legacy)))
+        let upgraded = BoardAccess(defaults: defaults, keychainService: nil)
+        XCTAssertEqual(upgraded.remainingPractice, 4)
         var xq = BoardTitle.xiangqi.newRound()
         XCTAssertTrue(access.beginRound(xq))
+        XCTAssertEqual(access.remainingPractice, 3)
+        for title in [BoardTitle.chess, .go, .star] {
+            XCTAssertTrue(access.beginRound(title.newRound()))
+        }
+        XCTAssertFalse(access.beginRound(BoardTitle.junqi.newRound()))
         let first = XiangqiMove(from: .init(row: 6, column: 4), to: .init(row: 5, column: 4))
         try xq.apply(.xiangqi(.play(first)), by: 0)
         try xq.apply(XCTUnwrap(xq.computerMove()), by: 1)

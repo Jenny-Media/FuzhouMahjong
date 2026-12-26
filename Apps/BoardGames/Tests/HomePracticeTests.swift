@@ -56,7 +56,9 @@ final class HomePracticeTests: XCTestCase {
             XCTAssertNil(old.playedAt)
             XCTAssertEqual(old.moves, 1)
             XCTAssertEqual(old.rules.goSize, .thirteen)
-            XCTAssertTrue(access.beginRound(BoardTitle.go.newRound(goSize: .nineteen)))
+            for _ in 0..<4 {
+                XCTAssertTrue(access.beginRound(BoardTitle.go.newRound(goSize: .nineteen)))
+            }
             XCTAssertEqual(access.remainingPractice, 0)
             XCTAssertEqual(access.practiceLibrary.first?.rules.goSize, .nineteen)
             XCTAssertEqual(access.resumePractice(old)?.view(for: 0), go.view(for: 0))
@@ -86,7 +88,7 @@ final class HomePracticeTests: XCTestCase {
             access.savePractice(key: entry.id, save: Data([1]))
             XCTAssertNil(access.resumePractice(updated))
             XCTAssertTrue(access.practiceLibrary.isEmpty)
-            XCTAssertEqual(access.remainingPractice, 1)
+            XCTAssertEqual(access.remainingPractice, 4)
         }
     }
 
@@ -100,18 +102,18 @@ final class HomePracticeTests: XCTestCase {
             XCTAssertFalse(access.startPractice(two, replacing: nil))
             defaults.rejectWrites = true
             XCTAssertFalse(access.startPractice(two, replacing: entry))
-            XCTAssertEqual(access.remainingPractice, 1)
+            XCTAssertEqual(access.remainingPractice, 4)
             XCTAssertEqual(access.practiceLibrary.first?.data, entry.data)
             defaults.rejectWrites = false
             let reopened = BoardAccess(defaults: defaults, keychainService: nil)
-            XCTAssertEqual(reopened.remainingPractice, 1)
+            XCTAssertEqual(reopened.remainingPractice, 4)
             XCTAssertEqual(reopened.resumePractice(entry)?.seatCount, 4)
             XCTAssertFalse(reopened.startPractice(two, replacing: entry))
             let latest = try XCTUnwrap(reopened.practiceLibrary.first)
             XCTAssertTrue(reopened.startPractice(two, replacing: latest))
             XCTAssertEqual(reopened.practiceLibrary.map(\.rules.players), [2])
             XCTAssertNil(reopened.resumePractice(entry))
-            XCTAssertEqual(reopened.remainingPractice, 0)
+            XCTAssertEqual(reopened.remainingPractice, 3)
         }
     }
 
@@ -126,10 +128,10 @@ final class HomePracticeTests: XCTestCase {
             defaults.rejectWrites = true
             XCTAssertFalse(access.startPractice(game, replacing: damaged))
             XCTAssertEqual(access.archive.saves[game.practiceKey], damaged.data)
-            XCTAssertEqual(access.remainingPractice, 1)
+            XCTAssertEqual(access.remainingPractice, 4)
             defaults.rejectWrites = false
             XCTAssertTrue(access.startPractice(game, replacing: damaged))
-            XCTAssertEqual(access.remainingPractice, 0)
+            XCTAssertEqual(access.remainingPractice, 3)
             XCTAssertNotNil(access.practice(.chess))
         }
     }
@@ -141,7 +143,7 @@ final class HomePracticeTests: XCTestCase {
             defaults.removeObject(forKey: BoardAccess.archiveKey)
             XCTAssertNil(access.resumePractice(entry))
             XCTAssertNil(defaults.data(forKey: BoardAccess.archiveKey))
-            XCTAssertEqual(access.remainingPractice, 1)
+            XCTAssertEqual(access.remainingPractice, 4)
         }
     }
 }

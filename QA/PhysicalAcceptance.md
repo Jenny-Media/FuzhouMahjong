@@ -98,7 +98,7 @@ return to their original seats without receiving a new invitation.
 | [Board Games](../Apps/BoardGames/README.md) | Play two-phone 五子棋 through five in a row. Check turns, rematch colors and replay. With waiting enabled, add two guests, verify read-only live play, previous move, return to live and seat requests for waiting members and switch the group to four-person 跳棋. In Confirm Move, drag across multiple jumps and cancel, then tap the same destination and confirm. Compare move counts. Repeat with two humans and two computers. In 军棋, check an early lift or slide off cancels a flip. Check ranks stay private until the host accepts a release or explicit confirmation. Verify changing hints and connection messages leave the board and confirm buttons in place. |
 | Board Games practice and Go | Compare the three practice levels and switch games to check each saved level. In 围棋, drag on 19×19, capture and request a takeback. Pass on both phones, mark dead groups, reconnect before the other player approves, change a proposal and confirm that both sides must accept again. Resume, finish and swap colors. Check that an older client can still play Gomoku without being switched to Go. |
 | [Big Two](../Games/Card/BigTwo/README.md) | Use four human devices, then two humans and two computers. Check 13 cards each, 3♦ opening, private reordering, three passes, scoring and carryover. The returning guest must recover exactly their cards, turn and score. Nobody sees an opponent’s hand, including via VoiceOver. |
-| Board and Card host restart | Terminate the host app midgame without choosing Leave. Reopen Nearby, resume the saved room and reconnect guests. Check the same invite, seats, turn and last committed action with no duplicate. Explicitly ending the room should clear recovery. |
+| Board and Card host restart | Terminate the host app midgame without choosing Leave. Reopen the app (Home for Board Games, Nearby for Card Games), resume the saved room and reconnect guests. Check the same invite, seats, turn and last committed action with no duplicate. Explicitly ending the room should clear recovery. |
 
 Record each check separately. Use pass, fail, blocked or pending. Keep
 evidence private and omit account details, invite codes and hidden hands.
@@ -121,7 +121,7 @@ a separate test environment.
 | Candidate | [Cloud runs](CloudRouting.md) / SHA / archive build | Processing | Internal group / tester install | Physical acceptance | Store materials | Review / publication |
 | --- | --- | --- | --- | --- | --- | --- |
 | Mahjong | Pending | Pending | Pending | Pending | Pending | Pending / pending |
-| Board Games | 1.0.0 (7), `16034d3` | Complete | Internal and external testing | Build 7 device checks pending | [Checklist](BoardGamesRelease.md) | Public version unsubmitted |
+| Board Games | 1.0.0 (19), `c1da832` | Complete | Internal and external testing | Room-first update pending | [Checklist](BoardGamesRelease.md) | Public version unsubmitted |
 | Card Games | Pending | Pending | Pending | Pending | Pending | Pending / pending |
 
 For each app check localized descriptions, promotional text, screenshots,
@@ -129,6 +129,23 @@ purchase terms, reviewer notes, TestFlight instructions, support and privacy
 URLs. Start with [Mahjong’s locale list](../Apps/Mahjong/AppStore/Localization/README.md),
 [support](https://mj.jenny.media/support/) and [privacy](https://mj.jenny.media/privacy/).
 Record separate approved URLs and materials for Board Games and Card Games.
+
+### Board Games room first
+
+Use the same new build on each device and disposable rooms. Record build,
+OS, device model, app language, role, access and result. Build 19 reports
+are a baseline. Each row below requires a new physical check.
+
+| Check | Expected | Result |
+| --- | --- | --- |
+| Host | Create Room opens a waiting room directly. Share its code, link or QR. Change games before and after a friend joins. Everyone keeps the room code. | Pending |
+| Guest | Join from Home with no game or save prompts. Join from setup with matching rooms first. Try scan, code and discovery, including a denied permission. | Pending |
+| Start | Swap who moves first in a duel and start with a single tap. Check additional players, rest, seat requests, four-player Junqi teams and Chinese Checkers computers. | Pending |
+| Recovery | Relaunch, use the Home card and reconnect. Cancel replacement without loss. End a round before switching games. Check rematch and changed seats. | Pending |
+| Third device | Watch, rewind, background, reconnect and return to live play. Check that hidden Junqi ranks and private deployments never appear. | Pending |
+| Practice and purchases | Start five games across titles. Resume for free. The sixth new game asks for access. Check daily reset, guest access, offline access, trial and restore. | Pending |
+| Go | On 9×9, place one black stone and one white stone in opposite corners. Pass twice and check Black 1, White 8.5. Black approves once. White marks a stone dead and approves the revised score. Verify the game still needs Black’s approval. Black resumes play. Pass twice again, check the original scores and have both players approve. Verify White wins. | Pending |
+| Layout | Check iPhone, iPad and Duo Book and Tabletop, rotation, large text and all four interface languages. | Pending |
 
 ### Board Games TestFlight 1.0.0 (7)
 

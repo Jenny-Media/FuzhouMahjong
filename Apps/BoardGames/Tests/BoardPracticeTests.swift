@@ -5,6 +5,26 @@ import XCTest
 
 final class BoardPracticeTests: XCTestCase {
     @MainActor
+    func testFiveFreeStartsResetOnTheNextLocalDayWithoutLosingSaves() throws {
+        let suite = "BoardPracticeTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var now = Calendar.current.startOfDay(for: Date())
+        let access = BoardAccess(defaults: defaults, keychainService: nil, now: { now })
+        for title in BoardTitle.allCases.prefix(5) { XCTAssertTrue(access.beginRound(title.newRound())) }
+        let saved = try XCTUnwrap(access.practiceLibrary.first)
+        XCTAssertFalse(access.beginRound(BoardTitle.go.newRound()))
+        XCTAssertNotNil(access.resumePractice(saved))
+        XCTAssertEqual(access.remainingPractice, 0)
+        now = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: now))
+        access.refreshClock()
+        XCTAssertEqual(access.remainingPractice, 5)
+        XCTAssertTrue(access.beginRound(BoardTitle.go.newRound()))
+        XCTAssertEqual(access.remainingPractice, 4)
+        XCTAssertNotNil(access.practice(.gomoku))
+    }
+
+    @MainActor
     func testMalformedEntryKeepsOtherPracticeGamesAndCurrentAllowance() throws {
         let suite = "BoardPracticeTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -23,7 +43,7 @@ final class BoardPracticeTests: XCTestCase {
         defaults.set(damaged, forKey: BoardAccess.archiveKey)
         for _ in 0..<2 {
             let reopened = load()
-            XCTAssertEqual(reopened.remainingPractice, 1)
+            XCTAssertEqual(reopened.remainingPractice, 4)
             XCTAssertEqual(reopened.practice(.gomoku)?.view(for: 0), game.view(for: 0))
             for title in [BoardTitle.chess, .star] {
                 guard case .unreadable = reopened.practiceState(title) else { return XCTFail("Lost damaged entry") }
@@ -46,7 +66,7 @@ final class BoardPracticeTests: XCTestCase {
         guard case .unreadable = reopened.practiceState(.gomoku) else { return XCTFail("Lost damaged save") }
         guard case .fresh = reopened.practiceState(.star) else { return XCTFail("Blocked unrelated game") }
         XCTAssertEqual(load().archive.saves["gomoku.v1"], broken)
-        XCTAssertEqual(load().remainingPractice, 1)
+        XCTAssertEqual(load().remainingPractice, 4)
 
         defaults.set(broken, forKey: BoardAccess.archiveKey)
         for _ in 0..<2 {
@@ -70,10 +90,13 @@ final class BoardPracticeTests: XCTestCase {
         access.recordRound(game)
         let reopened = BoardAccess(defaults: defaults, keychainService: nil)
         XCTAssertEqual(reopened.practice(.gomoku)?.view(for: 0), game.view(for: 0))
-        XCTAssertEqual(reopened.remainingPractice, 1)
+        XCTAssertEqual(reopened.remainingPractice, 4)
         try game.apply(.gomoku(.resign), by: 1)
         reopened.recordRound(game)
         XCTAssertNil(reopened.practice(.gomoku))
+        for title in [BoardTitle.star, .chess, .go] {
+            XCTAssertTrue(reopened.beginRound(title.newRound()))
+        }
         let rematch = try game.nextRound()
         XCTAssertTrue(reopened.beginRound(rematch))
         XCTAssertFalse(reopened.beginRound(BoardTitle.gomoku.newRound()))

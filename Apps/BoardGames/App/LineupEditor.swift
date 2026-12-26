@@ -15,9 +15,10 @@ struct LineupEditor: View {
         NavigationStack {
             Group {
                 if let room = session.hostRoom, let initial = LineupDraft(room: room, mode: mode) {
-                    LineupSheet(session: session, room: room, authorize: authorize, draft: initial)
+                    LineupSheet(session: session, room: room, authorize: authorize,
+                                choosingGame: room.phase == .lobby && mode == .game, draft: initial)
                 } else {
-                    Text("房间状态已改变，请重新安排棋手。")
+                    Text("房间状态已改变，请重新选择棋手。")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -34,6 +35,9 @@ private struct LineupSheet: View {
     let session: GroupSession
     let room: GameRoom<BoardGroup>
     let authorize: @MainActor () -> Bool
+    // Only a rules sheet opened from the lobby hides seats. The player editor
+    // must keep its private picks and vacancies when inspecting other games.
+    let choosingGame: Bool
     @State var draft: LineupDraft
     @State private var failed = false
     @State private var committed = false
@@ -47,7 +51,7 @@ private struct LineupSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         settings
-                        seats
+                        if !choosingGame { seats }
                     }
                     .frame(maxWidth: 560)
                     .padding()
@@ -55,28 +59,55 @@ private struct LineupSheet: View {
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { footer(displayed: draft) }
             } first: { _ in
-                BoardPaneScroll { _ in settings }
+                BoardPaneScroll { _ in
+                    if choosingGame { HomeGameGrid(selection: draft.title) { draft.choose($0) } }
+                    else { settings }
+                }
             } second: { _ in
-                BoardPaneScroll { _ in seats }
-                    .safeAreaInset(edge: .bottom, spacing: 0) { footer(displayed: draft) }
+                BoardPaneScroll { _ in
+                    if choosingGame { options }
+                    else { seats }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) { footer(displayed: draft) }
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(title)
             .onChange(of: LineupMember.roster(room), initial: true) { _, latest in draft.reconcile(latest) }
         } else {
-            Text("房间状态已改变，请重新安排棋手。")
+            Text("房间状态已改变，请重新选择棋手。")
         }
     }
 
     @ViewBuilder private var settings: some View {
-        Text("房间 \(NearbyService.shortCode(for: room.id)) · 仅你可见")
-            .font(.subheadline).foregroundStyle(.secondary)
+        if draft.mode == .game {
+            HomeGameGrid(selection: draft.title) { draft.choose($0) }
+        }
+        options
+    }
+
+    private func rules(_ selection: LineupDraft) -> GroupSetup {
+        // A stopped round may have used computers. Choose bots only when selecting players.
+        guard choosingGame else { return selection.setup }
+        return GroupSetup(selection.title, players: selection.starPlayers, group: true,
+                          variant: selection.variant, goSize: selection.goSize)
+    }
+
+    @ViewBuilder private var options: some View {
+        if choosingGame {
+            Text("所有人留在房间，选好游戏后再开始对弈。").font(.subheadline).foregroundStyle(.secondary)
+        } else {
+            Text("房间 \(NearbyService.shortCode(for: room.id)) · 仅你可见")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
         gameOptions
         suggestions
-        ForEach(draft.notices.dropLast()) { notice in
-            Text(notice.message).font(.footnote.bold())
+        if choosingGame { DisclosureGroup("玩法") { Text(draft.title.rules).padding(.vertical, 8) } }
+        if !choosingGame {
+            ForEach(draft.notices.dropLast()) { notice in
+                Text(notice.message).font(.footnote.bold())
+            }
         }
-        if compactFooter { feedback(draft, compatible: session.canSwitchGame(to: draft.setup.unifiedTitle)) }
+        if compactFooter { feedback(draft, compatible: session.canSwitchGame(to: rules(draft).unifiedTitle)) }
     }
 
     @ViewBuilder private var seats: some View {
@@ -91,13 +122,12 @@ private struct LineupSheet: View {
     }
 
     private var title: LocalizedStringKey {
-        if draft.mode == .game { return "换个游戏" }
-        return room.phase == .lobby ? "安排棋手" : "换棋手"
+        if draft.mode == .game { return "更换游戏" }
+        return room.phase == .lobby ? "选择棋手" : "更换棋手"
     }
 
     @ViewBuilder private var gameOptions: some View {
         if draft.mode == .game {
-            HomeGameGrid(selection: draft.title) { draft.choose($0) }
             switch draft.title {
             case .star:
                 PlayerCountControl(players: Binding(get: { draft.starPlayers }, set: { draft.choosePlayers($0) }))
@@ -116,7 +146,7 @@ private struct LineupSheet: View {
             HStack {
                 Text(draft.setup.summary).font(.headline)
                 Spacer()
-                Button("换个游戏") { draft.choose(draft.title) }
+                Button("更换游戏") { draft.choose(draft.title) }
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("lineup-games")
             }
@@ -170,13 +200,13 @@ private struct LineupSheet: View {
     private var compactFooter: Bool { height == .compact || textSize.isAccessibilitySize }
 
     @ViewBuilder private func feedback(_ displayed: LineupDraft, compatible: Bool) -> some View {
-        if let notice = displayed.notices.last {
+        if !choosingGame, let notice = displayed.notices.last {
             Text(notice.message).font(.footnote.bold())
         }
         if session.status != .hosting {
-            Text("房间状态已改变，请重新安排棋手。").font(.footnote)
+            Text("房间状态已改变，请重新选择棋手。").font(.footnote)
         } else if failed {
-            Text("未能开局。请检查房间状态后重试。").font(.footnote)
+            Text(choosingGame ? "无法更换游戏，请重试。" : "未能开局。请检查房间状态后重试。").font(.footnote)
         }
         if !compatible {
             if let offline = displayed.people.first(where: \.offline) {
@@ -184,28 +214,30 @@ private struct LineupSheet: View {
             } else {
                 Text("有棋友的版本不支持此玩法，请选择其他玩法。").font(.footnote)
             }
-        } else if displayed.selected.contains(where: \.offline) {
+        } else if !choosingGame && displayed.selected.contains(where: \.offline) {
             Text("请等待棋手重新连接，或更换棋手。").font(.footnote)
-        } else if displayed.vacancies > 0 {
+        } else if !choosingGame && displayed.vacancies > 0 {
             Text("还缺 \(displayed.vacancies) 位棋手").font(.footnote)
         }
     }
 
     private func footer(displayed: LineupDraft) -> some View {
-        let compatible = session.canSwitchGame(to: displayed.setup.unifiedTitle)
-        let reviewing = displayed.needsReview
-        let blocked = !compatible || displayed.vacancies > 0 || displayed.selected.contains(where: { !$0.eligible })
+        let compatible = session.canSwitchGame(to: rules(displayed).unifiedTitle)
+        let reviewing = !choosingGame && displayed.needsReview
+        let blocked = !compatible || (!choosingGame && (displayed.vacancies > 0 || displayed.selected.contains { !$0.eligible }))
         return VStack(spacing: 8) {
             if !compactFooter { feedback(displayed, compatible: compatible) }
             Button {
                 // Both operations use the rendered value. A late tap cannot confirm or start a newer draft.
                 guard isCurrent, displayed == draft, !blocked,
                       displayed.people == LineupMember.roster(room) else { return }
-                if reviewing { draft.confirm() }
+                if choosingGame { configure(displayed) }
+                else if reviewing { draft.confirm() }
                 else { start(displayed) }
             } label: {
                 Group {
-                    if reviewing { Text("确认阵容") }
+                    if choosingGame { Text("完成") }
+                    else if reviewing { Text("确认选择") }
                     else { Text("开始\(Text(displayed.title.name))") }
                 }
                 .font(.headline)
@@ -213,12 +245,23 @@ private struct LineupSheet: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(blocked || !isCurrent)
-            .accessibilityIdentifier(reviewing ? "lineup-confirm" : "lineup-start")
+            .accessibilityIdentifier(choosingGame ? "lobby-apply" : reviewing ? "lineup-confirm" : "lineup-start")
         }
         .frame(maxWidth: 560)
         .padding(.horizontal).padding(.vertical, 8)
         .frame(maxWidth: .infinity)
         .background(.regularMaterial)
+    }
+
+    private func configure(_ displayed: LineupDraft) {
+        let setup = rules(displayed)
+        guard isCurrent, authorize() else { return }
+        do {
+            try session.configureLobby(setup, expected: room)
+            committed = true
+            if setup.title == .go { UserDefaults.standard.set(setup.goSize.rawValue, forKey: "go.size") }
+            dismiss()
+        } catch { failed = true }
     }
 
     private func start(_ displayed: LineupDraft) {

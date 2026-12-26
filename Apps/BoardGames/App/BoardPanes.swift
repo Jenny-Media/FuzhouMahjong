@@ -19,6 +19,17 @@ enum BoardFold: Equatable {
     }
 }
 
+private struct BoardFoldKey: EnvironmentKey {
+    static let defaultValue: BoardFold? = nil
+}
+
+extension EnvironmentValues {
+    var boardFold: BoardFold? {
+        get { self[BoardFoldKey.self] }
+        set { self[BoardFoldKey.self] = newValue }
+    }
+}
+
 struct BoardPanes<Flat: View, First: View, Second: View>: View {
     @ViewBuilder let flat: () -> Flat
     @ViewBuilder let first: (BoardFold) -> First
@@ -36,6 +47,7 @@ struct BoardPanes<Flat: View, First: View, Second: View>: View {
                         second(fold)
                     }
                     .arrangementViewStyle(.split)
+                    .environment(\.boardFold, fold)
                 } else {
                     flat()
                 }

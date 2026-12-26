@@ -2,6 +2,7 @@ import GoCore
 import BoardKit
 import JunqiCore
 import PlayTogetherAccess
+import PlayTogetherKit
 import PlayTogetherUI
 import SwiftUI
 
@@ -81,19 +82,19 @@ struct BoardHome: View {
     @Binding var variant: JunqiVariant
     @Binding var goSize: GoSize
     @Binding var mode: MatchMode
-    let lastHostedTitle: BoardTitle
+    let hostSave: BoardHostSave
+    let resumeRoom: (BoardHostSave) -> Void
+    let discardRoom: (BoardHostSave) -> Void
+    @State private var pendingDiscard: BoardHostSave?
+    let create: () -> Void
     let access: BoardAccess
     let purchase: () -> Void
     let join: (BoardJoinRequest) -> Void
     @State private var inviteCode = ""
+    @State private var editingCode = false
     let launch: (MatchMode, BoardRound) -> Void
     // The root retains this while the room browser temporarily replaces Home.
-    enum Setup {
-        case game
-        case create(previous: MatchMode)
-    }
-    @Binding var setup: Setup?
-    let cancelSetup: () -> Void
+    @Binding var setup: Bool
 
     private enum Panel: Int, Identifiable {
         case settings, saves
@@ -107,9 +108,9 @@ struct BoardHome: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if setup != nil {
+        if setup {
             HomeGameSetup(title: $title, players: $players, variant: $variant, goSize: $goSize,
-                          mode: $mode, access: access, cancel: cancelSetup,
+                          mode: $mode, access: access, cancel: { setup = false },
                           purchase: purchase, join: { join(.browse(title)) }, launch: launch)
         } else {
             BoardPanes {
@@ -120,11 +121,12 @@ struct BoardHome: View {
                     HomeGameGrid(selection: nil, wide: fold == .tabletop,
                                  artHeight: fold.tileHeight(in: size)) { choice in
                         title = choice
-                        setup = .game
+                        setup = true
                     }
                 }
             } second: { _ in
                 BoardPaneScroll { _ in
+                    savedRoom
                     if let recent = access.practiceLibrary.first(where: { $0.playedAt != nil }) {
                         Button { resume(recent) } label: { HomeResumeCard(entry: recent).id(recent.id) }
                             .buttonStyle(.plain).accessibilityIdentifier("continue-practice")
@@ -146,7 +148,7 @@ struct BoardHome: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .accessibilityIdentifier("nearby-scan")
-                        BoardInviteCode(code: $inviteCode) { join(.code($0)) }
+                        BoardInviteEntry(code: $inviteCode, editing: $editingCode, find: { join(.code($0)) })
                             .textFieldStyle(.roundedBorder)
                     }
                     .padding(16)
@@ -154,6 +156,7 @@ struct BoardHome: View {
                 }
             }
                 .background(Color.homePaper.ignoresSafeArea())
+                .modifier(BoardInvitePrompt(code: $inviteCode, editing: $editingCode) { join(.code($0)) })
                 .sheet(item: $panel, onDismiss: {
                     if pendingPurchase {
                         pendingPurchase = false
@@ -199,6 +202,7 @@ struct BoardHome: View {
             ScrollView {
                 VStack(spacing: wide ? 16 : 10) {
                     header(wide: wide)
+                    savedRoom
                     if let recent {
                         Button { resume(recent) } label: {
                             HomeResumeCard(entry: recent).id(recent.id)
@@ -224,7 +228,7 @@ struct BoardHome: View {
                     .frame(minHeight: 36)
                     HomeGameGrid(selection: nil, wide: threeAcross, artHeight: tileHeight) { choice in
                         title = choice
-                        setup = .game
+                        setup = true
                     }
                     if !dockActions { roomActions }
                 }
@@ -274,13 +278,60 @@ struct BoardHome: View {
         }
     }
 
+    @ViewBuilder private var savedRoom: some View {
+        if hostSave.needsReview {
+            HStack(spacing: 4) {
+                Button { resumeRoom(hostSave) } label: {
+                    HStack(spacing: 12) {
+                        if let saved = hostSave.saved, let setup = GroupSetup(advertisement: saved.gameID) {
+                            BoardIllustration(game: setup.title)
+                                .frame(width: 64, height: 56).clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(hostSave.action).font(.headline).foregroundStyle(.tint)
+                            if let saved = hostSave.saved, let setup = GroupSetup(advertisement: saved.gameID) {
+                                Text("\(Text(setup.summary)) · 房间 \(NearbyService.shortCode(for: saved.id))")
+                                    .font(.subheadline.monospacedDigit())
+                            } else {
+                                Text("上次创建的房间").font(.subheadline)
+                            }
+                        }
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home-resume-room")
+                if hostSave.canDiscard {
+                    Menu {
+                        Button("放弃存档", role: .destructive) { pendingDiscard = hostSave }
+                            .accessibilityIdentifier("home-discard-room")
+                    } label: {
+                        Image(systemName: "ellipsis.circle").font(.title3).frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("房间选项")
+                    .accessibilityIdentifier("home-room-options")
+                }
+            }
+            .padding(12).background(.background, in: RoundedRectangle(cornerRadius: 16))
+            .alert("放弃后所有棋手都不能再继续这局棋。",
+                   isPresented: Binding(get: { pendingDiscard != nil },
+                                        set: { if !$0 { pendingDiscard = nil } }),
+                   presenting: pendingDiscard) { target in
+                Button("放弃存档", role: .destructive) { discardRoom(target) }
+                    .accessibilityIdentifier("confirm-discard-room")
+                Button("取消", role: .cancel) {}
+            } message: { target in
+                if let saved = target.saved {
+                    Text("房间 \(NearbyService.shortCode(for: saved.id))")
+                }
+            }
+        }
+    }
+
     private var roomActions: some View {
         NearbyActionLayout(stack: textSize > .xLarge) {
-            Button {
-                setup = .create(previous: mode)
-                title = lastHostedTitle
-                mode = .nearby
-            } label: {
+            Button(action: create) {
                 Label("创建房间", systemImage: "plus")
                     .frame(maxWidth: .infinity, minHeight: 28)
             }

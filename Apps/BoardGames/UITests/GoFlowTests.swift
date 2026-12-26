@@ -50,6 +50,22 @@ final class GoFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["review-board"].isEnabled)
     }
 
+    func testTwoCornersAndTwoPassesShowKomiAndWhiteWin() {
+        let app = open()
+        app.buttons["go-point-0-0"].tap()
+        app.buttons["go-point-8-8"].tap()
+        for _ in 0..<2 { app.buttons["go-pass"].tap() }
+        let score = app.staticTexts["go-score"]
+        XCTAssertTrue(score.waitForExistence(timeout: 3))
+        XCTAssertTrue(score.label.contains("1") && score.label.contains("8.5"), score.label)
+        app.buttons["go-accept"].tap()
+        XCTAssertFalse(app.staticTexts["go-outcome"].exists)
+        app.buttons["go-accept"].tap()
+        let outcome = app.staticTexts["go-outcome"]
+        XCTAssertTrue(outcome.waitForExistence(timeout: 4))
+        XCTAssertTrue(outcome.label.contains("白"), outcome.label)
+    }
+
     func testScoringAccessibilityDistinguishesColorsAndNeutralPoints() {
         let app = open()
         let black = app.buttons["go-point-0-1"]
@@ -117,12 +133,20 @@ final class GoFlowTests: XCTestCase {
                                         ("en","en_US","Go"), ("es","es_ES","Go")] {
             let app = XCUIApplication()
             app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region,
-                                   "--isolated-practice", "-go.size", "9", "-go.difficulty", "medium"]
+                                   "--isolated-practice", "-go.size", "9", "-go.difficulty", "medium",
+                                   "-board.nickname", language.hasPrefix("zh") ? "小夏" : "Alex"]
+            app.launchEnvironment["BOARD_HOST_TEST"] = UUID().uuidString
             app.launch()
             let go = app.buttons["choose-go"]
             XCTAssertTrue(go.waitForExistence(timeout: 8))
             XCTAssertEqual(go.label, name)
-            capture("six-home-" + language)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+            XCTAssertTrue(app.buttons["board-create"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["board-join"].isHittable)
+            let home = XCTAttachment(screenshot: app.screenshot())
+            home.name = "six-home-" + language
+            home.lifetime = .keepAlways
+            add(home)
             go.tap()
             XCTAssertTrue(app.segmentedControls.buttons["9×9"].isSelected)
             capture("go-setup-" + language)

@@ -4,11 +4,11 @@ export default {
   nav: ['Inicio', 'Reglas', 'Ayuda', 'Privacidad'], skip: 'Ir al contenido',
   tagline: ['Una mesa.', 'Seis juegos.'],
   intro: 'Comparte una pantalla o juega por wifi. Hasta seis personas pueden seguir en la sala aunque cambien de juego o de jugadores. Si prefieres practicar a solas, cada juego tiene tres niveles.',
-  screenshot: 'Los seis juegos y el botón Unirse a una sala en un iPhone',
+  screenshot: 'Los seis juegos y los botones Crear sala y Unirse a una sala en un iPhone',
   games: 'Elige un juego', guide: 'Ver las reglas', help: 'Unirme a una partida', players: 'jugadores',
   accessTitle: '¿Quién necesita la versión completa?',
   access: [
-    ['Unirse es gratis', 'Jugar en una misma pantalla, unirse a una partida cercana y volver a conectarse es gratis. Puedes empezar dos partidas al día contra la computadora entre los seis juegos. Reanudar una partida guardada no cuenta.'],
+    ['Unirse es gratis', 'Jugar en una misma pantalla, unirse a una partida cercana y volver a conectarse es gratis. Puedes empezar cinco partidas al día contra la computadora entre los seis juegos. Reanudar una partida guardada no cuenta.'],
     ['Pruébala 14 días', 'Con la versión completa puedes crear partidas cercanas y practicar sin límite. Si cumples los requisitos, puedes probarla gratis durante 14 días. La prueba termina sin cobros automáticos.'],
     ['Un solo pago', 'Desbloquea esta app para siempre por 4,99 USD en Estados Unidos. Consulta el precio local en el App Store. Necesitas internet para iniciar la prueba, comprar o restaurar compras.']
   ],
@@ -44,16 +44,16 @@ export default {
   supportIntro: 'Abre Juegos de mesa en ambos dispositivos. Activa el wifi y permite el acceso a la red local. Solo quien crea la partida necesita la versión completa.',
   joinTitle: 'Empezar una partida cercana',
   join: [
-    ['Crear sala', 'Elige un juego y toca Partidas cercanas → Crear sala. Comparte la invitación. Si aparece una partida guardada, comprueba el código antes de reanudarla.'],
+    ['Crear sala', 'Toca Crear sala en el inicio. Se abre con el último juego que organizaste o con Gomoku la primera vez. Comparte el código, el QR o la invitación. Usa Cambiar de juego para ajustar las reglas mientras se unen tus amigos.'],
     ['Unirse a una sala', 'Toca Unirse a una sala desde el inicio o al elegir un juego en el modo de proximidad. Elige la sala, escribe el código de cuatro caracteres o escanea el código QR. Solo necesitas la cámara para escanear.'],
-    ['Elegir jugadores', 'Quien creó la sala toca Elegir jugadores, revisa quién juega y quién espera e inicia la partida. Si cambia el grupo, confirma de nuevo los puestos.']
+    ['Empezar partida', 'Si hay dos personas listas para un duelo, el anfitrión toca Empezar partida. Puede cambiar quién empieza. Si hay más personas, toca Elegir jugadores. En Junqi para cuatro, revisa los equipos.']
   ],
   questions: [
-    ['¿Cómo cambiamos de juego o de jugadores?', 'Al terminar, quien creó la sala puede elegir Volver a jugar, Cambiar jugadores o Cambiar de juego. Elige a los jugadores que necesita la siguiente partida. Los demás pueden esperar en la sala, pedir turno, descansar o sugerir otro juego.'],
+    ['¿Cómo cambiamos de juego o de jugadores?', 'Al terminar, quien creó la sala puede elegir Volver a jugar, Cambiar jugadores o Cambiar de juego. Elige a los jugadores que necesita la siguiente partida. Los demás pueden esperar en la sala, pedir turno, descansar o sugerir otro juego. Una tercera persona puede entrar y tocar Ver partida para retroceder y volver al directo. Los rangos privados de Junqi siguen ocultos.'],
     ['¿Por qué no aparece la sala?', 'Usen la misma versión y la misma red wifi. En los ajustes del dispositivo, abre Privacidad y seguridad → Red local y permite el acceso al juego. Vuelve a Unirse a una sala.'],
-    ['¿Qué pasa si alguien se desconecta?', 'Conserva su asiento. Si la app del anfitrión se reinició, primero debe abrir Unirse a una sala → Reanudar la partida. Los demás vuelven a entrar desde sus dispositivos originales. Si sales sin conexión, el anfitrión podría no enterarse. Para ceder el puesto, vuelve a conectarte antes de salir.'],
+    ['¿Qué pasa si alguien se desconecta?', 'Conserva su lugar. Si la app del anfitrión se reinicia, debe tocar la sala guardada en el inicio. Los demás vuelven a entrar desde sus dispositivos originales. Para ceder el lugar, vuelve a conectarte antes de salir.'],
     ['¿Por qué una sala con cinco personas aparece llena?', 'Quien se desconecta conserva su puesto. Si un jugador abandona una sala llena durante la partida, su plaza puede quedar bloqueada hasta que el anfitrión toque Terminar ronda. La sala sigue abierta y la partida termina sin resultado.'],
-    ['¿Cómo creo otra sala?', 'Toca Partidas cercanas → Crear sala. Puedes reanudar la partida guardada o cancelar para conservarla. Descartar y crear otra sala borra la partida anterior para todos, incluso si falla la creación de la nueva sala.'],
+    ['¿Cómo creo otra sala?', 'Cada dispositivo guarda una sala como anfitrión. Toca Crear sala para volver a la anterior, cancelar o confirmar Cerrar sala y crear otra. Al reemplazarla, nadie podrá recuperar la sala anterior. Para seguir juntos, vuelve a la sala y elige Cambiar de juego. Primero termina la partida en curso. Para borrar la partida gratis desde el inicio, abre Opciones de sala, toca Descartar la partida y confirma.'],
     ['¿Cómo retomo una práctica?', 'En el dispositivo original, toca la partida reciente en la pantalla de inicio o busca en Guardadas. También puedes elegir el mismo juego y configuración y reanudar la partida contra la computadora. Solo las partidas nuevas cuentan para el límite diario.'],
     ['¿Puedo revisar una jugada antes de hacerla?', 'Por defecto, las jugadas se hacen al instante. Activa Confirmar en Ajustes o durante la partida para revisar, cambiar o cancelar una jugada. En Gomoku, Go, ajedrez chino y ajedrez también puedes pedir al rival que acepte deshacer una jugada.'],
     ['¿Cómo cambio mi apodo o idioma?', 'Toca tu apodo en la pantalla de inicio antes de unirte. Toca el globo para elegir 简体中文, 繁體中文, English o Español. Cada persona puede elegir su idioma sin cambiar el del dispositivo.'],

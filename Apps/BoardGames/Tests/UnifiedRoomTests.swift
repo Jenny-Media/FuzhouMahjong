@@ -259,6 +259,111 @@ final class UnifiedRoomTests: XCTestCase {
     }
 
     @MainActor
+    func testRediscoveryBeforeFirstJoinKeepsReviewedGame() async throws {
+        let host = GroupSession.forGroups(), guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        try host.host(room, name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let original = try XCTUnwrap(host.localAdvertisement)
+        guard case .hostPort(_, let port) = original.endpoint else { return XCTFail("Expected loopback") }
+        // Two addresses for the same loopback listener model a change of interface.
+        let preview = try XCTUnwrap(BoardInvite.service.advertisement(
+            from: original.record, endpoint: .hostPort(host: "localhost", port: port)))
+        XCTAssertNotEqual(preview.endpoint, original.endpoint)
+        try guest.join(preview, name: "B", token: UUID())
+        guest.background() // Interrupt the first connection before the request is sent.
+        try host.configureLobby(GroupSetup(.go, goSize: .thirteen), expected: room)
+        guest.foreground()
+        guest.discovered([try XCTUnwrap(host.localAdvertisement)])
+        try await until { guest.status == .joined || guest.status == .failed }
+        XCTAssertEqual(guest.status, .failed)
+        XCTAssertEqual(guest.error, .joinRejected)
+        XCTAssertNil(guest.snapshot?.lobbyTitle)
+        XCTAssertEqual(host.hostRoom?.seats[1].status, .open)
+    }
+
+    @MainActor
+    func testUnchangedLobbyRulesKeepGuestFirst() async throws {
+        let host = GroupSession.forGroups(), guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        try host.host(room, name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        try guest.join(XCTUnwrap(host.localAdvertisement), name: "B", token: UUID())
+        try await until { guest.status == .joined }
+        let before = try XCTUnwrap(host.hostRoom)
+        let draft = try XCTUnwrap(LineupDraft(room: before, mode: .players))
+        XCTAssertEqual(draft.selected.map(\.number), [0, 1])
+        let presentation = RoundPresentation()
+        presentation.swapped = .init(room: before, draft: draft)
+
+        // Saving the same rules must preserve the opening pair, but still reject stale editors.
+        XCTAssertThrowsError(try host.configureLobby(draft.setup, expected: room))
+        try host.configureLobby(draft.setup, expected: before)
+        let after = try XCTUnwrap(host.hostRoom)
+        let current = try XCTUnwrap(LineupDraft(room: after, mode: .players))
+        XCTAssertEqual(after.revision, before.revision)
+        let reverse = presentation.isSwapped(.init(room: after, draft: current))
+        XCTAssertTrue(reverse)
+        let members = current.selected.map(\.number)
+        try host.startUnified(setup: current.setup, members: reverse ? Array(members.reversed()) : members, expected: after)
+        try await until { guest.snapshot?.canAct == true }
+        XCTAssertEqual(host.snapshot?.canAct, false)
+        XCTAssertThrowsError(try host.configureLobby(current.setup, expected: XCTUnwrap(host.hostRoom)))
+    }
+
+    @MainActor
+    func testConfigureWaitingRoomBeforeAndAfterJoinWithoutStarting() async throws {
+        let store = Storage()
+        let host = GroupSession.forGroups(recovery: .init(storage: store, rulesVersion: "1"))
+        let guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        try host.host(room, name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        let previousInvitation = try XCTUnwrap(host.localAdvertisement)
+        let go = GroupSetup(.go, goSize: .thirteen)
+        try host.configureLobby(go, expected: room)
+        // An in-flight join must not silently accept a different game.
+        try guest.join(previousInvitation, name: "B", token: UUID())
+        try await until { guest.status == .failed }
+        XCTAssertEqual(guest.error, .joinRejected)
+        XCTAssertNil(guest.snapshot)
+        XCTAssertEqual(host.hostRoom?.revision, try host.savedHost()?.revision)
+        guest.makeBrowser = { _ in EmptyBrowser() }
+        guest.cancelAndBrowse()
+        XCTAssertEqual(guest.status, .browsing)
+        XCTAssertEqual(host.localAdvertisement?.record["game"], go.unifiedTitle)
+        XCTAssertEqual(host.snapshot?.phase, .lobby)
+        let beforeJoin = try XCTUnwrap(host.hostRoom)
+        try guest.join(XCTUnwrap(host.localAdvertisement), name: "B", token: UUID())
+        try await until { guest.status == .joined }
+        let member = guest.snapshot?.seats[1].membershipID
+        let four = GroupSetup(.star, players: 4)
+        XCTAssertThrowsError(try host.configureLobby(four, expected: beforeJoin))
+        let oldEpoch = try XCTUnwrap(guest.snapshot?.unified?.epoch)
+        try guest.sendWish(.rest(true), epoch: oldEpoch)
+        try await until { host.snapshot?.unified?.preferences[1]?.resting == true }
+        try host.configureLobby(four, expected: XCTUnwrap(host.hostRoom))
+        try await until { guest.snapshot?.lobbyTitle == four.unifiedTitle }
+        XCTAssertEqual(guest.snapshot?.roomID, room.id)
+        XCTAssertEqual(guest.snapshot?.seats[1].membershipID, member)
+        XCTAssertEqual(guest.snapshot?.phase, .lobby)
+        XCTAssertNil(guest.snapshot?.game)
+        XCTAssertEqual(guest.snapshot?.lobbyDraft?.selected.map(\.number), [0])
+        XCTAssertThrowsError(try guest.sendWish(.rest(false), epoch: oldEpoch))
+        try guest.sendWish(.rest(false), epoch: XCTUnwrap(guest.snapshot?.unified?.epoch))
+        try await until { host.snapshot?.unified?.preferences[1]?.resting == false }
+        XCTAssertEqual(try host.savedHost()?.gameID, four.unifiedTitle)
+        try host.configureLobby(go, expected: XCTUnwrap(host.hostRoom))
+        try host.startUnified(setup: go, members: [1, 0], expected: XCTUnwrap(host.hostRoom))
+        try await until { guest.snapshot?.canAct == true }
+        XCTAssertThrowsError(try host.configureLobby(four, expected: XCTUnwrap(host.hostRoom)))
+        XCTAssertEqual(host.snapshot?.phase, .playing)
+    }
+
+    @MainActor
     func testConnectedRoomSwitchesPlayersAndGamesWhileHostRunsComputers() async throws {
         let host = GroupSession.forGroups(), first = GroupSession.forGroups(), second = GroupSession.forGroups()
         defer { second.leave(); first.leave(); host.leave() }
@@ -576,7 +681,7 @@ final class UnifiedRoomTests: XCTestCase {
     }
 
     @MainActor
-    func testJoinScreenLoadsSavedRoomEvenWhenRestoreSectionStartsEmpty() async throws {
+    func testJoiningDoesNotInspectOrChangeTheSavedHostRoom() async throws {
         let store = Storage()
         let recovery = NearbyHostRecovery(storage: store, rulesVersion: "1")
         var host: GroupSession? = .forGroups(recovery: recovery)
@@ -590,7 +695,7 @@ final class UnifiedRoomTests: XCTestCase {
         let lobby = BoardLobby(session: session, invitation: .constant(nil), authorizeHost: { false }, exit: {})
         // The test window is hosted outside the application's SwiftUI scene.
         try await capture(lobby.environment(\.scenePhase, .active), name: "join-saved-room")
-        XCTAssertGreaterThan(store.reads, reads)
+        XCTAssertEqual(store.reads, reads)
         XCTAssertNil(session.snapshot)
         XCTAssertEqual(try session.savedHost()?.id, room.id)
     }
@@ -806,12 +911,25 @@ final class UnifiedRoomTests: XCTestCase {
         let ad = try XCTUnwrap(host.localAdvertisement)
         try playing.join(ad, name: "阿晨", token: UUID())
         try await until { playing.status == .joined }
-        try waiting.join(ad, name: "阿晨", token: UUID())
-        try await until { waiting.status == .joined }
         func hall(_ session: GroupSession) -> some View {
             UnifiedRoomHall(session: session, access: access, exit: {}, history: .constant(nil))
         }
+        XCTAssertEqual(host.snapshot?.lobbyDraft?.selected.map(\.number), [0, 1])
+        try await capture(hall(host), name: "host-ready")
+        try await capture(hall(playing), name: "guest-ready")
+        try waiting.join(ad, name: "阿晨", token: UUID())
+        try await until { waiting.status == .joined }
+        XCTAssertEqual(waiting.snapshot?.lobbyDraft?.selected.map(\.number), [0, 1])
         try await capture(hall(host), name: "host-lobby")
+        let initialEpoch = try XCTUnwrap(waiting.snapshot?.unified?.epoch)
+        try waiting.sendWish(.play(true), epoch: initialEpoch)
+        try await until { waiting.snapshot?.unified?.preferences[2]?.wantsSeat == true }
+        XCTAssertEqual(waiting.snapshot?.lobbyDraft?.selected.map(\.number), [0, 2])
+        XCTAssertEqual(waiting.snapshot?.lobbyDraft?.canStartDirectly, false)
+        try await capture(hall(waiting), name: "guest-withdraw-request")
+        try waiting.sendWish(.play(false), epoch: initialEpoch)
+        try await until { waiting.snapshot?.unified?.preferences[2]?.wantsSeat == false }
+        XCTAssertEqual(host.snapshot?.lobbyDraft?.selected.map(\.number), [0, 1])
         try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: XCTUnwrap(host.hostRoom))
         try host.submitBoardMove(.gomoku(.place(.init(row: 7, column: 7))))
         try await until { playing.snapshot?.canAct == true && waiting.snapshot?.phase == .playing }

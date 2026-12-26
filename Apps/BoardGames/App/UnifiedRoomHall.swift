@@ -142,7 +142,7 @@ struct UnifiedRoomHall: View {
                 let held = snapshot.heldSeats
                 let headerLabel: LocalizedStringKey = held.isEmpty
                     ? "房间成员 · \(members.count)/6" : "房间座位 · \(members.count + held.count)/6"
-                let suggested = suggestedMembers(snapshot)
+                let draft = snapshot.lobbyDraft
                 BoardLists {
                     Section {
                         header(snapshot, state)
@@ -168,13 +168,23 @@ struct UnifiedRoomHall: View {
                         }
                     }
                 } details: {
+                    if host, let url = URL(string: BoardInvite.url(for: snapshot.roomID)) {
+                        Section {
+                            ShareLink(item: url) { Label("分享邀请", systemImage: "square.and.arrow.up") }
+                                .accessibilityIdentifier("room-share")
+                            DisclosureGroup("棋局邀请二维码") {
+                                InvitationQRCode(url: url, labels: boardLobbyLabel)
+                                    .frame(maxWidth: 196).frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
                     Section(headerLabel) {
                         ForEach(held) { seat in
                             Label("#\(seat.id + 1) · 房主结束本局后开放", systemImage: "lock.fill")
                                 .font(.subheadline)
                         }
                         ForEach(members) { member in
-                            memberRow(member, snapshot, state, suggested: suggested.contains(member.id))
+                            memberRow(member, snapshot, state, draft: draft)
                             if member.status == .disconnected, let id = member.membershipID, host, !live {
                                 Button("释放离线座位", role: .destructive) {
                                     let label = BoardNickname.label(for: member, among: snapshot.seats)
@@ -186,15 +196,6 @@ struct UnifiedRoomHall: View {
                         if snapshot.phase != .lobby {
                             ForEach(snapshot.seats.filter { $0.status == .computer }) { bot in
                                 Label(bot.name ?? GameLanguage.text("电脑"), systemImage: "cpu")
-                            }
-                        }
-                    }
-                    if host, let url = URL(string: BoardInvite.url(for: snapshot.roomID)) {
-                        Section {
-                            ShareLink(item: url) { Label("分享邀请", systemImage: "square.and.arrow.up") }
-                            DisclosureGroup("棋局邀请二维码") {
-                                InvitationQRCode(url: url, labels: boardLobbyLabel)
-                                    .frame(maxWidth: 196).frame(maxWidth: .infinity)
                             }
                         }
                     }
@@ -236,7 +237,7 @@ struct UnifiedRoomHall: View {
                 do { try session.stopUnifiedRound(epoch: epoch) } catch { failed = true }
             }
             Button("取消", role: .cancel) {}
-        } message: { _ in Text("本局不计胜负。所有人留在房间，可重新安排棋手。") }
+        } message: { _ in Text("本局不计胜负。所有人留在房间，可重新选择棋手。") }
         .alert("释放离线座位", isPresented: Binding(get: { release != nil }, set: { if !$0 { release = nil } }),
                presenting: release) { reservation in
             Button("释放座位", role: .destructive) {
@@ -266,7 +267,8 @@ struct UnifiedRoomHall: View {
                     switch snapshot.phase {
                     case .lobby:
                         if state.stopped { Text("本局已结束，不计胜负。") }
-                        Text("上场 \(setup.players) 人 · 最多 6 人入房")
+                        Text("邀请码：\(NearbyService.shortCode(for: snapshot.roomID))")
+                            .monospacedDigit().textSelection(.enabled)
                     case .paused: Text(snapshot.pauseMessage)
                     case .playing:
                         if !fromTable { Text("你正在等候下一局") }
@@ -287,16 +289,8 @@ struct UnifiedRoomHall: View {
         }
     }
 
-    /// Show the same default picks on every phone without publishing the host's private edits.
-    private func suggestedMembers(_ snapshot: RoomSnapshot<GroupPosition>) -> Set<Int> {
-        guard snapshot.phase == .lobby, let setup = snapshot.lobbyTitle.flatMap(GroupSetup.init(advertisement:))
-        else { return [] }
-        let people = LineupMember.roster(seats: snapshot.seats, state: snapshot.unified)
-        return Set(LineupDraft(setup: setup, mode: .players, people: people).selected.map(\.number))
-    }
-
     private func memberRow(_ seat: RoomSeat, _ snapshot: RoomSnapshot<GroupPosition>,
-                           _ state: UnifiedRoomState, suggested: Bool) -> some View {
+                           _ state: UnifiedRoomState, draft: LineupDraft?) -> some View {
         let preference = state.preferences[seat.id] ?? RoomPreference()
         let playing = snapshot.game?.membersBySeat.contains(seat.id) == true &&
             (snapshot.phase == .playing || snapshot.phase == .paused)
@@ -318,13 +312,25 @@ struct UnifiedRoomHall: View {
             Group {
                 if seat.status == .disconnected { Text("已离线") }
                 else if preference.resting { Text("休息中") }
-                else if suggested { Text("预计上场").foregroundStyle(.tint) }
-                else if preference.wantsSeat { Text("下局想上场").foregroundStyle(.tint) }
                 else if playing { Text("对弈中") }
-                else { Text("等候下一局") }
+                else if preference.wantsSeat { Text("已申请上场").foregroundStyle(.tint) }
+                else if let draft, draft.selected.contains(where: { $0.number == seat.id }) {
+                    Text(draft.canStartDirectly ? "本局对弈" : "建议上场").foregroundStyle(.tint)
+                }
+                else { Text("等候中") }
             }
             .font(.subheadline)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension RoomSnapshot where View == GroupPosition {
+    /// Show the same default picks on every phone without publishing the host's private edits.
+    var lobbyDraft: LineupDraft? {
+        guard phase == .lobby, let setup = lobbyTitle.flatMap(GroupSetup.init(advertisement:))
+        else { return nil }
+        let people = LineupMember.roster(seats: seats, state: unified)
+        return LineupDraft(setup: setup, mode: .players, people: people)
     }
 }

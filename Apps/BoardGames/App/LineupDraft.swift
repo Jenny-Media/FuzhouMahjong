@@ -141,6 +141,13 @@ struct LineupDraft: Equatable {
     var waiting: [LineupMember] { people.filter { !slots.contains($0.id) } }
     var selected: [LineupMember] { slots.compactMap { person(at: $0) } }
     var vacancies: Int { slots.filter { $0 == nil }.count }
+    /// Skip the editor only when no choice of players, teams or computers is required.
+    var canStartDirectly: Bool {
+        !teamGame && setup.computers == 0 && !people.contains(where: \.offline)
+            && people.filter(\.eligible).count == setup.players
+            && readyMembers(current: people, compatible: true) != nil
+    }
+
     var canAddComputer: Bool {
         title == .star && vacancies > 0 && selected.filter(\.eligible).count >= 2
     }

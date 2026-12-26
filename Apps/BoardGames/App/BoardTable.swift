@@ -683,7 +683,7 @@ struct BoardTable: View {
                     Text(title == .xiangqi ? "下一局交换红黑" : "下一局交换黑白").font(.footnote).foregroundStyle(.secondary)
                 }
                 if !online {
-                    Button("换个游戏") { chooseNext = true }
+                    Button("更换游戏") { chooseNext = true }
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("change-game")
                 }
@@ -755,7 +755,7 @@ struct BoardTable: View {
     }
 
     private func goHint(_ game: GoGame) -> LocalizedStringKey {
-        if game.scoring { return "点选整块死子，双方确认后结算。" }
+        if game.scoring { return "点选死子，双方确认。白棋已加 7.5 目。" }
         guard game.passed else { return "轻点落子，或拖到交叉点后松开" }
         if online && viewer != activeSeat { return "你已停一手，等待对方落子。" }
         return "对方停一手。再次停一手将开始计分。"
