@@ -11,6 +11,15 @@ final class RoundPresentation {
     struct OpeningPair: Equatable {
         let epoch: UUID?
         let members: [UUID]
+
+        init(room: GameRoom<BoardGroup>, draft: LineupDraft) {
+            epoch = room.unified?.epoch
+            members = draft.selected.map(\.id)
+        }
+    }
+
+    func isSwapped(_ opening: OpeningPair) -> Bool {
+        opening.members.count == 2 && swapped == opening
     }
 
     var swapped: OpeningPair?
@@ -101,12 +110,11 @@ struct UnifiedRoundActions: View {
     }
 
     private func directStart(_ draft: LineupDraft, _ room: GameRoom<BoardGroup>) -> some View {
-        let pair = draft.selected.map(\.id)
-        let opening = RoundPresentation.OpeningPair(epoch: room.unified?.epoch, members: pair)
-        let reverse = pair.count == 2 && presentation.swapped == opening
+        let opening = RoundPresentation.OpeningPair(room: room, draft: draft)
+        let reverse = presentation.isSwapped(opening)
         let ordered = reverse ? Array(draft.selected.reversed()) : draft.selected
         return VStack(spacing: 8) {
-            if pair.count == 2 {
+            if opening.members.count == 2 {
                 Button {
                     presentation.swapped = reverse ? nil : opening
                 } label: {

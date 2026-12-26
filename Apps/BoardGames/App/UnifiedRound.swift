@@ -24,6 +24,13 @@ extension GameRoom where Game == BoardGroup {
 extension GroupSession {
     func configureLobby(_ setup: GroupSetup, expected room: GameRoom<BoardGroup>) throws {
         guard setup.computers == 0 else { throw RoomError.invalidConfiguration }
+        // Replacing an unchanged lobby would invalidate the host's choice of who goes first.
+        if setup.unifiedTitle == room.game.advertisedTitle {
+            guard status == .hosting, let current = hostRoom, current.id == room.id,
+                  current.revision == room.revision, current.phase == .lobby, current.unified != nil
+            else { throw RoomError.notReady }
+            return
+        }
         let next = try BoardGroup.unified(round: setup.round, humans: Array(0..<setup.players))
         try configureUnifiedLobby(next, expected: room)
     }

@@ -284,6 +284,36 @@ final class UnifiedRoomTests: XCTestCase {
     }
 
     @MainActor
+    func testUnchangedLobbyRulesKeepGuestFirst() async throws {
+        let host = GroupSession.forGroups(), guest = GroupSession.forGroups()
+        defer { guest.leave(); host.leave() }
+        let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
+        try host.host(room, name: "A", advertise: false)
+        try await until { host.localAdvertisement != nil }
+        try guest.join(XCTUnwrap(host.localAdvertisement), name: "B", token: UUID())
+        try await until { guest.status == .joined }
+        let before = try XCTUnwrap(host.hostRoom)
+        let draft = try XCTUnwrap(LineupDraft(room: before, mode: .players))
+        XCTAssertEqual(draft.selected.map(\.number), [0, 1])
+        let presentation = RoundPresentation()
+        presentation.swapped = .init(room: before, draft: draft)
+
+        // Saving the same rules must preserve the opening pair, but still reject stale editors.
+        XCTAssertThrowsError(try host.configureLobby(draft.setup, expected: room))
+        try host.configureLobby(draft.setup, expected: before)
+        let after = try XCTUnwrap(host.hostRoom)
+        let current = try XCTUnwrap(LineupDraft(room: after, mode: .players))
+        XCTAssertEqual(after.revision, before.revision)
+        let reverse = presentation.isSwapped(.init(room: after, draft: current))
+        XCTAssertTrue(reverse)
+        let members = current.selected.map(\.number)
+        try host.startUnified(setup: current.setup, members: reverse ? Array(members.reversed()) : members, expected: after)
+        try await until { guest.snapshot?.canAct == true }
+        XCTAssertEqual(host.snapshot?.canAct, false)
+        XCTAssertThrowsError(try host.configureLobby(current.setup, expected: XCTUnwrap(host.hostRoom)))
+    }
+
+    @MainActor
     func testConfigureWaitingRoomBeforeAndAfterJoinWithoutStarting() async throws {
         let store = Storage()
         let host = GroupSession.forGroups(recovery: .init(storage: store, rulesVersion: "1"))
