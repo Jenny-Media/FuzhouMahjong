@@ -1461,7 +1461,8 @@ final class TableFlowTests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-play-access.archive.v1", "", "-solo.customRulesetID", ""]
+        app.launchArguments = ["-play-access.archive.v1", "", "-solo.customRulesetID", "",
+                               "-solo.ruleset", "oldThree", "-solo-match.v2", "", "-solo-match.second.v1", ""]
         app.launchForTesting()
 
         XCTAssertTrue(app.buttons["practice-entry"].waitForExistence(timeout: 5))

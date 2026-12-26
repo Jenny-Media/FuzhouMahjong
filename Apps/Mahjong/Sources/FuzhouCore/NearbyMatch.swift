@@ -94,13 +94,16 @@ public struct NearbyMatch: Codable, Sendable {
     }
 
     /// Only the host checkpoint contains private keys and the full match. A peer gets RoomUpdate.
+    package var savedRound: Int? { match?.roundNumber }
+    package var savedHouseRules: FuzhouHouseRules? { houseRules }
+
     package var validCheckpoint: Bool {
         let seats = humanSeats
         return reservations.first?.player.seat == .east && reservations.first?.player.connected == true
             && seats.count == reservations.count && seats.isSubset(of: ruleset.seats)
             && Set(reservations.map(\.key)).count == reservations.count
             && revision >= 0 && revision < Int.max - 1 && (0...revision).contains(moveFloor)
-            && (match == nil || match?.ruleset == ruleset)
+            && (match == nil || (match?.ruleset == ruleset && match?.validHostedState == true))
             && (houseRules == nil || houseRules?.baseRuleset == ruleset)
             && handList?.edition == ruleset.handListEdition
     }

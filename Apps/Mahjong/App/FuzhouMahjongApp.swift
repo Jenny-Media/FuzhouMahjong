@@ -87,6 +87,7 @@ private struct HomeView: View {
     @State private var showsGesturePractice = false
     @State private var pendingSaveChoice: SoloSaveSlot?
     @State private var replacingHost: SavedMahjongTable?
+    @State private var endingHost: SavedMahjongTable?
     @State private var discardHost = false
     @State private var saveChoiceFailed = false
     @State private var opensSoloAfterSetup = false
@@ -189,6 +190,13 @@ private struct HomeView: View {
             } message: { saved in
                 Text("新建后，原桌 \(saved.code) 的进度会丢失，牌友无法再返回原座位。")
             }
+            .alert("结束原牌桌？", isPresented: Binding(
+                get: { endingHost != nil }, set: { if !$0 { endingHost = nil } }
+            ), presenting: endingHost) { saved in
+                Button("删除牌桌", role: .destructive) { nearby.discardSavedHost(saved) }
+                    .accessibilityIdentifier("confirm-end-saved-table")
+                Button("取消", role: .cancel) {}
+            } message: { _ in Text("删除后，原牌桌和所有座位都无法恢复。") }
             .alert("删除无法恢复的牌桌？", isPresented: $discardHost) {
                 Button("删除牌桌", role: .destructive) { nearby.discardUnreadableHost() }
                 Button("取消", role: .cancel) {}
@@ -197,7 +205,8 @@ private struct HomeView: View {
                 switch route {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby:
-                    NearbyView(session: nearby, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring))
+                    NearbyView(session: nearby, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring),
+                               rememberedCustomID: usesStandardFuzhouDefault ? "" : hostCustomRulesetID)
                 case .rules:
                     let guideRuleset = (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection
                     let houseRules = guideRuleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
@@ -240,6 +249,7 @@ private struct HomeView: View {
             showsGesturePractice = false
             pendingSaveChoice = nil
             replacingHost = nil
+            endingHost = nil
             discardHost = false
             opensSoloAfterSetup = false
             path = [.nearby]
@@ -343,13 +353,24 @@ private struct HomeView: View {
             .accessibilityIdentifier("nearby-return")
         } else {
             if let saved = nearby.savedHost {
-                Button { resume(saved) } label: {
-                    let rules = saved.ruleset.displayTitle(houseRules: saved.houseRules)
-                    let status = saved.round.map { localizedString("第 \($0) 局") } ?? localizedString("等待开局")
-                    modeRow("恢复上次牌桌", detail: "\(saved.code) · \(rules) · \(status)", icon: "arrow.counterclockwise")
+                HStack {
+                    Button { resume(saved) } label: {
+                        let rules = saved.ruleset.displayTitle(houseRules: saved.houseRules)
+                        let status = saved.round.map { localizedString("第 \($0) 局") } ?? localizedString("等待开局")
+                        modeRow("恢复上次牌桌", detail: "\(saved.code) · \(rules) · \(status)", icon: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(TeaButtonStyle())
+                    .accessibilityIdentifier("resume-host")
+                    Menu {
+                        Button("结束原牌桌", role: .destructive) { endingHost = saved }
+                            .accessibilityIdentifier("end-saved-table")
+                    } label: {
+                        Label("牌桌操作", systemImage: "ellipsis.circle")
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: TeaTheme.hitTarget, minHeight: TeaTheme.hitTarget)
+                    }
+                    .accessibilityIdentifier("saved-table-options")
                 }
-                .buttonStyle(TeaButtonStyle())
-                .accessibilityIdentifier("resume-host")
             }
             if let error = nearby.hostSaveError {
                 VStack(alignment: .leading, spacing: 8) {

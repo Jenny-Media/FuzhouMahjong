@@ -79,6 +79,44 @@ final class HostedTableTests: XCTestCase {
     }
 
     @MainActor
+    func testHostFileKeepsAcknowledgedGuestExchangeAcrossAColdRestart() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "host.json"), seat = directory.appending(path: "guest.json")
+        let original = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: HostTableFile(file: file)))
+        let guest = NearbySession(loopback: true, seatFile: seat)
+        original.create(name: "Host", ruleset: .sichuanBloodFlow)
+        try await until { original.loopbackRoom != nil }
+        guest.join(try XCTUnwrap(original.loopbackRoom), name: "Guest")
+        try await until { guest.connected }
+        original.startMatch()
+        try await until { guest.table != nil }
+        let exchange = try XCTUnwrap(guest.table?.moves.first)
+        XCTAssertTrue(guest.submit(exchange))
+        try await until { guest.table?.moves.isEmpty == true }
+        let before = try XCTUnwrap(guest.table)
+        // Snapshot both files before shutdown, without relying on a background save.
+        let copy = directory.appending(path: "reopen.json")
+        try FileManager.default.copyItem(at: file, to: copy)
+        original.setBackgrounded(true)
+        guest.setBackgrounded(true)
+
+        let host = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: HostTableFile(file: copy)))
+        let returning = NearbySession(loopback: true, seatFile: seat)
+        defer { host.leave() }
+        host.resumeHost(try XCTUnwrap(host.savedHost))
+        try await until { host.loopbackRoom != nil }
+        let room = try XCTUnwrap(host.loopbackRoom)
+        returning.discoveredRoomsChanged([room.id: room])
+        returning.resumeLastRoom()
+        try await until { returning.connected && !host.paused }
+        XCTAssertEqual(returning.table, before)
+        XCTAssertFalse(returning.submit(exchange))
+        XCTAssertTrue(host.submit(try XCTUnwrap(host.table?.moves.first)))
+        try await until { returning.table?.step == .chooseMissingSuit }
+    }
+
+    @MainActor
     func testLobbyUsesExactPreviewAndNeverDeletesTheOldSaveBeforeReplacement() throws {
         let storage = TestHostStorage()
         let slot = MahjongHostSlot(storage: storage)
@@ -261,5 +299,145 @@ final class HostedTableTests: XCTestCase {
         XCTAssertEqual(host.changeIssue, .rosterChanged)
         XCTAssertEqual(host.selectedHostRules, TableRules(.pureSuit))
         XCTAssertNil(host.changeRestriction(for: TableRules(.sanma)))
+    }
+
+    @MainActor
+    func testDestinationChangesDuringDisclosureChoice() async throws {
+        let storage = TestHostStorage()
+        let host = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: storage))
+        let guest = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+        defer { host.leave(); destination.leave() }
+        host.create(name: "Home")
+        destination.create(name: "Invitation", revealsSettledHands: true)
+        try await until { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+        let a = try XCTUnwrap(host.loopbackRoom), b = try XCTUnwrap(destination.loopbackRoom)
+        guest.join(a, name: "South")
+        try await until { guest.connected }
+        host.startMatch()
+        try await until { guest.table != nil }
+        let prior = try XCTUnwrap(storage.data)
+        host.discoveredRoomsChanged([b.id: b])
+        host.joinInvite(b.id, name: { "East" }, previewsRules: true)
+        host.respond(to: try XCTUnwrap(host.roomSwitch), switchTables: true, previewedRoom: b)
+        try await until { host.needsHandReviewConfirmation }
+        XCTAssertTrue(destination.propose(TableRules(.sanma, reveal: true), roomID: b.id,
+                                          revision: try XCTUnwrap(destination.update?.revision)))
+        try await until { destination.loopbackRoom != nil }
+        host.discoveredRoomsChanged([b.id: try XCTUnwrap(destination.loopbackRoom)])
+        host.confirmHandReview()
+        try await until { !host.switchingHost }
+        XCTAssertTrue(host.isHost)
+        XCTAssertEqual(host.notice, .rulesChanged)
+        XCTAssertEqual(host.roomID, a.id)
+        XCTAssertEqual(storage.data, prior)
+        XCTAssertTrue(guest.connected)
+        XCTAssertFalse(destination.canStart)
+    }
+
+    @MainActor
+    func testFailureToEndHostedTableKeepsGuestReservationAtDestination() async throws {
+        let storage = TestHostStorage()
+        let host = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: storage))
+        let destination = NearbySession(loopback: true)
+        defer { storage.writable = true; host.leave(); destination.leave() }
+        destination.create(name: "Original")
+        try await until { destination.loopbackRoom != nil }
+        let b = try XCTUnwrap(destination.loopbackRoom)
+        host.join(b, name: "South")
+        try await until { host.connected }
+        destination.startMatch()
+        try await until { host.table != nil }
+        let hand = try XCTUnwrap(host.table)
+        host.setBackgrounded(true)
+        try await until { destination.paused && !host.connected }
+        host.returnToLobby()
+        host.setBackgrounded(false)
+        host.create(name: "Home")
+        XCTAssertTrue(host.isHost)
+        host.discoveredRoomsChanged([b.id: b])
+        host.joinInvite(b.id, name: { "East" }, previewsRules: true)
+        storage.writable = false
+        host.respond(to: try XCTUnwrap(host.roomSwitch), switchTables: true, previewedRoom: b)
+        try await until { host.hostSaveError != nil }
+        try await until { destination.paused || destination.players.count == 1 }
+        XCTAssertTrue(destination.paused)
+        XCTAssertEqual(destination.players.count, 2)
+        storage.writable = true
+        host.joinInvite(b.id, name: { "East" }, previewsRules: true)
+        host.respond(to: try XCTUnwrap(host.roomSwitch), switchTables: true, previewedRoom: b)
+        try await until { !host.switchingHost }
+        XCTAssertEqual(host.roomID, b.id)
+        XCTAssertEqual(host.table, hand)
+    }
+
+    @MainActor
+    func testBackgroundDismissesDisclosureWithoutRecordingAnUnclaimedSeat() async throws {
+        let host = NearbySession(loopback: true)
+        let destination = NearbySession(loopback: true)
+        defer { host.leave(); destination.leave() }
+        host.create(name: "Home")
+        destination.create(name: "Unclaimed", revealsSettledHands: true)
+        try await until { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+        let b = try XCTUnwrap(destination.loopbackRoom)
+        host.discoveredRoomsChanged([b.id: b])
+        host.joinInvite(b.id, name: { "East" }, previewsRules: true)
+        host.respond(to: try XCTUnwrap(host.roomSwitch), switchTables: true, previewedRoom: b)
+        try await until { host.needsHandReviewConfirmation }
+        host.setBackgrounded(true)
+        host.setBackgrounded(false)
+        XCTAssertTrue(host.isHost)
+        XCTAssertFalse(host.switchingHost)
+        XCTAssertNil(host.lastRoomName)
+        XCTAssertFalse(destination.canStart)
+    }
+
+    @MainActor
+    func testSavedFileSurvivesRelaunchAndCanBeDeletedAfterTrialExpiry() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "host.json")
+        let storage = HostTableFile(file: file)
+        let host = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: storage))
+        let preset = FuzhouHouseRules(name: "Family", flush: .wildcard)
+        host.create(name: "Owner", ruleset: .oldThree, houseRules: preset)
+        host.setBackgrounded(true)
+        let data = try XCTUnwrap(storage.read())
+        XCTAssertThrowsError(try storage.write(data, creating: true))
+        let reopened = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: HostTableFile(file: file)),
+                                     hostingAllowed: { false })
+        let saved = try XCTUnwrap(reopened.savedHost)
+        XCTAssertEqual(saved.houseRules, preset)
+        reopened.resumeHost(saved)
+        XCTAssertFalse(reopened.isHost)
+        let stale = SavedMahjongTable(id: UUID(), name: saved.name, ruleset: saved.ruleset,
+                                      houseRules: preset, round: nil, revision: 0)
+        reopened.discardSavedHost(stale)
+        XCTAssertEqual(try storage.read(), data)
+        reopened.discardSavedHost(saved)
+        XCTAssertNil(try storage.read())
+        XCTAssertNil(reopened.savedHost)
+    }
+
+    @MainActor
+    func testValidateDealtCheckpointsForAllPublicVariantsBeforeProjectingHands() throws {
+        for rules in [.pureSuit, .oldThree] + FuzhouRuleset.regionalRulesets {
+            var match = NearbyMatch(hostName: "East", ruleset: rules)
+            XCTAssertEqual(match.join(key: UUID(), name: "South"), .south)
+            XCTAssertTrue(match.start())
+            let table = HostedTable(name: "East", selectedRuleset: rules, match: match)
+            let bytes = try table.encoded()
+            let recovered = try HostedTable(checkpoint: bytes)
+            XCTAssertEqual(recovered.match.update(for: .south), match.update(for: .south), rules.rawValue)
+            var record = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            var nearby = try XCTUnwrap(record["match"] as? [String: Any])
+            var hand = try XCTUnwrap(nearby["match"] as? [String: Any])
+            hand["scores"] = []
+            nearby["match"] = hand
+            record["match"] = nearby
+            let broken = try JSONSerialization.data(withJSONObject: record)
+            XCTAssertThrowsError(try HostedTable(checkpoint: broken)) { error in
+                XCTAssertEqual(error as? HostSaveError, .invalid)
+            }
+        }
     }
 }

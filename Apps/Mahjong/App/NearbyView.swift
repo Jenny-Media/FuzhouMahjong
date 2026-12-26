@@ -9,6 +9,7 @@ import UIKit
 struct NearbyView: View {
     let session: NearbySession
     let rememberedFuzhouRules: FuzhouRuleset
+    let rememberedCustomID: String
     @Environment(GameAccess.self) private var access
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var purchaseReason: AccessReason?
@@ -114,7 +115,7 @@ struct NearbyView: View {
         }
         .sheet(item: $purchaseReason) { PurchaseSheet(reason: $0) }
         .sheet(isPresented: $showsHostSetup) {
-            HostSetup(session: session, rememberedFuzhouRules: rememberedFuzhouRules)
+            HostSetup(session: session, rememberedFuzhouRules: rememberedFuzhouRules, rememberedCustomID: rememberedCustomID)
         }
         .onChange(of: session.isHost) { wasHost, isHost in
             if wasHost && !isHost {
@@ -592,13 +593,15 @@ struct HostSetup: View {
     @State private var roomID: UUID?
     @State private var revision: Int?
 
-    init(session: NearbySession, rememberedFuzhouRules: FuzhouRuleset, create: ((TableRules) -> Void)? = nil) {
+    init(session: NearbySession, rememberedFuzhouRules: FuzhouRuleset, rememberedCustomID: String = "",
+         create: ((TableRules) -> Void)? = nil) {
         self.session = session
         self.rememberedFuzhouRules = rememberedFuzhouRules
         self.create = create
         let rules = session.selectedHostRules
         _selection = State(initialValue: rules?.selection)
-        _customID = State(initialValue: rules?.houseRules?.id.uuidString ?? "")
+        let saved = rules?.selection.isFuzhou == false ? rememberedCustomID : ""
+        _customID = State(initialValue: rules?.houseRules?.id.uuidString ?? saved)
         _reveal = State(initialValue: rules?.reveal == true)
         _roomID = State(initialValue: session.roomID)
         _revision = State(initialValue: session.update?.revision)
@@ -715,6 +718,7 @@ private extension NearbySession.Notice {
         case .seatReleased: localizedString("原来的座位已释放。请让房主新建牌桌后再邀请你。")
         case .roomFullOrStarted: localizedString("牌桌已满或对局已开始。")
         case .incompatibleRules: variantText("variant.incompatible")
+        case .rulesChanged: localizedString("牌桌玩法已变更，请重新查看后再加入。")
         case .hostClosed: localizedString("房主已结束牌桌。")
         case .joinFailed: localizedString("没能加入牌桌。请检查 Wi-Fi，再试一次。")
         }

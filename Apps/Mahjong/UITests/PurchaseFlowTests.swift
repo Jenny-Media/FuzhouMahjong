@@ -845,7 +845,8 @@ final class PurchaseFlowTests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-table.preferredRuleset", "", "-solo.ruleset", "", "-nearby.ruleset", "",
+        app.launchArguments = ["-play-access.archive.v1", "", "-table.preferredRuleset", "",
+                               "-solo.ruleset", "", "-nearby.ruleset", "",
                                "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
                                "-solo-match.v2", "", "-solo-match.second.v1", ""]
         app.launchForTesting()
@@ -879,6 +880,37 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(save.isHittable, "Players can finish editing their nickname before joining.")
         save.tap()
         XCTAssertTrue(app.buttons["cancel-invite-search"].waitForExistence(timeout: 5))
+    }
+
+    func testRegionalHostCanReturnToSavedFuzhouPreset() async throws {
+        continueAfterFailure = false
+        let preset = FuzhouHouseRules(name: "Family Rules", flush: .wildcard)
+        let data = try JSONEncoder().encode([preset]).map { String(format: "%02x", $0) }.joined()
+        let app = XCUIApplication()
+        app.launchArguments = ["-app.language", "en", "-table.custom-rulesets.v1", "<\(data)>",
+                               "-nearby.ruleset", FuzhouRuleset.taiwanese16.rawValue,
+                               "-nearby.customRulesetID", preset.id.uuidString]
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        app.launchForTesting()
+        app.buttons["host-create"].tap()
+        app.buttons["host-edit"].tap()
+        let picker = app.buttons["variant-picker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, "Taiwanese 16-tile Mahjong")
+        picker.tap()
+        chooseRuleset(.pureSuit, searching: "Fuzhou", in: app)
+        let menu = app.buttons["custom-rules-menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.label.contains(preset.name))
+        app.buttons["confirm-host-edit"].tap()
+        let rules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
+        XCTAssertTrue(rules.waitForExistence(timeout: 5))
+        XCTAssertTrue(rules.label.contains(preset.name))
+        endHostedTable(app)
     }
 
     func testHostSetupHonorsSavedCustomRules() async throws {

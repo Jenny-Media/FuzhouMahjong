@@ -53,7 +53,7 @@ public final class NearbySession: MatchSession {
         case discoveryWaiting, discoveryFailed, hostingLocked, hostUnverified, joining
         case searchingForInvite, invitedRoomUnavailable, startLocked, leaveUnconfirmed
         case hostingWaiting, hostingFailed, roomUnreachable, seatReleased, roomFullOrStarted, hostClosed, joinFailed
-        case incompatibleRules
+        case incompatibleRules, rulesChanged
     }
 
     public enum SeatStorageIssue: Equatable, Sendable {
@@ -369,6 +369,15 @@ public final class NearbySession: MatchSession {
         } catch { hostSaveError = .unavailable }
     }
 
+    public func discardSavedHost(_ expected: SavedMahjongTable) {
+        guard let hostSlot, !isInRoom else { return }
+        do {
+            guard try hostSlot.load()?.preview == expected else { refreshSavedHost(); return }
+            try hostSlot.storage.remove()
+            refreshSavedHost()
+        } catch { hostSaveError = error as? HostSaveError ?? .unavailable }
+    }
+
     public func resumeHost(_ expected: SavedMahjongTable) {
         guard let hostSlot, !isInRoom, !suspended else { return }
         do {
@@ -468,22 +477,29 @@ public final class NearbySession: MatchSession {
     public func confirmHandReview() {
         guard needsHandReviewConfirmation, let target,
               let index = seats.firstIndex(where: { $0.roomID == target.id }) else { return }
+        let room = rooms.first { $0.id == target.id && $0.publicKey == target.publicKey } ?? target
+        guard isSameInvitationRoom(target, as: room) else {
+            declineHandReview()
+            notice = .rulesChanged
+            return
+        }
         seats[index].acceptsHandReview = true
         guard persistSeats() else { return }
         needsHandReviewConfirmation = false
         notice = .joining
-        let room = rooms.first { $0.id == target.id && $0.publicKey == target.publicKey } ?? target
         connect(room)
     }
 
     public func declineHandReview() {
-        guard needsHandReviewConfirmation, let target else { return }
-        if seat(in: target.id)?.confirmed != true { forgetSeat(in: target.id) }
+        guard needsHandReviewConfirmation else { return }
         endJoinAttempt()
     }
 
     /// Keep the existing listener, match and save until admission to the destination succeeds.
     private func endJoinAttempt() {
+        if needsHandReviewConfirmation, let target, seat(in: target.id)?.confirmed == false {
+            forgetSeat(in: target.id)
+        }
         guard switchingHost else { resetRoom(); return }
         let attempt = guest
         guest = nil
@@ -552,7 +568,7 @@ public final class NearbySession: MatchSession {
         // its directory without recording a seat before the guest contacts a host.
         do {
             let probe = seatFile.deletingLastPathComponent().appending(path: ".seat-write-\(UUID().uuidString)")
-            try writeSeatData(Data(count: 4096), to: probe)
+            try writeNearbyData(Data(count: 4096), to: probe)
             try FileManager.default.removeItem(at: probe)
             seatStorageIssue = nil
             return true
@@ -560,19 +576,6 @@ public final class NearbySession: MatchSession {
             seatStorageIssue = .saveFailed
             return false
         }
-    }
-
-    private func writeSeatData(_ data: Data, to file: URL) throws {
-        var directory = file.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var attributes = URLResourceValues()
-        attributes.isExcludedFromBackup = true
-        try directory.setResourceValues(attributes)
-        #if os(iOS)
-        try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        #else
-        try data.write(to: file, options: .atomic)
-        #endif
     }
 
     @discardableResult
@@ -584,7 +587,7 @@ public final class NearbySession: MatchSession {
                 do { try FileManager.default.removeItem(at: seatFile) }
                 catch let error as CocoaError where error.code == .fileNoSuchFile {}
             } else {
-                try writeSeatData(JSONEncoder().encode(SeatArchive(seats)), to: seatFile)
+                try writeNearbyData(JSONEncoder().encode(SeatArchive(seats)), to: seatFile)
             }
             seatStorageIssue = nil
             return true
@@ -1243,7 +1246,13 @@ public final class NearbySession: MatchSession {
     }
 
     private func connect(_ room: DiscoveredRoom) {
-        guard guest == nil, !suspended else { return }
+        guard guest == nil, !suspended, let target else { return }
+        // Discovery may refresh the endpoint, but it cannot approve different rules.
+        guard didConnect || isSameInvitationRoom(target, as: room) else {
+            endJoinAttempt()
+            notice = .rulesChanged
+            return
+        }
         do {
             let wire = try NearbyChannel(connectingTo: room.endpoint, room: room.id, hostKey: room.publicKey)
             guest = Link(wire: wire)
@@ -1264,7 +1273,7 @@ public final class NearbySession: MatchSession {
         } catch {
             automaticallyReturning = false
             notice = .roomUnreachable
-            target = nil
+            self.target = nil
         }
     }
 
@@ -1279,7 +1288,7 @@ public final class NearbySession: MatchSession {
             case .update(let update):
                 guard !leaving else { return }
                 if switchingHost, !endHostedTable() {
-                    _ = sendToHost(.leave)
+                    // Transport loss frees a waiting seat and preserves a dealt reservation.
                     endJoinAttempt()
                     return
                 }
@@ -1310,6 +1319,7 @@ public final class NearbySession: MatchSession {
                 needsHandReviewConfirmation = true
                 notice = nil
             case .incompatibleRules:
+                if seat(in: target.id)?.confirmed == false { forgetSeat(in: target.id) }
                 endJoinAttempt()
                 notice = .incompatibleRules
             case .rejected:

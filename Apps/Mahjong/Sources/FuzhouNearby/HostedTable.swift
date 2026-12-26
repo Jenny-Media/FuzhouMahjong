@@ -2,7 +2,6 @@ import CryptoKit
 import Foundation
 import FuzhouCore
 import PlayTogetherKit
-import Security
 
 /// A public preview never contains the wall, other hands, seat credentials or the host key.
 public struct SavedMahjongTable: Identifiable, Equatable, Sendable {
@@ -33,9 +32,8 @@ struct HostedTable {
     }
 
     var preview: SavedMahjongTable {
-        let update = match.update(for: .east)
-        return SavedMahjongTable(id: id, name: name, ruleset: match.ruleset, houseRules: update.houseRules,
-                                 round: update.table?.roundNumber, revision: match.revision)
+        SavedMahjongTable(id: id, name: name, ruleset: match.ruleset, houseRules: match.savedHouseRules,
+                          round: match.savedRound, revision: match.revision)
     }
 
     private struct Header: Decodable { let version: Int }
@@ -88,15 +86,15 @@ protocol MahjongHostStorage: AnyObject {
 @MainActor
 final class MahjongHostSlot {
     static let device: MahjongHostSlot = {
+        let directory = URL.applicationSupportDirectory.appending(path: "FuzhouMahjong/Nearby")
         #if DEBUG && targetEnvironment(simulator)
-        // A separate account keeps UI tests independent of manually saved simulator tables.
         if let mode = ProcessInfo.processInfo.environment["MAHJONG_UI_TEST_HOST"] {
-            let storage = KeychainTable(account: "ui-test")
+            let storage = HostTableFile(file: directory.appending(path: "host-ui-test.json"))
             if mode == "fresh" { try? storage.remove() }
             return MahjongHostSlot(storage: storage)
         }
         #endif
-        return MahjongHostSlot(storage: KeychainTable(account: "mahjong"))
+        return MahjongHostSlot(storage: HostTableFile(file: directory.appending(path: "host.json")))
     }()
     let storage: any MahjongHostStorage
     weak var owner: NearbySession?
@@ -110,44 +108,38 @@ final class MahjongHostSlot {
     }
 }
 
+/// Use the same device protection and backup exclusion as the guest archive. The save
+/// belongs to this installation, so deleting the app also removes the table and its key.
 @MainActor
-private final class KeychainTable: MahjongHostStorage {
-    private let account: String
+final class HostTableFile: MahjongHostStorage {
+    private let file: URL
 
-    init(account: String) { self.account = account }
-
-    private var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "media.jenny.FuzhouMahjong") + ".nearby.host",
-         kSecAttrAccount as String: account, kSecUseDataProtectionKeychain as String: true]
-    }
+    init(file: URL) { self.file = file }
 
     func read() throws -> Data? {
-        var request = query
-        request[kSecReturnData as String] = true
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(request as CFDictionary, &item)
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = item as? Data else { throw HostSaveError.unavailable }
-        return data
+        do { return try Data(contentsOf: file) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
     }
 
     func write(_ data: Data, creating: Bool) throws {
-        let value = [kSecValueData as String: data]
-        let status: OSStatus
-        if creating {
-            var request = query
-            request[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            request[kSecValueData as String] = data
-            status = SecItemAdd(request as CFDictionary, nil)
-        } else {
-            status = SecItemUpdate(query as CFDictionary, value as CFDictionary)
-        }
-        guard status == errSecSuccess else { throw HostSaveError.unavailable }
+        guard creating != FileManager.default.fileExists(atPath: file.path) else { throw HostSaveError.unavailable }
+        try writeNearbyData(data, to: file)
     }
 
     func remove() throws {
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw HostSaveError.unavailable }
+        try FileManager.default.removeItem(at: file)
     }
+}
+
+func writeNearbyData(_ data: Data, to file: URL) throws {
+    var directory = file.deletingLastPathComponent()
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var attributes = URLResourceValues()
+    attributes.isExcludedFromBackup = true
+    try directory.setResourceValues(attributes)
+    #if os(iOS)
+    try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    #else
+    try data.write(to: file, options: .atomic)
+    #endif
 }
