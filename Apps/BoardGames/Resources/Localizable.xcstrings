@@ -8,6 +8,20 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "無法更換遊戲，請重試。" } }
       }
     },
+    "房间选项": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Room Options" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Opciones de sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "房間選項" } }
+      }
+    },
+    "建议上场": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Suggested" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sugerido" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "建議上場" } }
+      }
+    },
     "%@ · 房间 %@": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "%@ · Room %@" } },

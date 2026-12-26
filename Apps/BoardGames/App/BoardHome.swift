@@ -84,6 +84,8 @@ struct BoardHome: View {
     @Binding var mode: MatchMode
     let hostSave: BoardHostSave
     let resumeRoom: (BoardHostSave) -> Void
+    let discardRoom: (BoardHostSave) -> Void
+    @State private var pendingDiscard: BoardHostSave?
     let create: () -> Void
     let access: BoardAccess
     let purchase: () -> Void
@@ -276,29 +278,52 @@ struct BoardHome: View {
 
     @ViewBuilder private var savedRoom: some View {
         if hostSave.needsReview {
-            Button { resumeRoom(hostSave) } label: {
-                HStack(spacing: 12) {
-                    if let saved = hostSave.saved, let setup = GroupSetup(advertisement: saved.gameID) {
-                        BoardIllustration(game: setup.title)
-                            .frame(width: 64, height: 56).clipShape(RoundedRectangle(cornerRadius: 10))
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(hostSave.action).font(.headline).foregroundStyle(.tint)
+            HStack(spacing: 4) {
+                Button { resumeRoom(hostSave) } label: {
+                    HStack(spacing: 12) {
                         if let saved = hostSave.saved, let setup = GroupSetup(advertisement: saved.gameID) {
-                            Text("\(Text(setup.summary)) · 房间 \(NearbyService.shortCode(for: saved.id))")
-                                .font(.subheadline.monospacedDigit())
-                        } else {
-                            Text("上次创建的房间").font(.subheadline)
+                            BoardIllustration(game: setup.title)
+                                .frame(width: 64, height: 56).clipShape(RoundedRectangle(cornerRadius: 10))
                         }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(hostSave.action).font(.headline).foregroundStyle(.tint)
+                            if let saved = hostSave.saved, let setup = GroupSetup(advertisement: saved.gameID) {
+                                Text("\(Text(setup.summary)) · 房间 \(NearbyService.shortCode(for: saved.id))")
+                                    .font(.subheadline.monospacedDigit())
+                            } else {
+                                Text("上次创建的房间").font(.subheadline)
+                            }
+                        }
+                        Spacer()
                     }
-                    Spacer()
-                    Image(systemName: "chevron.forward").foregroundStyle(.tint)
+                    .contentShape(Rectangle())
                 }
-                .padding(12).background(.background, in: RoundedRectangle(cornerRadius: 16))
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home-resume-room")
+                if hostSave.canDiscard {
+                    Menu {
+                        Button("放弃存档", role: .destructive) { pendingDiscard = hostSave }
+                            .accessibilityIdentifier("home-discard-room")
+                    } label: {
+                        Image(systemName: "ellipsis.circle").font(.title3).frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("房间选项")
+                    .accessibilityIdentifier("home-room-options")
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home-resume-room")
+            .padding(12).background(.background, in: RoundedRectangle(cornerRadius: 16))
+            .alert("放弃后所有棋手都不能再继续这局棋。",
+                   isPresented: Binding(get: { pendingDiscard != nil },
+                                        set: { if !$0 { pendingDiscard = nil } }),
+                   presenting: pendingDiscard) { target in
+                Button("放弃存档", role: .destructive) { discardRoom(target) }
+                    .accessibilityIdentifier("confirm-discard-room")
+                Button("取消", role: .cancel) {}
+            } message: { target in
+                if let saved = target.saved {
+                    Text("房间 \(NearbyService.shortCode(for: saved.id))")
+                }
+            }
         }
     }
 

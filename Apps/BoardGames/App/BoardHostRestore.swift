@@ -75,7 +75,9 @@ struct BoardHostRestore: View {
                     }
                 }
                 if preview.issue == nil {
-                    if saved.phase == .lobby || saved.phase == .finished {
+                    if !saved.gameID.hasPrefix("room.") {
+                        Text("旧版房间沿用原有规则。结束后可创建新房间。").font(.subheadline)
+                    } else if saved.phase == .lobby || saved.phase == .finished {
                         Text("想和原来的棋友玩别的游戏？返回房间后选择“更换游戏”。").font(.subheadline)
                     } else {
                         Text("恢复房间可继续本局。若想更换游戏，请先结束本局。").font(.subheadline)

@@ -556,6 +556,26 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(resume.exists)
     }
 
+    func testFreeHostCanDiscardOnlyAfterConfirmationWithoutBuyingAccess() {
+        let app = launch(setup: false, host: true)
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["room-change-game"].waitForExistence(timeout: 8))
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "--ui-test-host" }
+        app.launch()
+        app.tapBoardAction("home-room-options")
+        app.tapBoardAction("home-discard-room")
+        app.alerts.buttons["取消"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["home-resume-room"].exists)
+        app.tapBoardAction("home-room-options")
+        app.tapBoardAction("home-discard-room")
+        app.alerts.buttons.matching(identifier: "confirm-discard-room").firstMatch.tap()
+        XCTAssertTrue(app.buttons["home-resume-room"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["purchase-close"].exists)
+        app.tapBoardAction("board-create")
+        XCTAssertTrue(app.buttons["purchase-close"].waitForExistence(timeout: 5))
+    }
+
     func testHomeCreateUsesHostedTitleAndStacksWithLargeText() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -719,7 +739,7 @@ final class GomokuFlowTests: XCTestCase {
             XCUIDevice.shared.hinge?.angle = angle
         }
         hinge.angle = .pi
-        let app = launch(setup: false)
+        let app = launch(setup: false, host: true)
         hinge.angle = .pi * 0.56
         func check(_ stage: String, _ left: XCUIElement, _ right: XCUIElement, playing: Bool = false) {
             for book in [true, false] {
@@ -734,10 +754,6 @@ final class GomokuFlowTests: XCTestCase {
             }
         }
         check("home", app.buttons["choose-junqi"], app.buttons["board-join"])
-        app.tapBoardAction("board-create")
-        XCTAssertTrue(app.buttons["purchase-close"].waitForExistence(timeout: 5))
-        app.tapBoardAction("purchase-close")
-        XCTAssertTrue(app.buttons["board-join"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["nearby-scan"].isHittable)
         let code = app.textFields["nearby-code"]
         XCTAssertTrue(code.isHittable)
@@ -747,6 +763,14 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["nearby-leave"].waitForExistence(timeout: 5))
         XCTAssertEqual(code.value as? String, "K1B2")
         app.tapBoardAction("nearby-leave")
+        app.tapBoardAction("board-create")
+        check("waiting-room", app.buttons["room-change-game"], app.buttons["room-share"])
+        app.tapBoardAction("room-change-game")
+        app.tapBoardAction("choose-go")
+        app.tapBoardAction("lobby-apply")
+        XCTAssertTrue(app.buttons["room-change-game"].waitForExistence(timeout: 5))
+        app.tapBoardAction("nearby-leave")
+        app.alerts.buttons.matching(identifier: "confirm-end-room").firstMatch.tap()
         app.openBoardSetup("go")
         app.tapBoardAction("mode-nearby")
         app.segmentedControls.buttons["13×13"].tap()

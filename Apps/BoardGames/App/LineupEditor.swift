@@ -15,7 +15,8 @@ struct LineupEditor: View {
         NavigationStack {
             Group {
                 if let room = session.hostRoom, let initial = LineupDraft(room: room, mode: mode) {
-                    LineupSheet(session: session, room: room, authorize: authorize, draft: initial)
+                    LineupSheet(session: session, room: room, authorize: authorize,
+                                choosingGame: room.phase == .lobby && mode == .game, draft: initial)
                 } else {
                     Text("房间状态已改变，请重新选择棋手。")
                 }
@@ -34,14 +35,15 @@ private struct LineupSheet: View {
     let session: GroupSession
     let room: GameRoom<BoardGroup>
     let authorize: @MainActor () -> Bool
+    // Only a rules sheet opened from the lobby hides seats. The player editor
+    // must keep its private picks and vacancies when inspecting other games.
+    let choosingGame: Bool
     @State var draft: LineupDraft
     @State private var failed = false
     @State private var committed = false
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.dismiss) private var dismiss
-
-    private var choosingGame: Bool { room.phase == .lobby && draft.mode == .game }
 
     var body: some View {
         if draft.applies(to: room) {

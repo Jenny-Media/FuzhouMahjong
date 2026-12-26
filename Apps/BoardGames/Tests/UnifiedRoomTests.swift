@@ -286,7 +286,7 @@ final class UnifiedRoomTests: XCTestCase {
         XCTAssertEqual(guest.snapshot?.seats[1].membershipID, member)
         XCTAssertEqual(guest.snapshot?.phase, .lobby)
         XCTAssertNil(guest.snapshot?.game)
-        XCTAssertEqual(guest.snapshot?.suggestedPlayers, [0])
+        XCTAssertEqual(guest.snapshot?.lobbyDraft?.selected.map(\.number), [0])
         XCTAssertThrowsError(try guest.sendWish(.rest(false), epoch: oldEpoch))
         try guest.sendWish(.rest(false), epoch: XCTUnwrap(guest.snapshot?.unified?.epoch))
         try await until { host.snapshot?.unified?.preferences[1]?.resting == false }
@@ -849,13 +849,22 @@ final class UnifiedRoomTests: XCTestCase {
         func hall(_ session: GroupSession) -> some View {
             UnifiedRoomHall(session: session, access: access, exit: {}, history: .constant(nil))
         }
-        XCTAssertEqual(host.snapshot?.suggestedPlayers, [0, 1])
+        XCTAssertEqual(host.snapshot?.lobbyDraft?.selected.map(\.number), [0, 1])
         try await capture(hall(host), name: "host-ready")
         try await capture(hall(playing), name: "guest-ready")
         try waiting.join(ad, name: "阿晨", token: UUID())
         try await until { waiting.status == .joined }
-        XCTAssertEqual(waiting.snapshot?.suggestedPlayers, [0, 1])
+        XCTAssertEqual(waiting.snapshot?.lobbyDraft?.selected.map(\.number), [0, 1])
         try await capture(hall(host), name: "host-lobby")
+        let initialEpoch = try XCTUnwrap(waiting.snapshot?.unified?.epoch)
+        try waiting.sendWish(.play(true), epoch: initialEpoch)
+        try await until { waiting.snapshot?.unified?.preferences[2]?.wantsSeat == true }
+        XCTAssertEqual(waiting.snapshot?.lobbyDraft?.selected.map(\.number), [0, 2])
+        XCTAssertEqual(waiting.snapshot?.lobbyDraft?.canStartDirectly, false)
+        try await capture(hall(waiting), name: "guest-withdraw-request")
+        try waiting.sendWish(.play(false), epoch: initialEpoch)
+        try await until { waiting.snapshot?.unified?.preferences[2]?.wantsSeat == false }
+        XCTAssertEqual(host.snapshot?.lobbyDraft?.selected.map(\.number), [0, 1])
         try host.startUnified(setup: .init(.gomoku), members: [0, 1], expected: XCTUnwrap(host.hostRoom))
         try host.submitBoardMove(.gomoku(.place(.init(row: 7, column: 7))))
         try await until { playing.snapshot?.canAct == true && waiting.snapshot?.phase == .playing }

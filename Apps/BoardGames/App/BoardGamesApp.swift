@@ -94,7 +94,7 @@ struct BoardGamesRoot: View {
             switch mode {
             case .none:
                 BoardHome(title: $selected, players: $players, variant: $variant, goSize: $goSize,
-                          mode: $preferredMode, hostSave: hostSave, resumeRoom: resumeRoom,
+                          mode: $preferredMode, hostSave: hostSave, resumeRoom: resumeRoom, discardRoom: discardRoom,
                           create: { createRoom(defaultHostedRound) }, access: access,
                           purchase: { showPurchase = true }, join: joinRoom, launch: launch, setup: $setup)
                     .onAppear { if !hostedTest { hostSave.refresh(nearby) } }
@@ -256,6 +256,20 @@ struct BoardGamesRoot: View {
 
     private var defaultHostedRound: BoardRound {
         GroupSetup(lastHostedTitle, players: players, variant: variant, goSize: goSize).round
+    }
+
+    private func discardRoom(_ preview: BoardHostSave) {
+        guard hostSave.matches(preview, in: nearby) else {
+            hostError = "存档已变更或暂时不可用，请重新选择。"
+            return
+        }
+        do {
+            try nearby.discardSavedHost()
+            hostSave.refresh(nearby)
+        } catch {
+            hostSave.failed(error)
+            hostError = "存档已变更或暂时不可用，请重新选择。"
+        }
     }
 
     private func resumeRoom(_ preview: BoardHostSave) {

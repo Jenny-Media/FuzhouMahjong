@@ -142,7 +142,7 @@ struct UnifiedRoomHall: View {
                 let held = snapshot.heldSeats
                 let headerLabel: LocalizedStringKey = held.isEmpty
                     ? "房间成员 · \(members.count)/6" : "房间座位 · \(members.count + held.count)/6"
-                let suggested = snapshot.suggestedPlayers
+                let draft = snapshot.lobbyDraft
                 BoardLists {
                     Section {
                         header(snapshot, state)
@@ -184,7 +184,7 @@ struct UnifiedRoomHall: View {
                                 .font(.subheadline)
                         }
                         ForEach(members) { member in
-                            memberRow(member, snapshot, state, suggested: suggested.contains(member.id))
+                            memberRow(member, snapshot, state, draft: draft)
                             if member.status == .disconnected, let id = member.membershipID, host, !live {
                                 Button("释放离线座位", role: .destructive) {
                                     let label = BoardNickname.label(for: member, among: snapshot.seats)
@@ -290,7 +290,7 @@ struct UnifiedRoomHall: View {
     }
 
     private func memberRow(_ seat: RoomSeat, _ snapshot: RoomSnapshot<GroupPosition>,
-                           _ state: UnifiedRoomState, suggested: Bool) -> some View {
+                           _ state: UnifiedRoomState, draft: LineupDraft?) -> some View {
         let preference = state.preferences[seat.id] ?? RoomPreference()
         let playing = snapshot.game?.membersBySeat.contains(seat.id) == true &&
             (snapshot.phase == .playing || snapshot.phase == .paused)
@@ -312,9 +312,11 @@ struct UnifiedRoomHall: View {
             Group {
                 if seat.status == .disconnected { Text("已离线") }
                 else if preference.resting { Text("休息中") }
-                else if suggested { Text("本局对弈").foregroundStyle(.tint) }
-                else if preference.wantsSeat { Text("已申请上场").foregroundStyle(.tint) }
                 else if playing { Text("对弈中") }
+                else if preference.wantsSeat { Text("已申请上场").foregroundStyle(.tint) }
+                else if let draft, draft.selected.contains(where: { $0.number == seat.id }) {
+                    Text(draft.canStartDirectly ? "本局对弈" : "建议上场").foregroundStyle(.tint)
+                }
                 else { Text("等候中") }
             }
             .font(.subheadline)
@@ -325,10 +327,10 @@ struct UnifiedRoomHall: View {
 
 extension RoomSnapshot where View == GroupPosition {
     /// Show the same default picks on every phone without publishing the host's private edits.
-    var suggestedPlayers: Set<Int> {
+    var lobbyDraft: LineupDraft? {
         guard phase == .lobby, let setup = lobbyTitle.flatMap(GroupSetup.init(advertisement:))
-        else { return [] }
+        else { return nil }
         let people = LineupMember.roster(seats: seats, state: unified)
-        return Set(LineupDraft(setup: setup, mode: .players, people: people).selected.map(\.number))
+        return LineupDraft(setup: setup, mode: .players, people: people)
     }
 }

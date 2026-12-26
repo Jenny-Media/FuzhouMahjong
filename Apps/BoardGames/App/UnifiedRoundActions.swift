@@ -51,7 +51,7 @@ struct UnifiedRoundActions: View {
                 }
             } else if let snapshot = session.snapshot, let state = snapshot.unified {
                 guestActions(state.preferences[snapshot.viewer] ?? RoomPreference(), epoch: state.epoch,
-                             playingNext: snapshot.suggestedPlayers.contains(snapshot.viewer))
+                             playingNext: snapshot.lobbyDraft?.canStartDirectly == true)
                     .disabled(session.status != .joined)
             }
             if presentation.failed { Text("房间状态已改变，请重新选择棋手。").font(.footnote) }
@@ -79,7 +79,11 @@ struct UnifiedRoundActions: View {
         } else if let draft = LineupDraft(room: room, mode: .players) {
             if draft.canStartDirectly {
                 directStart(draft, room)
-                changeGame.buttonStyle(.bordered)
+                if draft.title == .star && draft.setup.players > 2 {
+                    editorChoices("更换棋手")
+                } else {
+                    changeGame.buttonStyle(.bordered)
+                }
             } else if draft.vacancies > 0 && !draft.canAddComputer {
                 Text("还缺 \(draft.vacancies) 位棋手").font(.subheadline).foregroundStyle(.secondary)
                 changeGame.buttonStyle(.bordered)
@@ -145,7 +149,7 @@ struct UnifiedRoundActions: View {
     }
 
     @ViewBuilder private func guestActions(_ preference: RoomPreference, epoch: UUID, playingNext: Bool) -> some View {
-        if playingNext && !preference.resting {
+        if playingNext && !preference.resting && !preference.wantsSeat {
             Text("等待房主开始对弈").font(.subheadline).foregroundStyle(.secondary)
         } else if !preference.resting {
             Button(preference.wantsSeat ? "撤回上场请求" : "申请上场") {

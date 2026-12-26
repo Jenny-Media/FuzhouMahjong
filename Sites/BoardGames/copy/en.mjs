@@ -4,11 +4,11 @@ export default {
   nav: ['Home', 'Rules', 'Support', 'Privacy'], skip: 'Skip to content',
   tagline: ['One table.', 'Six games.'],
   intro: 'Pass one device around or play over Wi-Fi. Up to six friends can stay in the room as you switch games and swap players. On your own, try three practice levels in each game.',
-  screenshot: 'The six games and the Join Room button on an iPhone',
+  screenshot: 'The six games and the Create Room and Join Room buttons on an iPhone',
   games: 'Choose a game', guide: 'Read the rules', help: 'Join a game', players: 'players',
   accessTitle: 'Who needs full access?',
   access: [
-    ['Everyone can join', 'Share a screen, join a nearby game or return to your seat for free. Start two free computer games each day across all six titles. Resuming a saved game doesn’t count toward the daily limit.'],
+    ['Everyone can join', 'Share a screen, join a nearby game or return to your seat for free. Start five free computer games each day across all six titles. Resuming a saved game doesn’t count toward the daily limit.'],
     ['The host can try it free', 'Full access lets you host nearby games and practice without limits. Eligible players can try it for 14 days. The trial ends automatically and you won’t be charged.'],
     ['Keep it for $4.99', 'A one-time purchase unlocks this app permanently. The US price is $4.99. Check the App Store for your local price. Go online to start the trial, buy or restore.']
   ],
@@ -44,16 +44,16 @@ export default {
   supportIntro: 'Open Board Games on both devices. Turn on Wi-Fi and allow Local Network access. Only the host needs full access.',
   joinTitle: 'Start a nearby game',
   join: [
-    ['Host', 'Choose a game, then Play Nearby → Create Room. Share the invitation. If you see a saved room, check its code before deciding whether to resume it.'],
+    ['Host', 'Tap Create Room on Home. The room opens with your last hosted game, or Gomoku the first time. Share the code, QR code or invitation. Use Change Game to choose rules while friends join.'],
     ['Join', 'Tap Join Room on the home screen or under Play Nearby after choosing a game. Select the room, enter the four-character code or scan the QR code. Typing the code needs no camera access.'],
-    ['Play', 'The host taps Choose Players, checks who is playing and who is waiting, then starts the game. If the lineup changes, confirm it again.']
+    ['Play', 'When two people are ready for a two-player game, the host taps Start Game. Swap who goes first if needed. With extra players, tap Choose Players to pick who plays. Review teams for four-player Junqi.']
   ],
   questions: [
-    ['How do we switch games or players?', 'After a game the host can choose Play Again, Change Players or Change Game. Choose as many players as the next game needs. Everyone else can wait in the room, request the next round, take a break or suggest a game.'],
+    ['How do we switch games or players?', 'After a game the host can choose Play Again, Change Players or Change Game. Choose as many players as the next game needs. Everyone else can wait in the room, request the next round, take a break or suggest a game. A third friend can join a game in progress and tap Watch Game to rewind and return to live play. Private Junqi ranks stay hidden.'],
     ['Why can’t I see the room?', 'Use the same version on both devices and connect to the same Wi-Fi network. In the device’s Settings → Privacy & Security → Local Network, allow Board Games. Return to Join Room.'],
-    ['What if someone disconnects?', 'Keep their seat. If the host app restarted, the host opens Join Room → Resume game first. Guests rejoin on their original devices. While offline, leaving may not reach the host. Reconnect before leaving if you want to give up your place.'],
+    ['What if someone disconnects?', 'Keep their seat. If the host app restarted, the host taps the saved room on Home. Guests rejoin on their original devices. To give up a seat, reconnect before leaving.'],
     ['Why does a room with five people look full?', 'A disconnected player’s seat stays reserved. If an active player leaves a full room, their place can stay unavailable until the host chooses End round. This ends the game without a score and keeps the room open.'],
-    ['How do I start a different room?', 'Choose Play Nearby → Create Room. Resume the saved game or cancel to keep it. Discard and Create New Room deletes the old save for everyone, even if the new room fails to open.'],
+    ['How do I start a different room?', 'Each host device saves one room. Tap Create Room to return, cancel or confirm End Room and Create New. Replacing it prevents everyone from resuming the old room. To stay together, return to the room and choose Change Game. End any unfinished round first. To clear a save for free, open Room Options on its Home card, choose Discard saved game and confirm.'],
     ['How do I resume practice?', 'On the original device, tap the latest game on the home screen or look under All saves when available. You can also choose the same game and settings, then Play vs. Computer → Resume Game. Only new games count toward the daily limit.'],
     ['Can I check a move before playing it?', 'Moves play immediately by default. Turn on Confirm Move in Settings or during play to preview a move, change the destination or cancel. In Gomoku, Go, Xiangqi and Chess you can also request a takeback from your opponent.'],
     ['How do I change my name or language?', 'Tap your nickname on the home screen before joining. Tap the globe to choose Simplified Chinese, Traditional Chinese, English or Spanish. Each player can choose independently of the device language.'],

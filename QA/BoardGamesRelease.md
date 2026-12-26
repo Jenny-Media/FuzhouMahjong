@@ -1,15 +1,42 @@
 # 同桌棋院 1.0.0 release checklist
 
-**1.0.0 (7) is in TestFlight. App Review has not started.** Record build
-numbers, source revisions and the result of each check. Keep contact details,
+**The last tester baseline is 1.0.0 (19). This update is pending review.**
+The notes below distinguish tester reports from checks on the proposed build.
+Keep App Review on hold until explicitly authorized.
+
+Record build numbers, source revisions and the result of each check. Keep contact details,
 invitation links and signing material out of this file. Earlier entries are
 historical and may describe an older build or a different tester policy.
 
 See the [App Store Connect draft](https://appstoreconnect.apple.com/apps/6849987616/distribution/ios/version/inflight),
-[store copy](BoardGamesStoreDraft.md), [device checks](PhysicalAcceptance.md#board-games-testflight-100-7)
+[store copy](BoardGamesStoreDraft.md), [device checks](PhysicalAcceptance.md#board-games-room-first)
 and [routing](CloudRouting.md).
 
-## Release candidate · December 21, 2026
+## Room-first update after build 19
+
+- [x] Build 19 tester feedback covers the existing free limit, reconnect,
+  changing players, switching games and rematches. The owner tried purchases
+  and Go. Failure handling, scoring and spectator privacy need separate evidence.
+- [x] The last screenshot upload replaced Home in 20 galleries. The five
+  listings kept the same order for positions 2–9. No new uploads in this PR.
+- [x] Prepare five daily computer starts across six games. A practice resume,
+  same-device game, guest join, reconnect or spectator never spends a start.
+  Keep the 14-day trial and US $4.99 lifetime purchase.
+- [x] Prepare updated support, localized website images, listing text and
+  review instructions. Keep one recoverable hosted room.
+- [ ] Review this PR and check Board Games CI on the final commit.
+- [ ] After merge, verify production pages, internal TestFlight processing
+  and external distribution to the existing group. Record build and commit.
+- [ ] Repeat the device checks below on that build. Include an interrupted
+  game with a saved room and a third device watching hidden Junqi.
+- [ ] Verify five listing descriptions and reviewer instructions in App Store
+  Connect against the approved copy. Review any affected screenshots before
+  replacing assets. Verify both purchases and the selected build.
+- [ ] Recheck privacy, rating, compliance, availability (exclude mainland China
+  and Vietnam), Mac opt-out and release settings. Obtain separate authorization
+  before submitting.
+
+## Historical release candidate · December 21, 2026
 
 ### 1. Identify the build
 
@@ -66,7 +93,7 @@ and [routing](CloudRouting.md).
   warning, locked place count and release after End Round, resume after
   trial expiry, and the name in the return preview. Use disposable test
   storage for replacement failures. Keep existing player saves intact.
-- [ ] Record [physical results for build 7](PhysicalAcceptance.md#board-games-testflight-100-7).
+- [ ] Record [physical results for build 7](PhysicalAcceptance.md#board-games-room-first).
   Neither earlier beta feedback nor the macOS exercises establish these results.
 
 | Priority | Trigger and effect on build 7 | Evidence and next check |

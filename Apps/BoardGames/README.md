@@ -155,7 +155,9 @@ Wait for offline members to reconnect before changing rules, or release
 their seats. To close the room for everyone, confirm **结束房间**.
 
 Home shows one saved host room. Tap its card to return, continue, recover
-or see the result. **Create Room** first shows the saved game and
+or see the result. **Room Options** on the card also lets a host discard
+the save without buying access or creating another room. **Create Room**
+first shows the saved game and
 room code. Resume it, cancel to keep both the save and your new setup, or
 confirm **End Room and Create New**. Resuming a game in progress or
 viewing a result stays free after a trial expires. Creating a new room

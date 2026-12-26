@@ -140,7 +140,13 @@ final class GoFlowTests: XCTestCase {
             let go = app.buttons["choose-go"]
             XCTAssertTrue(go.waitForExistence(timeout: 8))
             XCTAssertEqual(go.label, name)
-            capture("six-home-" + language)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+            XCTAssertTrue(app.buttons["board-create"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["board-join"].isHittable)
+            let home = XCTAttachment(screenshot: app.screenshot())
+            home.name = "six-home-" + language
+            home.lifetime = .keepAlways
+            add(home)
             go.tap()
             XCTAssertTrue(app.segmentedControls.buttons["9×9"].isSelected)
             capture("go-setup-" + language)
