@@ -255,6 +255,7 @@ final class HostedTableTests: XCTestCase {
         }
         try attempt(playing)
         try await until { host.notice == .roomFullOrStarted }
+        XCTAssertNil(host.unconfirmedDeparture)
         XCTAssertEqual(host.roomID, original.id)
         XCTAssertEqual(storage.data, saved)
         XCTAssertTrue(guest.connected)
@@ -266,6 +267,7 @@ final class HostedTableTests: XCTestCase {
         try await until { host.needsHandReviewConfirmation }
         host.declineHandReview()
         XCTAssertEqual(storage.data, saved)
+        XCTAssertNil(host.unconfirmedDeparture)
         XCTAssertEqual(guest.table, hand)
         XCTAssertTrue(guest.connected)
         try attempt(review)
@@ -362,12 +364,14 @@ final class HostedTableTests: XCTestCase {
         try await until { destination.paused || destination.players.count == 1 }
         XCTAssertTrue(destination.paused)
         XCTAssertEqual(destination.players.count, 2)
+        XCTAssertEqual(host.unconfirmedDeparture, "\(b.name) · \(b.code)")
         storage.writable = true
         host.joinInvite(b.id, name: { "East" }, previewsRules: true)
         host.respond(to: try XCTUnwrap(host.roomSwitch), switchTables: true, previewedRoom: b)
         try await until { !host.switchingHost }
         XCTAssertEqual(host.roomID, b.id)
         XCTAssertEqual(host.table, hand)
+        XCTAssertNil(host.unconfirmedDeparture)
     }
 
     @MainActor
@@ -389,6 +393,7 @@ final class HostedTableTests: XCTestCase {
         XCTAssertFalse(host.switchingHost)
         XCTAssertNil(host.lastRoomName)
         XCTAssertFalse(destination.canStart)
+        XCTAssertNil(host.unconfirmedDeparture)
     }
 
     @MainActor

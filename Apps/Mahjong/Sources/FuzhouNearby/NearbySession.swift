@@ -227,6 +227,7 @@ public final class NearbySession: MatchSession {
         let wire: NearbyChannel
         var seat: Seat?
         var supportedChanges: Set<String>?
+        var joinSent = false
     }
 
     private struct Submission {
@@ -485,9 +486,14 @@ public final class NearbySession: MatchSession {
             notice = .rulesChanged
             return
         }
+        let previous = seats[index]
         seats[index].acceptsHandReview = true
         seats[index].approvedConfiguration = target.configuration
-        guard persistSeats() else { return }
+        guard persistSeats() else {
+            // Retrying storage after a cancellation must not grant consent.
+            seats[index] = previous
+            return
+        }
         needsHandReviewConfirmation = false
         notice = .joining
         connect(room)
@@ -515,6 +521,8 @@ public final class NearbySession: MatchSession {
 
     public func cancelHostSwitch() {
         guard switchingHost else { return }
+        // A dealt seat may be waiting even if the first update never arrived.
+        if guest?.joinSent == true { unconfirmedRoomID = target?.id }
         endJoinAttempt()
     }
 
@@ -1273,10 +1281,11 @@ public final class NearbySession: MatchSession {
                 guard let self, guest?.wire.id == wire.id else { return }
                 let saved = seat(in: room.id)
                 let consent = saved?.approvedConfiguration == target.configuration ? saved?.acceptsHandReview : nil
-                _ = sendToHost(.join(seatKey, guestName, supportsHandReview: true,
-                                     acceptsHandReview: consent,
-                                     supportedRegionalRules: (FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets).map(\.rawValue),
-                                     supportsChanges: true, configuration: target.configuration))
+                let join = GuestMessage.join(seatKey, guestName, supportsHandReview: true,
+                                             acceptsHandReview: consent,
+                                             supportedRegionalRules: (FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets).map(\.rawValue),
+                                             supportsChanges: true, configuration: target.configuration)
+                if sendToHost(join), guest?.wire.id == wire.id { guest?.joinSent = true }
             }
             wire.received = { [weak self] wire, frame in self?.guestReceived(frame, from: wire) }
             wire.ended = { [weak self] wire in self?.guestLost(wire) }
@@ -1304,7 +1313,7 @@ public final class NearbySession: MatchSession {
                 guard !leaving else { return }
                 if switchingHost, !endHostedTable() {
                     // Transport loss frees a waiting seat and preserves a dealt reservation.
-                    endJoinAttempt()
+                    cancelHostSwitch()
                     return
                 }
                 // An accepted update advances the guest's approval. Rediscovery alone never can.
@@ -1368,7 +1377,7 @@ public final class NearbySession: MatchSession {
     private func guestLost(_ wire: NearbyChannel) {
         guard guest?.wire.id == wire.id else { return }
         if switchingHost {
-            endJoinAttempt()
+            cancelHostSwitch()
             notice = .joinFailed
             return
         }

@@ -9,7 +9,7 @@ import UIKit
 struct NearbyView: View {
     let session: NearbySession
     let rememberedFuzhouRules: FuzhouRuleset
-    let rememberedCustomID: String
+    let rememberedCustomRules: FuzhouHouseRules?
     @Environment(GameAccess.self) private var access
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var purchaseReason: AccessReason?
@@ -75,7 +75,7 @@ struct NearbyView: View {
                 }
                 if let prior = session.unconfirmedDeparture {
                     HStack {
-                        Text("未收到\(prior)的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。")
+                        Text("无法确认你在\(prior)的座位状态。牌桌可能还在等你，请联系房主。")
                             .font(.subheadline)
                         Spacer()
                         Button("关闭", systemImage: "xmark") { session.dismissUnconfirmedDeparture() }
@@ -115,7 +115,7 @@ struct NearbyView: View {
         }
         .sheet(item: $purchaseReason) { PurchaseSheet(reason: $0) }
         .sheet(isPresented: $showsHostSetup) {
-            HostSetup(session: session, rememberedFuzhouRules: rememberedFuzhouRules, rememberedCustomID: rememberedCustomID)
+            HostSetup(session: session, rememberedFuzhouRules: rememberedFuzhouRules, rememberedCustomRules: rememberedCustomRules)
         }
         .onChange(of: session.isHost) { wasHost, isHost in
             if wasHost && !isHost {
@@ -585,23 +585,22 @@ struct HostSetup: View {
     let session: NearbySession
     let rememberedFuzhouRules: FuzhouRuleset
     let create: ((TableRules) -> Void)?
-    @Environment(RulesetLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @State private var selection: FuzhouRuleset?
-    @State private var customID: String
+    @State private var customRules: FuzhouHouseRules?
     @State private var reveal: Bool
     @State private var roomID: UUID?
     @State private var revision: Int?
 
-    init(session: NearbySession, rememberedFuzhouRules: FuzhouRuleset, rememberedCustomID: String = "",
+    init(session: NearbySession, rememberedFuzhouRules: FuzhouRuleset, rememberedCustomRules: FuzhouHouseRules? = nil,
          create: ((TableRules) -> Void)? = nil) {
         self.session = session
         self.rememberedFuzhouRules = rememberedFuzhouRules
         self.create = create
         let rules = session.selectedHostRules
         _selection = State(initialValue: rules?.selection)
-        let saved = rules?.selection.isFuzhou == false ? rememberedCustomID : ""
-        _customID = State(initialValue: rules?.houseRules?.id.uuidString ?? saved)
+        // The table owns its scoring rules even if the library preset was edited or deleted.
+        _customRules = State(initialValue: rules?.selection.isFuzhou == false ? rememberedCustomRules : rules?.houseRules)
         _reveal = State(initialValue: rules?.reveal == true)
         _roomID = State(initialValue: session.roomID)
         _revision = State(initialValue: session.update?.revision)
@@ -613,9 +612,9 @@ struct HostSetup: View {
                 VStack(spacing: 16) {
                     if let binding = Binding($selection) {
                         RulesetPicker(title: create == nil ? "更换玩法" : "新牌桌的玩法", selection: binding,
-                                      selectedCustomID: $customID, rememberedFuzhouRules: rememberedFuzhouRules)
+                                      selectedCustom: $customRules, rememberedFuzhouRules: rememberedFuzhouRules)
                         options(TableRules(binding.wrappedValue.newTableSelection,
-                                           houseRules: library.preset(for: customID), reveal: reveal))
+                                           houseRules: customRules, reveal: reveal))
                     } else {
                         FirstRulesetPicker { selection = $0 }
                     }

@@ -737,6 +737,47 @@ final class NearbyLoopbackTests: XCTestCase {
     }
 
     @MainActor
+    func testInterruptedHostSwitchWarnsAndCanReclaimTheDealtSeat() async throws {
+        enum Interruption { case cancel, background, disconnect }
+        for interruption in [Interruption.cancel, .background, .disconnect] {
+            let host = NearbySession(loopback: true), destination = NearbySession(loopback: true)
+            defer { host.leave(); destination.leave() }
+            host.create(name: "Origin")
+            destination.create(name: "Destination")
+            try await until("both hosts are ready") { host.loopbackRoom != nil && destination.loopbackRoom != nil }
+            let original = host.roomID, room = try XCTUnwrap(destination.loopbackRoom)
+            let proxy = try MoveTimeoutProxy(target: room, blockFirstReply: true)
+            defer { proxy.stop() }
+            try await until("proxy ready") { proxy.room != nil }
+
+            func switchTo(_ preview: DiscoveredRoom) throws {
+                host.discoveredRoomsChanged([room.id: preview])
+                host.joinInvite(room.id, name: { "Guest" }, previewsRules: true)
+                host.respond(to: try XCTUnwrap(host.roomSwitch), switchTables: true, previewedRoom: preview)
+            }
+            try switchTo(XCTUnwrap(proxy.room))
+            try await until("destination reserved the seat") { destination.canStart && host.switchingHost }
+            destination.startMatch()
+            switch interruption {
+            case .cancel: host.cancelHostSwitch()
+            case .background:
+                host.setBackgrounded(true)
+                host.setBackgrounded(false)
+            case .disconnect: proxy.stop()
+            }
+            try await until("interrupted while waiting for first update") { !host.switchingHost && destination.paused }
+            XCTAssertTrue(host.isHost)
+            XCTAssertEqual(host.roomID, original)
+            XCTAssertEqual(host.unconfirmedDeparture, "\(room.name) · \(room.code)")
+
+            try switchTo(room)
+            try await until("reclaimed the dealt seat") { host.connected && host.table != nil && !destination.paused }
+            XCTAssertEqual(host.roomID, room.id)
+            XCTAssertNil(host.unconfirmedDeparture)
+        }
+    }
+
+    @MainActor
     func testAcceptingInvitationAfterLostFirstReplyWarnsAboutTheReservedSeat() async throws {
         let original = NearbySession(loopback: true), destination = NearbySession(loopback: true)
         let guest = NearbySession(loopback: true)
@@ -1275,6 +1316,55 @@ final class NearbyLoopbackTests: XCTestCase {
         fresh.resumeLastRoom()
         try await until("host confirms the seat is gone") { fresh.lastRoomName == nil }
         XCTAssertNil(NearbySession(loopback: true, seatFile: file).lastRoomName)
+    }
+
+    @MainActor
+    func testRetryAfterCancelledDisclosureDoesNotSaveUncommittedConsent() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let file = directory.appending(path: "seat.json")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let host = NearbySession(loopback: true), guest = NearbySession(loopback: true, seatFile: file)
+        defer { host.leave() }
+        host.create(name: "Host")
+        try await until("host ready") { host.loopbackRoom != nil }
+        let room = try XCTUnwrap(host.loopbackRoom)
+        guest.join(room, name: "Guest")
+        try await until("original seat confirmed") { guest.connected }
+        guest.setBackgrounded(true)
+        try await until("guest away") { !host.canStart && !guest.connected }
+        XCTAssertTrue(host.propose(TableRules(.sanma, reveal: true), roomID: room.id,
+                                   revision: try XCTUnwrap(host.update?.revision)))
+        try await until("new rules advertised") { host.loopbackRoom != nil }
+        let changed = try XCTUnwrap(host.loopbackRoom)
+
+        func returnToTable() async throws -> NearbySession {
+            let returning = NearbySession(loopback: true, seatFile: file)
+            returning.resumeLastRoom()
+            returning.discoveredRoomsChanged([room.id: changed])
+            try await until("changed rules require approval") { returning.inviteSearch == .confirmJoin || returning.connected }
+            XCTAssertFalse(returning.connected)
+            XCTAssertEqual(returning.inviteSearch, .confirmJoin)
+            returning.confirmInvite(try XCTUnwrap(returning.latestInvitationID), previewedRoom: changed)
+            try await until("must opt in to disclosure") { returning.needsHandReviewConfirmation }
+            return returning
+        }
+
+        let first = try await returnToTable()
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
+        first.confirmHandReview()
+        XCTAssertEqual(first.seatStorageIssue, .saveFailed)
+        XCTAssertTrue(first.needsHandReviewConfirmation)
+        first.declineHandReview()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+        first.retrySeatStorage()
+        XCTAssertNil(first.seatStorageIssue)
+
+        let second = try await returnToTable()
+        second.confirmHandReview()
+        try await until("explicit consent joins") { second.connected && second.update?.revealsSettledHands == true }
     }
 
     @MainActor

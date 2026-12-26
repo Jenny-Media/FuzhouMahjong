@@ -206,7 +206,7 @@ private struct HomeView: View {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby:
                     NearbyView(session: nearby, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring),
-                               rememberedCustomID: usesStandardFuzhouDefault ? "" : hostCustomRulesetID)
+                               rememberedCustomRules: usesStandardFuzhouDefault ? nil : rulesetLibrary.preset(for: hostCustomRulesetID))
                 case .rules:
                     let guideRuleset = (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection
                     let houseRules = guideRuleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
@@ -595,7 +595,9 @@ private struct SoloSetup: View {
                         if offersGesturePractice && !hasSeenGesturePractice {
                             practiceButton
                         }
-                        RulesetPicker(title: "选择规则", selection: selection, selectedCustomID: $customID,
+                        RulesetPicker(title: "选择规则", selection: selection,
+                                      selectedCustom: Binding(get: { library.preset(for: customID) },
+                                                              set: { customID = $0?.id.uuidString ?? "" }),
                                       rememberedFuzhouRules: rememberedFuzhouRules)
                         Button(action: requestStart) {
                             Text("开局").frame(maxWidth: .infinity)

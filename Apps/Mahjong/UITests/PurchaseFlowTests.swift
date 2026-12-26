@@ -947,6 +947,71 @@ final class PurchaseFlowTests: XCTestCase {
         endHostedTable(app)
     }
 
+    func testDisclosureEditPreservesTableRulesUntilAnotherPresetIsSelected() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let preset = FuzhouHouseRules(name: "同桌家规", discardPayment: .allOpponents)
+        var edited = preset
+        edited.name = "新版家规"
+        edited.discardPayment = .discarder
+
+        func launch(with library: [FuzhouHouseRules], resume: Bool) throws {
+            let data = try JSONEncoder().encode(library).map { String(format: "%02x", $0) }.joined()
+            app.launchArguments = ["-app.language", "zh-Hans", "-nearby.nickname", "测试房主",
+                                   "-nearby.ruleset", "pureSuit", "-nearby.customRulesetID", preset.id.uuidString,
+                                   "-table.custom-rulesets.v1", "<\(data)>"]
+            app.launchForTesting(resumeHost: resume)
+        }
+        try launch(with: [preset], resume: false)
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        try launch(with: [preset], resume: false)
+        let create = app.buttons["host-create"]
+        reveal(create, in: app)
+        create.tap()
+        let rules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
+        let status = app.descendants(matching: .any).matching(identifier: "room-reveal-hands-rule").firstMatch
+        let menu = app.buttons["custom-rules-menu"]
+        let confirm = app.buttons["confirm-host-edit"]
+        XCTAssertTrue(rules.waitForExistence(timeout: 6))
+        XCTAssertTrue(rules.label.contains(preset.name))
+
+        for library in [[], [edited]] {
+            app.terminate()
+            try launch(with: library, resume: true)
+            let resume = app.buttons["resume-host"]
+            XCTAssertTrue(resume.waitForExistence(timeout: 8))
+            resume.tap()
+            XCTAssertTrue(rules.waitForExistence(timeout: 6))
+            XCTAssertTrue(rules.label.contains(preset.name))
+            app.buttons["host-edit"].tap()
+            XCTAssertTrue(menu.waitForExistence(timeout: 5))
+            XCTAssertTrue(menu.label.contains(preset.name))
+            XCTAssertFalse(app.switches["pure-suit-bonus"].exists)
+            let toggle = app.switches["room-reveal-hands-toggle"].firstMatch
+            reveal(toggle, in: app)
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+            reveal(confirm, in: app)
+            confirm.tap()
+            XCTAssertTrue(rules.waitForExistence(timeout: 6))
+            XCTAssertTrue(rules.label.contains(preset.name))
+            XCTAssertTrue(status.label.contains(library.isEmpty ? "开启" : "关闭"))
+        }
+
+        app.buttons["host-edit"].tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        app.buttons["select-custom-\(edited.id.uuidString)"].tap()
+        reveal(confirm, in: app)
+        confirm.tap()
+        XCTAssertTrue(rules.waitForExistence(timeout: 6))
+        XCTAssertTrue(rules.label.contains(edited.name))
+        endHostedTable(app)
+    }
+
     func testDeclinedAskToBuyCanRetryAndReceiveLateApproval() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

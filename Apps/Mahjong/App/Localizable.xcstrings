@@ -11816,30 +11816,30 @@
         }
       }
     },
-    "未收到%@的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。": {
+    "无法确认你在%@的座位状态。牌桌可能还在等你，请联系房主。": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未收到%@的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。"
+            "value": "无法确认你在%@的座位状态。牌桌可能还在等你，请联系房主。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未收到 %@ 的離桌確認。原本那桌可能還在等你，請視需要聯絡原房主。"
+            "value": "無法確認你在 %@ 的座位狀態。牌桌可能還在等你，請聯絡房主。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your departure from %@ hasn’t been confirmed. That table may still be waiting for you. Check with the host."
+            "value": "Your seat at %@ may still be reserved. Check with the host in case the table is waiting for you."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La mesa %@ no ha confirmado tu salida. Puede que sigan esperándote. Consulta con quien organizó la partida."
+            "value": "Puede que tu asiento en %@ siga reservado. Consulta con quien organizó la partida por si te están esperando."
           }
         }
       }
