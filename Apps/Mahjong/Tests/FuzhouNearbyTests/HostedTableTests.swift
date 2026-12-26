@@ -477,4 +477,50 @@ final class HostedTableTests: XCTestCase {
         XCTAssertEqual(guest.notice, .rulesChanged)
         XCTAssertFalse(host.canStart)
     }
+
+    @MainActor
+    func testSavedGuestReturnPreviewsOnlyChangedRulesAfterRelaunch() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appending(path: "guest.json")
+        let host = NearbySession(loopback: true)
+        defer { host.leave() }
+        host.create(name: "Host")
+        try await until { host.loopbackRoom != nil }
+        let room = try XCTUnwrap(host.loopbackRoom)
+        let guest = NearbySession(loopback: true, seatFile: file)
+        guest.join(room, name: "Guest")
+        try await until { guest.connected }
+        XCTAssertTrue(host.propose(TableRules(.sanma, reveal: true), roomID: room.id,
+                                   revision: try XCTUnwrap(host.update?.revision)))
+        try await until { guest.proposal != nil }
+        guest.respondToProposal(try XCTUnwrap(guest.proposal?.id), accept: true)
+        try await until { guest.update?.ruleset == .sanma && host.loopbackRoom != nil }
+        guest.setBackgrounded(true)
+        try await until { !host.canStart }
+
+        let same = NearbySession(loopback: true, seatFile: file)
+        same.resumeLastRoom()
+        same.discoveredRoomsChanged([room.id: try XCTUnwrap(host.loopbackRoom)])
+        try await until { same.connected && host.canStart }
+        same.setBackgrounded(true)
+        try await until { !host.canStart }
+        let returning = NearbySession(loopback: true, seatFile: file)
+        returning.resumeLastRoom()
+        XCTAssertTrue(host.propose(TableRules(.oldThree, reveal: true), roomID: room.id,
+                                   revision: try XCTUnwrap(host.update?.revision)))
+        try await until { host.loopbackRoom != nil }
+        let changed = try XCTUnwrap(host.loopbackRoom)
+        returning.discoveredRoomsChanged([room.id: changed])
+        try await until { returning.connected || returning.inviteSearch == .confirmJoin }
+        XCTAssertFalse(host.canStart)
+        XCTAssertFalse(returning.connected)
+        let id = try XCTUnwrap(returning.latestInvitationID)
+        returning.confirmInvite(id, previewedRoom: changed)
+        try await until { returning.needsHandReviewConfirmation || returning.connected }
+        XCTAssertFalse(host.canStart)
+        returning.confirmHandReview()
+        try await until { returning.connected && host.canStart }
+        XCTAssertEqual(returning.update?.ruleset, .oldThree)
+    }
 }

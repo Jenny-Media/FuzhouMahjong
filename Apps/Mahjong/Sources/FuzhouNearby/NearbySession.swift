@@ -76,6 +76,7 @@ public final class NearbySession: MatchSession {
         let guestName: String
         var confirmed: Bool? = false // Absent in the two legacy file layouts.
         var acceptsHandReview: Bool? = nil
+        var approvedConfiguration: UUID? = nil // Absent on older seats and never-edited tables.
     }
 
     private struct PendingInvite {
@@ -485,6 +486,7 @@ public final class NearbySession: MatchSession {
             return
         }
         seats[index].acceptsHandReview = true
+        seats[index].approvedConfiguration = target.configuration
         guard persistSeats() else { return }
         needsHandReviewConfirmation = false
         notice = .joining
@@ -691,7 +693,7 @@ public final class NearbySession: MatchSession {
     }
 
     public func cancelInviteSearch() {
-        if notice == .searchingForInvite || notice == .invitedRoomUnavailable ||
+        if notice == .searchingForInvite || notice == .invitedRoomUnavailable || notice == .rulesChanged ||
             (roomSwitch != nil && notice == .hostUnverified) {
             notice = nil
         }
@@ -702,7 +704,15 @@ public final class NearbySession: MatchSession {
     private func advanceInviteSearch() {
         guard let pendingInvite, !suspended, roomSwitch != nil || !isInRoom else { return }
         let previous = inviteSearch
-        let room = invitations.resolve(in: rooms, needsPreview: pendingInvite.previewsRules,
+        // A history action names the host, but it does not show the current variant.
+        let changedSinceLastVisit: Bool
+        if let saved = seat(in: pendingInvite.roomID), let destination = inviteDestination,
+           saved.hostKey == destination.publicKey {
+            changedSinceLastVisit = saved.approvedConfiguration != destination.configuration
+        } else {
+            changedSinceLastVisit = false
+        }
+        let room = invitations.resolve(in: rooms, needsPreview: pendingInvite.previewsRules || changedSinceLastVisit,
                                        deferred: inviteJoiningDeferred, isApproved: {
             isSameInvitationRoom(pendingInvite.approvedRoom, as: $0)
         }, timedOut: { [weak self] in
@@ -713,7 +723,8 @@ public final class NearbySession: MatchSession {
         } else if previous == .confirmJoin && inviteSearch == .searching {
             notice = .searchingForInvite
         } else if inviteSearch == .confirmJoin && !inviteJoiningDeferred {
-            notice = nil
+            latestInvitationID = pendingInvite.id
+            notice = changedSinceLastVisit ? .rulesChanged : nil
         }
     }
 
@@ -1260,8 +1271,10 @@ public final class NearbySession: MatchSession {
             guest = Link(wire: wire)
             wire.opened = { [weak self] wire in
                 guard let self, guest?.wire.id == wire.id else { return }
+                let saved = seat(in: room.id)
+                let consent = saved?.approvedConfiguration == target.configuration ? saved?.acceptsHandReview : nil
                 _ = sendToHost(.join(seatKey, guestName, supportsHandReview: true,
-                                     acceptsHandReview: seat(in: room.id)?.acceptsHandReview,
+                                     acceptsHandReview: consent,
                                      supportedRegionalRules: (FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets).map(\.rawValue),
                                      supportsChanges: true, configuration: target.configuration))
             }
@@ -1307,7 +1320,9 @@ public final class NearbySession: MatchSession {
                 if roomSwitch == nil || notice != .hostUnverified { notice = nil }
                 automaticallyReturning = false
                 if var accepted = seat(in: target.id), accepted.confirmed != true || seats.last != accepted ||
-                    accepted.acceptsHandReview != update.revealsSettledHands {
+                    accepted.acceptsHandReview != update.revealsSettledHands ||
+                    accepted.approvedConfiguration != self.target?.configuration {
+                    accepted.approvedConfiguration = self.target?.configuration
                     accepted.acceptsHandReview = update.revealsSettledHands
                     accepted.confirmed = true
                     seats.removeAll { $0.roomID == target.id }
