@@ -215,6 +215,7 @@ public final class NearbySession: MatchSession {
     private enum HostMessage: Codable {
         case update(RoomUpdate)
         case proposal(TableProposal?)
+        case rulesChanged
         case handReviewConfirmationRequired
         case incompatibleRules
         case rejected
@@ -1136,7 +1137,7 @@ public final class NearbySession: MatchSession {
             case let .join(key, name, supportsHandReview, acceptsHandReview, supportedRegionalRules, supportsChanges, configuration):
                 guard link.seat == nil else { wire.close(); return }
                 if supportsChanges == true, configuration != host.configuration, !host.match.ownsSeat(key) {
-                    sendToGuest(.incompatibleRules, wire: wire)
+                    sendToGuest(.rulesChanged, wire: wire)
                     return
                 }
                 if !host.match.ruleset.isFuzhou, supportedRegionalRules?.contains(host.match.ruleset.rawValue) != true {
@@ -1207,6 +1208,7 @@ public final class NearbySession: MatchSession {
         for link in Array(links.values) {
             if let seat = link.seat {
                 var update = host.match.update(for: seat)
+                if link.supportedChanges != nil { update.approvedConfiguration = host.configuration }
                 if seat == recipient { update.moveReceipt = receipt }
                 sendToGuest(.update(update), wire: link.wire)
             }
@@ -1261,7 +1263,7 @@ public final class NearbySession: MatchSession {
                 _ = sendToHost(.join(seatKey, guestName, supportsHandReview: true,
                                      acceptsHandReview: seat(in: room.id)?.acceptsHandReview,
                                      supportedRegionalRules: (FuzhouRuleset.regionalRulesets + FuzhouRuleset.importedRulesets).map(\.rawValue),
-                                     supportsChanges: true, configuration: room.configuration))
+                                     supportsChanges: true, configuration: target.configuration))
             }
             wire.received = { [weak self] wire, frame in self?.guestReceived(frame, from: wire) }
             wire.ended = { [weak self] wire in self?.guestLost(wire) }
@@ -1292,6 +1294,10 @@ public final class NearbySession: MatchSession {
                     endJoinAttempt()
                     return
                 }
+                // An accepted update advances the guest's approval. Rediscovery alone never can.
+                if let approved = update.approvedConfiguration {
+                    self.target?.configuration = approved
+                }
                 let resuming = !connected && (didConnect || returningToSeat)
                 connected = true
                 didConnect = true
@@ -1318,6 +1324,11 @@ public final class NearbySession: MatchSession {
                 automaticallyReturning = false
                 needsHandReviewConfirmation = true
                 notice = nil
+            case .rulesChanged:
+                // The host explicitly confirmed this key has no reservation under the new rules.
+                forgetSeat(in: target.id)
+                endJoinAttempt()
+                notice = .rulesChanged
             case .incompatibleRules:
                 if seat(in: target.id)?.confirmed == false { forgetSeat(in: target.id) }
                 endJoinAttempt()

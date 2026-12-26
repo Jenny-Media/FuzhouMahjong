@@ -440,4 +440,41 @@ final class HostedTableTests: XCTestCase {
             }
         }
     }
+
+    @MainActor
+    func testReconnectionRequiresTheRulesTheGuestApproved() async throws {
+        let host = NearbySession(loopback: true), guest = NearbySession(loopback: true)
+        defer { host.leave() }
+        host.create(name: "Host")
+        try await until { host.loopbackRoom != nil }
+        let room = try XCTUnwrap(host.loopbackRoom)
+        guest.join(room, name: "Guest")
+        try await until { guest.connected }
+        XCTAssertTrue(host.propose(TableRules(.sanma), roomID: room.id,
+                                   revision: try XCTUnwrap(host.update?.revision)))
+        try await until { guest.proposal != nil }
+        guest.respondToProposal(try XCTUnwrap(guest.proposal?.id), accept: true)
+        try await until { guest.update?.ruleset == .sanma && host.loopbackRoom != nil }
+
+        // An approved edit must survive an ordinary reconnection.
+        guest.setBackgrounded(true)
+        try await until { !guest.connected && !host.canStart }
+        guest.discoveredRoomsChanged([room.id: try XCTUnwrap(host.loopbackRoom)])
+        guest.setBackgrounded(false)
+        try await until { guest.connected && host.canStart }
+        XCTAssertEqual(guest.update?.ruleset, .sanma)
+
+        // The waiting seat is now released. Rediscovery cannot authorize a new ruleset.
+        guest.setBackgrounded(true)
+        try await until { !guest.connected && !host.canStart }
+        XCTAssertTrue(host.propose(TableRules(.oldThree), roomID: room.id,
+                                   revision: try XCTUnwrap(host.update?.revision)))
+        try await until { host.loopbackRoom != nil }
+        guest.discoveredRoomsChanged([room.id: try XCTUnwrap(host.loopbackRoom)])
+        guest.setBackgrounded(false)
+        try await until { guest.connected || !guest.isInRoom }
+        XCTAssertFalse(guest.connected)
+        XCTAssertEqual(guest.notice, .rulesChanged)
+        XCTAssertFalse(host.canStart)
+    }
 }

@@ -29,6 +29,8 @@ public struct RoomUpdate: Equatable, Codable, Sendable {
     public var resetsStreakOnPassingDraw: Bool? = nil
     public var revealsSettledHands: Bool? = nil
     public var moveReceipt: MoveReceipt? = nil
+    /// Sent only to clients that negotiated in-place rule changes.
+    public var approvedConfiguration: UUID? = nil
     public var handListPrinting: String? = nil
 
     public var ruleset: FuzhouRuleset { matchRuleset ?? table?.ruleset ?? .legacy }
