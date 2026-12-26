@@ -123,7 +123,7 @@ extension FuzhouHouseRules {
 struct RulesetPicker: View {
     let title: LocalizedStringKey
     @Binding var selection: FuzhouRuleset
-    @Binding var selectedCustomID: String
+    @Binding var selectedCustom: FuzhouHouseRules?
     let rememberedFuzhouRules: FuzhouRuleset
     @Environment(RulesetLibrary.self) private var library
     @State private var showsLibrary = false
@@ -141,7 +141,7 @@ struct RulesetPicker: View {
     }
 
     var body: some View {
-        let custom = selection.isFuzhou ? library.preset(for: selectedCustomID) : nil
+        let custom = selection.isFuzhou ? selectedCustom : nil
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.footnote.weight(.semibold)).foregroundStyle(TeaTheme.muted)
                 .accessibilityHidden(true)
@@ -183,18 +183,18 @@ struct RulesetPicker: View {
             RulesetCatalog(selection: selection, purpose: catalogPurpose, select: selectRuleset)
         }
         .fullScreenCover(isPresented: $showsLibrary) {
-            CustomRulesLibrary(template: selection) { selectedCustomID = $0.uuidString }
+            CustomRulesLibrary(template: selection) { selectedCustom = library.preset(for: $0.uuidString) }
         }
     }
 
     private var catalogPurpose: RulesetCatalog.Purpose {
         guard let defaultRuleset else { return .game }
-        let usesPreset = selection.isFuzhou && library.preset(for: selectedCustomID) != nil
+        let usesPreset = selection.isFuzhou && selectedCustom != nil
         return .gameWithDefault(defaultRuleset, selected: selection == defaultRuleset && !usesPreset) {
             if defaultRuleset.isFuzhou {
                 draftFuzhouRules = defaultRuleset
                 selection = defaultRuleset
-                selectedCustomID = ""
+                selectedCustom = nil
             } else {
                 selectRuleset(defaultRuleset)
             }
@@ -212,14 +212,14 @@ struct RulesetPicker: View {
     private func customRulesMenu(_ custom: FuzhouHouseRules?) -> some View {
         Menu {
                 if custom != nil {
-                    Button("使用标准规则") { selectedCustomID = "" }
+                    Button("使用标准规则") { selectedCustom = nil }
                         .accessibilityIdentifier("use-standard-rules")
                 }
                 ForEach(library.presets) { preset in
                     Button {
-                        selectedCustomID = preset.id.uuidString
+                        selectedCustom = preset
                     } label: {
-                        if preset.id == custom?.id { Label(preset.name, systemImage: "checkmark") }
+                        if preset == custom { Label(preset.name, systemImage: "checkmark") }
                         else { Text(preset.name) }
                     }
                     .accessibilityIdentifier("select-custom-\(preset.id.uuidString)")

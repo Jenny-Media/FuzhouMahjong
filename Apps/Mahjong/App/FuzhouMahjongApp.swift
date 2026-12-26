@@ -72,12 +72,13 @@ private struct HomeView: View {
     @State private var rulesetLibrary = RulesetLibrary()
     @State private var path: [Route] = []
     private enum HomeSheet: Identifiable {
-        case settings, language, soloSetup, purchase(AccessReason)
+        case settings, language, soloSetup, hostSetup(SavedMahjongTable?), purchase(AccessReason)
         var id: String {
             switch self {
             case .settings: "settings"
             case .language: "language"
             case .soloSetup: "solo-setup"
+            case .hostSetup: "host-setup"
             case .purchase(let reason): reason.id
             }
         }
@@ -85,6 +86,9 @@ private struct HomeView: View {
     @State private var sheet: HomeSheet?
     @State private var showsGesturePractice = false
     @State private var pendingSaveChoice: SoloSaveSlot?
+    @State private var replacingHost: SavedMahjongTable?
+    @State private var endingHost: SavedMahjongTable?
+    @State private var discardHost = false
     @State private var saveChoiceFailed = false
     @State private var opensSoloAfterSetup = false
 
@@ -156,6 +160,11 @@ private struct HomeView: View {
                               replacesUnfinishedGame: session.table?.matchFinished == false,
                               offersGesturePractice: !session.canResume,
                               start: prepareSoloGame)
+                case .hostSetup(let replacing):
+                    HostSetup(session: nearby, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring)) { rules in
+                        sheet = nil
+                        openTable(rules, replacing: replacing)
+                    }
                 case .purchase(let reason): PurchaseSheet(reason: reason)
                 }
             }
@@ -171,13 +180,33 @@ private struct HomeView: View {
             } message: { _ in
                 Text("确认后会清除另一张单机牌桌的进度。")
             }
+            .alert("恢复上次牌桌？", isPresented: Binding(
+                get: { replacingHost != nil }, set: { if !$0 { replacingHost = nil } }
+            ), presenting: replacingHost) { saved in
+                Button("恢复上次牌桌") { resume(saved) }
+                Button("结束原桌并新建", role: .destructive) { createTable(replacing: saved) }
+                    .accessibilityIdentifier("replace-host")
+                Button("取消", role: .cancel) {}
+            } message: { saved in
+                Text("新建后，原桌 \(saved.code) 的进度会丢失，牌友无法再返回原座位。")
+            }
+            .alert("结束原牌桌？", isPresented: Binding(
+                get: { endingHost != nil }, set: { if !$0 { endingHost = nil } }
+            ), presenting: endingHost) { saved in
+                Button("删除牌桌", role: .destructive) { nearby.discardSavedHost(saved) }
+                    .accessibilityIdentifier("confirm-end-saved-table")
+                Button("取消", role: .cancel) {}
+            } message: { _ in Text("删除后，原牌桌和所有座位都无法恢复。") }
+            .alert("删除无法恢复的牌桌？", isPresented: $discardHost) {
+                Button("删除牌桌", role: .destructive) { nearby.discardUnreadableHost() }
+                Button("取消", role: .cancel) {}
+            } message: { Text("删除后，原牌桌和所有座位都无法恢复。") }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby:
-                    NearbyView(session: nearby, initialRuleset: needsFirstRulesetChoice ? nil : hostRuleset,
-                               customRulesetID: usesStandardFuzhouDefault ? "" : hostCustomRulesetID,
-                               rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring))
+                    NearbyView(session: nearby, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring),
+                               rememberedCustomRules: usesStandardFuzhouDefault ? nil : rulesetLibrary.preset(for: hostCustomRulesetID))
                 case .rules:
                     let guideRuleset = (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection
                     let houseRules = guideRuleset.isFuzhou ? rulesetLibrary.preset(for: customRulesetID) : nil
@@ -204,14 +233,14 @@ private struct HomeView: View {
             if updated == .background { nearby.setBackgrounded(true) }
             else if updated == .active {
                 nearby.setBackgrounded(false)
+                nearby.refreshSavedHost()
                 access.refreshClock()
                 Task { await access.refreshEntitlements() }
             }
         }
-        .onChange(of: nearby.readyHostedRoomID) { _, readyRoomID in
-            guard let readyRoomID, nearby.roomID == readyRoomID, let ruleset = nearby.hostedRulesetSelection,
-                  let update = nearby.update else { return }
-            rememberHostRuleset(ruleset, houseRules: update.houseRules)
+        .onChange(of: nearby.readyHostedRoomID == nil ? nil : nearby.selectedHostRules) { _, rules in
+            guard let rules else { return }
+            rememberHostRuleset(rules.selection, houseRules: rules.houseRules)
         }
         .onChange(of: incomingInvite, initial: true) { _, updated in
             guard let id = updated else { return }
@@ -219,6 +248,9 @@ private struct HomeView: View {
             sheet = nil
             showsGesturePractice = false
             pendingSaveChoice = nil
+            replacingHost = nil
+            endingHost = nil
+            discardHost = false
             opensSoloAfterSetup = false
             path = [.nearby]
             nearby.joinInvite(id, name: { NearbyNickname.storedName }, previewsRules: true)
@@ -258,6 +290,8 @@ private struct HomeView: View {
                 soloSaveChoices
             }
 
+            tableActions
+
             Button { showsGesturePractice = true } label: {
                 Label("手势练习", systemImage: "hand.draw")
                     .font(.subheadline.weight(.semibold))
@@ -268,18 +302,6 @@ private struct HomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home-gesture-practice")
-
-            Button {
-                path.append(.nearby)
-                if !nearby.isInRoom { nearby.resumeLastRoom(automatically: true) }
-            } label: {
-                let roomName = nearby.roomName ?? nearby.lastRoomName
-                modeRow(nearby.isInRoom ? "返回附近牌桌" : nearby.lastRoomName == nil ? "附近联机" : "返回上次牌桌",
-                        detail: roomName.map { localizedString("\($0)的牌桌") }
-                            ?? localizedString("与身边的牌友同桌"), icon: "person.2.fill")
-            }
-            .buttonStyle(TeaButtonStyle(prominent: false, verticalPadding: 13))
-            .accessibilityIdentifier("nearby-entry")
 
             Button { sheet = .purchase(.settings) } label: {
                 Label(access.soloAllowanceText, systemImage: "info.circle")
@@ -295,6 +317,130 @@ private struct HomeView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
+    }
+
+    private var usualRules: TableRules {
+        let preset = usesStandardFuzhouDefault ? nil : rulesetLibrary.preset(for: hostCustomRulesetID)
+        return TableRules(hostRuleset, houseRules: preset)
+    }
+
+    private func createTable(replacing saved: SavedMahjongTable? = nil) {
+        guard access.authorizeHosting() else { sheet = .purchase(.hosting); return }
+        if needsFirstRulesetChoice { sheet = .hostSetup(saved) }
+        else { openTable(usualRules, replacing: saved) }
+    }
+
+    private func openTable(_ rules: TableRules, replacing saved: SavedMahjongTable?) {
+        nearby.create(name: NearbyNickname.storedName, ruleset: rules.selection, houseRules: rules.houseRules,
+                      revealsSettledHands: rules.reveal, replacing: saved)
+        if nearby.isHost { path = [.nearby] }
+        else if nearby.notice == .hostingLocked { sheet = .purchase(.hosting) }
+    }
+
+    private func resume(_ saved: SavedMahjongTable) {
+        nearby.resumeHost(saved)
+        if nearby.isHost { path = [.nearby] }
+        else if nearby.notice == .hostingLocked { sheet = .purchase(.hosting) }
+    }
+
+    @ViewBuilder private var tableActions: some View {
+        if nearby.isInRoom {
+            Button { path = [.nearby] } label: {
+                modeRow("返回附近牌桌", detail: nearby.roomName.map { localizedString("\($0)的牌桌") },
+                        icon: "person.2.fill")
+            }
+            .buttonStyle(TeaButtonStyle())
+            .accessibilityIdentifier("nearby-return")
+        } else {
+            if let saved = nearby.savedHost {
+                HStack {
+                    Button { resume(saved) } label: {
+                        let rules = saved.ruleset.displayTitle(houseRules: saved.houseRules)
+                        let status = saved.round.map { localizedString("第 \($0) 局") } ?? localizedString("等待开局")
+                        modeRow("恢复上次牌桌", detail: "\(saved.code) · \(rules) · \(status)", icon: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(TeaButtonStyle())
+                    .accessibilityIdentifier("resume-host")
+                    Menu {
+                        Button("结束原牌桌", role: .destructive) { endingHost = saved }
+                            .accessibilityIdentifier("end-saved-table")
+                    } label: {
+                        Label("牌桌操作", systemImage: "ellipsis.circle")
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: TeaTheme.hitTarget, minHeight: TeaTheme.hitTarget)
+                    }
+                    .accessibilityIdentifier("saved-table-options")
+                }
+            }
+            if let error = nearby.hostSaveError {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(error.message).font(.subheadline)
+                    HStack {
+                        Button("重试") { nearby.refreshSavedHost() }
+                        if error == .invalid || error == .incompatible {
+                            Button("删除牌桌", role: .destructive) { discardHost = true }
+                        }
+                    }
+                }
+                .padding(12).teaPanel()
+            }
+            if let previous = nearby.lastRoomName {
+                HStack {
+                    Button("返回上次牌桌 · \(previous)") {
+                        nearby.resumeLastRoom()
+                        path = [.nearby]
+                    }
+                    .buttonStyle(TeaButtonStyle(prominent: false))
+                    .accessibilityIdentifier("resume-guest")
+                    Menu {
+                        ForEach(nearby.earlierRooms, id: \.id) { room in
+                            Button("返回\(room.name)的牌桌 · \(room.id.uuidString.prefix(4))") {
+                                nearby.joinInvite(room.id, name: { NearbyNickname.storedName })
+                                path = [.nearby]
+                            }
+                        }
+                        Button("忘记上次牌桌", role: .destructive) { nearby.forgetLastRoom() }
+                    } label: { Label("上次牌桌选项", systemImage: "ellipsis.circle").labelStyle(.iconOnly) }
+                    .frame(minWidth: TeaTheme.hitTarget, minHeight: TeaTheme.hitTarget)
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("附近联机").font(.headline).foregroundStyle(TeaTheme.brass)
+                if nearby.savedHost == nil {
+                    if needsFirstRulesetChoice {
+                        Text("首次开桌时选择玩法").font(.footnote).foregroundStyle(TeaTheme.muted)
+                    } else {
+                        let rules = usualRules.selection.displayTitle(houseRules: usualRules.houseRules)
+                        Text("常用玩法 · \(rules)").font(.footnote).foregroundStyle(TeaTheme.muted)
+                    }
+                }
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    Button {
+                        nearby.refreshSavedHost()
+                        guard nearby.hostSaveError == nil else { return }
+                        if let saved = nearby.savedHost { replacingHost = saved }
+                        else { createTable() }
+                    } label: {
+                        Label(nearby.savedHost == nil ? "创建牌桌" : "创建新牌桌", systemImage: "plus")
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(TeaButtonStyle(prominent: nearby.savedHost == nil, verticalPadding: 13))
+                    .accessibilityIdentifier("host-create")
+                    Button {
+                        nearby.beginLobbyChoice()
+                        path = [.nearby]
+                    } label: {
+                        Label("加入牌桌", systemImage: "person.2.fill").frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(TeaButtonStyle(prominent: false, verticalPadding: 13))
+                    .accessibilityIdentifier("nearby-entry")
+                }
+                Text("加入牌友的牌桌始终免费。").font(.footnote).foregroundStyle(TeaTheme.muted)
+            }
+            .padding(14).teaPanel()
+        }
     }
 
     private func savedSoloEntry(_ table: TableState) -> some View {
@@ -449,7 +595,9 @@ private struct SoloSetup: View {
                         if offersGesturePractice && !hasSeenGesturePractice {
                             practiceButton
                         }
-                        RulesetPicker(title: "选择规则", selection: selection, selectedCustomID: $customID,
+                        RulesetPicker(title: "选择规则", selection: selection,
+                                      selectedCustom: Binding(get: { library.preset(for: customID) },
+                                                              set: { customID = $0?.id.uuidString ?? "" }),
                                       rememberedFuzhouRules: rememberedFuzhouRules)
                         Button(action: requestStart) {
                             Text("开局").frame(maxWidth: .infinity)

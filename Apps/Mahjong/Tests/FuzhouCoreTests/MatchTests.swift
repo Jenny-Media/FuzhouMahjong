@@ -8,6 +8,20 @@ final class MatchTests: XCTestCase {
         + [2, 3, 4, 7, 7].map { TileKind(.circles, $0) }
         + [3, 4, 5].map { TileKind(.bamboo, $0) }
 
+    func testMeldTileCountsIncludeRegionalExposures() {
+        let sizes: [(MeldKind, Int)] = [
+            (.chow, 3), (.readyChow, 3), (.pung, 3),
+            (.openKong, 4), (.concealedKong, 4), (.addedKong, 4),
+            (.americanQuint, 5), (.americanSextet, 6)
+        ]
+        for (kind, expected) in sizes {
+            for count in [0, expected - 1, expected, expected + 1] {
+                let meld = Meld(kind: kind, tiles: Array(Tile.fullSet.prefix(count)), from: nil)
+                XCTAssertEqual(meld.hasValidTileCount, count == expected, "\(kind), \(count) tiles")
+            }
+        }
+    }
+
     func testTileInventoryAndWildSubstitution() {
         XCTAssertEqual(Tile.fullSet.count, 144)
         XCTAssertEqual(Set(Tile.fullSet.map(\.id)).count, 144)

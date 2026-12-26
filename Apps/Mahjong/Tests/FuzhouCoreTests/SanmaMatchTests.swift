@@ -21,6 +21,7 @@ final class SanmaMatchTests: XCTestCase {
         XCTAssertEqual(after.riichiDoraIndicators, initial.riichiDoraIndicators)
         XCTAssertEqual(after.remaining, 53)
         match = try JSONDecoder().decode(FuzhouMatch.self, from: JSONEncoder().encode(match))
+        XCTAssertTrue(match.validHostedState)
         XCTAssertEqual(match.table(for: .west).exposedNorthTiles?[.east], [opened])
         XCTAssertTrue(match.apply(.win, by: .east))
         let lines = try XCTUnwrap(match.result?.regional?.wins.first?.lines)

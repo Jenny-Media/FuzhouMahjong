@@ -1,6 +1,1108 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "牌桌玩法已变更，请重新查看后再加入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rules changed. Check the table again before joining."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las reglas cambiaron. Revisa la mesa antes de unirte."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌桌玩法已变更，请重新查看后再加入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牌桌玩法已變更，請重新查看後再加入。"
+          }
+        }
+      }
+    },
+    "结束原牌桌？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End the saved table?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cerrar la mesa guardada?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束原牌桌？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要結束原牌桌嗎？"
+          }
+        }
+      }
+    },
+    "结束原牌桌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Saved Table"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar la mesa guardada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束原牌桌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束原牌桌"
+          }
+        }
+      }
+    },
+    "恢复上次牌桌？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume your previous table?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Retomar la mesa anterior?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复上次牌桌？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要恢復上次的牌桌嗎？"
+          }
+        }
+      }
+    },
+    "恢复上次牌桌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Hosted Table"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retomar mi mesa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复上次牌桌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復上次牌桌"
+          }
+        }
+      }
+    },
+    "结束原桌并新建": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End and Create New Table"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar y crear otra mesa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束原桌并新建"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束原桌並新建"
+          }
+        }
+      }
+    },
+    "新建后，原桌 %@ 的进度会丢失，牌友无法再返回原座位。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating a new table erases progress at %@. Players won’t be able to return to their seats."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si creas otra mesa, se perderá el progreso de %@ y los jugadores no podrán volver a sus asientos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建后，原桌 %@ 的进度会丢失，牌友无法再返回原座位。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建後，原桌 %@ 的進度會遺失，牌友無法再回到原座位。"
+          }
+        }
+      }
+    },
+    "删除无法恢复的牌桌？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the unreadable table?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar la mesa que no se puede leer?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除无法恢复的牌桌？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要刪除無法恢復的牌桌嗎？"
+          }
+        }
+      }
+    },
+    "删除牌桌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Table"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar mesa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除牌桌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除牌桌"
+          }
+        }
+      }
+    },
+    "删除后，原牌桌和所有座位都无法恢复。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This permanently removes the table and all reserved seats."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se perderán la mesa y los asientos reservados de forma permanente."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除后，原牌桌和所有座位都无法恢复。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除後，原牌桌和所有座位都無法恢復。"
+          }
+        }
+      }
+    },
+    "第 %lld 局": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mano %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 局"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 局"
+          }
+        }
+      }
+    },
+    "等待开局": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando para empezar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待开局"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待開局"
+          }
+        }
+      }
+    },
+    "首次开桌时选择玩法": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose rules the first time you host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige las reglas al crear tu primera mesa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次开桌时选择玩法"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次開桌時選擇玩法"
+          }
+        }
+      }
+    },
+    "常用玩法 · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosting rules · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglas de la mesa · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常用玩法 · %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常用玩法 · %@"
+          }
+        }
+      }
+    },
+    "创建新牌桌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Table"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva mesa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建新牌桌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建立新牌桌"
+          }
+        }
+      }
+    },
+    "加入牌桌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join Table"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unirse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入牌桌"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入牌桌"
+          }
+        }
+      }
+    },
+    "邀请码 · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de invitación · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请码 · %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀請碼 · %@"
+          }
+        }
+      }
+    },
+    "更换玩法": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Rules"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar reglas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换玩法"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更換玩法"
+          }
+        }
+      }
+    },
+    "空位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open seat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asiento libre"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空位"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空位"
+          }
+        }
+      }
+    },
+    "将开启结算后公开手牌。牌友可查看你的手牌，玩法规定保密时除外。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand review will be on. Others can see your hand after scoring unless the rules keep it hidden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se activará la revisión de manos. Los demás verán tu mano al puntuar, salvo que las reglas exijan ocultarla."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将开启结算后公开手牌。牌友可查看你的手牌，玩法规定保密时除外。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將開啟結算後公開手牌。牌友可查看你的手牌，玩法規定保密時除外。"
+          }
+        }
+      }
+    },
+    "将关闭结算后公开手牌。按规则亮出的手牌仍然可见。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hand review will be off. Hands shown for scoring stay visible."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se desactivará la revisión de manos. Las manos que se muestren para puntuar seguirán visibles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将关闭结算后公开手牌。按规则亮出的手牌仍然可见。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將關閉結算後公開手牌。按規則亮出的手牌仍然可見。"
+          }
+        }
+      }
+    },
+    "同意并开启手牌公开": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept and Enable Hand Review"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar y activar la revisión de manos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意并开启手牌公开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意並開啟手牌公開"
+          }
+        }
+      }
+    },
+    "同意更换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept Changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar cambios"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意更换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意更換"
+          }
+        }
+      }
+    },
+    "不同意": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechazar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不同意"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不同意"
+          }
+        }
+      }
+    },
+    "等待牌友确认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for everyone to agree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando la aprobación de todos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待牌友确认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待牌友確認"
+          }
+        }
+      }
+    },
+    "撤回更换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Withdraw Changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirar cambios"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回更换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回更換"
+          }
+        }
+      }
+    },
+    "请牌友确认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask Players to Confirm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir confirmación"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请牌友确认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請牌友確認"
+          }
+        }
+      }
+    },
+    "保存玩法": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Rules"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar reglas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存玩法"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存玩法"
+          }
+        }
+      }
+    },
+    "保留邀请码和座位，所有牌友同意后生效。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code and seats stay the same. Changes take effect once everyone agrees."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se mantienen el código y los asientos. Los cambios se aplican cuando todos estén de acuerdo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留邀请码和座位，所有牌友同意后生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留邀請碼和座位，所有牌友同意後生效。"
+          }
+        }
+      }
+    },
+    "无法读写牌桌。请重试，原进度仍保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t access the table. Try again. Your last save is safe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo acceder a la mesa. Vuelve a intentarlo. Se conserva el último guardado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读写牌桌。请重试，原进度仍保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀寫牌桌。請重試，原進度仍保留。"
+          }
+        }
+      }
+    },
+    "另一窗口正在主持牌桌，请返回该窗口。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to the other window to manage your table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a la otra ventana para gestionar tu mesa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一窗口正在主持牌桌，请返回该窗口。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一個視窗正在主持牌桌，請返回該視窗。"
+          }
+        }
+      }
+    },
+    "无法读取原牌桌，请重试或删除牌桌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read your saved table. Retry or delete the table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer la mesa guardada. Vuelve a intentarlo o elimina la mesa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取原牌桌，请重试或删除牌桌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取原牌桌，請重試或刪除牌桌。"
+          }
+        }
+      }
+    },
+    "请更新应用以恢复这张牌桌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update the app to resume this table."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza la app para retomar esta mesa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新应用以恢复这张牌桌。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請更新 App 以恢復這張牌桌。"
+          }
+        }
+      }
+    },
+    "现在无法更换玩法。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules can’t be changed right now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no se pueden cambiar las reglas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在无法更换玩法。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在無法更換玩法。"
+          }
+        }
+      }
+    },
+    "有牌友的版本不支持更换玩法，请沿用原玩法。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A player’s app can’t change rules at this table. Keep the current rules."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La versión de un jugador no admite cambios. Mantén las reglas actuales."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有牌友的版本不支持更换玩法，请沿用原玩法。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有牌友的版本不支援更換玩法，請沿用原玩法。"
+          }
+        }
+      }
+    },
+    "新玩法无法容纳所有已入座的牌友。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new rules have too few seats for these players."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay suficientes asientos para todos con las nuevas reglas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新玩法无法容纳所有已入座的牌友。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新玩法無法容納所有已入座的牌友。"
+          }
+        }
+      }
+    },
+    "有牌友未同意，保留原玩法。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A player declined. The current rules still apply."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un jugador no aceptó. Se mantienen las reglas actuales."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有牌友未同意，保留原玩法。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有牌友未同意，保留原玩法。"
+          }
+        }
+      }
+    },
+    "座位有变动，请重新选择玩法。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The players changed. Reopen Change Rules to try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Han cambiado los jugadores. Vuelve a abrir Cambiar reglas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "座位有变动，请重新选择玩法。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "座位有變動，請重新選擇玩法。"
+          }
+        }
+      }
+    },
     "app.brand.title": {
       "extractionState": "manual",
       "localizations": {
@@ -7498,30 +8600,30 @@
         }
       }
     },
-    "开启后，每局结束时，同桌玩家都能查看公开的手牌。%@": {
+    "开启后，牌友可在结算后互看手牌，玩法规定保密时除外。关闭后，按规则亮出的手牌仍然可见。%@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启后，每局结束时，同桌玩家都能查看公开的手牌。%@"
+            "value": "开启后，牌友可在结算后互看手牌，玩法规定保密时除外。关闭后，按规则亮出的手牌仍然可见。%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟後，每局結束時，同桌玩家都能查看公開的手牌。%@"
+            "value": "開啟後，牌友可在結算後互看手牌，玩法規定保密時除外。關閉後，按規則亮出的手牌仍然可見。%@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After each hand, everyone at the table can see the available hands. %@"
+            "value": "Players can review each other’s hands after scoring when the rules allow. Hands shown for scoring stay visible even with this off. %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al terminar cada mano, todos pueden ver las fichas de las manos disponibles. %@"
+            "value": "Al puntuar, los jugadores pueden ver las manos de los demás si las reglas lo permiten. Las manos que se muestren para puntuar seguirán visibles aunque desactives esta opción. %@"
           }
         }
       }
@@ -10714,30 +11816,30 @@
         }
       }
     },
-    "未收到%@的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。": {
+    "无法确认你在%@的座位状态。牌桌可能还在等你，请联系房主。": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未收到%@的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。"
+            "value": "无法确认你在%@的座位状态。牌桌可能还在等你，请联系房主。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未收到 %@ 的離桌確認。原本那桌可能還在等你，請視需要聯絡原房主。"
+            "value": "無法確認你在 %@ 的座位狀態。牌桌可能還在等你，請聯絡房主。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your departure from %@ hasn’t been confirmed. That table may still be waiting for you. Check with the host."
+            "value": "Your seat at %@ may still be reserved. Check with the host in case the table is waiting for you."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La mesa %@ no ha confirmado tu salida. Puede que sigan esperándote. Consulta con quien organizó la partida."
+            "value": "Puede que tu asiento en %@ siga reservado. Consulta con quien organizó la partida por si te están esperando."
           }
         }
       }
@@ -11134,30 +12236,30 @@
         }
       }
     },
-    "本桌会公开手牌": {
+    "本桌已开启结算后公开手牌": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本桌会公开手牌"
+            "value": "本桌已开启结算后公开手牌"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本桌會公開手牌"
+            "value": "本桌已開啟結算後公開手牌"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Table Reveals All Hands"
+            "value": "Hand Review Is On"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En esta mesa se muestran las manos"
+            "value": "Revisión de manos activada"
           }
         }
       }
@@ -11974,30 +13076,30 @@
         }
       }
     },
-    "每局结束时，同桌玩家都能查看你的手牌。你也可以查看他们的手牌。": {
+    "结算后，牌友可互看手牌，玩法规定保密时除外。": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每局结束时，同桌玩家都能查看你的手牌。你也可以查看他们的手牌。"
+            "value": "结算后，牌友可互看手牌，玩法规定保密时除外。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每局結束時，同桌玩家都能查看你的手牌。你也可以查看他們的手牌。"
+            "value": "結算後，牌友可互看手牌，玩法規定保密時除外。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "At the end of each hand, you and the other players can see one another’s tiles."
+            "value": "After scoring, players can see each other’s hands unless the rules keep them hidden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al terminar cada mano, los demás podrán ver tus fichas y tú podrás ver las suyas."
+            "value": "Al puntuar, los jugadores pueden ver las manos de los demás, salvo que las reglas exijan ocultarlas."
           }
         }
       }
@@ -17460,30 +18562,30 @@
         }
       }
     },
-    "请牌友打开「附近联机」，扫描二维码，或输入上方的 4 位邀请码。": {
+    "请牌友在首页轻点「加入牌桌」，再扫描二维码或输入上方的 4 位邀请码。": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请牌友打开「附近联机」，扫描二维码，或输入上方的 4 位邀请码。"
+            "value": "请牌友在首页轻点「加入牌桌」，再扫描二维码或输入上方的 4 位邀请码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請牌友打開「附近連線」，掃描 QR Code，或輸入上方的 4 碼邀請碼。"
+            "value": "請牌友在首頁點選「加入牌桌」，再掃描 QR Code 或輸入上方的 4 碼邀請碼。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask friends to open Play Nearby, then scan the QR code or enter the four-character invite code above."
+            "value": "Ask friends to tap “Join Table” on the Home screen, then scan the QR code or enter the four-character code above."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pide a tus amigos que abran «Mesas cercanas» y escaneen el código QR o escriban el código de cuatro caracteres que aparece arriba."
+            "value": "Pide a tus amigos que pulsen «Unirse» en la pantalla de inicio y escaneen el código QR o introduzcan el código de cuatro caracteres de arriba."
           }
         }
       }

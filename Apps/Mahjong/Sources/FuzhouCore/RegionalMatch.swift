@@ -110,6 +110,17 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     private(set) var continuation = 0
     private(set) var result: RoundResult?
 
+    func validHostedState(for selection: FuzhouRuleset) -> Bool {
+        guard isRiichi == (riichi != nil), isSanma == (sanma != nil),
+              riichi?.validHostedState(sanma: sanma) != false else { return false }
+        return ruleset == selection && !ruleset.isFuzhou && handNumber > 0 && dealerTurns >= 0 &&
+            [score.count, hands.count, melds.count, flowers.count, draws.count, discards.count,
+             declinedWins.count, declinedPungs.count, changes.count].allSatisfy { $0 == Seat.allCases.count } &&
+            (result?.regional.map { $0.transfers.count == Seat.allCases.count } ?? true) &&
+            Tile.haveUniqueRackIDs(hands, drawn: drawn) &&
+            melds.allSatisfy { $0.allSatisfy(\.hasValidTileCount) }
+    }
+
     var matchFinished: Bool {
         guard result != nil else { return false }
         if isTaiwanese && score.contains(where: { $0 < 0 }) { return true }

@@ -29,8 +29,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: media.jenny.FuzhouMahjong$(VALIDATION_BUNDLE_SUFFIX)
-        MARKETING_VERSION: '1.6.0'
-        CURRENT_PROJECT_VERSION: '76'
+        MARKETING_VERSION: '1.7.0'
+        CURRENT_PROJECT_VERSION: '77'
         DEVELOPMENT_TEAM: 5736QK4NZX
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: 同桌麻将

@@ -60,6 +60,13 @@ public struct Tile: Hashable, Identifiable, Codable, Sendable {
     public let id: Int
     public let kind: TileKind
 
+    // A draw can move into a rack on discard. Each physical tile needs a distinct ID.
+    static func haveUniqueRackIDs(_ hands: [[Tile]], drawn: Tile?) -> Bool {
+        var ids = Set<Tile.ID>()
+        if let drawn { ids.insert(drawn.id) }
+        return hands.joined().allSatisfy { ids.insert($0.id).inserted }
+    }
+
     public static let fullSet: [Tile] = {
         var result: [Tile] = []
         for suit in Suit.allCases where suit.rawValue <= Suit.season.rawValue {

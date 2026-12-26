@@ -29,6 +29,20 @@ struct RiichiRound: Codable, Equatable, Sendable {
         self.deposits = deposits
     }
 
+    func validHostedState(sanma: SanmaRound?) -> Bool {
+        guard (0...4).contains(completedQuads), doraIndicators.count == 5, uraIndicators.count == 5 else {
+            return false
+        }
+        guard let sanma else {
+            return visibleQuads == nil && replacementDraws == nil && replacementTiles.count == 4
+        }
+        // Sanma can delay indicators and replenishes the dead wall after each replacement draw.
+        guard let visibleQuads, (0...completedQuads).contains(visibleQuads),
+              sanma.pendingKanDora == completedQuads - visibleQuads,
+              let replacementDraws, replacementDraws == replacementTiles.count - 4 else { return false }
+        return replacementDraws == completedQuads + sanma.northTiles.values.reduce(0) { $0 + $1.count }
+    }
+
     var activeDora: [Tile] { Array(doraIndicators.prefix((visibleQuads ?? completedQuads) + 1)) }
     var activeUra: [Tile] { Array(uraIndicators.prefix((visibleQuads ?? completedQuads) + 1)) }
 
