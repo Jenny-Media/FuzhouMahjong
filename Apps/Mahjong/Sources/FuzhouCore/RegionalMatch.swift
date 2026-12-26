@@ -114,6 +114,7 @@ struct RegionalMatch: Codable, Equatable, Sendable {
         ruleset == selection && !ruleset.isFuzhou && handNumber > 0 && dealerTurns >= 0 &&
             [score.count, hands.count, melds.count, flowers.count, draws.count, discards.count,
              declinedWins.count, declinedPungs.count, changes.count].allSatisfy { $0 == Seat.allCases.count } &&
+            (result?.regional.map { $0.transfers.count == Seat.allCases.count } ?? true) &&
             melds.allSatisfy { $0.allSatisfy(\.hasValidTileCount) }
     }
 

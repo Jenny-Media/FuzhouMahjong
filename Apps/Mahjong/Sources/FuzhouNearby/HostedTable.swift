@@ -23,6 +23,22 @@ struct HostedTable {
     var configuration: UUID?
     var becameReady = false
 
+    // Older clients reuse a seat key across both a disclosure prompt and a reconnect.
+    // The table ID identifies the initial rules, before the first configuration change.
+    private var legacyLobbyRules: [UUID: UUID] = [:]
+
+    func hasStaleLegacyJoin(_ key: UUID) -> Bool {
+        guard let original = legacyLobbyRules[key] else { return false }
+        return original != (configuration ?? id)
+    }
+
+    @discardableResult
+    mutating func rememberLegacyJoin(_ key: UUID) -> Bool {
+        guard !match.started, legacyLobbyRules[key] == nil else { return false }
+        legacyLobbyRules[key] = configuration ?? id
+        return true
+    }
+
     init(name: String, selectedRuleset: FuzhouRuleset, match: NearbyMatch) {
         id = UUID()
         agreementKey = .init()
@@ -45,11 +61,13 @@ struct HostedTable {
         let selection: FuzhouRuleset
         let match: NearbyMatch
         let configuration: UUID?
+        let legacyLobbyRules: [UUID: UUID]?
     }
 
     func encoded() throws -> Data {
         let checkpoint = Checkpoint(version: 1, id: id, identity: agreementKey.rawRepresentation,
-                                    name: name, selection: selectedRuleset, match: match, configuration: configuration)
+                                    name: name, selection: selectedRuleset, match: match, configuration: configuration,
+                                    legacyLobbyRules: match.started || legacyLobbyRules.isEmpty ? nil : legacyLobbyRules)
         return try JSONEncoder().encode(checkpoint)
     }
 
@@ -68,6 +86,7 @@ struct HostedTable {
         selectedRuleset = saved.selection
         match = saved.match
         configuration = saved.configuration
+        legacyLobbyRules = saved.legacyLobbyRules ?? [:]
     }
 }
 

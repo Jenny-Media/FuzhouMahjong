@@ -7,18 +7,25 @@ import Observation
 import XCTest
 
 final class LegacyNearbyTests: XCTestCase {
-    /// Speak v1 directly, without using the new channel or the current guest's Codable messages.
+    /// Send the original v1 join or a 1.6 disclosure response, without configuration support.
     @MainActor
     private final class LegacyGuest {
-        enum Reply: Decodable { case update(RoomUpdate), rejected, closed }
+        enum Reply: Decodable { case update(RoomUpdate), rejected, closed, handReviewConfirmationRequired }
         let wire: NearbyWire
         private(set) var update: RoomUpdate?
         private(set) var rejected = false
+        private(set) var awaitingConsent = false
 
-        init(room: DiscoveredRoom, seatKey: UUID) throws {
+        init(room: DiscoveredRoom, seatKey: UUID, acceptsHandReview: Bool? = nil) throws {
             let key = Curve25519.KeyAgreement.PrivateKey()
             var cipher = try NearbyCipher(own: key, peer: room.publicKey, room: room.id, host: false)
-            let join = Data(#"{"join":{"_0":"\#(seatKey.uuidString)","_1":"Legacy"}}"#.utf8)
+            var fields: [String: Any] = ["_0": seatKey.uuidString, "_1": "Legacy"]
+            if let acceptsHandReview {
+                fields["supportsHandReview"] = true
+                fields["acceptsHandReview"] = acceptsHandReview
+                fields["supportedRegionalRules"] = [FuzhouRuleset.sanma.rawValue]
+            }
+            let join = try JSONSerialization.data(withJSONObject: ["join": fields])
             let message = try cipher.seal(join)
             wire = NearbyWire(NWConnection(to: room.endpoint, using: .tcp))
             wire.opened = { socket in
@@ -32,6 +39,7 @@ final class LegacyNearbyTests: XCTestCase {
                     switch response {
                     case .update(let update): self?.update = update
                     case .rejected: self?.rejected = true
+                    case .handReviewConfirmationRequired: self?.awaitingConsent = true
                     case .closed: socket.close()
                     }
                 } catch {
@@ -96,6 +104,63 @@ final class LegacyNearbyTests: XCTestCase {
         XCTAssertEqual(returning.update?.viewer, .south)
         XCTAssertEqual(returning.update?.table, initial)
         XCTAssertEqual(host.players.map(\.name), ["Host", "Legacy"])
+    }
+
+    @MainActor
+    func testLegacyDisclosurePromptAndWaitingSeatExpireWhenRulesChange() async throws {
+        for returning in [false, true] {
+            let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let file = directory.appending(path: "host.json")
+            func newHost() -> NearbySession {
+                NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: HostTableFile(file: file)))
+            }
+            let original = newHost()
+            original.create(name: "Host", revealsSettledHands: true)
+            try await until { original.loopbackRoom != nil }
+            let room = try XCTUnwrap(original.loopbackRoom)
+            let key = UUID()
+            let prompt = try LegacyGuest(room: room, seatKey: key, acceptsHandReview: false)
+            try await until { prompt.awaitingConsent }
+            prompt.wire.close()
+            if returning {
+                let seated = try LegacyGuest(room: room, seatKey: key, acceptsHandReview: true)
+                try await until { seated.update != nil && original.canStart }
+                seated.wire.close()
+                try await until { !original.canStart }
+            }
+            // No guest is seated when the host changes rules. Reopen using only the saved record.
+            original.setBackgrounded(true)
+            let host = newHost()
+            defer { host.leave() }
+            host.resumeHost(try XCTUnwrap(host.savedHost))
+            XCTAssertTrue(host.propose(TableRules(.sanma, reveal: true), roomID: room.id,
+                                       revision: try XCTUnwrap(host.update?.revision)))
+            try await until { host.loopbackRoom != nil }
+            let changed = try XCTUnwrap(host.loopbackRoom)
+            let stale = try LegacyGuest(room: changed, seatKey: key, acceptsHandReview: true)
+            try await until { stale.rejected || stale.update != nil }
+            XCTAssertTrue(stale.rejected)
+            XCTAssertFalse(host.canStart)
+            stale.wire.close()
+
+            // A 1.6 client forgets the rejected key and joins deliberately with a new one.
+            let newKey = UUID()
+            let fresh = try LegacyGuest(room: changed, seatKey: newKey, acceptsHandReview: false)
+            try await until { fresh.awaitingConsent }
+            fresh.wire.close()
+            let approved = try LegacyGuest(room: changed, seatKey: newKey, acceptsHandReview: true)
+            try await until { approved.update?.ruleset == .sanma && host.canStart }
+            host.startMatch()
+            try await until { approved.update?.table != nil }
+            let hand = try XCTUnwrap(approved.update?.table)
+            approved.wire.close()
+            try await until { host.paused }
+            let reconnected = try LegacyGuest(room: changed, seatKey: newKey, acceptsHandReview: true)
+            try await until { reconnected.update?.table != nil && !host.paused }
+            XCTAssertEqual(reconnected.update?.table, hand)
+            reconnected.wire.close()
+        }
     }
 
     @MainActor

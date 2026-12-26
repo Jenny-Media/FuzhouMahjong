@@ -51,8 +51,10 @@ public struct FuzhouMatch: Equatable, Codable, Sendable {
     var validHostedState: Bool {
         guard scores.count == Seat.allCases.count, roundNumber > 0, dealerTurns >= 0,
               continuation >= 0 else { return false }
-        if let regionalMatch { return regionalMatch.validHostedState(for: ruleset) }
-        return ruleset.isFuzhou && dealerTurns < Self.scheduledHands &&
+        if let regionalMatch {
+            return result == regionalMatch.result && regionalMatch.validHostedState(for: ruleset)
+        }
+        return result?.regional == nil && ruleset.isFuzhou && dealerTurns < Self.scheduledHands &&
             [hands.count, flowers.count, ponds.count, melds.count].allSatisfy { $0 == Seat.allCases.count } &&
             melds.allSatisfy { $0.allSatisfy(\.hasValidTileCount) }
     }

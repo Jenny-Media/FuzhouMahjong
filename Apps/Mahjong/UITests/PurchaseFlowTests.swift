@@ -947,6 +947,58 @@ final class PurchaseFlowTests: XCTestCase {
         endHostedTable(app)
     }
 
+    func testUnappliedHostPresetUsesLatestPaymentRule() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let preset = FuzhouHouseRules(name: "同桌家规", discardPayment: .discarder)
+        let data = try JSONEncoder().encode([preset]).map { String(format: "%02x", $0) }.joined()
+        let app = XCUIApplication()
+        app.launchArguments = ["-table.custom-rulesets.v1", "<\(data)>", "-app.language", "zh-Hans",
+                               "-nearby.ruleset", "pureSuit", "-nearby.customRulesetID", ""]
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        app.launchForTesting()
+        let create = app.buttons["host-create"]
+        reveal(create, in: app)
+        create.tap()
+        let edit = app.buttons["host-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        edit.tap()
+        let menu = app.buttons["custom-rules-menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        app.buttons["select-custom-\(preset.id.uuidString)"].tap()
+        menu.tap()
+        app.buttons["manage-custom-rules"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                                   preset.name, "流局换庄")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let payment = app.descendants(matching: .any).matching(identifier: "custom-discard-payment").firstMatch
+        XCTAssertTrue(payment.waitForExistence(timeout: 5))
+        reveal(payment, in: app)
+        payment.tap()
+        app.buttons["其余三家各付分"].tap()
+        app.buttons["save-custom-rules"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("其余三家各付分"))
+        capture("host-preset-library")
+        app.buttons["完成"].tap()
+        let confirm = app.buttons["confirm-host-edit"]
+        reveal(confirm, in: app)
+        confirm.tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        capture("host-preset-applied")
+        app.buttons["selected-ruleset-details"].tap()
+        let description = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "接炮胡时其余三家各付分"))
+        XCTAssertTrue(description.firstMatch.waitForExistence(timeout: 5))
+        app.buttons["close-ruleset-details"].tap()
+        endHostedTable(app)
+    }
+
     func testDisclosureEditPreservesTableRulesUntilAnotherPresetIsSelected() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

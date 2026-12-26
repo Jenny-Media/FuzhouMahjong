@@ -587,10 +587,23 @@ struct HostSetup: View {
     let create: ((TableRules) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var selection: FuzhouRuleset?
-    @State private var customRules: FuzhouHouseRules?
+    @Environment(RulesetLibrary.self) private var library
+    @State private var preset: PresetSelection
     @State private var reveal: Bool
     @State private var roomID: UUID?
     @State private var revision: Int?
+
+    private enum PresetSelection {
+        case applied(FuzhouHouseRules)
+        case library(String)
+    }
+
+    private var customRules: FuzhouHouseRules? {
+        switch preset {
+        case .applied(let rules): rules
+        case .library(let id): library.preset(for: id)
+        }
+    }
 
     init(session: NearbySession, rememberedFuzhouRules: FuzhouRuleset, rememberedCustomRules: FuzhouHouseRules? = nil,
          create: ((TableRules) -> Void)? = nil) {
@@ -599,8 +612,13 @@ struct HostSetup: View {
         self.create = create
         let rules = session.selectedHostRules
         _selection = State(initialValue: rules?.selection)
-        // The table owns its scoring rules even if the library preset was edited or deleted.
-        _customRules = State(initialValue: rules?.selection.isFuzhou == false ? rememberedCustomRules : rules?.houseRules)
+        // Only an already-applied preset belongs to the table. Draft choices follow library edits.
+        if let applied = rules?.houseRules {
+            _preset = State(initialValue: .applied(applied))
+        } else {
+            let remembered = rules?.selection.isFuzhou == false ? rememberedCustomRules : nil
+            _preset = State(initialValue: .library(remembered?.id.uuidString ?? ""))
+        }
         _reveal = State(initialValue: rules?.reveal == true)
         _roomID = State(initialValue: session.roomID)
         _revision = State(initialValue: session.update?.revision)
@@ -612,7 +630,9 @@ struct HostSetup: View {
                 VStack(spacing: 16) {
                     if let binding = Binding($selection) {
                         RulesetPicker(title: create == nil ? "更换玩法" : "新牌桌的玩法", selection: binding,
-                                      selectedCustom: $customRules, rememberedFuzhouRules: rememberedFuzhouRules)
+                                      selectedCustom: Binding(get: { customRules }, set: {
+                                          preset = .library($0?.id.uuidString ?? "")
+                                      }), rememberedFuzhouRules: rememberedFuzhouRules)
                         options(TableRules(binding.wrappedValue.newTableSelection,
                                            houseRules: customRules, reveal: reveal))
                     } else {

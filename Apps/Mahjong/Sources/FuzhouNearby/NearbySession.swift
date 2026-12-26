@@ -1159,11 +1159,18 @@ public final class NearbySession: MatchSession {
                     sendToGuest(.rulesChanged, wire: wire)
                     return
                 }
+                if supportsChanges != true, !host.match.started, host.hasStaleLegacyJoin(key) {
+                    // A legacy rejection forgets the stale key. A manual join uses a fresh one.
+                    sendToGuest(.rejected, wire: wire)
+                    return
+                }
                 if !host.match.ruleset.isFuzhou, supportedRegionalRules?.contains(host.match.ruleset.rawValue) != true {
                     sendToGuest(supportedRegionalRules == nil ? .rejected : .incompatibleRules, wire: wire)
                     return
                 }
                 if host.match.revealsSettledHands, supportsHandReview == true, acceptsHandReview != true {
+                    // The prompt outlives this connection and can span a host restart.
+                    if supportsChanges != true, self.host?.rememberLegacyJoin(key) == true, !checkpoint() { return }
                     sendToGuest(.handReviewConfirmationRequired, wire: wire)
                     return
                 }
@@ -1172,6 +1179,7 @@ public final class NearbySession: MatchSession {
                     sendToGuest(.rejected, wire: wire)
                     return
                 }
+                if supportsChanges != true { self.host?.rememberLegacyJoin(key) }
                 for previous in Array(links.values) where previous.seat == seat && previous.wire.id != wire.id {
                     links.removeValue(forKey: previous.wire.id)
                     previous.wire.close()

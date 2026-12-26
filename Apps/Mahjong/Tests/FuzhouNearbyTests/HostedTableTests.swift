@@ -481,6 +481,63 @@ final class HostedTableTests: XCTestCase {
     }
 
     @MainActor
+    func testDamagedRegionalSettlementIsRejectedBeforeDisplayingSeatScores() throws {
+        struct Deal: RandomNumberGenerator {
+            var seed: UInt64 = 5
+            mutating func next() -> UInt64 {
+                seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                return seed
+            }
+        }
+        let rules = FuzhouRuleset.sichuanBloodBattle
+        var match = NearbyMatch(hostName: "East", ruleset: rules)
+        for seat in rules.seats.dropFirst() {
+            XCTAssertEqual(match.join(key: UUID(), name: "Player"), seat)
+        }
+        var random = Deal()
+        XCTAssertTrue(match.start(using: &random))
+        for _ in 0..<600 {
+            if match.update(for: .east).table?.result != nil { break }
+            let choice = try XCTUnwrap(rules.seats.compactMap { seat in
+                match.update(for: seat).table?.moves.first.map { (seat, $0) }
+            }.first)
+            XCTAssertTrue(match.submit(choice.1, seat: choice.0, basedOn: match.revision))
+        }
+        let table = HostedTable(name: "East", selectedRuleset: rules, match: match)
+        let bytes = try table.encoded()
+        let valid = try HostedTable(checkpoint: bytes)
+        let result = try XCTUnwrap(valid.match.update(for: .east).table?.result)
+        XCTAssertNotNil(result.regional)
+        XCTAssertEqual(rules.seats.map { result.delta(for: $0) }.reduce(0, +), 0)
+
+        typealias Record = [String: Any]
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? Record)
+        var nearby = try XCTUnwrap(record["match"] as? Record)
+        var hand = try XCTUnwrap(nearby["match"] as? Record)
+        var engine = try XCTUnwrap(hand["regionalMatch"] as? Record)
+        var saved = try XCTUnwrap(engine["result"] as? Record)
+        var settlement = try XCTUnwrap(saved["regional"] as? Record)
+        settlement["transfers"] = [Int]()
+        saved["regional"] = settlement
+        engine["result"] = saved
+        hand["regionalMatch"] = engine
+        // Cover both a damaged engine result and matching but incomplete copies.
+        for corruptBoth in [false, true] {
+            if corruptBoth { hand["result"] = saved }
+            nearby["match"] = hand
+            record["match"] = nearby
+            let storage = TestHostStorage()
+            storage.data = try JSONSerialization.data(withJSONObject: record)
+            let session = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: storage))
+            XCTAssertNil(session.savedHost)
+            XCTAssertEqual(session.hostSaveError, .invalid)
+            XCTAssertNotNil(storage.data)
+            session.discardUnreadableHost()
+            XCTAssertNil(storage.data)
+        }
+    }
+
+    @MainActor
     func testReconnectionRequiresTheRulesTheGuestApproved() async throws {
         let host = NearbySession(loopback: true), guest = NearbySession(loopback: true)
         defer { host.leave() }
