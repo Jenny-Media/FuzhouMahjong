@@ -222,6 +222,8 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["nearby-entry"].tap()
         XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
         XCTAssertFalse(prompt.exists)
+        XCTAssertFalse(app.buttons["host-create"].exists)
+        app.buttons["BackButton"].tap()
         let create = app.buttons["host-create"]
         reveal(create, in: app)
         create.tap()
@@ -354,14 +356,14 @@ final class PurchaseFlowTests: XCTestCase {
         app.buttons["cancel-solo-setup"].tap()
 
         let create = app.buttons["host-create"]
-        app.buttons["nearby-entry"].tap()
-        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
         reveal(create, in: app)
         create.tap()
+        XCTAssertTrue(app.buttons["host-edit"].waitForExistence(timeout: 6))
+        app.buttons["host-edit"].tap()
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertEqual(picker.value as? String, taiwaneseTitle)
         app.buttons["cancel-host-setup"].tap()
-        app.buttons["BackButton"].tap()
+        endHostedTable(app)
 
         openSettings()
         setting.tap()
@@ -376,10 +378,10 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(picker.value as? String, sichuanTitle)
         app.buttons["cancel-solo-setup"].tap()
 
-        app.buttons["nearby-entry"].tap()
-        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
         reveal(create, in: app)
         create.tap()
+        XCTAssertTrue(app.buttons["host-edit"].waitForExistence(timeout: 6))
+        app.buttons["host-edit"].tap()
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertEqual(picker.value as? String, hongKongTitle)
     }
@@ -400,11 +402,11 @@ final class PurchaseFlowTests: XCTestCase {
         let back = app.buttons["BackButton"]
 
         func openHostSetup() {
-            app.buttons["nearby-entry"].tap()
-            XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
             let create = app.buttons["host-create"]
             reveal(create, in: app)
             create.tap()
+            XCTAssertTrue(app.buttons["host-edit"].waitForExistence(timeout: 6))
+            app.buttons["host-edit"].tap()
         }
 
         func assertRememberedFuzhouScoring() {
@@ -453,15 +455,14 @@ final class PurchaseFlowTests: XCTestCase {
             }) { advertised.signal() }
         }
         browser.start(queue: .global(qos: .userInteractive))
-        let confirm = app.buttons["confirm-host-create"]
+        let confirm = app.buttons["confirm-host-edit"]
         reveal(confirm, in: app)
         confirm.tap()
         let roomRules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
         XCTAssertTrue(roomRules.waitForExistence(timeout: 5))
         XCTAssertTrue(roomRules.label.contains("Sichuan Blood Battle"))
         XCTAssertEqual(advertised.wait(timeout: .now() + 12), .success)
-        back.tap()
-        XCTAssertTrue(app.buttons["nearby-entry"].waitForExistence(timeout: 5))
+        endHostedTable(app)
 
         app.terminate()
         app.launchArguments = baseArguments
@@ -565,11 +566,12 @@ final class PurchaseFlowTests: XCTestCase {
         assertBonus("0")
         app.buttons["cancel-solo-setup"].tap()
 
-        app.buttons["nearby-entry"].tap()
-        XCTAssertTrue(app.buttons["scan-invite"].waitForExistence(timeout: 5))
         let create = app.buttons["host-create"]
         reveal(create, in: app)
         create.tap()
+        let edit = app.buttons["host-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        edit.tap()
         assertBonus("0")
         app.buttons["cancel-host-setup"].tap()
         app.buttons["BackButton"].tap()
@@ -676,6 +678,66 @@ final class PurchaseFlowTests: XCTestCase {
         option.tap()
     }
 
+    private func endHostedTable(_ app: XCUIApplication) {
+        let leave = app.buttons["leave-table"]
+        reveal(leave, in: app)
+        leave.tap()
+        let confirm = app.buttons["confirm-leave-table"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["host-create"].waitForExistence(timeout: 6))
+    }
+
+    func testHostCanResumeOrExplicitlyReplacePreviousTable() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-app.language", "zh-Hans", "-nearby.ruleset", "pureSuit", "-nearby.customRulesetID", ""]
+        app.launchForTesting()
+        let store = try configureStore()
+        defer { store.clearTransactions() }
+        _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
+        app.terminate()
+        app.launchForTesting()
+        let create = app.buttons["host-create"]
+        XCTAssertTrue(create.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["nearby-entry"].isHittable)
+        capture("home-host-join")
+        create.tap()
+        let code = app.staticTexts["room-code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 6))
+        let original = code.label
+        XCTAssertFalse(app.buttons["confirm-host-create"].exists)
+        XCTAssertTrue(app.buttons["host-edit"].isHittable)
+        capture("room-first")
+        app.terminate()
+        app.launchForTesting(resumeHost: true)
+        let resume = app.buttons["resume-host"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 6))
+        capture("resume-host")
+        create.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.buttons["取消"].tap()
+        resume.tap()
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        XCTAssertEqual(code.label, original)
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["nearby-return"].waitForExistence(timeout: 5))
+        XCTAssertFalse(create.exists)
+        app.terminate()
+        app.launchForTesting(resumeHost: true)
+        XCTAssertTrue(resume.waitForExistence(timeout: 6))
+        create.tap()
+        app.alerts.buttons["replace-host"].firstMatch.tap()
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        XCTAssertFalse(resume.exists)
+        endHostedTable(app)
+        app.terminate()
+        app.launchForTesting(resumeHost: true)
+        XCTAssertTrue(create.waitForExistence(timeout: 6))
+        XCTAssertFalse(resume.exists)
+    }
+
     func testGuestsSeeJoiningFirstAndHostingHasItsOwnSetup() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -694,9 +756,18 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(app.textFields["4 位邀请码"].isHittable)
         XCTAssertFalse(app.switches["pure-suit-bonus"].exists)
         capture("guest-first-lobby")
+        XCTAssertFalse(app.buttons["host-create"].exists)
+        app.buttons["BackButton"].tap()
         let create = app.buttons["host-create"]
         reveal(create, in: app)
         create.tap()
+        XCTAssertTrue(app.buttons["host-start"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["host-start"].isEnabled)
+        let code = app.staticTexts["room-code"].label
+        capture("host-waiting-room")
+        let edit = app.buttons["host-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        edit.tap()
         let bonus = app.switches["pure-suit-bonus"]
         XCTAssertTrue(bonus.waitForExistence(timeout: 5))
         let desiredTitle = bonus.value as? String == "1" ? "清一色不加分" : "清一色加分"
@@ -708,11 +779,12 @@ final class PurchaseFlowTests: XCTestCase {
         reveal(handReview, in: app)
         handReview.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         XCTAssertEqual(handReview.value as? String, "1")
-        let confirm = app.buttons["confirm-host-create"]
+        let confirm = app.buttons["confirm-host-edit"]
         reveal(confirm, in: app)
         confirm.tap()
         let rules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
         XCTAssertTrue(rules.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["room-code"].label, code)
         XCTAssertTrue(rules.label.contains(desiredTitle))
         let handReviewRule = app.descendants(matching: .any).matching(identifier: "room-reveal-hands-rule").firstMatch
         XCTAssertTrue(handReviewRule.label.contains("开启"))
@@ -758,7 +830,8 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["host-start"].exists)
 
         // Lobby searches can be cancelled after the host explicitly leaves.
-        app.buttons["离开牌桌"].tap()
+        endHostedTable(app)
+        app.buttons["nearby-entry"].tap()
         XCTAssertTrue(scan.waitForExistence(timeout: 5))
         XCUIDevice.shared.system.open(invitation)
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
@@ -772,6 +845,9 @@ final class PurchaseFlowTests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
+        app.launchArguments = ["-table.preferredRuleset", "", "-solo.ruleset", "", "-nearby.ruleset", "",
+                               "-solo.customRulesetID", "", "-nearby.customRulesetID", "",
+                               "-solo-match.v2", "", "-solo-match.second.v1", ""]
         app.launchForTesting()
         let store = try configureStore()
         defer { store.clearTransactions() }
@@ -780,7 +856,6 @@ final class PurchaseFlowTests: XCTestCase {
         func openInviteOverHostSheet(_ sheetControl: XCUIElement) {
             app.terminate()
             app.launchForTesting()
-            app.buttons["nearby-entry"].tap()
             let create = app.buttons["host-create"]
             reveal(create, in: app)
             create.tap()
@@ -792,7 +867,7 @@ final class PurchaseFlowTests: XCTestCase {
 
         openInviteOverHostSheet(app.buttons["lifetime-buy"])
         _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
-        openInviteOverHostSheet(app.buttons["confirm-host-create"])
+        openInviteOverHostSheet(app.staticTexts["first-ruleset-prompt"])
 
         app.buttons["cancel-invite-search"].tap()
         let nickname = app.buttons["nearby-nickname"]
@@ -819,19 +894,21 @@ final class PurchaseFlowTests: XCTestCase {
         _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
         app.terminate()
         app.launchForTesting()
-        app.buttons["nearby-entry"].tap()
         let create = app.buttons["host-create"]
         reveal(create, in: app)
         create.tap()
+        let edit = app.buttons["host-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        edit.tap()
         let menu = app.buttons["custom-rules-menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         XCTAssertTrue(menu.label.contains(preset.name))
         XCTAssertFalse(app.switches["pure-suit-bonus"].exists)
-        app.buttons["confirm-host-create"].tap()
+        app.buttons["confirm-host-edit"].tap()
         let rules = app.descendants(matching: .any).matching(identifier: "room-ruleset").firstMatch
         XCTAssertTrue(rules.waitForExistence(timeout: 5))
         XCTAssertTrue(rules.label.contains(preset.name))
-        app.buttons["离开牌桌"].tap()
+        endHostedTable(app)
     }
 
     func testDeclinedAskToBuyCanRetryAndReceiveLateApproval() throws {
@@ -894,7 +971,6 @@ final class PurchaseFlowTests: XCTestCase {
         defer { store.clearTransactions() }
         XCTAssertTrue(app.buttons["practice-entry"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["solo-remaining"].label.contains("2"))
-        app.buttons["nearby-entry"].tap()
         let host = app.buttons["host-create"]
         reveal(host, in: app)
         capture("nearby-lobby")
@@ -907,7 +983,6 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(priceResult, .completed)
         capture("purchase-portrait")
         app.buttons["完成"].tap()
-        app.buttons["BackButton"].tap()
         XCUIDevice.shared.orientation = .portrait
         app.buttons["practice-entry"].tap()
         startSetup(app)
@@ -1551,7 +1626,8 @@ extension XCTestCase {
 }
 
 extension XCUIApplication {
-    func launchForTesting(preservingDefaultRuleset: Bool = false) {
+    func launchForTesting(preservingDefaultRuleset: Bool = false, resumeHost: Bool = false) {
+        launchEnvironment["MAHJONG_UI_TEST_HOST"] = resumeHost ? "resume" : "fresh"
         if !launchArguments.contains("-app.language") {
             launchArguments += ["-app.language", "device"]
         }

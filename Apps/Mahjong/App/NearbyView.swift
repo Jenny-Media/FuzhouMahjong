@@ -8,11 +8,8 @@ import UIKit
 
 struct NearbyView: View {
     let session: NearbySession
-    let initialRuleset: FuzhouRuleset?
-    let customRulesetID: String
     let rememberedFuzhouRules: FuzhouRuleset
     @Environment(GameAccess.self) private var access
-    @Environment(RulesetLibrary.self) private var rulesetLibrary
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var purchaseReason: AccessReason?
 
@@ -20,9 +17,7 @@ struct NearbyView: View {
     @Environment(\.openURL) private var openURL
     @State private var showsNicknameEditor = false
     @State private var showsHostSetup = false
-    @State private var hostRuleset: FuzhouRuleset?
-    @State private var draftCustomRulesetID = ""
-    @State private var revealsSettledHands = false
+    @Environment(\.dismiss) private var dismiss
     @State private var showsInvite = false
     @State private var showsScanner = false
     @State private var confirmsLeave = false
@@ -64,6 +59,19 @@ struct NearbyView: View {
                 if let offer = session.roomSwitch {
                     switchPrompt(offer)
                 }
+                if session.switchingHost {
+                    if session.needsHandReviewConfirmation { handReviewConfirmation }
+                    else {
+                        HStack {
+                            ProgressView()
+                            Text(NearbySession.Notice.joining.message)
+                            Button("取消") { session.cancelHostSwitch() }
+                        }
+                        .padding(8).teaPanel(corner: 0)
+                    }
+                } else if session.isHost, session.table != nil, let notice = session.notice {
+                    Text(notice.message).font(.subheadline).padding(8).teaPanel(corner: 0)
+                }
                 if let prior = session.unconfirmedDeparture {
                     HStack {
                         Text("未收到\(prior)的离桌确认。旧牌桌可能还在等你。需要时，请联系原房主。")
@@ -75,6 +83,9 @@ struct NearbyView: View {
                     }
                     .padding(.horizontal, TeaTheme.gutter)
                     .teaPanel(corner: 0)
+                }
+                if session.isHost, let error = session.hostSaveError {
+                    Text(error.message).font(.subheadline).padding(8).teaPanel(corner: 0)
                 }
                 if let issue = session.seatStorageIssue {
                     let layout = typeSize.isAccessibilitySize
@@ -103,31 +114,13 @@ struct NearbyView: View {
         }
         .sheet(item: $purchaseReason) { PurchaseSheet(reason: $0) }
         .sheet(isPresented: $showsHostSetup) {
-            NavigationStack {
-                ScrollView {
-                    VStack(spacing: 16) {
-                        if let selection = Binding($hostRuleset) {
-                            RulesetPicker(title: "新牌桌的玩法", selection: selection, selectedCustomID: $draftCustomRulesetID,
-                                          rememberedFuzhouRules: rememberedFuzhouRules)
-                            hostTableOptions
-                        } else {
-                            FirstRulesetPicker { hostRuleset = $0 }
-                        }
-                    }
-                    .padding(TeaTheme.gutter)
-                    .frame(maxWidth: TeaTheme.contentWidth)
-                    .frame(maxWidth: .infinity)
-                }
-                .modifier(HingeSafeContent())
-                .teaBackdrop()
-                .navigationTitle("创建牌桌")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { showsHostSetup = false }
-                            .accessibilityIdentifier("cancel-host-setup")
-                    }
-                }
+            HostSetup(session: session, rememberedFuzhouRules: rememberedFuzhouRules)
+        }
+        .onChange(of: session.isHost) { wasHost, isHost in
+            if wasHost && !isHost {
+                showsHostSetup = false
+                showsInvite = false
+                if !session.isInRoom && session.inviteSearch == nil { dismiss() }
             }
         }
         .sheet(isPresented: $showsInvite) {
@@ -143,6 +136,7 @@ struct NearbyView: View {
         }
         .confirmationDialog("离开当前牌桌？", isPresented: $confirmsLeave, titleVisibility: .visible) {
             Button("离开牌桌", role: .destructive) { session.leave() }
+                .accessibilityIdentifier("confirm-leave-table")
             Button("继续对局", role: .cancel) {}
         } message: {
             Text(session.isHost ? "离开后，所有人的牌局都会结束。" : "离开后，你的位置会由电脑接替。")
@@ -294,6 +288,10 @@ struct NearbyView: View {
                          : "与牌友同桌")
                         .font(TeaTheme.display)
                         .accessibilityAddTraits(.isHeader)
+                    if let code = session.roomCode {
+                        Text("邀请码 · \(code)").font(.headline.monospacedDigit())
+                            .accessibilityIdentifier("room-code")
+                    }
                     Label("无需连接互联网", systemImage: "dot.radiowaves.left.and.right")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(TeaTheme.brass)
@@ -323,7 +321,7 @@ struct NearbyView: View {
                     }
                 }
 
-                if session.needsHandReviewConfirmation {
+                if session.needsHandReviewConfirmation && !session.isHost {
                     handReviewConfirmation
                 } else if session.inviteSearch == .confirmJoin,
                           let id = session.latestInvitationID, let room = session.inviteDestination {
@@ -368,21 +366,6 @@ struct NearbyView: View {
             .padding(.horizontal, 12)
             .teaPanel(corner: TeaTheme.controlCorner)
 
-            if let previous = session.lastRoomName {
-                HStack {
-                    Button("返回上次牌桌 · \(previous)") { session.resumeLastRoom() }
-                        .buttonStyle(TeaButtonStyle(prominent: false))
-                        .disabled(session.inviteSearch == .searching)
-                    Menu {
-                        ForEach(session.earlierRooms, id: \.id) { room in
-                            Button("返回\(room.name)的牌桌 · \(room.id.uuidString.prefix(4))") {
-                                session.joinInvite(room.id, name: { NearbyNickname.storedName })
-                            }
-                        }
-                        Button("忘记上次牌桌", role: .destructive) { session.forgetLastRoom() }
-                    } label: { Label("上次牌桌选项", systemImage: "ellipsis.circle").labelStyle(.iconOnly) }
-                }
-            }
             VStack(alignment: .leading, spacing: 12) {
                 Text("加入附近牌桌")
                     .font(.headline).foregroundStyle(TeaTheme.brass)
@@ -462,42 +445,7 @@ struct NearbyView: View {
             .padding(14)
             .teaPanel()
 
-            Button {
-                session.beginLobbyChoice()
-                if access.authorizeHosting() {
-                    hostRuleset = initialRuleset
-                    draftCustomRulesetID = customRulesetID
-                    revealsSettledHands = false
-                    showsHostSetup = true
-                } else {
-                    purchaseReason = .hosting
-                }
-            } label: { Label("创建牌桌", systemImage: "plus").frame(maxWidth: .infinity) }
-            .buttonStyle(TeaButtonStyle(prominent: false))
-            .accessibilityIdentifier("host-create")
         }
-    }
-
-    @ViewBuilder
-    private var hostTableOptions: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Toggle("结算后公开手牌", isOn: $revealsSettledHands)
-                .accessibilityIdentifier("room-reveal-hands-toggle")
-            Text("开启后，每局结束时，同桌玩家都能查看公开的手牌。\(handReviewVersionRequirement)")
-                .font(.footnote).foregroundStyle(TeaTheme.muted)
-                .accessibilityIdentifier("room-hand-review-setup-note")
-        }
-        .padding(12)
-        .teaPanel()
-        Button {
-            guard let ruleset = hostRuleset?.newTableSelection else { return }
-            let houseRules = ruleset.isFuzhou ? rulesetLibrary.preset(for: draftCustomRulesetID) : nil
-            session.create(name: nickname, ruleset: ruleset, houseRules: houseRules,
-                           revealsSettledHands: revealsSettledHands)
-            showsHostSetup = false
-        } label: { Text("确认创建").frame(maxWidth: .infinity) }
-        .buttonStyle(TeaButtonStyle())
-        .accessibilityIdentifier("confirm-host-create")
     }
 
     private var inviteRoom: DiscoveredRoom? {
@@ -506,38 +454,59 @@ struct NearbyView: View {
         return matches.count == 1 ? matches[0] : nil
     }
 
-    private var roster: some View {
-        Group {
-            if let update = session.update {
-                let revealsHands = update.revealsSettledHands == true
-                let handReviewStatus = revealsHands ? localizedString(.init("setting.on", defaultValue: "开启"))
-                    : localizedString(.init("setting.off", defaultValue: "关闭"))
+    @ViewBuilder private var roster: some View {
+        if let proposal = session.proposal {
+            vote(proposal)
+        } else if session.isHost, let issue = session.changeIssue {
+            Text(issue.message).font(.subheadline).foregroundStyle(TeaTheme.muted)
+        }
+        if let update = session.update {
+            let revealsHands = update.revealsSettledHands == true
+            let handReviewStatus = revealsHands ? localizedString(.init("setting.on", defaultValue: "开启"))
+                : localizedString(.init("setting.off", defaultValue: "关闭"))
+            VStack(alignment: .leading, spacing: 6) {
                 Label("玩法 · \(update.houseRules?.name ?? update.ruleset.title)", systemImage: "list.bullet.rectangle")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline)
                     .accessibilityIdentifier("room-ruleset")
                 if let printing = update.handListPrinting {
                     Text(printing).font(.footnote)
                 }
-                RulesetDetailsButton(ruleset: update.ruleset, houseRules: update.houseRules,
-                                     resetsStreakOnPassingDraw: update.resetsStreakOnPassingDraw)
-                    .id(session.roomSwitch?.id)
-                Label("结算后公开手牌 · \(handReviewStatus)",
-                      systemImage: "rectangle.on.rectangle")
+                Label("结算后公开手牌 · \(handReviewStatus)", systemImage: "rectangle.on.rectangle")
                     .font(.subheadline)
                     .accessibilityIdentifier("room-reveal-hands-rule")
-                Text(revealsHands ? handReviewVersionRequirement
-                     : localizedString("旧版玩家在结算前可能看不到别人的暗杠。建议同桌都更新到最新版。"))
-                    .font(.footnote).foregroundStyle(TeaTheme.muted)
-                    .accessibilityIdentifier("room-version-note")
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    RulesetDetailsButton(ruleset: update.ruleset, houseRules: update.houseRules,
+                                         resetsStreakOnPassingDraw: update.resetsStreakOnPassingDraw)
+                        .id(session.roomSwitch?.id)
+                    if session.isHost {
+                        Button("更换玩法") { showsHostSetup = true }
+                            .buttonStyle(TeaButtonStyle(prominent: false))
+                            .disabled(session.proposal != nil)
+                            .accessibilityIdentifier("host-edit")
+                    }
+                }
+            }
+            .padding(14).teaPanel()
+            if session.isHost {
+                hostActions
+            } else if session.connected && session.proposal == nil {
+                Text("等待房主开局").font(.footnote).foregroundStyle(TeaTheme.muted)
             }
             VStack(alignment: .leading, spacing: 5) {
-                ForEach(session.players) { player in
+                ForEach(update.ruleset.seats, id: \.self) { seat in
                     HStack {
-                        SeatBadge(seat: player.seat, highlighted: player.seat == .east)
-                        Text(player.name)
-                        Spacer()
-                        Text(player.seat == .east ? "房主" : player.connected ? "已入座" : "已断开，等待重连")
-                            .font(.caption).foregroundStyle(TeaTheme.muted)
+                        SeatBadge(seat: seat, highlighted: seat == .east)
+                        if let player = update.players.first(where: { $0.seat == seat }) {
+                            Text(player.name)
+                            Spacer()
+                            Text(seat == .east ? "房主" : player.connected ? "已入座" : "已断开，等待重连")
+                                .font(.caption).foregroundStyle(TeaTheme.muted)
+                        } else {
+                            Text("空位").foregroundStyle(TeaTheme.muted)
+                            Spacer()
+                        }
                     }
                     .frame(minHeight: TeaTheme.hitTarget)
                 }
@@ -545,9 +514,25 @@ struct NearbyView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .teaPanel()
-            if session.isHost {
-                Text(session.canStart ? "开局时，空位会由电脑补上。" : "至少有一位牌友入座后才可以开局。")
-                    .font(.footnote).foregroundStyle(TeaTheme.muted)
+            Text(revealsHands ? handReviewVersionRequirement
+                 : localizedString("旧版玩家在结算前可能看不到别人的暗杠。建议同桌都更新到最新版。"))
+                .font(.footnote).foregroundStyle(TeaTheme.muted)
+                .accessibilityIdentifier("room-version-note")
+        }
+        Button("离开牌桌") {
+            if session.isHost { confirmsLeave = true } else { session.leave() }
+        }
+        .buttonStyle(TeaButtonStyle(prominent: false))
+        .accessibilityIdentifier("leave-table")
+    }
+
+    private var hostActions: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                Button { showsInvite = true } label: { Text("分享邀请").frame(maxWidth: .infinity) }
+                    .buttonStyle(TeaButtonStyle(prominent: !session.canStart))
                 Button {
                     if access.authorizeHosting() { session.startMatch() }
                     else { purchaseReason = .hosting }
@@ -555,13 +540,150 @@ struct NearbyView: View {
                     .buttonStyle(TeaButtonStyle())
                     .disabled(!session.canStart)
                     .accessibilityIdentifier("host-start")
-                Button("分享邀请") { showsInvite = true }
-                    .buttonStyle(TeaButtonStyle(prominent: false))
-            } else if session.connected {
-                Text("等待房主开局").font(.footnote).foregroundStyle(TeaTheme.muted)
             }
-            Button("离开牌桌") { session.leave() }
-                .buttonStyle(TeaButtonStyle(prominent: false))
+            if session.proposal == nil {
+                Text(session.players.count > 1 ? "开局时，空位会由电脑补上。" : "至少有一位牌友入座后才可以开局。")
+                    .font(.footnote).foregroundStyle(TeaTheme.muted)
+            }
+        }
+    }
+
+    private func vote(_ proposal: TableProposal) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("更换玩法").font(.headline)
+            let rules = proposal.rules
+            Text(rules.selection.displayTitle(houseRules: rules.houseRules)).bold()
+            Text(rules.reveal ? "结算后会向同桌所有人公开你的手牌。" : "结算后不公开手牌。")
+                .font(.subheadline)
+            RulesetDetailsButton(ruleset: rules.selection, houseRules: rules.houseRules, resetsStreakOnPassingDraw: true)
+            if !session.isHost, let seat = session.update?.viewer, proposal.waiting.contains(seat) {
+                Button {
+                    session.respondToProposal(proposal.id, accept: true)
+                } label: {
+                    Text(rules.reveal ? "同意玩法并公开手牌" : "同意更换").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(TeaButtonStyle())
+                .disabled(!session.connected)
+                Button("不同意") { session.respondToProposal(proposal.id, accept: false) }
+                    .buttonStyle(TeaButtonStyle(prominent: false))
+                    .disabled(!session.connected)
+            } else {
+                Text("等待牌友确认").font(.subheadline)
+                ForEach(session.players.filter { proposal.waiting.contains($0.seat) }) { Text($0.name) }
+                if session.isHost {
+                    Button("撤回更换") { session.withdrawProposal(proposal.id) }
+                        .buttonStyle(TeaButtonStyle(prominent: false))
+                }
+            }
+        }
+        .padding(14).teaPanel()
+    }
+}
+
+struct HostSetup: View {
+    let session: NearbySession
+    let rememberedFuzhouRules: FuzhouRuleset
+    let create: ((TableRules) -> Void)?
+    @Environment(RulesetLibrary.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection: FuzhouRuleset?
+    @State private var customID: String
+    @State private var reveal: Bool
+    @State private var roomID: UUID?
+    @State private var revision: Int?
+
+    init(session: NearbySession, rememberedFuzhouRules: FuzhouRuleset, create: ((TableRules) -> Void)? = nil) {
+        self.session = session
+        self.rememberedFuzhouRules = rememberedFuzhouRules
+        self.create = create
+        let rules = session.selectedHostRules
+        _selection = State(initialValue: rules?.selection)
+        _customID = State(initialValue: rules?.houseRules?.id.uuidString ?? "")
+        _reveal = State(initialValue: rules?.reveal == true)
+        _roomID = State(initialValue: session.roomID)
+        _revision = State(initialValue: session.update?.revision)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if let binding = Binding($selection) {
+                        RulesetPicker(title: create == nil ? "更换玩法" : "新牌桌的玩法", selection: binding,
+                                      selectedCustomID: $customID, rememberedFuzhouRules: rememberedFuzhouRules)
+                        options(TableRules(binding.wrappedValue.newTableSelection,
+                                           houseRules: library.preset(for: customID), reveal: reveal))
+                    } else {
+                        FirstRulesetPicker { selection = $0 }
+                    }
+                }
+                .padding(TeaTheme.gutter)
+                .frame(maxWidth: TeaTheme.contentWidth)
+                .frame(maxWidth: .infinity)
+            }
+            .modifier(HingeSafeContent())
+            .teaBackdrop()
+            .navigationTitle(create == nil ? "更换玩法" : "创建牌桌")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }.accessibilityIdentifier("cancel-host-setup")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func options(_ draft: TableRules) -> some View {
+        let changed = draft != session.selectedHostRules
+        let stale = roomID != session.roomID || revision != session.update?.revision
+        let issue: TableChangeIssue? = create != nil ? nil : stale ? .rosterChanged : session.changeRestriction(for: draft)
+        let vote = create == nil && changed && session.players.count > 1
+        let title: LocalizedStringKey = create != nil ? "确认创建" : !changed ? "完成" : vote ? "请牌友确认" : "保存玩法"
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("结算后公开手牌", isOn: $reveal)
+                .accessibilityIdentifier("room-reveal-hands-toggle")
+            let requirement = localizedString("公开手牌的牌桌只接受支持此功能的版本。")
+            Text("开启后，每局结束时，同桌玩家都能查看公开的手牌。\(requirement)")
+                .font(.footnote).foregroundStyle(TeaTheme.muted)
+                .accessibilityIdentifier("room-hand-review-setup-note")
+        }
+        .padding(12).teaPanel()
+        if let issue {
+            Text(issue.message).font(.subheadline)
+        } else if vote {
+            Text("保留邀请码和座位，所有牌友同意后生效。").font(.subheadline)
+        }
+        Button {
+            if let create { create(draft) }
+            else if let roomID, let revision, session.propose(draft, roomID: roomID, revision: revision) { dismiss() }
+        } label: { Text(title).frame(maxWidth: .infinity) }
+        .buttonStyle(TeaButtonStyle())
+        .disabled(issue != nil)
+        .accessibilityIdentifier(create == nil ? "confirm-host-edit" : "confirm-host-create")
+    }
+}
+
+@MainActor
+extension HostSaveError {
+    var message: String {
+        switch self {
+        case .unavailable: localizedString("无法读写牌桌。请重试，原进度仍保留。")
+        case .busy: localizedString("另一窗口正在主持牌桌，请返回该窗口。")
+        case .invalid: localizedString("无法读取原牌桌，请重试或删除牌桌。")
+        case .incompatible: localizedString("请更新应用以恢复这张牌桌。")
+        }
+    }
+}
+
+@MainActor
+private extension TableChangeIssue {
+    var message: String {
+        switch self {
+        case .inProgress: localizedString("现在无法更换玩法。")
+        case .incompatiblePlayer: localizedString("有牌友的版本不支持更换玩法，请沿用原玩法。")
+        case .occupiedSeat: localizedString("新玩法无法容纳所有已入座的牌友。")
+        case .declined: localizedString("有牌友未同意，保留原玩法。")
+        case .rosterChanged: localizedString("座位有变动，请重新选择玩法。")
         }
     }
 }

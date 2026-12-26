@@ -59,8 +59,8 @@ package struct TableResponseWindow: Equatable, Sendable {
 }
 
 /// The host owns the wall and validates moves. A guest receives only their projected update.
-public struct NearbyMatch: Sendable {
-    private struct Reservation: Sendable {
+public struct NearbyMatch: Codable, Sendable {
+    private struct Reservation: Codable, Sendable {
         var key: UUID
         var player: RoomPlayer
     }
@@ -91,6 +91,46 @@ public struct NearbyMatch: Sendable {
         self.revealsSettledHands = revealsSettledHands
         self.handList = handList
         reservations = [Reservation(key: UUID(), player: .init(seat: .east, name: hostName, connected: true))]
+    }
+
+    /// Only the host checkpoint contains private keys and the full match. A peer gets RoomUpdate.
+    package var validCheckpoint: Bool {
+        let seats = humanSeats
+        return reservations.first?.player.seat == .east && reservations.first?.player.connected == true
+            && seats.count == reservations.count && seats.isSubset(of: ruleset.seats)
+            && Set(reservations.map(\.key)).count == reservations.count
+            && revision >= 0 && revision < Int.max - 1 && (0...revision).contains(moveFloor)
+            && (match == nil || match?.ruleset == ruleset)
+            && (houseRules == nil || houseRules?.baseRuleset == ruleset)
+            && handList?.edition == ruleset.handListEdition
+    }
+
+    /// As on ordinary disconnect, only dealt seats are reserved across a restart.
+    package mutating func reopen() {
+        if started {
+            for index in reservations.indices.dropFirst() { reservations[index].player.connected = false }
+        } else {
+            reservations = Array(reservations.prefix(1))
+        }
+        bump()
+    }
+
+    package func ownsSeat(_ key: UUID) -> Bool {
+        reservations.contains { $0.player.seat != .east && $0.key == key }
+    }
+
+    /// Replace the waiting rules without moving or recreating a human reservation.
+    package func changingRules(to selection: FuzhouRuleset, houseRules: FuzhouHouseRules?,
+                               reveal: Bool) -> Self? {
+        guard !started, selection == selection.newTableSelection,
+              selection.isFuzhou || houseRules == nil,
+              humanSeats.isSubset(of: selection.seats), let owner = reservations.first else { return nil }
+        var next = Self(hostName: owner.player.name, ruleset: selection, houseRules: houseRules,
+                        revealsSettledHands: reveal)
+        next.reservations = reservations
+        next.revision = revision
+        next.bump()
+        return next
     }
 
     public mutating func join(key: UUID, name: String, acceptsHandReview: Bool = false) -> Seat? {

@@ -79,6 +79,11 @@ final class LegacyNearbyTests: XCTestCase {
         let guest = try LegacyGuest(room: room, seatKey: seatKey)
         defer { guest.wire.close() }
         try await until { guest.update?.viewer == .south }
+        XCTAssertEqual(host.changeRestriction(for: TableRules(.oldThree)), .incompatiblePlayer)
+        XCTAssertFalse(host.propose(TableRules(.pureSuit, reveal: true), roomID: room.id,
+                                    revision: try XCTUnwrap(host.update?.revision)))
+        XCTAssertNil(host.proposal)
+        XCTAssertTrue(host.canStart)
         host.startMatch()
         try await until { guest.update?.table != nil }
         let initial = try XCTUnwrap(guest.update?.table)

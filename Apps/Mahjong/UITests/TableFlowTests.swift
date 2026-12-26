@@ -659,7 +659,7 @@ final class TableFlowTests: XCTestCase {
         XCTAssertTrue(practice.isHittable)
         XCTAssertTrue(resume.label.contains("继续单机"))
         XCTAssertGreaterThan(practice.frame.minY, app.buttons["new-solo-game"].frame.maxY)
-        XCTAssertLessThan(practice.frame.maxY, app.buttons["nearby-entry"].frame.minY)
+        XCTAssertGreaterThan(practice.frame.minY, app.buttons["nearby-entry"].frame.maxY)
         let allowance = app.buttons["solo-remaining"].label
 
         practice.tap()
@@ -2920,9 +2920,7 @@ final class TableFlowTests: XCTestCase {
         app.terminate()
         app.launchForTesting()
 
-        app.buttons["nearby-entry"].tap()
         app.buttons["host-create"].tap()
-        app.buttons["confirm-host-create"].tap()
         XCTAssertTrue(app.buttons["host-start"].waitForExistence(timeout: 5))
         app.buttons["BackButton"].tap()
         app.buttons["practice-entry"].tap()
