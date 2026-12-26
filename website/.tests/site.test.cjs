@@ -190,30 +190,83 @@ test('each privacy anchor survives a switch to Simplified Chinese', async t => {
   }
 });
 
-test('the loading poster stays behind native controls even when paused before the first frame', async t => {
+const homeVideos = [
+  ['/', 'zh-hans', '观看演示', '暂停', '重试'],
+  ['/zh-hant/', 'zh-hant', '觀看示範', '暫停', '重試'],
+  ['/en/', 'en', 'Watch demo', 'Pause', 'Retry'],
+  ['/es/', 'es', 'Ver demo', 'Pausa', 'Reintentar'],
+];
+
+test('slow autoplay leaves a stationary poster and never starts late', async t => {
   const page = await openPage(t, { reducedMotion: 'no-preference' });
   let release;
   const ready = new Promise(resolve => { release = resolve; });
   await page.route('**/*.mp4', async route => { await ready; await route.continue(); });
   try {
     await page.goto('/en/', { waitUntil: 'domcontentloaded' });
-    const video = page.locator('video');
+    const start = page.getByRole('button', { name: 'Watch demo 0:15' });
     await page.waitForFunction(() => !document.querySelector('video').paused);
-    for (const pause of [false, true]) {
-      if (pause) await video.evaluate(v => v.pause());
-      assert.ok(await video.evaluate(v => v.controls && !v.inert && v.muted &&
-        v.readyState === 0 && getComputedStyle(v).backgroundImage.includes(v.poster)));
-    }
+    const initial = await start.boundingBox();
+    assert.ok(await page.locator('video').evaluate(v => !v.controls && v.inert && v.muted &&
+      v.readyState === 0 && getComputedStyle(v.parentElement).backgroundImage.includes(v.poster)));
+    await page.waitForFunction(() => document.querySelector('video').paused);
+    release();
+    await page.waitForLoadState('load');
+    assert.deepEqual(await start.boundingBox(), initial);
+    assert.ok(await page.locator('video').evaluate(v => v.paused && v.currentTime === 0 && v.inert));
+    await start.click();
+    await page.waitForSelector('.promo-controls:visible');
   } finally {
     release();
   }
-  await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
-  assert.ok(await page.locator('video').evaluate(v => v.paused && v.currentTime === 0 && v.muted));
 });
 
-test('each poster is behind the controls before either the player script or first frame arrives', async t => {
+test('a blocked autoplay keeps the play button usable without showing an error', async t => {
+  const page = await openPage(t, { reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      HTMLMediaElement.prototype.play = play;
+      document.body.dataset.autoplay = 'blocked';
+      return Promise.reject(new DOMException('Blocked', 'NotAllowedError'));
+    };
+  });
+  await page.goto('/en/');
+  await page.waitForSelector('body[data-autoplay="blocked"]');
+  await page.getByRole('button', { name: 'Watch demo 0:15' }).click();
+  await page.waitForSelector('.promo-controls:visible');
+  assert.equal(await page.locator('video').evaluate(v => v.muted && !v.paused), true);
+});
+
+test('a manual tap during buffering keeps the same button and waits for the first frame', async t => {
+  const page = await openPage(t, { reducedMotion: 'no-preference' });
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  await page.route('**/*.mp4', async route => { await ready; await route.continue(); });
+  try {
+    await page.goto('/en/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !document.querySelector('video').paused);
+    const start = page.locator('button.promo-start');
+    const before = await start.boundingBox();
+    await start.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+    assert.equal(await start.getAttribute('aria-busy'), 'true');
+    assert.equal(await start.innerText(), '0:15');
+    assert.deepEqual(await start.boundingBox(), before);
+    assert.equal(await page.locator('.promo-controls').isHidden(), true);
+    assert.equal(await page.locator('video').evaluate(v => v.controls), false);
+  } finally {
+    release();
+  }
+  await page.waitForSelector('.promo-controls:visible');
+  assert.ok(await page.locator('video').evaluate(v => v.readyState >= 2 && !v.inert && !v.paused));
+  assert.ok(await page.locator('.promo-play').evaluate(b => b === document.activeElement));
+});
+
+test('each poster and play link work before the player script arrives', async t => {
   const page = await openPage(t);
-  for (const path of ['/', '/zh-hant/', '/en/', '/es/']) {
+  for (const [path, slug, watch] of homeVideos) {
     let release;
     const ready = new Promise(resolve => { release = resolve; });
     const delay = async route => { await ready; await route.continue(); };
@@ -221,15 +274,16 @@ test('each poster is behind the controls before either the player script or firs
     await page.route('**/*.mp4', delay, { times: 1 });
     try {
       await page.goto(path, { waitUntil: 'commit' });
+      const fallback = page.getByRole('link', { name: watch + ' 0:15' });
+      await fallback.waitFor();
+      assert.equal(await fallback.getAttribute('href'), '/assets/video/nearby-' + slug + '.mp4');
       const player = page.locator('video');
-      await player.evaluate(v => {
-        v.play().catch(() => {}); // Pausing while buffering cancels play().
-      });
+      await player.evaluate(v => { v.play().catch(() => {}); });
       await page.waitForFunction(() => !document.querySelector('video').paused);
       for (const pause of [false, true]) {
         if (pause) await player.evaluate(v => v.pause());
-        assert.ok(await player.evaluate(v => v.controls && v.readyState === 0 &&
-          getComputedStyle(v).backgroundImage.includes(v.poster)), path);
+        assert.ok(await player.evaluate(v => v.readyState === 0 &&
+          getComputedStyle(v.parentElement).backgroundImage.includes(v.poster)), path);
       }
     } finally {
       release();
@@ -239,11 +293,69 @@ test('each poster is behind the controls before either the player script or firs
   }
 });
 
+test('reduced motion waits for a tap in each language, with localized controls and retry', async t => {
+  const page = await openPage(t, { reducedMotion: 'reduce', viewport: { width: 320, height: 725 } });
+  for (const [path, slug, watch, pause, retry] of homeVideos) {
+    const requests = [];
+    const handler = async route => {
+      requests.push(route.request().url());
+      if (requests.length === 1) await route.fulfill({ status: 503 });
+      else await route.continue();
+    };
+    await page.route('**/*.mp4', handler);
+    await page.goto(path);
+    const start = page.getByRole('button', { name: watch + ' 0:15' });
+    const box = await page.locator('.hero-film').boundingBox();
+    assert.equal(await start.innerText(), '0:15');
+    assert.equal(requests.length, 0);
+    await start.click();
+    await page.getByRole('button', { name: retry, exact: true }).click();
+    await page.getByRole('button', { name: pause, exact: true }).waitFor();
+    assert.ok(requests.every(url => url.endsWith('/nearby-' + slug + '.mp4')));
+    assert.deepEqual(await page.locator('.hero-film').boundingBox(), box);
+    assert.ok(await page.locator('video').evaluate(v => !v.loop && !v.controls && !v.paused));
+    assert.ok(await page.locator('.promo-controls').evaluate(e => e.scrollWidth <= e.clientWidth));
+    await page.unroute('**/*.mp4', handler);
+  }
+});
+
+test('muting, seeking and keyboard pause remain available during playback', async t => {
+  const page = await openPage(t, { reducedMotion: 'no-preference' });
+  // Python's static server omits byte ranges. Serve the actual clip with the
+  // same seekable 206 responses as the production CDN.
+  const media = '/assets/video/nearby-en.mp4';
+  const bytes = await (await page.request.get(media)).body();
+  await page.route(media, route => {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range);
+    if (!range) return route.continue();
+    const start = Number(range[1]);
+    const end = Math.min(Number(range[2] || bytes.length - 1), bytes.length - 1);
+    return route.fulfill({
+      status: 206, contentType: 'video/mp4', body: bytes.subarray(start, end + 1),
+      headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${end}/${bytes.length}` },
+    });
+  });
+  await page.goto('/en/');
+  await page.locator('.hero-film').hover();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Unmute' }).click();
+  await page.getByRole('button', { name: 'Mute', exact: true }).click();
+  const seek = page.getByRole('slider', { name: 'Seek' });
+  const before = await page.locator('video').evaluate(v => v.currentTime);
+  await seek.press('ArrowRight');
+  await page.waitForFunction(time => document.querySelector('video').currentTime > time, before);
+  assert.ok(await page.locator('video').evaluate(v => v.paused && v.muted));
+  await page.getByRole('button', { name: 'Play', exact: true }).press('Space');
+  await page.waitForFunction(() => !document.querySelector('video').paused);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => document.querySelector('video').paused && !document.querySelector('video').loop);
+});
+
 test('Space cannot restart a manually paused video offscreen or on return', async t => {
   const page = await openPage(t, { reducedMotion: 'no-preference' });
   await page.goto('/en/');
   const video = page.locator('video');
-  await page.waitForFunction(() => document.querySelector('video').currentTime > 0);
+  await page.waitForSelector('.promo-controls:visible');
   await video.click();
   assert.ok(await video.evaluate(v => v.paused && document.activeElement === v));
   const settle = () => page.evaluate(() => new Promise(resolve => {
@@ -272,7 +384,7 @@ test('a failed video keeps its poster and can be retried in place', async t => {
   const page = await openPage(t, { reducedMotion: 'no-preference' });
   await page.route('**/*.mp4', route => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto('/en/');
-  const retry = page.getByRole('button', { name: 'Retry video' });
+  const retry = page.getByRole('button', { name: 'Retry', exact: true });
   await retry.waitFor();
   assert.ok(await retry.evaluate(button => {
     const video = document.querySelector('video');
@@ -309,6 +421,7 @@ test('without JavaScript, reduced-motion playback defaults to a single play', as
     await page.goto(path);
     const video = page.locator('video');
     assert.equal(await video.evaluate(v => v.controls && v.paused && !v.loop), true, path);
+    assert.ok(await video.isVisible() || await page.locator('a.promo-start').isVisible(), path);
   }
 });
 
