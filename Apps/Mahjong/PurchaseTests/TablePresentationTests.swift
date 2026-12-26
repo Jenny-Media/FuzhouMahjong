@@ -1,4 +1,5 @@
 @testable import FuzhouCore
+import FuzhouAccess
 import SwiftUI
 import XCTest
 @testable import FuzhouMahjong
@@ -56,6 +57,62 @@ final class TablePresentationTests: XCTestCase {
         XCTAssertFalse(table.hasKnownDiscard)
         table.players[0].melds = [Meld(kind: .openKong, tiles: tiles, from: .south)]
         XCTAssertTrue(table.hasKnownDiscard)
+    }
+
+    func testPurchaseAndSettingsPresentWithoutAnInheritedAccessManager() async throws {
+        let suite = "MahjongSheetTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let access = GameAccess(defaults: defaults, keychainService: nil)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        func present<Content: View>(_ sheet: Content) async throws {
+            let window = UIWindow(windowScene: scene)
+            var appeared = false
+            let root = Color.clear.sheet(isPresented: .constant(true)) {
+                sheet.onAppear { appeared = true }
+            }
+            .environment(GameLanguagePreference.shared)
+            let controller = UIHostingController(rootView: root)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer {
+                controller.dismiss(animated: false)
+                window.isHidden = true
+            }
+            try await waitFor { appeared }
+        }
+
+        XCTAssertFalse(access.canHost)
+        try await present(PurchaseSheet(reason: .hosting, access: access))
+        try await present(SettingsView(access: access).mahjongPresentationLanguage())
+    }
+
+    func testLargeMacWindowExpandsTableAndRackWithoutChangingIPadMetrics() {
+        let size = CGSize(width: 1_920, height: 1_200)
+        let mac = TableLayout(size: size, onMac: true)
+        let pad = TableLayout(size: size, onMac: false)
+        XCTAssertEqual(pad.width, 1_280)
+        XCTAssertEqual(pad.height, 842)
+        XCTAssertEqual(pad.overviewWidth, 264)
+        XCTAssertEqual(pad.maximumCellWidth, 56)
+        XCTAssertEqual(mac.width, size.width - 2 * TeaTheme.tableGutter)
+        XCTAssertEqual(mac.height, size.height - 8)
+        XCTAssertGreaterThan(mac.tableWidth, pad.tableWidth)
+        XCTAssertGreaterThan(mac.maximumCellWidth, pad.maximumCellWidth)
+        XCTAssertTrue(mac.showsOverview)
+        XCTAssertLessThanOrEqual(mac.tableWidth + mac.overviewWidth + 12, mac.width)
+
+        let portrait = CGSize(width: 1_100, height: 1_200)
+        XCTAssertFalse(TableLayout(size: portrait, onMac: false).showsOverview)
+        XCTAssertTrue(TableLayout(size: portrait, onMac: true).showsOverview)
+        for width in [680, 800, 1_049, 1_050] {
+            let narrow = TableLayout(size: CGSize(width: width, height: 620), onMac: true)
+            XCTAssertEqual(narrow.showsOverview, width >= 1_050)
+            XCTAssertLessThanOrEqual(narrow.width, CGFloat(width) - 2 * TeaTheme.tableGutter)
+            XCTAssertEqual(narrow.maximumCellWidth, 56)
+            if narrow.showsOverview { XCTAssertTrue(RackTile.singleRowFits(in: narrow.tableWidth)) }
+        }
     }
 
     func testIPadRackKeepsTwoRowsUntilAllTilesAndTheDrawSlotFit() {

@@ -48,6 +48,20 @@ private final class HomeGames: ObservableObject {
     }
 }
 
+private struct MahjongWindowLayout: ViewModifier {
+    func body(content: Content) -> some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            // Keep the navigation controls aligned with the table on large displays.
+            content
+                .frame(maxWidth: TableLayout.macWindow.width, maxHeight: TableLayout.macWindow.height)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(TeaTheme.canvas.ignoresSafeArea())
+        } else {
+            content
+        }
+    }
+}
+
 private struct HomeView: View {
     private enum Route: Hashable { case solo, nearby, rules }
 
@@ -150,22 +164,26 @@ private struct HomeView: View {
             .sheet(item: $sheet, onDismiss: openPreparedSoloGame) { destination in
                 switch destination {
                 case .settings:
-                    SettingsView()
+                    SettingsView(access: access).mahjongPresentationLanguage()
                 case .language:
-                    LanguageChooser()
+                    LanguageChooser().mahjongPresentationLanguage()
                 case .soloSetup:
-                    SoloSetup(ruleset: needsFirstRulesetChoice ? nil : soloSetupRuleset,
+                    SoloSetup(access: access, ruleset: needsFirstRulesetChoice ? nil : soloSetupRuleset,
                               customID: usesStandardFuzhouDefault ? "" : customRulesetID,
                               rememberedFuzhouRules: setupFuzhouScoring(soloFuzhouScoring),
                               replacesUnfinishedGame: session.table?.matchFinished == false,
                               offersGesturePractice: !session.canResume,
                               start: prepareSoloGame)
+                        .environment(rulesetLibrary)
+                        .mahjongPresentationLanguage()
                 case .hostSetup(let replacing):
                     HostSetup(session: nearby, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring)) { rules in
                         sheet = nil
                         openTable(rules, replacing: replacing)
                     }
-                case .purchase(let reason): PurchaseSheet(reason: reason)
+                    .environment(rulesetLibrary)
+                    .mahjongPresentationLanguage()
+                case .purchase(let reason): PurchaseSheet(reason: reason, access: access)
                 }
             }
             .fullScreenCover(isPresented: $showsGesturePractice) { GesturePractice() }
@@ -203,9 +221,9 @@ private struct HomeView: View {
             } message: { Text("删除后，原牌桌和所有座位都无法恢复。") }
             .navigationDestination(for: Route.self) { route in
                 switch route {
-                case .solo: MatchView(session: session, incomingRoomInvitationID: nearby.roomSwitch?.id)
+                case .solo: MatchView(session: session, access: access, incomingRoomInvitationID: nearby.roomSwitch?.id)
                 case .nearby:
-                    NearbyView(session: nearby, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring),
+                    NearbyView(session: nearby, access: access, rememberedFuzhouRules: setupFuzhouScoring(hostFuzhouScoring),
                                rememberedCustomRules: usesStandardFuzhouDefault ? nil : rulesetLibrary.preset(for: hostCustomRulesetID))
                 case .rules:
                     let guideRuleset = (savedSoloRuleset ?? preferredRuleset ?? .pureSuit).newTableSelection
@@ -214,7 +232,7 @@ private struct HomeView: View {
                 }
             }
         }
-        .environment(access)
+        .modifier(MahjongWindowLayout())
         .environment(rulesetLibrary)
         .environment(\.boardStyle, boardStyle.resolved(for: colorScheme))
         .environment(\.tileMaterial, TileMaterialStyle(storedValue: storedTileMaterial).resolved(for: colorScheme))
@@ -574,7 +592,7 @@ private struct HomeView: View {
 private struct SoloSetup: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(GameAccess.self) private var access
+    let access: GameAccess
     @Environment(RulesetLibrary.self) private var library
     @AppStorage("solo.gesturePracticeSeen") private var hasSeenGesturePractice = false
     @State var ruleset: FuzhouRuleset?
@@ -634,7 +652,7 @@ private struct SoloSetup: View {
                     Text("新牌局采用「\(title)」，从东一局开始。当前单机牌局的进度会被清除。")
                 }
             }
-            .sheet(isPresented: $showsPurchase) { PurchaseSheet(reason: .solo) }
+            .sheet(isPresented: $showsPurchase) { PurchaseSheet(reason: .solo, access: access) }
             .fullScreenCover(isPresented: $showsGesturePractice) { GesturePractice() }
         }
         .presentationDetents(typeSize.isAccessibilitySize || ruleset == nil ? [.large] : [.medium, .large])
@@ -676,7 +694,7 @@ private struct SoloSetup: View {
 }
 
 struct SettingsView: View {
-    @Environment(GameAccess.self) private var access
+    let access: GameAccess
     @Environment(GameLanguagePreference.self) private var language
     @Environment(\.dismiss) private var dismiss
     @AppStorage("practice.haptics.enabled") private var hapticsEnabled = true
@@ -722,7 +740,7 @@ struct SettingsView: View {
                 .listRowBackground(TeaTheme.surface)
                 Section("版本与购买") {
                     NavigationLink {
-                        PurchaseView(reason: .settings)
+                        PurchaseView(reason: .settings, access: access)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(access.statusTitle)
@@ -774,7 +792,7 @@ struct SettingsView: View {
         }
         .sheet(item: $sheet) { destination in
             switch destination {
-            case .language: LanguageChooser()
+            case .language: LanguageChooser().mahjongPresentationLanguage()
             case .nickname: NearbyNicknameEditor(nickname: $nickname)
             }
         }

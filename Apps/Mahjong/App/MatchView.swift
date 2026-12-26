@@ -20,10 +20,42 @@ struct FlowerHighlights {
     }
 }
 
+// Size the board and rack in real layout points so drag locations, animation
+// anchors and hit targets stay in the same coordinate space after resizing.
+struct TableLayout {
+    static let macWindow = CGSize(width: 1_920, height: 1_280)
+    let width: CGFloat
+    let height: CGFloat
+    let overviewWidth: CGFloat
+    let maximumCellWidth: CGFloat
+    let bottomPadding: CGFloat
+    var showsOverview: Bool { overviewWidth > 0 }
+    var tableWidth: CGFloat { showsOverview ? width - overviewWidth - 12 : width }
+
+    init(size: CGSize, onMac: Bool) {
+        let landscape = size.width > size.height
+        let overview = (landscape || onMac) && size.width >= 1_050
+        let available = size.width - 2 * TeaTheme.tableGutter
+        if onMac {
+            width = min(available, Self.macWindow.width - 2 * TeaTheme.tableGutter)
+            height = min(size.height - 8, Self.macWindow.height - 8, max(842, width * 1.1))
+            overviewWidth = overview ? min(320, width * 0.21) : 0
+            maximumCellWidth = min(88, max(56, height * 0.075))
+            bottomPadding = 0
+        } else {
+            width = min(available, overview ? 1_280 : 940)
+            height = min(size.height - 8, 842)
+            overviewWidth = overview ? min(264, width * 0.21) : 0
+            maximumCellWidth = 56
+            bottomPadding = landscape ? 0 : min(96, size.height - height)
+        }
+    }
+}
+
 struct MatchView<Session: MatchSession>: View {
     let session: Session
+    let access: GameAccess
     var incomingRoomInvitationID: UUID? = nil
-    @Environment(GameAccess.self) private var access
     @State private var purchaseReason: AccessReason?
     @State private var tablePurchaseReason: AccessReason?
 
@@ -139,8 +171,8 @@ struct MatchView<Session: MatchSession>: View {
         }
         .modifier(TableToolbarPlacement())
         .fullScreenCover(isPresented: $showsScorecard) { scorecard }
-        .sheet(isPresented: $showsSettings) { SettingsView() }
-        .sheet(item: $tablePurchaseReason) { PurchaseSheet(reason: $0) }
+        .sheet(isPresented: $showsSettings) { SettingsView(access: access).mahjongPresentationLanguage() }
+        .sheet(item: $tablePurchaseReason) { PurchaseSheet(reason: $0, access: access) }
         .sheet(isPresented: $showsHistory) {
             if let table = session.table { TableHistory(table: table, names: names) }
         }
@@ -151,6 +183,7 @@ struct MatchView<Session: MatchSession>: View {
                           resetsStreakOnPassingDraw: session.table?.resetsStreakOnPassingDraw == true,
                           australianUsedHands: session.table?.australianUsedHands)
             }
+            .mahjongPresentationLanguage()
         }
         .alert(restrictedDiscard?.title ?? "",
                isPresented: Binding(get: { restrictedDiscard != nil }, set: { if !$0 { restrictedDiscard = nil } }),
@@ -345,7 +378,7 @@ struct MatchView<Session: MatchSession>: View {
             .teaBackdrop()
             .navigationTitle("本局结算")
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $purchaseReason) { PurchaseSheet(reason: $0) }
+            .sheet(item: $purchaseReason) { PurchaseSheet(reason: $0, access: access) }
         }
     }
 
@@ -939,12 +972,8 @@ struct MatchView<Session: MatchSession>: View {
 
     private func tabletBoard(_ table: TableState, size: CGSize) -> some View {
         let landscape = size.width > size.height
-        let showsOverview = landscape && size.width >= 1_050
-        let width = min(size.width - 2 * TeaTheme.tableGutter, showsOverview ? 1_280 : 940)
-        let height = min(size.height - 8, 842)
-        let overviewWidth = min(264, width * 0.21)
-        let tableWidth = showsOverview ? width - overviewWidth - 12 : width
-        let singleRow = RackTile.singleRowFits(in: tableWidth)
+        let layout = TableLayout(size: size, onMac: ProcessInfo.processInfo.isiOSAppOnMac)
+        let singleRow = RackTile.singleRowFits(in: layout.tableWidth)
         let latest = table.latestDiscard ?? observedDiscard
 
         return VStack(spacing: 8) {
@@ -952,22 +981,22 @@ struct MatchView<Session: MatchSession>: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(spacing: 8) {
                     tableSurface(table, drawsOnBoard: !singleRow, showsResultActions: !landscape,
-                                 tabletSeating: true, showsDiscardStrip: !showsOverview)
+                                 tabletSeating: true, showsDiscardStrip: !layout.showsOverview)
                     if table.result?.winner != table.viewer {
-                        rack(table, availableWidth: tableWidth, landscape: singleRow, maximumCellWidth: 56)
+                        rack(table, availableWidth: layout.tableWidth, landscape: singleRow, maximumCellWidth: layout.maximumCellWidth)
                     }
                 }
-                .frame(width: tableWidth)
-                if showsOverview {
+                .frame(width: layout.tableWidth)
+                if layout.showsOverview {
                     TableOverview(table: table, names: names, latest: latest, historyAvailable: opening == nil) {
                         showsHistory = true
                     }
-                    .frame(width: overviewWidth)
+                    .frame(width: layout.overviewWidth)
                 }
             }
         }
-        .frame(width: width, height: height)
-        .padding(.bottom, landscape ? 0 : min(96, size.height - height))
+        .frame(width: layout.width, height: layout.height)
+        .padding(.bottom, layout.bottomPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

@@ -184,6 +184,8 @@ struct RulesetPicker: View {
         }
         .fullScreenCover(isPresented: $showsLibrary) {
             CustomRulesLibrary(template: selection) { selectedCustom = library.preset(for: $0.uuidString) }
+                .environment(library)
+                .mahjongPresentationLanguage()
         }
     }
 
@@ -705,6 +707,7 @@ struct RulesetDetailsButton: View {
                 RulesetDetailsPage(ruleset: ruleset, houseRules: houseRules,
                                    resetsStreakOnPassingDraw: resetsStreakOnPassingDraw, showsCloseButton: true)
             }
+            .mahjongPresentationLanguage()
         }
     }
 }

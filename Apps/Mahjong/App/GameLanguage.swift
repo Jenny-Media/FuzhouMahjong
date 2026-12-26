@@ -75,6 +75,19 @@ func localizedString(_ resource: LocalizedStringResource, locale: Locale? = nil)
     return String(localized: resource)
 }
 
+extension View {
+    // Designed for iPad can give presented windows a fresh environment on Mac.
+    @MainActor @ViewBuilder
+    func mahjongPresentationLanguage() -> some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            let language = GameLanguagePreference.shared
+            self.environment(language).environment(\.locale, language.locale)
+        } else {
+            self
+        }
+    }
+}
+
 struct LanguageChooser: View {
     var isOnboarding = false
     @Environment(GameLanguagePreference.self) private var language
