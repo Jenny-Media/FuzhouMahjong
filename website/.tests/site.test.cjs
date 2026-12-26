@@ -182,7 +182,7 @@ test('a stopped language switch can be retried with the same option', async t =>
 
 test('each privacy anchor survives a switch to Simplified Chinese', async t => {
   const page = await openPage(t);
-  for (const id of ['device', 'nearby', 'purchases', 'deletion', 'site', 'contact']) {
+  for (const id of ['device', 'nearby', 'host-save', 'purchases', 'deletion', 'site', 'contact']) {
     await page.goto('/privacy/en/?ref=test#' + id);
     await page.locator('.language-select').selectOption('/privacy/');
     await page.waitForURL('/privacy/?ref=test#' + id);
@@ -309,5 +309,21 @@ test('without JavaScript, reduced-motion playback defaults to a single play', as
     await page.goto(path);
     const video = page.locator('video');
     assert.equal(await video.evaluate(v => v.controls && v.paused && !v.loop), true, path);
+  }
+});
+
+test('each language links to its own host recovery steps on a narrow screen', async t => {
+  const page = await openPage(t, { viewport: { width: 320, height: 720 }, reducedMotion: 'reduce' });
+  for (const locale of ['', 'zh-hant/', 'en/', 'es/']) {
+    await page.goto('/' + locale);
+    assert.equal(await page.locator('#play').evaluate(el => el.scrollWidth <= el.clientWidth), true, locale);
+    await page.locator('#play a[href$="#recovery"]').click();
+    await page.waitForURL('/support/' + locale + '#recovery');
+    assert.equal(await page.locator('section:target h2').count(), 1);
+    for (const id of ['table', 'change-rules', 'recovery']) {
+      assert.match(await page.locator('#' + id).innerText(), /1\.7/);
+    }
+    await page.goto('/privacy/' + locale + '#host-save');
+    assert.match(await page.locator('section:target').innerText(), /1\.7/);
   }
 });
