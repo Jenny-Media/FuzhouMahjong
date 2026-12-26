@@ -749,7 +749,9 @@ final class PurchaseFlowTests: XCTestCase {
         _ = try await store.buyProduct(identifier: "media.jenny.FuzhouMahjong.lifetime")
         app.terminate()
         app.launchForTesting()
-        app.buttons["nearby-entry"].tap()
+        let join = app.buttons["nearby-entry"]
+        let joinLabel = join.label
+        join.tap()
         let scan = app.buttons["scan-invite"]
         XCTAssertTrue(scan.waitForExistence(timeout: 5))
         XCTAssertTrue(scan.isHittable)
@@ -793,6 +795,8 @@ final class PurchaseFlowTests: XCTestCase {
         let invitation = try roomInvitationURL()
         app.buttons["分享邀请"].tap()
         XCTAssertTrue(app.navigationBars["邀请牌友"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", joinLabel)).firstMatch.exists)
+        capture("invite-join-instructions")
         XCUIDevice.shared.system.open(invitation)
         let stay = app.buttons["invite-stay"]
         XCTAssertTrue(stay.waitForExistence(timeout: 5))

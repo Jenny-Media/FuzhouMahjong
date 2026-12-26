@@ -113,7 +113,8 @@ struct RegionalMatch: Codable, Equatable, Sendable {
     func validHostedState(for selection: FuzhouRuleset) -> Bool {
         ruleset == selection && !ruleset.isFuzhou && handNumber > 0 && dealerTurns >= 0 &&
             [score.count, hands.count, melds.count, flowers.count, draws.count, discards.count,
-             declinedWins.count, declinedPungs.count, changes.count].allSatisfy { $0 == Seat.allCases.count }
+             declinedWins.count, declinedPungs.count, changes.count].allSatisfy { $0 == Seat.allCases.count } &&
+            melds.allSatisfy { $0.allSatisfy(\.hasValidTileCount) }
     }
 
     var matchFinished: Bool {

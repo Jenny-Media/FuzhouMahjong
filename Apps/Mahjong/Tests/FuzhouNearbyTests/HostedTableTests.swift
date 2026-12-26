@@ -442,6 +442,40 @@ final class HostedTableTests: XCTestCase {
     }
 
     @MainActor
+    func testEmptyPungOffersInvalidSaveRecoveryBeforeProjectingEitherGameEngine() throws {
+        for rules in [FuzhouRuleset.pureSuit, .sanma] {
+            var match = NearbyMatch(hostName: "East", ruleset: rules)
+            XCTAssertEqual(match.join(key: UUID(), name: "South"), .south)
+            XCTAssertTrue(match.start())
+            let table = HostedTable(name: "East", selectedRuleset: rules, match: match)
+            let bytes = try table.encoded()
+            var record = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            var nearby = try XCTUnwrap(record["match"] as? [String: Any])
+            var hand = try XCTUnwrap(nearby["match"] as? [String: Any])
+            var engine = rules.isFuzhou ? hand : try XCTUnwrap(hand["regionalMatch"] as? [String: Any])
+            var melds = try XCTUnwrap(engine["melds"] as? [[Any]])
+            melds[0] = [["kind": "pung", "tiles": []] as [String: Any]]
+            engine["melds"] = melds
+            if rules.isFuzhou { hand = engine } else { hand["regionalMatch"] = engine }
+            nearby["match"] = hand
+            record["match"] = nearby
+            let broken = try JSONSerialization.data(withJSONObject: record)
+
+            let storage = TestHostStorage()
+            storage.data = broken
+            let session = NearbySession(loopback: true, hostSlot: MahjongHostSlot(storage: storage))
+            XCTAssertNil(session.savedHost)
+            XCTAssertEqual(session.hostSaveError, .invalid)
+            session.create(name: "Replacement")
+            XCTAssertFalse(session.isHost)
+            XCTAssertEqual(storage.data, broken)
+            session.discardUnreadableHost()
+            XCTAssertNil(storage.data)
+            XCTAssertNil(session.hostSaveError)
+        }
+    }
+
+    @MainActor
     func testReconnectionRequiresTheRulesTheGuestApproved() async throws {
         let host = NearbySession(loopback: true), guest = NearbySession(loopback: true)
         defer { host.leave() }

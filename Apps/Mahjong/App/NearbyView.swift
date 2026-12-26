@@ -979,7 +979,7 @@ private struct InviteView: View {
                     }
                     Text(id.uuidString.prefix(4))
                         .font(TeaTheme.display.monospaced()).foregroundStyle(TeaTheme.brass)
-                    Text("请牌友打开「附近联机」，扫描二维码，或输入上方的 4 位邀请码。")
+                    Text("请牌友在首页轻点「加入牌桌」，再扫描二维码或输入上方的 4 位邀请码。")
                         .font(.subheadline).multilineTextAlignment(.center)
                     if usesRegionalRules {
                         Text(variantText("variant.invite.regionalVersion"))

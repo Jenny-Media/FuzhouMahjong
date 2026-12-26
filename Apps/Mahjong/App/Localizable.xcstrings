@@ -18562,30 +18562,30 @@
         }
       }
     },
-    "请牌友打开「附近联机」，扫描二维码，或输入上方的 4 位邀请码。": {
+    "请牌友在首页轻点「加入牌桌」，再扫描二维码或输入上方的 4 位邀请码。": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请牌友打开「附近联机」，扫描二维码，或输入上方的 4 位邀请码。"
+            "value": "请牌友在首页轻点「加入牌桌」，再扫描二维码或输入上方的 4 位邀请码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請牌友打開「附近連線」，掃描 QR Code，或輸入上方的 4 碼邀請碼。"
+            "value": "請牌友在首頁點選「加入牌桌」，再掃描 QR Code 或輸入上方的 4 碼邀請碼。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask friends to open Play Nearby, then scan the QR code or enter the four-character invite code above."
+            "value": "Ask friends to tap “Join Table” on the Home screen, then scan the QR code or enter the four-character code above."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pide a tus amigos que abran «Mesas cercanas» y escaneen el código QR o escriban el código de cuatro caracteres que aparece arriba."
+            "value": "Pide a tus amigos que pulsen «Unirse» en la pantalla de inicio y escaneen el código QR o introduzcan el código de cuatro caracteres de arriba."
           }
         }
       }

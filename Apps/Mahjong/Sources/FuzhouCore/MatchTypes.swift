@@ -179,6 +179,15 @@ public struct Meld: Equatable, Codable, Identifiable, Sendable {
     public var wildcardRepresentations: [Tile.ID: TileKind]? = nil
     var wildcardMeldID: Tile.ID? = nil
 
+    var hasValidTileCount: Bool {
+        switch kind {
+        case .chow, .readyChow, .pung: tiles.count == 3
+        case .openKong, .concealedKong, .addedKong: tiles.count == 4
+        case .americanQuint: tiles.count == 5
+        case .americanSextet: tiles.count == 6
+        }
+    }
+
     public var representedFirstFace: TileKind? {
         tiles.first.map { wildcardRepresentations?[$0.id] ?? $0.kind }
     }
