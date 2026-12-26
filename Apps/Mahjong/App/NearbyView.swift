@@ -8,9 +8,10 @@ import UIKit
 
 struct NearbyView: View {
     let session: NearbySession
+    let access: GameAccess
     let rememberedFuzhouRules: FuzhouRuleset
     let rememberedCustomRules: FuzhouHouseRules?
-    @Environment(GameAccess.self) private var access
+    @Environment(RulesetLibrary.self) private var library
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var purchaseReason: AccessReason?
 
@@ -32,7 +33,7 @@ struct NearbyView: View {
     var body: some View {
         Group {
             if let table = session.table {
-                MatchView(session: session, incomingRoomInvitationID: session.roomSwitch?.id)
+                MatchView(session: session, access: access, incomingRoomInvitationID: session.roomSwitch?.id)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Menu {
@@ -113,9 +114,11 @@ struct NearbyView: View {
         }) {
             NearbyNicknameEditor(nickname: $nickname)
         }
-        .sheet(item: $purchaseReason) { PurchaseSheet(reason: $0) }
+        .sheet(item: $purchaseReason) { PurchaseSheet(reason: $0, access: access) }
         .sheet(isPresented: $showsHostSetup) {
             HostSetup(session: session, rememberedFuzhouRules: rememberedFuzhouRules, rememberedCustomRules: rememberedCustomRules)
+                .environment(library)
+                .mahjongPresentationLanguage()
         }
         .onChange(of: session.isHost) { wasHost, isHost in
             if wasHost && !isHost {

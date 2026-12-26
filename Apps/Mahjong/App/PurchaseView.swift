@@ -60,18 +60,22 @@ private extension GameAccess.Message {
     }
 }
 
+// The Mac can present a sheet outside the original SwiftUI environment.
+// Pass the same observable purchase manager through every entry point.
 struct PurchaseSheet: View {
     let reason: AccessReason
+    let access: GameAccess
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        PurchaseView(reason: reason, close: { dismiss() })
+        PurchaseView(reason: reason, access: access, close: { dismiss() })
+            .mahjongPresentationLanguage()
     }
 }
 
 struct PurchaseView: View {
     let reason: AccessReason
+    let access: GameAccess
     var close: (() -> Void)? = nil
-    @Environment(GameAccess.self) private var access
     @Environment(\.scenePhase) private var scenePhase
 
     private var catalogIncomplete: Bool {

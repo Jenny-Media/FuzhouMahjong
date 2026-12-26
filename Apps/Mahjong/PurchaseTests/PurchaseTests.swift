@@ -252,6 +252,21 @@ final class PurchaseTests: XCTestCase {
         let satisfied = await condition()
         XCTAssertTrue(satisfied, file: file, line: line)
     }
+    // StoreKitTest can finish a purchase before currentEntitlements includes it on Mac.
+    // Synchronize the fixture, then exercise the real restore or relaunch exactly once.
+    private func waitForEntitlement(_ productID: String, id: UInt64,
+                                    file: StaticString = #filePath, line: UInt = #line) async throws {
+        try await eventually(file: file, line: line) {
+            for await result in StoreKit.Transaction.currentEntitlements {
+                if case .verified(let transaction) = result,
+                   transaction.productID == productID, transaction.id == id, transaction.revocationDate == nil {
+                    return true
+                }
+            }
+            return false
+        }
+    }
+
     func testCatalogHasAFreeTrialAndFourNinetyNineLifetimeUnlock() async throws {
         let access = manager()
         await access.loadProducts()
@@ -284,6 +299,7 @@ final class PurchaseTests: XCTestCase {
         defer { SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary) }
         let access = GameAccess(defaults: defaults, keychainService: service, now: { self.date })
         XCTAssertTrue(access.hasUsedTrial)
+        try await waitForEntitlement(current.productID, id: current.id)
         await access.restore()
         XCTAssertEqual(access.message, .trialRestored)
         XCTAssertEqual(access.license.trialStart, current.originalPurchaseDate)
@@ -414,6 +430,7 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(reinstalled.archive.firstTrialStart, legacyStart)
         XCTAssertNil(reinstalled.license.trialStart)
         XCTAssertFalse(reinstalled.authorizeHosting())
+        try await waitForEntitlement(current.productID, id: current.id)
         await reinstalled.refreshEntitlements()
         XCTAssertEqual(reinstalled.license.trialStart, current.originalPurchaseDate)
         XCTAssertEqual(reinstalled.archive.firstTrialStart, current.originalPurchaseDate)
@@ -428,6 +445,7 @@ final class PurchaseTests: XCTestCase {
         date = start.addingTimeInterval(1)
         access.refreshClock()
         XCTAssertTrue(access.authorizeHosting())
+        try await waitForEntitlement(GameAccess.trialID, id: UInt64(transaction.identifier))
         let reopened = manager()
         await reopened.start()
         XCTAssertEqual(reopened.license.trialStart, start)
@@ -450,6 +468,7 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(access.tier, .lifetime)
         for i in 0..<4 { XCTAssertTrue(access.beginSoloHand(key: "\(i)", match: Data())) }
         XCTAssertTrue(access.authorizeHosting())
+        try await waitForEntitlement(GameAccess.lifetimeID, id: UInt64(purchase.identifier))
         let restored = manager()
         await restored.start()
         XCTAssertEqual(restored.tier, .lifetime)
