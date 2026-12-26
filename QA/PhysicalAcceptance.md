@@ -144,7 +144,7 @@ are a baseline. Each row below requires a new physical check.
 | Recovery | Relaunch, use the Home card and reconnect. Cancel replacement without loss. End a round before switching games. Check rematch and changed seats. | Pending |
 | Third device | Watch, rewind, background, reconnect and return to live play. Check that hidden Junqi ranks and private deployments never appear. | Pending |
 | Practice and purchases | Start five games across titles. Resume for free. The sixth new game asks for access. Check daily reset, guest access, offline access, trial and restore. | Pending |
-| Go | Place opposite corners on 9×9. Pass twice. Check 1 to 8.5 and two approvals. Edit dead stones to reset approval, then resume play. | Pending |
+| Go | On 9×9, place one black stone and one white stone in opposite corners. Pass twice and check Black 1, White 8.5. Black approves once. White marks a stone dead and approves the revised score. Verify the game still needs Black’s approval. Black resumes play. Pass twice again, check the original scores and have both players approve. Verify White wins. | Pending |
 | Layout | Check iPhone, iPad and Duo Book and Tabletop, rotation, large text and all four interface languages. | Pending |
 
 ### Board Games TestFlight 1.0.0 (7)

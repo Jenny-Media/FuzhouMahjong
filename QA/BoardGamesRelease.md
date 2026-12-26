@@ -30,8 +30,8 @@ and [routing](CloudRouting.md).
 - [ ] Repeat the device checks below on that build. Include an interrupted
   game with a saved room and a third device watching hidden Junqi.
 - [ ] Verify five listing descriptions and reviewer instructions in App Store
-  Connect against the approved copy. Review any affected screenshots before
-  replacing assets. Verify both purchases and the selected build.
+  Connect against the approved copy. Review the [nine screenshot placements](BoardGamesStoreDraft.md#screenshot-verification)
+  before replacing assets. Verify both purchases and the selected build.
 - [ ] Recheck privacy, rating, compliance, availability (exclude mainland China
   and Vietnam), Mac opt-out and release settings. Obtain separate authorization
   before submitting.
@@ -93,7 +93,7 @@ and [routing](CloudRouting.md).
   warning, locked place count and release after End Round, resume after
   trial expiry, and the name in the return preview. Use disposable test
   storage for replacement failures. Keep existing player saves intact.
-- [ ] Record [physical results for build 7](PhysicalAcceptance.md#board-games-room-first).
+- [ ] Record [physical results for build 7](PhysicalAcceptance.md#board-games-testflight-100-7).
   Neither earlier beta feedback nor the macOS exercises establish these results.
 
 | Priority | Trigger and effect on build 7 | Evidence and next check |
@@ -108,7 +108,7 @@ and [routing](CloudRouting.md).
 
 - [ ] Decide which app issues to fix, retest any changed build and verify
   the accepted TestFlight number and source. Recheck export compliance.
-- [ ] Capture and review the [seven scenes](BoardGamesStoreDraft.md#screenshot-plan--captures-pending)
+- [ ] Capture and review the [seven scenes planned for build 7](https://github.com/Jenny-Media/PlayTogether/blob/3ef007d8d170d31d65c209a0da31013235003458/QA/BoardGamesStoreDraft.md#screenshot-plan--captures-pending)
   in four languages on iPhone and iPad. Reuse Spanish images for both
   Spanish listings. Upload to the required device slots.
 - [ ] Select the accepted build and include both first purchases with
