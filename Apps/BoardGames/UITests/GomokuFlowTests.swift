@@ -516,7 +516,8 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["setup-join"].exists)
     }
 
-    func testOneTapHostCanChangeGamesAndRecoverWithoutMixingInJoin() {
+    func testOneTapHostCanChangeGamesAndRecoverWithoutMixingInJoin() throws {
+        try requireHostFixture()
         let app = launch(setup: false, host: true)
         app.tapBoardAction("board-create")
         XCTAssertTrue(app.buttons["room-change-game"].waitForExistence(timeout: 8))
@@ -556,7 +557,8 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertFalse(resume.exists)
     }
 
-    func testFreeHostCanDiscardOnlyAfterConfirmationWithoutBuyingAccess() {
+    func testFreeHostCanDiscardOnlyAfterConfirmationWithoutBuyingAccess() throws {
+        try requireHostFixture()
         let app = launch(setup: false, host: true)
         app.tapBoardAction("board-create")
         XCTAssertTrue(app.buttons["room-change-game"].waitForExistence(timeout: 8))
@@ -576,7 +578,8 @@ final class GomokuFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["purchase-close"].waitForExistence(timeout: 5))
     }
 
-    func testHomeCreateUsesHostedTitleAndStacksWithLargeText() {
+    func testHomeCreateUsesHostedTitleAndStacksWithLargeText() throws {
+        try requireHostFixture()
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
@@ -728,6 +731,7 @@ final class GomokuFlowTests: XCTestCase {
     }
 
     func testFoldedGameSetupJoinAndAllSixBoards() throws {
+        try requireHostFixture()
         #if targetEnvironment(simulator) && canImport(XCUIAutomation, _version: 25511)
         guard #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge else {
             throw XCTSkip("Requires an iPhone Duo simulator")
@@ -940,6 +944,12 @@ final class GomokuFlowTests: XCTestCase {
         }
         #else
         throw XCTSkip("Requires simulator hinge support")
+        #endif
+    }
+
+    private func requireHostFixture() throws {
+        #if !DEBUG || !targetEnvironment(simulator)
+        throw XCTSkip("The isolated hosting entitlement is only available on Debug simulators.")
         #endif
     }
 
