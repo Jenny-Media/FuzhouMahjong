@@ -755,13 +755,15 @@ final class GomokuFlowTests: XCTestCase {
         }
         check("home", app.buttons["choose-junqi"], app.buttons["board-join"])
         XCTAssertTrue(app.buttons["nearby-scan"].isHittable)
+        app.tapBoardAction("nearby-enter-code")
         let code = app.textFields["nearby-code"]
-        XCTAssertTrue(code.isHittable)
-        code.tap()
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
         code.typeText("K1B2")
+        capture("invitation-tabletop")
         app.tapBoardAction("nearby-code-join")
         XCTAssertTrue(app.buttons["nearby-leave"].waitForExistence(timeout: 5))
-        XCTAssertEqual(code.value as? String, "K1B2")
+        XCTAssertTrue(app.buttons["nearby-enter-code"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["nearby-enter-code"].label.contains("K1B2"))
         app.tapBoardAction("nearby-leave")
         app.tapBoardAction("board-create")
         check("waiting-room", app.buttons["room-change-game"], app.buttons["room-share"])

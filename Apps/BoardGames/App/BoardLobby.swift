@@ -22,8 +22,67 @@ enum BoardJoinRequest {
     }
 }
 
+/// A software keyboard can cover the entire lower pane in Tabletop.
+/// Present the editor from outside the folding layout so it keeps focus when
+/// the keyboard changes which panes fit. Other postures keep inline entry.
+struct BoardInviteEntry: View {
+    @Binding var code: String
+    @Binding var editing: Bool
+    let find: (String) -> Void
+    var edited: () -> Void = {}
+    @Environment(\.boardFold) private var fold
+
+    var body: some View {
+        if fold == .tabletop {
+            Button { editing = true } label: {
+                Label {
+                    if code.isEmpty { Text("输入邀请码") }
+                    else { Text("邀请码 \(code)") }
+                } icon: { Image(systemName: "keyboard") }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityIdentifier("nearby-enter-code")
+        } else {
+            BoardInviteCode(code: $code, find: find, edited: edited)
+        }
+    }
+}
+
+struct BoardInvitePrompt: ViewModifier {
+    @Binding var code: String
+    @Binding var editing: Bool
+    let find: (String) -> Void
+    @State private var draft = ""
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $editing) {
+                NavigationStack {
+                    VStack {
+                        BoardInviteCode(code: $draft, focusOnAppear: true) { value in
+                            code = value
+                            editing = false
+                            find(value)
+                        }
+                        .textFieldStyle(.roundedBorder)
+                        Spacer()
+                    }
+                    .padding()
+                    .navigationTitle("输入邀请码").navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("取消") { editing = false } }
+                    }
+                }
+                .onAppear { draft = code }
+                .presentationDetents([.medium, .large])
+            }
+    }
+}
+
 struct BoardInviteCode: View {
     @Binding var code: String
+    var focusOnAppear = false
+    @FocusState private var typing: Bool
     let find: (String) -> Void
     var edited: () -> Void = {}
 
@@ -32,6 +91,8 @@ struct BoardInviteCode: View {
         HStack {
             TextField("4 位邀请码", text: $code)
                 .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                .focused($typing)
+                .onAppear { if focusOnAppear { typing = true } }
                 .accessibilityIdentifier("nearby-code")
                 .onChange(of: code) { edited() }
                 .onSubmit { if cleaned.count == 4 { find(cleaned) } }
@@ -53,10 +114,11 @@ struct BoardLobby: View {
     @AppStorage(BoardNickname.storageKey) private var nickname = ""
     @State private var previewName: String?
     @State private var checked: BoardJoinPreview?
-    @State private var joining: GroupSetup?
+    @State private var joining: (id: UUID, setup: GroupSetup)?
     @State private var endLegacy = false
     @State private var editName = false
     @State private var code = ""
+    @State private var editingCode = false
     @State private var filterCode: String?
     @State private var finding = false
     @State private var scanning = false
@@ -79,7 +141,15 @@ struct BoardLobby: View {
                         if session.snapshot != nil {
                             Text("旧版房间沿用原有规则。结束后可创建新房间。").font(.footnote)
                         }
-                        if let setup = legacySetup {
+                        if let joining, session.status == .failed, session.error == .joinRejected {
+                            // Reopen the same invitation for fresh identity and rules checks.
+                            // A changed advertisement must never imply consent to the new game.
+                            Button("重新查看房间") {
+                                session.cancelAndBrowse()
+                                invitation = joining.id
+                            }
+                            .accessibilityIdentifier("retry-room-preview")
+                        } else if let setup = legacySetup {
                             Text(setup.summary).font(.headline)
                             Text(setup.title.rules)
                             setup.details
@@ -100,6 +170,7 @@ struct BoardLobby: View {
             Button("结束房间", role: .destructive, action: exit)
             Button("取消", role: .cancel) {}
         } message: { Text("离开会结束所有人的棋局。") }
+        .modifier(BoardInvitePrompt(code: $code, editing: $editingCode, find: findCode))
         .sheet(isPresented: $editName) {
             BoardNicknameEditor(nickname: $nickname, language: .current)
         }
@@ -122,6 +193,7 @@ struct BoardLobby: View {
             finding = false
         }
         .onChange(of: invitation, initial: true) {
+            editingCode = false
             problem = nil
             checked = nil
             if let invitation {
@@ -144,7 +216,12 @@ struct BoardLobby: View {
         if let id = session.snapshot?.lobbyTitle ?? session.hostRoom?.game.advertisedTitle {
             return GroupSetup(advertisement: id)
         }
-        return joining
+        return joining?.setup
+    }
+
+    private func findCode(_ cleaned: String) {
+        filterCode = cleaned
+        if matches.count == 1 { invitation = matches.first?.id }
     }
 
     private func resolve() {
@@ -180,10 +257,7 @@ struct BoardLobby: View {
                         Label("扫描邀请二维码", systemImage: "qrcode.viewfinder")
                     }
                     .accessibilityIdentifier("nearby-scan")
-                    BoardInviteCode(code: $code) { cleaned in
-                        filterCode = cleaned
-                        if matches.count == 1 { invitation = matches.first?.id }
-                    } edited: {
+                    BoardInviteEntry(code: $code, editing: $editingCode, find: findCode) {
                         guard code != filterCode else { return }
                         filterCode = nil
                         finding = false
@@ -272,7 +346,7 @@ struct BoardLobby: View {
               let previewName, let name = checked.joinName(newMember: previewName) else { throw NearbyRoomError.joinRejected }
         try session.join(room, name: name, token: BoardReservation.token(for: room),
                          expectedMembership: checked.seat?.membershipID)
-        joining = room.boardSetup
+        joining = (room.id, room.boardSetup)
         invitation = nil
         problem = nil
     }
@@ -345,7 +419,7 @@ func boardLobbyLabel(_ label: LobbyLabel) -> LocalizedStringResource {
     case .replacementNumber(let number): "接替申请 \(number)"
     case .cancel: "取消"
     case .ended: "房主已结束棋局。"
-    case .rejected: "棋局已满或原座位已被替换。"
+    case .rejected: "未能加入。房间可能已满，或玩法、座位已有变化。"
     case .connectionFailed: "暂时无法连接到棋局。"
     case .browse: "返回附近棋局"
     case .localNetworkHint: "请打开无线局域网，并在设置中允许访问本地网络。"

@@ -267,8 +267,18 @@ final class UnifiedRoomTests: XCTestCase {
         let room = try Room.gathering(BoardTitle.gomoku.newRound(), host: "A")
         try host.host(room, name: "A", advertise: false)
         try await until { host.localAdvertisement != nil }
+        let previousInvitation = try XCTUnwrap(host.localAdvertisement)
         let go = GroupSetup(.go, goSize: .thirteen)
         try host.configureLobby(go, expected: room)
+        // An in-flight join must not silently accept a different game.
+        try guest.join(previousInvitation, name: "B", token: UUID())
+        try await until { guest.status == .failed }
+        XCTAssertEqual(guest.error, .joinRejected)
+        XCTAssertNil(guest.snapshot)
+        XCTAssertEqual(host.hostRoom?.revision, try host.savedHost()?.revision)
+        guest.makeBrowser = { _ in EmptyBrowser() }
+        guest.cancelAndBrowse()
+        XCTAssertEqual(guest.status, .browsing)
         XCTAssertEqual(host.localAdvertisement?.record["game"], go.unifiedTitle)
         XCTAssertEqual(host.snapshot?.phase, .lobby)
         let beforeJoin = try XCTUnwrap(host.hostRoom)

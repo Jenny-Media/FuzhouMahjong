@@ -91,6 +91,7 @@ struct BoardHome: View {
     let purchase: () -> Void
     let join: (BoardJoinRequest) -> Void
     @State private var inviteCode = ""
+    @State private var editingCode = false
     let launch: (MatchMode, BoardRound) -> Void
     // The root retains this while the room browser temporarily replaces Home.
     @Binding var setup: Bool
@@ -147,7 +148,7 @@ struct BoardHome: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .accessibilityIdentifier("nearby-scan")
-                        BoardInviteCode(code: $inviteCode) { join(.code($0)) }
+                        BoardInviteEntry(code: $inviteCode, editing: $editingCode, find: { join(.code($0)) })
                             .textFieldStyle(.roundedBorder)
                     }
                     .padding(16)
@@ -155,6 +156,7 @@ struct BoardHome: View {
                 }
             }
                 .background(Color.homePaper.ignoresSafeArea())
+                .modifier(BoardInvitePrompt(code: $inviteCode, editing: $editingCode) { join(.code($0)) })
                 .sheet(item: $panel, onDismiss: {
                     if pendingPurchase {
                         pendingPurchase = false

@@ -2045,6 +2045,13 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "15 × 15，自由規則。黑棋先下，連成五子以上就獲勝。" } }
       }
     },
+    "输入邀请码": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Enter Invite Code" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Introducir código de invitación" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "輸入邀請碼" } }
+      }
+    },
     "4 位邀请码": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "4-character invite code" } },
@@ -2759,11 +2766,18 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋局 %@" } }
       }
     },
-    "棋局已满或原座位已被替换。": {
+    "重新查看房间": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "The game is full or someone else has taken your seat." } },
-        "es": { "stringUnit": { "state": "translated", "value": "La partida está llena o alguien más ha ocupado tu asiento." } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "棋局已滿，或你的座位已由其他棋手接替。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Check Room Again" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Volver a ver la sala" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "重新查看房間" } }
+      }
+    },
+    "未能加入。房间可能已满，或玩法、座位已有变化。": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t join. The room may be full, or the game or seats may have changed." } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo entrar. Puede que la sala esté llena o que hayan cambiado el juego o los lugares." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "未能加入。房間可能已滿，或玩法、座位已有變化。" } }
       }
     },
     "棋局暂停，等待对方返回": {
