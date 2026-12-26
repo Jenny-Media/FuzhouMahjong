@@ -52,17 +52,31 @@ function isOffscreen() {
 function showPoster(error = false) {
   ++attempt;
   clearTimeout(deadline);
-  failed = error;
   const returnFocus = controls.contains(document.activeElement) || document.activeElement === promo;
   promo.inert = true;
   controls.hidden = true;
   start.hidden = false;
+  resetButton(error);
+  if (returnFocus) start.focus({ preventScroll: true });
+}
+
+function resetButton(error) {
+  failed = error;
   start.removeAttribute('aria-busy');
   start.removeAttribute('aria-disabled');
   start.textContent = error ? link.dataset.retry : duration;
   start.setAttribute('aria-label', error ? link.dataset.retry : watch);
-  if (returnFocus) start.focus({ preventScroll: true });
 }
+
+// A very slow connection can take longer than the clip itself to buffer.
+// Offer a retry only after progress stops. Leave the original request alive
+// so it can still start without another tap if the connection recovers.
+function watchForStall() {
+  if (!start.hasAttribute('aria-busy')) return;
+  clearTimeout(deadline);
+  deadline = setTimeout(() => resetButton(true), 30000);
+}
+promo.addEventListener('progress', watchForStall);
 
 function reveal(id) {
   if (id !== attempt || promo.paused || isOffscreen()) return;
@@ -70,6 +84,7 @@ function reveal(id) {
   const transferFocus = document.activeElement === start;
   promo.inert = false;
   start.hidden = true;
+  resetButton(false);
   controls.hidden = false;
   updateControls();
   if (transferFocus) play.focus({ preventScroll: true });
@@ -90,13 +105,15 @@ function playPromo(manual) {
       start.setAttribute('aria-disabled', 'true');
       start.setAttribute('aria-label', link.dataset.loading);
       start.textContent = duration;
+      watchForStall();
+    } else {
+      // Never start a late autoplay after the visitor has settled on the poster.
+      deadline = setTimeout(() => {
+        showPoster();
+        promo.pause();
+        promo.load(); // Return to preload="none" and stop the pending transfer.
+      }, 1800);
     }
-    // Never start a late autoplay after the visitor has settled on the poster.
-    deadline = setTimeout(() => {
-      showPoster(manual);
-      promo.pause();
-      promo.load(); // Return to preload="none" and stop the pending transfer.
-    }, manual ? 12000 : 1800);
   }
 
   promo.play().then(() => {

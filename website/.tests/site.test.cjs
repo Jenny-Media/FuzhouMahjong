@@ -264,6 +264,33 @@ test('a manual tap during buffering keeps the same button and waits for the firs
   assert.ok(await page.locator('.promo-play').evaluate(b => b === document.activeElement));
 });
 
+test('manual playback survives slow progress and recovers even after a stall', async t => {
+  const page = await openPage(t, { reducedMotion: 'reduce' });
+  await page.clock.install();
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  await page.route('**/*.mp4', async route => { await ready; await route.continue(); });
+  try {
+    await page.goto('/en/');
+    const start = page.locator('button.promo-start');
+    const requested = page.waitForRequest('**/*.mp4');
+    await start.click();
+    await requested;
+    for (let i = 0; i < 3; i++) {
+      await page.clock.fastForward(20000);
+      assert.equal(await start.getAttribute('aria-busy'), 'true');
+      await page.locator('video').dispatchEvent('progress');
+    }
+    await page.clock.fastForward(31000);
+    assert.equal(await start.innerText(), 'Retry');
+    assert.ok(await page.locator('video').evaluate(v => !v.paused && v.inert));
+  } finally {
+    release();
+  }
+  await page.waitForSelector('.promo-controls:visible');
+  assert.ok(await page.locator('video').evaluate(v => !v.paused && !v.inert));
+});
+
 test('each poster and play link work before the player script arrives', async t => {
   const page = await openPage(t);
   for (const [path, slug, watch] of homeVideos) {
